@@ -2,15 +2,15 @@ import React, { forwardRef } from 'react';
 
 export const FormInput = forwardRef(function FormInput(
   { id, error, disabled, className = '', ...props },
-  ref
+  ref,
 ) {
   const baseStyle =
-    'input input-bordered w-full h-10 text-xs sm:text-sm transition-colors duration-150 focus:outline-none focus:border-primary';
+    'w-full h-10 px-3 rounded-[4px] border text-[14px] transition-colors duration-150 focus:outline-none';
   const stateStyle = disabled
-    ? 'input-disabled bg-base-200 text-base-content/40 cursor-not-allowed'
+    ? 'border-[#D5E2E7] bg-[#F4F7F9] text-[#6A7C85] cursor-not-allowed'
     : error
-      ? 'input-error bg-error/5 text-base-content focus:border-error'
-      : 'bg-base-100 text-base-content placeholder:text-base-content/40';
+    ? 'border-[#C83E2B] bg-red-50/40 text-[#152329] focus:border-[#C83E2B]'
+    : 'border-[#D5E2E7] bg-white text-[#152329] placeholder:text-[#6A7C85] focus:border-[#005F78]';
 
   return (
     <input

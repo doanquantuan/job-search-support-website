@@ -2,25 +2,23 @@ import React from "react";
 import { Link } from "react-router-dom";
 import { AppHeader } from "@/components/common/AppHeader";
 import { AppFooter } from "@/components/common/AppFooter";
+import { SectionCard } from "@/components/common/SectionCard";
 
 export const PrivacyPolicyPage = () => {
   return (
-    <div className="min-h-screen bg-base-200 flex flex-col font-sans text-base-content">
+    <div className="min-h-screen bg-[#F4F7F9] flex flex-col font-sans text-[#152329]">
       <AppHeader />
 
-      <main className="flex-1 max-w-4xl w-full mx-auto px-4 sm:px-6 py-8 sm:py-12">
-        <div className="bg-base-100 border border-base-200 rounded-xl p-6 sm:p-10 space-y-6">
-          <div className="border-b border-base-200 pb-5 space-y-2">
-            <h1 className="text-2xl sm:text-3xl font-bold text-base-content">
-              Chính sách bảo mật
-            </h1>
-            <p className="text-xs sm:text-sm text-base-content/60">
-              Cập nhật lần cuối: 28/11/2026 · Áp dụng cho nền tảng Jobloria (jobloria.click)
-            </p>
-          </div>
+      <main className="flex-1 max-w-[960px] w-full mx-auto px-4 py-8">
+        <SectionCard
+          title="Chính sách bảo mật"
+          subtitle="Cập nhật lần cuối: 28/11/2026 · Áp dụng cho nền tảng Jobloria (jobloria.click)"
+          size="lg"
+          bodyClassName="p-6 sm:p-8 space-y-6"
+        >
 
-          <section className="space-y-2 text-sm text-base-content/80 leading-relaxed">
-            <h2 className="text-base font-bold text-base-content">
+          <section className="space-y-2 text-[14px] text-[#465860] leading-relaxed">
+            <h2 className="text-[16px] font-semibold text-[#152329]">
               1. Thông tin chúng tôi thu thập
             </h2>
             <p>
@@ -39,8 +37,8 @@ export const PrivacyPolicyPage = () => {
             </ul>
           </section>
 
-          <section className="space-y-2 text-sm text-base-content/80 leading-relaxed">
-            <h2 className="text-base font-bold text-base-content">
+          <section className="space-y-2 text-[14px] text-[#465860] leading-relaxed">
+            <h2 className="text-[16px] font-semibold text-[#152329]">
               2. Mục đích sử dụng thông tin
             </h2>
             <ul className="list-disc pl-5 space-y-1">
@@ -51,8 +49,8 @@ export const PrivacyPolicyPage = () => {
             </ul>
           </section>
 
-          <section className="space-y-2 text-sm text-base-content/80 leading-relaxed">
-            <h2 className="text-base font-bold text-base-content">
+          <section className="space-y-2 text-[14px] text-[#465860] leading-relaxed">
+            <h2 className="text-[16px] font-semibold text-[#152329]">
               3. Chia sẻ và bảo vệ dữ liệu
             </h2>
             <p>
@@ -60,8 +58,8 @@ export const PrivacyPolicyPage = () => {
             </p>
           </section>
 
-          <section className="space-y-2 text-sm text-base-content/80 leading-relaxed">
-            <h2 className="text-base font-bold text-base-content">
+          <section className="space-y-2 text-[14px] text-[#465860] leading-relaxed">
+            <h2 className="text-[16px] font-semibold text-[#152329]">
               4. Quyền của người dùng
             </h2>
             <p>
@@ -73,8 +71,8 @@ export const PrivacyPolicyPage = () => {
             </p>
           </section>
 
-          <section className="space-y-2 text-sm text-base-content/80 leading-relaxed">
-            <h2 className="text-base font-bold text-base-content">
+          <section className="space-y-2 text-[14px] text-[#465860] leading-relaxed">
+            <h2 className="text-[16px] font-semibold text-[#152329]">
               5. Thông tin liên hệ
             </h2>
             <p>
@@ -86,15 +84,15 @@ export const PrivacyPolicyPage = () => {
             </p>
           </section>
 
-          <div className="pt-4 border-t border-base-200 flex items-center justify-between text-xs text-base-content/60">
-            <Link to="/terms" className="text-primary font-medium hover:underline">
+          <div className="pt-4 border-t border-[#E5E9F0] flex items-center justify-between text-[13px] text-[#6A7C85]">
+            <Link to="/terms" className="text-[#005F78] font-medium hover:text-[#D98218] hover:underline">
               Xem Điều khoản sử dụng →
             </Link>
-            <Link to="/" className="hover:text-base-content">
+            <Link to="/" className="hover:text-[#152329]">
               Về trang chủ
             </Link>
           </div>
-        </div>
+        </SectionCard>
       </main>
 
       <AppFooter />

@@ -6,14 +6,13 @@ export const PasswordInput = forwardRef(function PasswordInput(
 ) {
   const [show, setShow] = useState(false);
 
-  // PlanetScale Password Input: góc 4px, viền dứt khoát
   const baseStyle =
-    'input input-bordered w-full h-10 text-xs sm:text-sm pr-10 transition-colors duration-150 focus:outline-none focus:border-primary';
+    "w-full h-10 pl-3 pr-10 rounded-[4px] border text-[14px] transition-colors duration-150 focus:outline-none";
   const stateStyle = disabled
-    ? 'input-disabled bg-base-200 text-base-content/40 cursor-not-allowed'
+    ? "border-[#D5E2E7] bg-[#F4F7F9] text-[#6A7C85] cursor-not-allowed"
     : error
-      ? 'input-error bg-error/5 text-base-content focus:border-error'
-      : 'bg-base-100 text-base-content placeholder:text-base-content/40';
+    ? "border-[#C83E2B] bg-red-50/40 text-[#152329] focus:border-[#C83E2B]"
+    : "border-[#D5E2E7] bg-white text-[#152329] placeholder:text-[#6A7C85] focus:border-[#005F78]";
 
   return (
     <div className="relative">
@@ -31,8 +30,8 @@ export const PasswordInput = forwardRef(function PasswordInput(
         tabIndex={-1}
         disabled={disabled}
         onClick={() => setShow((v) => !v)}
-        aria-label={show ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
-        className="btn btn-ghost btn-xs btn-circle absolute right-2 top-1/2 -translate-y-1/2 text-base-content/50 hover:text-base-content"
+        aria-label={show ? "Ẩn mật khẩu" : "Hiện mật khẩu"}
+        className="p-1.5 rounded-[4px] absolute right-2 top-1/2 -translate-y-1/2 text-[#6A7C85] hover:text-[#152329] hover:bg-[#EFF6F8] transition-colors cursor-pointer"
       >
         {show ? (
           <svg
