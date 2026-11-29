@@ -1,22 +1,23 @@
-import React from "react";
-import { useJobStore } from "@/store/useJobStore";
-import { Pagination } from "@/components/ui";
+import React from 'react';
+import { useJobStore } from '@/store/useJobStore';
+import { Pagination } from '@/components/common/Pagination';
 
 export const JobPagination = () => {
-  const { currentPage, totalPages, setCurrentPage, totalCount, pageSize = 12 } =
-    useJobStore();
+  const { currentPage, totalPages, setCurrentPage, totalCount } = useJobStore();
+
+  if (totalPages <= 1) return null;
 
   return (
     <Pagination
-      page={currentPage}
+      currentPage={currentPage}
       totalPages={totalPages}
       totalItems={totalCount}
-      pageSize={pageSize}
-      itemLabel="việc"
+      itemName="việc làm"
       onPageChange={(page) => {
         setCurrentPage(page);
-        window.scrollTo({ top: 180, behavior: "smooth" });
+        window.scrollTo({ top: 180, behavior: 'smooth' });
       }}
+      className="mt-8"
     />
   );
 };
