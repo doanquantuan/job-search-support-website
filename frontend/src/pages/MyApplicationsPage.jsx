@@ -1,216 +1,110 @@
-import React, { useState, useEffect, useCallback } from "react";
-import { Link, useNavigate, useSearchParams } from "react-router-dom";
-import { motion, AnimatePresence } from "framer-motion";
-import {
-  fadeInUp,
-  fadeInDown,
-  scaleIn,
-  scaleInBounce,
-  slideInLeft,
-  staggerContainer,
-  listItemEnter,
-  shakeIn,
-} from "@/lib/motionVariants";
-import {
-  Briefcase,
-  Building2,
-  Calendar,
-  Clock,
-  Eye,
-  FileCheck,
-  FileSearch,
-  CheckCircle2,
-  XCircle,
-  Undo2,
-  FileText,
-  AlertCircle,
-  ExternalLink,
-  ChevronRight,
-  ChevronDown,
-  ChevronUp,
-  Filter,
-  RefreshCw,
-  Search,
-  BellRing,
-  Check,
-  MessageSquare,
-  Sparkles,
-  Loader2,
-} from "lucide-react";
-
+import React, { useState, useEffect, useCallback, useMemo } from "react";
+import { Link, useSearchParams } from "react-router-dom";
+import { Search, ExternalLink, FileText, X } from "lucide-react";
 import { applicationApi } from "../features/job/services/applicationApi";
 import { AppHeader } from "../components/common/AppHeader";
 import { AppFooter } from "../components/common/AppFooter";
 import { ProfileSidebar } from "../components/common/ProfileSidebar";
-import { Toast } from "../components/common/Toast";
-import { Modal } from "../features/profile/components/modals/Modal";
-
-// ── Status Configurations ───────────────────────────────────────────────────
+import { CompanyLogo } from "../components/common/CompanyLogo";
+import {
+  Button,
+  EmptyState,
+  Panel,
+  Salary,
+  StatusTrack,
+  Tabs,
+} from "@/components/ui";
+import { toast } from "@/store/useToastStore";
+import {
+  formatDateVi,
+  formatShortTimestamp,
+  getCompanyDisplayName,
+} from "@/lib/format";
 
 export const STATUS_CONFIG = {
-  APPLIED: {
-    label: "Đã nộp hồ sơ",
-    badgeClass: "bg-blue-50 text-blue-700 border-blue-200 ring-1 ring-blue-500/20",
-    dotClass: "bg-blue-500",
-    icon: Clock,
-    description: "Hồ sơ của bạn đã được chuyển tới bộ phận tuyển dụng của công ty.",
-  },
-  VIEWED: {
-    label: "NTD đã xem hồ sơ",
-    badgeClass: "bg-purple-50 text-purple-700 border-purple-200 ring-1 ring-purple-500/20",
-    dotClass: "bg-purple-500",
-    icon: Eye,
-    description: "Nhà tuyển dụng đã mở và xem chi tiết hồ sơ ứng tuyển của bạn.",
-  },
-  REVIEWING: {
-    label: "Đang xét duyệt",
-    badgeClass: "bg-amber-50 text-amber-700 border-amber-200 ring-1 ring-amber-500/20",
-    dotClass: "bg-amber-500",
-    icon: FileSearch,
-    description: "Hồ sơ đang được phòng ban chuyên môn đánh giá mức độ phù hợp.",
-  },
-  INTERVIEW: {
-    label: "Mời phỏng vấn",
-    badgeClass: "bg-emerald-50 text-emerald-700 border-emerald-200 ring-1 ring-emerald-500/20",
-    dotClass: "bg-emerald-500",
-    icon: Calendar,
-    description: "Bạn đã được chọn vào vòng phỏng vấn! Vui lòng kiểm tra email hoặc điện thoại.",
-  },
-  HIRED: {
-    label: "Trúng tuyển",
-    badgeClass: "bg-teal-50 text-teal-700 border-teal-200 ring-1 ring-teal-500/20",
-    dotClass: "bg-teal-500",
-    icon: CheckCircle2,
-    description: "Chúc mừng bạn đã trúng tuyển vị trí này!",
-  },
-  REJECTED: {
-    label: "Chưa phù hợp",
-    badgeClass: "bg-rose-50 text-rose-700 border-rose-200 ring-1 ring-rose-500/20",
-    dotClass: "bg-rose-500",
-    icon: XCircle,
-    description: "Hồ sơ chưa phù hợp với yêu cầu hiện tại của vị trí này.",
-  },
-  WITHDRAWN: {
-    label: "Đã rút hồ sơ",
-    badgeClass: "bg-slate-100 text-slate-600 border-slate-200 ring-1 ring-slate-400/20",
-    dotClass: "bg-slate-400",
-    icon: Undo2,
-    description: "Bạn đã chủ động rút hồ sơ ứng tuyển này.",
-  },
+  APPLIED: { label: "Đã nộp" },
+  VIEWED: { label: "Đã xem" },
+  REVIEWING: { label: "Đang xét" },
+  INTERVIEW: { label: "Phỏng vấn" },
+  HIRED: { label: "Trúng tuyển" },
+  REJECTED: { label: "Không phù hợp" },
+  WITHDRAWN: { label: "Đã rút" },
 };
 
 const FILTER_TABS = [
-  { key: "ALL", label: "Tất cả" },
-  { key: "APPLIED", label: "Đã nộp" },
-  { key: "VIEWED", label: "Đã xem" },
-  { key: "REVIEWING", label: "Đang xét duyệt" },
-  { key: "INTERVIEW", label: "Phỏng vấn" },
-  { key: "HIRED", label: "Trúng tuyển" },
-  { key: "REJECTED", label: "Chưa phù hợp" },
-  { key: "WITHDRAWN", label: "Đã rút" },
+  { value: "ALL", label: "Tất cả" },
+  { value: "APPLIED", label: "Đã nộp" },
+  { value: "VIEWED", label: "Đã xem" },
+  { value: "REVIEWING", label: "Đang xét" },
+  { value: "INTERVIEW", label: "Phỏng vấn" },
+  { value: "HIRED", label: "Trúng tuyển" },
+  { value: "REJECTED", label: "Không phù hợp" },
+  { value: "WITHDRAWN", label: "Đã rút" },
 ];
 
-// Helper tính toán 5 bước tiến trình
-const getProgressSteps = (currentStatus) => {
-  const statusLevels = {
-    APPLIED: 2,
-    VIEWED: 3,
-    REVIEWING: 4,
-    INTERVIEW: 4,
-    HIRED: 5,
-    REJECTED: 5,
-    WITHDRAWN: 5,
-  };
-  const currentLevel = statusLevels[currentStatus] || 2;
-  return [
-    { key: "step-1", label: "UV nộp CV", done: true },
-    { key: "step-2", label: "Tiếp nhận CV", done: true },
-    { key: "step-3", label: "NTD xem CV", done: currentLevel >= 3 },
-    { key: "step-4", label: "Xử lý CV", done: currentLevel >= 4 },
-    {
-      key: "step-5",
-      label:
-        currentStatus === "HIRED"
-          ? "Trúng tuyển"
-          : currentStatus === "REJECTED"
-          ? "Chưa phù hợp"
-          : currentStatus === "WITHDRAWN"
-          ? "Đã rút"
-          : "NTD phản hồi",
-      done: currentLevel >= 5,
-      status: currentStatus,
-    },
-  ];
-};
-
-// Helper dịch nhãn dòng thời gian
-const getStatusTimelineLabel = (status) => {
-  switch (status) {
-    case "APPLIED":
-      return "NTD đã tiếp nhận hồ sơ";
-    case "VIEWED":
-      return "NTD đã mở xem hồ sơ";
-    case "REVIEWING":
-      return "Hồ sơ đang được phòng ban chuyên môn đánh giá";
-    case "INTERVIEW":
-      return "NTD gửi lời mời phỏng vấn";
-    case "HIRED":
-      return "Chúc mừng! Bạn đã trúng tuyển vị trí này";
-    case "REJECTED":
-      return "Hồ sơ chưa phù hợp với yêu cầu tuyển dụng";
-    case "WITHDRAWN":
-      return "Ứng viên đã chủ động rút đơn ứng tuyển";
-    default:
-      return STATUS_CONFIG[status]?.label || status;
-  }
+const isRemindCooldown = (lastRemindedAt) => {
+  if (!lastRemindedAt) return false;
+  return Date.now() - new Date(lastRemindedAt).getTime() < 24 * 60 * 60 * 1000;
 };
 
 export const MyApplicationsPage = () => {
-  const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const highlightedAppId = searchParams.get("applicationId");
 
-  // Data state
   const [applications, setApplications] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [selectedStatus, setSelectedStatus] = useState("ALL");
   const [searchKeyword, setSearchKeyword] = useState("");
 
-  // Accordion state (set of expanded application IDs)
-  const [expandedCards, setExpandedCards] = useState(new Set());
-
-  // Reminding state
-  const [remindingId, setRemindingId] = useState(null);
-
-  // Toast feedback with auto-dismiss
-  const [toast, setToast] = useState(null);
-  const showToast = useCallback((type, title, message = "") => {
-    setToast({ type, title, message });
-    setTimeout(() => {
-      setToast(null);
-    }, 4000);
-  }, []);
-
-  // Withdraw Modal state
+  const [detailApp, setDetailApp] = useState(null);
   const [withdrawApp, setWithdrawApp] = useState(null);
   const [withdrawLoading, setWithdrawLoading] = useState(false);
+  const [remindingId, setRemindingId] = useState(null);
 
-  // Detail Modal state
-  const [detailApp, setDetailApp] = useState(null);
+  const fetchApplications = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const params = { limit: 50 };
+      if (selectedStatus !== "ALL") params.status = selectedStatus;
+      const res = await applicationApi.getMyApplications(params);
+      const list = Array.isArray(res)
+        ? res
+        : res?.applications || res?.data || res?.items || [];
+      setApplications(list);
+    } catch (err) {
+      console.error("Không tải được danh sách đơn ứng tuyển:", err);
+      setError("Không tải được danh sách đơn ứng tuyển.");
+      setApplications([]);
+    } finally {
+      setLoading(false);
+    }
+  }, [selectedStatus]);
 
-  // Toggle Accordion
-  const toggleAccordion = (appId) => {
-    setExpandedCards((prev) => {
-      const next = new Set(prev);
-      if (next.has(appId)) {
-        next.delete(appId);
-      } else {
-        next.add(appId);
+  useEffect(() => {
+    fetchApplications();
+  }, [fetchApplications]);
+
+  useEffect(() => {
+    if (highlightedAppId && applications.length > 0) {
+      const found = applications.find(
+        (a) => (a.applicationId || a.id) === highlightedAppId,
+      );
+      if (found) handleOpenDetail(found);
+    }
+  }, [highlightedAppId, applications]);
+
+  useEffect(() => {
+    const handleKeyDown = (e) => {
+      if (e.key === "Escape") {
+        if (withdrawApp) setWithdrawApp(null);
+        else if (detailApp) setDetailApp(null);
       }
-      return next;
-    });
-  };
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [withdrawApp, detailApp]);
 
   const handleOpenDetail = async (app) => {
     setDetailApp(app);
@@ -222,998 +116,500 @@ export const MyApplicationsPage = () => {
           setDetailApp((prev) =>
             prev && (prev.applicationId === targetId || prev.id === targetId)
               ? { ...prev, ...fullDetail }
-              : prev
+              : prev,
           );
         }
-      } catch (err) {
-        console.warn("Could not fetch latest detail:", err.message);
+      } catch {
+        // Giữ dữ liệu đã có nếu không tải thêm được chi tiết
       }
     }
   };
 
-  // Fetch applications
-  const fetchApplications = useCallback(async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      const params = {
-        limit: 50,
-      };
-      if (selectedStatus !== "ALL") {
-        params.status = selectedStatus;
-      }
-      const res = await applicationApi.getMyApplications(params);
-      const list = Array.isArray(res) ? res : res?.data || [];
-      setApplications(list);
-    } catch (err) {
-      console.warn("Backend offline, sử dụng dữ liệu mẫu cho đơn ứng tuyển:", err.message);
-      setApplications([
-        {
-          id: "app-demo-1",
-          applicationId: "app-demo-1",
-          jobId: "job-1",
-          jobTitle: "Senior Frontend Engineer (React/TypeScript)",
-          companyName: "VNG Corporation",
-          companyLogo: "https://images.unsplash.com/photo-1549923746-c502d488b3ea?w=120&auto=format&fit=crop&q=80",
-          location: "TP. Hồ Chí Minh",
-          salary: "25 – 40 triệu",
-          appliedAt: "2026-11-01T09:30:00.000Z",
-          applicationStatus: "INTERVIEW",
-          cvTitle: "CV_NguyenMinhAnh_Frontend.pdf",
-          cvUrl: "https://example.com/cv.pdf",
-          coverLetter: "Tôi có hơn 4 năm kinh nghiệm chuyên sâu về React và TypeScript...",
-          statusHistories: [
-            {
-              historyId: "h-2",
-              applicationStatus: "INTERVIEW",
-              changedAt: "2026-11-03T10:00:00.000Z",
-              note: "Mời bạn tham gia vòng phỏng vấn kỹ thuật online vào 14h ngày 05/11",
-            },
-            {
-              historyId: "h-1",
-              applicationStatus: "VIEWED",
-              changedAt: "2026-11-02T15:30:00.000Z",
-              note: "Nhà tuyển dụng đã mở xem hồ sơ",
-            },
-            {
-              historyId: "h-0",
-              applicationStatus: "APPLIED",
-              changedAt: "2026-11-01T09:30:00.000Z",
-              note: "Ứng viên gửi hồ sơ thành công",
-            },
-          ],
-        },
-        {
-          id: "app-demo-2",
-          applicationId: "app-demo-2",
-          jobId: "job-2",
-          jobTitle: "Backend Developer Intern",
-          companyName: "CÔNG TY CỔ PHẦN VIỄN THÔNG FPT",
-          companyLogo: "https://images.unsplash.com/photo-1572021335469-31706a17aaef?w=120&auto=format&fit=crop&q=80",
-          location: "Hà Nội",
-          salary: "Thỏa thuận",
-          appliedAt: "2026-10-19T14:25:12.000Z",
-          applicationStatus: "APPLIED",
-          cvTitle: "CV_NguyenMinhAnh_Backend.pdf",
-          cvUrl: "https://example.com/cv.pdf",
-          lastRemindedAt: "2026-10-26T08:00:00.000Z",
-          statusHistories: [
-            {
-              historyId: "h-fpt-1",
-              applicationStatus: "APPLIED",
-              changedAt: "2026-10-19T14:25:12.000Z",
-              note: "NTD đã tiếp nhận hồ sơ",
-            },
-            {
-              historyId: "h-fpt-0",
-              applicationStatus: "APPLIED",
-              changedAt: "2026-10-19T14:25:00.000Z",
-              note: "Ứng viên gửi hồ sơ thành công",
-            },
-          ],
-        },
-      ]);
-    } finally {
-      setLoading(false);
-    }
-  }, [selectedStatus]);
-
-  useEffect(() => {
-    fetchApplications();
-  }, [fetchApplications]);
-
-  // Deep-link scroll & auto-expand when URL has ?applicationId=...
-  useEffect(() => {
-    if (highlightedAppId && applications.length > 0) {
-      setExpandedCards((prev) => new Set([...prev, highlightedAppId]));
-      setTimeout(() => {
-        const element = document.getElementById(`app-card-${highlightedAppId}`);
-        if (element) {
-          element.scrollIntoView({ behavior: "smooth", block: "center" });
-        }
-      }, 350);
-    }
-  }, [highlightedAppId, applications]);
-
-  // Handle Remind Recruiter
   const handleRemindRecruiter = async (applicationId) => {
     setRemindingId(applicationId);
     try {
       await applicationApi.remindRecruiter(applicationId);
-      showToast(
-        "success",
+      toast.success(
         "Đã gửi lời nhắc",
-        "Đã gửi thông báo nhắc nhở thành công tới Nhà tuyển dụng!"
+        "Thông báo nhắc xem hồ sơ đã được gửi tới nhà tuyển dụng.",
       );
+      const nowIso = new Date().toISOString();
       setApplications((prev) =>
-        prev.map((app) => {
-          if ((app.applicationId || app.id) === applicationId) {
-            return {
-              ...app,
-              lastRemindedAt: new Date().toISOString(),
-              reminderCount: (app.reminderCount || 0) + 1,
-            };
-          }
-          return app;
-        })
+        prev.map((app) =>
+          (app.applicationId || app.id) === applicationId
+            ? { ...app, lastRemindedAt: nowIso }
+            : app,
+        ),
+      );
+      setDetailApp((prev) =>
+        prev && (prev.applicationId || prev.id) === applicationId
+          ? { ...prev, lastRemindedAt: nowIso }
+          : prev,
       );
     } catch (err) {
-      const msg =
-        err?.response?.data?.message ||
-        err.message ||
-        "Không thể gửi lời nhắc lúc này. Vui lòng thử lại sau.";
-      showToast("error", "Không thể gửi lời nhắc", msg);
+      toast.error(
+        "Không gửi được lời nhắc",
+        err?.response?.data?.message || "Thử lại sau ít phút.",
+      );
     } finally {
       setRemindingId(null);
     }
   };
 
-  // Handle Withdraw
+  // Optimistic UI cho thao tác rút đơn (hoàn tác + Toast khi thất bại)
   const handleConfirmWithdraw = async () => {
     if (!withdrawApp) return;
     const targetId = withdrawApp.applicationId || withdrawApp.id;
-    if (!targetId) {
-      showToast("error", "Không thể rút đơn", "Không xác định được mã đơn ứng tuyển.");
-      return;
-    }
+    if (!targetId) return;
+
+    const snapshot = applications;
+    const prevDetail = detailApp;
     setWithdrawLoading(true);
+
+    // Cập nhật lạc quan
+    setApplications((prev) =>
+      prev.map((a) =>
+        (a.applicationId || a.id) === targetId
+          ? { ...a, status: "WITHDRAWN", applicationStatus: "WITHDRAWN" }
+          : a,
+      ),
+    );
+    if (detailApp && (detailApp.applicationId || detailApp.id) === targetId) {
+      setDetailApp((prev) =>
+        prev ? { ...prev, status: "WITHDRAWN", applicationStatus: "WITHDRAWN" } : null,
+      );
+    }
+
     try {
       await applicationApi.withdrawApplication(targetId);
-      showToast(
-        "success",
-        "Thành công",
-        `Đã rút hồ sơ ứng tuyển vị trí: "${withdrawApp.jobPost?.title || "đã chọn"}"`
-      );
       setWithdrawApp(null);
+      toast.success(
+        "Đã rút đơn",
+        `Đã rút đơn vị trí "${withdrawApp.jobPost?.title || withdrawApp.jobTitle || ""}".`,
+      );
       fetchApplications();
     } catch (err) {
-      console.error("Lỗi khi rút đơn:", err);
-      const msg =
-        err?.response?.data?.message ||
-        err.message ||
-        "Không thể rút hồ sơ lúc này. Vui lòng thử lại sau.";
-      showToast("error", "Không thể rút đơn", msg);
+      // Hoàn tác khi lỗi
+      setApplications(snapshot);
+      setDetailApp(prevDetail);
+      toast.error(
+        "Không rút được đơn",
+        err?.response?.data?.message || "Thao tác đã được hoàn tác. Thử lại sau.",
+      );
     } finally {
       setWithdrawLoading(false);
     }
   };
 
-  // Cooldown check helper (24 hours)
-  const isRemindCooldown = (lastRemindedAt) => {
-    if (!lastRemindedAt) return false;
-    const diff = Date.now() - new Date(lastRemindedAt).getTime();
-    return diff < 24 * 60 * 60 * 1000;
-  };
+  const filteredApplications = useMemo(() => {
+    if (!searchKeyword.trim()) return applications;
+    const term = searchKeyword.trim().toLowerCase();
+    return applications.filter((app) => {
+      const title = (app.jobPost?.title || app.jobTitle || "").toLowerCase();
+      const company = getCompanyDisplayName(app).toLowerCase();
+      return title.includes(term) || company.includes(term);
+    });
+  }, [applications, searchKeyword]);
 
-  // Filtered list based on search keyword
-  const filteredApplications = applications.filter((app) => {
-    if (!searchKeyword.trim()) return true;
-    const term = searchKeyword.toLowerCase();
-    const title = (app.jobPost?.title || app.jobTitle || "").toLowerCase();
-    const company = (app.companyName || app.company?.companyName || "").toLowerCase();
-    const note = (app.coverLetter || "").toLowerCase();
-    return title.includes(term) || company.includes(term) || note.includes(term);
-  });
-
-  const formatDate = (dateStr) => {
-    if (!dateStr) return "N/A";
-    try {
-      const d = new Date(dateStr);
-      return d.toLocaleDateString("vi-VN", {
-        day: "2-digit",
-        month: "2-digit",
-        year: "numeric",
-        hour: "2-digit",
-        minute: "2-digit",
-      });
-    } catch {
-      return dateStr;
-    }
-  };
-
-  const formatDateOnly = (dateStr) => {
-    if (!dateStr) return "N/A";
-    try {
-      const d = new Date(dateStr);
-      return d.toLocaleDateString("vi-VN", {
-        day: "2-digit",
-        month: "2-digit",
-        year: "numeric",
-      });
-    } catch {
-      return dateStr;
-    }
-  };
-
-  const formatDetailDate = (dateStr) => {
-    if (!dateStr) return "N/A";
-    try {
-      const d = new Date(dateStr);
-      return `${d.toLocaleDateString("vi-VN", {
-        day: "2-digit",
-        month: "2-digit",
-        year: "numeric",
-      })} ${d.toLocaleTimeString("vi-VN", {
-        hour: "2-digit",
-        minute: "2-digit",
-        second: "2-digit",
-      })}`;
-    } catch {
-      return dateStr;
-    }
-  };
-
-  // Calculate timeline histories
-  const getTimelineHistories = (app) => {
-    const histories = Array.isArray(app.statusHistories) ? [...app.statusHistories] : [];
-    const hasApplied = histories.some((h) => h.applicationStatus === "APPLIED");
-    if (!hasApplied && app.appliedAt) {
-      histories.push({
-        historyId: "init-applied",
-        applicationStatus: "APPLIED",
-        changedAt: app.appliedAt,
-        note: "Ứng viên gửi hồ sơ thành công",
+  const buildHistory = (app) => {
+    const raw = Array.isArray(app?.statusHistories)
+      ? app.statusHistories
+      : Array.isArray(app?.statusHistory)
+        ? app.statusHistory
+        : [];
+    const list = raw.map((h) => ({
+      status: h.applicationStatus || h.status || h.newStatus,
+      timestamp: formatShortTimestamp(h.changedAt || h.createdAt),
+      note: h.note,
+    }));
+    if (!list.some((h) => h.status === "APPLIED") && (app?.appliedAt || app?.createdAt)) {
+      list.push({
+        status: "APPLIED",
+        timestamp: formatShortTimestamp(app.appliedAt || app.createdAt),
       });
     }
-    return histories.sort((a, b) => new Date(b.changedAt) - new Date(a.changedAt));
+    return list;
   };
-
-  // Calculate stats
-  const totalCount = applications.length;
-  const interviewingCount = applications.filter((a) => a.applicationStatus === "INTERVIEW").length;
-  const reviewingCount = applications.filter((a) =>
-    ["APPLIED", "VIEWED", "REVIEWING"].includes(a.applicationStatus)
-  ).length;
 
   return (
-    <div className="min-h-screen bg-base-200/40 flex flex-col font-sans">
-      {/* Toast Feedback */}
-      <Toast toast={toast} onClose={() => setToast(null)} />
-
-      {/* Main Header */}
+    <div className="min-h-screen bg-mist text-ink flex flex-col font-sans">
       <AppHeader />
 
-      {/* Page Container */}
-      <main className="flex-1 max-w-8xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8">
-        <div className="flex flex-col lg:flex-row items-start gap-6">
-          {/* Left Sidebar */}
-          <motion.div
-            variants={slideInLeft}
-            initial="hidden"
-            animate="visible"
-            className="w-full lg:w-72 flex-shrink-0 self-start"
-          >
-            <ProfileSidebar activeItem="applied-jobs" />
-          </motion.div>
+      <main className="flex-1 max-w-page w-full mx-auto px-4 md:px-6 xl:px-8 py-8">
+        <div className="flex flex-col lg:flex-row gap-6 items-start">
+          <div className="w-full lg:w-64 shrink-0">
+            <ProfileSidebar />
+          </div>
 
-          {/* Main Content Area */}
-          <div className="flex-1 w-full space-y-5">
-            {/* Header Title Card */}
-            <motion.div
-              variants={fadeInDown}
-              initial="hidden"
-              animate="visible"
-              className="card bg-base-100 border border-base-200 shadow-xs p-5 sm:p-6"
-            >
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                <div>
-                  <h1 className="text-xl sm:text-2xl font-bold text-base-content flex items-center gap-2.5">
-                    <Briefcase className="w-6 h-6 text-primary" />
-                    Lịch sử & Tiến trình ứng tuyển
-                  </h1>
-                  <p className="text-xs sm:text-sm text-base-content/60 mt-1">
-                    Theo dõi trực tiếp trạng thái duyệt hồ sơ, các mốc tiến trình và tương tác với Nhà tuyển dụng.
-                  </p>
-                </div>
-
-                <button
-                  onClick={fetchApplications}
-                  disabled={loading}
-                  className="btn btn-outline btn-sm gap-1.5 self-start sm:self-auto shrink-0"
-                  title="Tải lại danh sách"
-                >
-                  <RefreshCw className={`w-3.5 h-3.5 ${loading ? "animate-spin" : ""}`} />
-                  Làm mới
-                </button>
+          <div className="flex-1 min-w-0 w-full space-y-6">
+            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+              <div className="space-y-1">
+                <h1 className="text-[28px] leading-[1.25] font-bold text-ink">
+                  Đơn của tôi
+                </h1>
+                <p className="text-[14px] text-ink-soft">
+                  Theo dõi trạng thái xét duyệt từng bước và xem lại bản CV đã nộp.
+                </p>
               </div>
 
-              {/* Stats Overview */}
-              <div className="grid grid-cols-3 gap-3 sm:gap-4 mt-5 pt-5 border-t border-base-200">
-                <div className="bg-base-200/50 rounded-xl p-3 border border-base-200 text-center">
-                  <span className="text-2xs sm:text-xs text-base-content/60 font-medium block">
-                    Tổng đơn nộp
-                  </span>
-                  <span className="text-lg sm:text-2xl font-bold text-base-content mt-0.5 block">
-                    {totalCount}
-                  </span>
-                </div>
-
-                <div className="bg-primary/5 rounded-xl p-3 border border-primary/15 text-center">
-                  <span className="text-2xs sm:text-xs text-primary font-medium block">
-                    Đang xử lý
-                  </span>
-                  <span className="text-lg sm:text-2xl font-bold text-primary mt-0.5 block">
-                    {reviewingCount}
-                  </span>
-                </div>
-
-                <div className="bg-emerald-500/10 rounded-xl p-3 border border-emerald-500/20 text-center">
-                  <span className="text-2xs sm:text-xs text-emerald-600 font-medium block">
-                    Mời phỏng vấn
-                  </span>
-                  <span className="text-lg sm:text-2xl font-bold text-emerald-600 mt-0.5 block">
-                    {interviewingCount}
-                  </span>
-                </div>
-              </div>
-            </motion.div>
-
-            {/* Filter and Search Bar */}
-            <motion.div
-              variants={fadeInUp}
-              initial="hidden"
-              animate="visible"
-              className="card bg-base-100 border border-base-200 shadow-xs p-4 sm:p-5 space-y-4"
-            >
-              {/* Search input */}
-              <div className="relative">
-                <Search className="w-4 h-4 text-base-content/40 absolute left-3.5 top-1/2 -translate-y-1/2" />
+              <div className="relative w-full sm:w-64">
+                <Search
+                  className="w-4 h-4 text-ink-faint absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+                  aria-hidden="true"
+                />
                 <input
                   type="text"
-                  placeholder="Tìm kiếm theo chức danh công việc, tên công ty..."
                   value={searchKeyword}
                   onChange={(e) => setSearchKeyword(e.target.value)}
-                  className="input input-sm input-bordered w-full pl-9 pr-4 text-xs sm:text-sm rounded-lg"
+                  placeholder="Tìm theo vị trí hoặc công ty..."
+                  aria-label="Tìm đơn ứng tuyển"
+                  className="w-full h-10 pl-9 pr-3 rounded-control border border-line-strong bg-surface text-[13px] text-ink placeholder:text-ink-faint focus:outline-none focus:border-petrol-600"
                 />
               </div>
+            </div>
 
-              {/* Filter Tabs */}
-              <div className="flex items-center gap-1.5 overflow-x-auto pb-1 scrollbar-none">
-                <Filter className="w-3.5 h-3.5 text-base-content/40 shrink-0 mr-1" />
-                {FILTER_TABS.map((tab) => {
-                  const isActive = selectedStatus === tab.key;
-                  return (
-                    <button
-                      key={tab.key}
-                      onClick={() => setSelectedStatus(tab.key)}
-                      className={`btn btn-xs whitespace-nowrap rounded-full transition-all ${
-                        isActive
-                          ? "btn-primary shadow-xs"
-                          : "btn-ghost text-base-content/70 hover:bg-base-200"
-                      }`}
-                    >
-                      {tab.label}
-                    </button>
-                  );
-                })}
-              </div>
-            </motion.div>
+            <Tabs
+              value={selectedStatus}
+              onChange={setSelectedStatus}
+              items={FILTER_TABS}
+            />
 
-            {/* Loading Skeleton */}
-            {loading && (
-              <div className="space-y-3">
-                {[1, 2, 3].map((i) => (
-                  <div
-                    key={i}
-                    className="card bg-base-100 border border-base-200 p-5 space-y-4 animate-pulse"
-                  >
-                    <div className="flex items-center gap-4">
-                      <div className="w-14 h-14 bg-base-200 rounded-xl" />
-                      <div className="flex-1 space-y-2">
-                        <div className="h-4 bg-base-200 rounded w-1/2" />
-                        <div className="h-3 bg-base-200 rounded w-1/3" />
-                      </div>
-                    </div>
-                    <div className="h-8 bg-base-200 rounded" />
-                    <div className="h-10 bg-base-200 rounded" />
-                  </div>
+            {loading ? (
+              <Panel className="divide-y divide-line overflow-hidden">
+                {Array.from({ length: 5 }).map((_, i) => (
+                  <div key={i} className="p-4 h-16 animate-pulse bg-surface" />
                 ))}
-              </div>
-            )}
+              </Panel>
+            ) : error ? (
+              <EmptyState
+                title={error}
+                description="Kết nối máy chủ bị gián đoạn. Thử tải lại."
+                actionLabel="Thử lại"
+                onAction={fetchApplications}
+              />
+            ) : filteredApplications.length === 0 ? (
+              <EmptyState
+                title="Chưa có đơn ứng tuyển nào."
+                description={
+                  selectedStatus !== "ALL" || searchKeyword
+                    ? "Thử bỏ bớt bộ lọc để xem toàn bộ đơn của bạn."
+                    : "Bắt đầu tìm việc IT phù hợp và nộp hồ sơ để theo dõi tại đây."
+                }
+                actionLabel={
+                  selectedStatus !== "ALL" || searchKeyword
+                    ? "Xem tất cả đơn"
+                    : "Tìm việc làm"
+                }
+                onAction={() => {
+                  if (selectedStatus !== "ALL" || searchKeyword) {
+                    setSelectedStatus("ALL");
+                    setSearchKeyword("");
+                  } else {
+                    window.location.href = "/jobs";
+                  }
+                }}
+              />
+            ) : (
+              <>
+                {/* Bảng trên desktop */}
+                <Panel className="hidden md:block overflow-hidden">
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-left border-collapse">
+                      <thead>
+                        <tr className="border-b border-line bg-mist text-[13px] font-semibold text-ink-soft">
+                          <th className="py-3 px-4">Vị trí · Công ty</th>
+                          <th className="py-3 px-4">Ngày nộp</th>
+                          <th className="py-3 px-4">Trạng thái</th>
+                          <th className="py-3 px-4 text-right">Cập nhật gần nhất</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-line text-[14px]">
+                        {filteredApplications.map((app) => {
+                          const appId = app.applicationId || app.id;
+                          const jobTitle =
+                            app.jobPost?.title || app.jobTitle || "Vị trí đã ứng tuyển";
+                          const companyName = getCompanyDisplayName(app);
+                          const companyLogo =
+                            app.companyLogo || app.company?.logo || app.jobPost?.companyLogo;
+                          const status = app.applicationStatus || app.status || "APPLIED";
+                          const appliedAt = app.appliedAt || app.createdAt;
+                          const updatedAt = app.updatedAt || appliedAt;
 
-            {/* Error Message */}
-            {!loading && error && (
-              <motion.div
-                variants={shakeIn}
-                initial="hidden"
-                animate="visible"
-                className="alert alert-error shadow-sm text-xs sm:text-sm"
-              >
-                <AlertCircle className="w-5 h-5 shrink-0" />
-                <span>{error}</span>
-                <button onClick={fetchApplications} className="btn btn-xs btn-outline ml-auto">
-                  Thử lại
-                </button>
-              </motion.div>
-            )}
-
-            {/* Empty State */}
-            {!loading && !error && filteredApplications.length === 0 && (
-              <motion.div
-                variants={fadeInUp}
-                initial="hidden"
-                animate="visible"
-                className="card bg-base-100 border border-base-200 p-8 sm:p-12 text-center flex flex-col items-center"
-              >
-                <div className="w-14 h-14 rounded-full bg-base-200 flex items-center justify-center text-base-content/40 mb-3">
-                  <Briefcase className="w-7 h-7" />
-                </div>
-                <h3 className="text-base font-bold text-base-content">
-                  Chưa có đơn ứng tuyển nào phù hợp
-                </h3>
-                <p className="text-xs sm:text-sm text-base-content/60 max-w-sm mt-1 mb-5">
-                  {selectedStatus !== "ALL" || searchKeyword.trim()
-                    ? "Không tìm thấy hồ sơ với bộ lọc hiện tại. Vui lòng thử chọn trạng thái khác."
-                    : "Bạn chưa nộp hồ sơ vào vị trí tuyển dụng nào. Hãy khám phá các công việc phù hợp ngay!"}
-                </p>
-                <Link to="/jobs" className="btn btn-primary btn-sm gap-1.5 shadow-xs">
-                  <Search className="w-4 h-4" />
-                  Tìm kiếm việc làm ngay
-                </Link>
-              </motion.div>
-            )}
-
-            {/* Applications List */}
-            {!loading && !error && filteredApplications.length > 0 && (
-              <AnimatePresence mode="wait">
-                <motion.div
-                  key={selectedStatus}
-                  variants={staggerContainer(0.06, 0.04)}
-                  initial="hidden"
-                  animate="visible"
-                  exit={{ opacity: 0, y: 10, transition: { duration: 0.15 } }}
-                  className="space-y-4"
-                >
-                  <AnimatePresence mode="popLayout">
-                    {filteredApplications.map((app) => {
-                      const appKey = app.applicationId || app.id;
-                      const statusInfo =
-                        STATUS_CONFIG[app.applicationStatus] || STATUS_CONFIG.APPLIED;
-                      const StatusIcon = statusInfo.icon;
-                      const canWithdraw = ["APPLIED", "VIEWED", "REVIEWING"].includes(
-                        app.applicationStatus
-                      );
-                      const canRemind = ["APPLIED", "VIEWED", "REVIEWING"].includes(
-                        app.applicationStatus
-                      );
-                      const isCooldown = isRemindCooldown(app.lastRemindedAt);
-                      const isExpanded = expandedCards.has(appKey);
-                      const steps = getProgressSteps(app.applicationStatus);
-                      const histories = getTimelineHistories(app);
-                      const companyName =
-                        app.companyName ||
-                        app.company?.companyName ||
-                        "Công ty tuyển dụng";
-                      const companyLogo = app.companyLogo || app.company?.logo;
-                      const recruiterId =
-                        app.jobPost?.recruiterId || app.recruiterId;
-                      const isHighlighted = highlightedAppId === appKey;
-
-                      return (
-                        <motion.div
-                          id={`app-card-${appKey}`}
-                          key={appKey}
-                          layout
-                          variants={listItemEnter}
-                          exit="exit"
-                          transition={{ duration: 0.2 }}
-                          className={`card bg-base-100 border shadow-2xs hover:border-primary/40 transition-colors p-4 sm:p-5 flex flex-col gap-4 rounded-xl ${
-                            isHighlighted
-                              ? "border-primary ring-2 ring-primary/20 bg-primary/2"
-                              : "border-base-200 hover:border-primary/30"
-                          }`}
-                        >
-                          {/* ── Khối 1: Header thẻ ứng tuyển (Logo, Title, Company, Meta, Actions) ── */}
-                          <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
-                            <div className="flex items-start gap-3.5 min-w-0 flex-1">
-                              {/* Logo công ty */}
-                              {companyLogo ? (
-                                <img
-                                  src={companyLogo}
-                                  alt={companyName}
-                                  className="w-13 h-13 sm:w-15 sm:h-15 rounded-xl object-contain bg-base-100 p-1.5 border border-base-200 shrink-0 shadow-xs"
-                                  onError={(e) => {
-                                    e.target.style.display = "none";
-                                  }}
-                                />
-                              ) : (
-                                <div className="w-13 h-13 sm:w-15 sm:h-15 rounded-xl bg-primary/10 text-primary flex items-center justify-center border border-primary/20 shrink-0 shadow-xs">
-                                  <Building2 className="w-7 h-7" />
-                                </div>
-                              )}
-
-                              {/* Thông tin công việc */}
-                              <div className="min-w-0 flex-1">
-                                <div className="flex items-center gap-2 flex-wrap">
-                                  <span className="badge badge-success badge-xs gap-1 text-white font-bold px-2 py-0.5">
-                                    <Sparkles className="w-2.5 h-2.5" />
-                                    TOP
-                                  </span>
-
-                                  <Link
-                                    to={`/jobs/${app.jobId}`}
-                                    className="text-base sm:text-lg font-bold text-base-content hover:text-primary transition-colors truncate"
-                                  >
-                                    {app.jobPost?.title || app.jobTitle || "Công việc tuyển dụng"}
-                                  </Link>
-                                </div>
-
-                                <p className="text-xs sm:text-sm font-medium text-base-content/80 mt-0.5 truncate">
-                                  {companyName}
-                                </p>
-
-                                <div className="flex flex-wrap items-center gap-x-4 gap-y-1 mt-1 text-2xs sm:text-xs text-base-content/60">
-                                  <span className="flex items-center gap-1">
-                                    <Calendar className="w-3.5 h-3.5 text-base-content/40" />
-                                    Ứng tuyển: {formatDate(app.appliedAt)}
-                                  </span>
-
-                                  {(app.cvUrl || app.cvTitle || app.cvName) && (
-                                    <a
-                                      href={app.cvUrl || "#"}
-                                      target={app.cvUrl ? "_blank" : undefined}
-                                      rel="noopener noreferrer"
-                                      className="flex items-center gap-1 text-primary hover:underline font-medium"
-                                      onClick={(e) => {
-                                        if (!app.cvUrl) {
-                                          e.preventDefault();
-                                          setDetailApp(app);
-                                        }
-                                      }}
-                                    >
-                                      <FileText className="w-3.5 h-3.5" />
-                                      {app.cvTitle || app.cvName || "CV ứng tuyển"}
-                                      {app.cvUrl && (
-                                        <ExternalLink className="w-2.5 h-2.5" />
-                                      )}
-                                    </a>
-                                  )}
-                                </div>
-                              </div>
-                            </div>
-
-                            {/* Cụm nút hành động góc phải (Nhắc NTD & Nhắn tin) */}
-                            <div className="flex items-center gap-2 self-start shrink-0 pt-0.5">
-                              {canRemind && (
-                                <button
-                                  type="button"
-                                  onClick={() => handleRemindRecruiter(appKey)}
-                                  disabled={isCooldown || remindingId === appKey}
-                                  className={`btn btn-xs rounded-full gap-1.5 transition-all font-semibold ${
-                                    isCooldown
-                                      ? "btn-ghost text-base-content/40 cursor-not-allowed bg-base-200/80"
-                                      : "btn-outline btn-success hover:bg-success hover:text-white shadow-xs"
-                                  }`}
-                                  title={
-                                    isCooldown
-                                      ? "Bạn đã gửi lời nhắc gần đây. Có thể nhắc lại sau 24h"
-                                      : "Nhắc nhở Nhà tuyển dụng xem và phản hồi hồ sơ của bạn"
-                                  }
-                                >
-                                  {remindingId === appKey ? (
-                                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                                  ) : (
-                                    <BellRing className="w-3.5 h-3.5" />
-                                  )}
-                                  <span>{isCooldown ? "Đã nhắc NTD" : "Nhắc NTD"}</span>
-                                </button>
-                              )}
-
-                              <Link
-                                to={
-                                  recruiterId
-                                    ? `/chat?recipientId=${recruiterId}`
-                                    : "/chat"
-                                }
-                                className="btn btn-xs btn-outline btn-ghost text-base-content/75 hover:bg-base-200 rounded-full gap-1.5"
-                                title="Nhắn tin trao đổi với Nhà tuyển dụng"
-                              >
-                                <MessageSquare className="w-3.5 h-3.5" />
-                                <span>Nhắn tin</span>
-                              </Link>
-                            </div>
-                          </div>
-
-                          {/* ── Khối 2: Banner nhắc nhở / Trạng thái hiện tại ── */}
-                          {app.lastRemindedAt ? (
-                            <div className="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-success/10 border border-success/25 text-success text-xs font-medium">
-                              <BellRing className="w-4 h-4 shrink-0" />
-                              <span>
-                                Bạn đã gửi lời nhắc NTD xem và phản hồi CV của bạn (
-                                {formatDateOnly(app.lastRemindedAt)})
-                              </span>
-                            </div>
-                          ) : (
-                            <div
-                              className={`flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-medium border ${statusInfo.badgeClass}`}
+                          return (
+                            <tr
+                              key={appId}
+                              onClick={() => handleOpenDetail(app)}
+                              className="hover:bg-mist cursor-pointer transition-colors"
                             >
-                              <StatusIcon className="w-4 h-4 shrink-0" />
-                              <span>{statusInfo.description}</span>
-                            </div>
-                          )}
-
-                          {/* ── Khối 3: Stepper tiến trình ứng tuyển 5 bước ngang ── */}
-                          <div className="w-full py-1 sm:py-2 px-1 sm:px-2">
-                            <div className="relative flex items-center justify-between">
-                              {steps.map((step, sIdx) => {
-                                const nextStep = steps[sIdx + 1];
-                                const isTerminalRejected = step.status === "REJECTED";
-                                const isTerminalWithdrawn = step.status === "WITHDRAWN";
-
-                                let circleClass =
-                                  "bg-base-100 border-2 border-base-300 text-base-content/30";
-                                let iconNode = (
-                                  <span className="w-1.5 h-1.5 rounded-full bg-base-content/25" />
-                                );
-
-                                if (step.done) {
-                                  if (isTerminalRejected) {
-                                    circleClass =
-                                      "bg-error text-white border-error ring-4 ring-error/15";
-                                    iconNode = <XCircle className="w-3.5 h-3.5" />;
-                                  } else if (isTerminalWithdrawn) {
-                                    circleClass =
-                                      "bg-slate-500 text-white border-slate-500 ring-4 ring-slate-400/15";
-                                    iconNode = <Undo2 className="w-3 h-3" />;
-                                  } else {
-                                    circleClass =
-                                      "bg-success text-white border-success ring-4 ring-success/15";
-                                    iconNode = <Check className="w-3.5 h-3.5 stroke-[3]" />;
-                                  }
-                                }
-
-                                // Màu vạch kết nối sang bước kế tiếp (chỉ xanh khi bước kế tiếp đã hoàn thành)
-                                let nextLineColor = "bg-base-300";
-                                if (nextStep?.done) {
-                                  if (nextStep.status === "REJECTED") {
-                                    nextLineColor = "bg-error/70";
-                                  } else if (nextStep.status === "WITHDRAWN") {
-                                    nextLineColor = "bg-slate-400";
-                                  } else {
-                                    nextLineColor = "bg-success";
-                                  }
-                                }
-
-                                return (
-                                  <div
-                                    key={step.key || sIdx}
-                                    className="relative flex flex-col items-center flex-1"
-                                  >
-                                    {/* Vạch kết nối sang bước kế tiếp (kết thúc chính xác tại tâm icon kế tiếp) */}
-                                    {sIdx < steps.length - 1 && (
-                                      <div
-                                        className={`absolute top-3 left-1/2 w-full h-0.5 -translate-y-1/2 z-0 transition-colors duration-300 ${nextLineColor}`}
-                                      />
-                                    )}
-
-                                    <div
-                                      className={`w-6 h-6 rounded-full flex items-center justify-center transition-all duration-300 shadow-xs relative z-10 ${circleClass}`}
-                                    >
-                                      {iconNode}
-                                    </div>
-                                    <span
-                                      className={`mt-1.5 text-3xs sm:text-2xs text-center line-clamp-1 ${
-                                        step.done
-                                          ? isTerminalRejected
-                                            ? "text-error font-semibold"
-                                            : isTerminalWithdrawn
-                                            ? "text-slate-600 font-semibold"
-                                            : "text-success font-semibold"
-                                          : "text-base-content/50 font-normal"
-                                      }`}
-                                    >
-                                      {step.label}
-                                    </span>
+                              <td className="py-3.5 px-4">
+                                <div className="flex items-center gap-3 min-w-0">
+                                  <CompanyLogo
+                                    src={companyLogo}
+                                    name={companyName}
+                                    size={40}
+                                  />
+                                  <div className="min-w-0">
+                                    <p className="font-semibold text-ink truncate max-w-[320px]">
+                                      {jobTitle}
+                                    </p>
+                                    <p className="text-[13px] text-ink-soft truncate max-w-[320px]">
+                                      {companyName}
+                                    </p>
                                   </div>
-                                );
-                              })}
-                            </div>
-                          </div>
-
-                          {/* ── Khối 4: Accordion Chi tiết tiến trình ứng tuyển ── */}
-                          <div className="border-t border-base-200/80 pt-2.5">
-                            <button
-                              type="button"
-                              onClick={() => toggleAccordion(appKey)}
-                              className="w-full flex items-center justify-between text-xs sm:text-sm font-semibold text-base-content/85 hover:text-primary transition-colors py-1 group"
-                            >
-                              <span className="flex items-center gap-1.5">
-                                Chi tiết tiến trình ứng tuyển
-                              </span>
-                              <span className="flex items-center gap-1 text-2xs text-base-content/50 group-hover:text-primary">
-                                {isExpanded ? "Thu gọn" : "Xem chi tiết"}
-                                {isExpanded ? (
-                                  <ChevronUp className="w-4 h-4" />
+                                </div>
+                              </td>
+                              <td className="py-3.5 px-4 font-mono text-[13px] text-ink-soft tabular-nums whitespace-nowrap">
+                                {appliedAt ? formatDateVi(appliedAt) : "—"}
+                              </td>
+                              <td className="py-3.5 px-4 whitespace-nowrap">
+                                {status === "WITHDRAWN" ? (
+                                  <span className="inline-flex items-center px-2 py-1 rounded-tag border border-line text-[12px] font-medium text-ink-faint">
+                                    Đã rút
+                                  </span>
                                 ) : (
-                                  <ChevronDown className="w-4 h-4" />
+                                  <StatusTrack status={status} variant="compact" />
                                 )}
-                              </span>
-                            </button>
+                              </td>
+                              <td className="py-3.5 px-4 text-right font-mono text-[12px] text-ink-faint tabular-nums whitespace-nowrap">
+                                {updatedAt ? formatShortTimestamp(updatedAt) : "—"}
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
+                </Panel>
 
-                            <AnimatePresence>
-                              {isExpanded && (
-                                <motion.div
-                                  initial={{ opacity: 0, height: 0 }}
-                                  animate={{ opacity: 1, height: "auto" }}
-                                  exit={{ opacity: 0, height: 0 }}
-                                  transition={{ duration: 0.2 }}
-                                  className="overflow-hidden"
-                                >
-                                  <div className="mt-3 space-y-3.5 pl-2 sm:pl-3 border-l-2 border-primary/25 ml-2 pb-1">
-                                    {histories.map((h, hIdx) => {
-                                      const isLatest = hIdx === 0;
-                                      return (
-                                        <div
-                                          key={h.historyId || hIdx}
-                                          className="relative pl-4 text-xs"
-                                        >
-                                          {/* Timeline Dot */}
-                                          <div
-                                            className={`absolute -left-[19px] top-1 w-2.5 h-2.5 rounded-full border-2 bg-base-100 ${
-                                              isLatest
-                                                ? "border-success bg-success ring-4 ring-success/20"
-                                                : "border-base-content/30"
-                                            }`}
-                                          />
-                                          <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
-                                            {isLatest && (
-                                              <span className="inline-flex items-center px-1.5 py-0.5 rounded text-3xs font-bold bg-success/15 text-success">
-                                                • Mới nhất
-                                              </span>
-                                            )}
-                                            <span className="font-semibold text-base-content">
-                                              {getStatusTimelineLabel(h.applicationStatus)}
-                                            </span>
-                                            <span className="text-2xs text-base-content/50">
-                                              {formatDetailDate(h.changedAt)}
-                                            </span>
-                                          </div>
-                                          {h.note && (
-                                            <p className="mt-1 text-2xs text-base-content/75 italic bg-base-200/50 p-2 rounded-lg border border-base-200/80">
-                                              "{h.note}"
-                                            </p>
-                                          )}
-                                        </div>
-                                      );
-                                    })}
-                                  </div>
-                                </motion.div>
-                              )}
-                            </AnimatePresence>
+                {/* Danh sách thẻ dọc trên mobile */}
+                <div className="md:hidden space-y-3">
+                  {filteredApplications.map((app) => {
+                    const appId = app.applicationId || app.id;
+                    const jobTitle =
+                      app.jobPost?.title || app.jobTitle || "Vị trí đã ứng tuyển";
+                    const companyName = getCompanyDisplayName(app);
+                    const status = app.applicationStatus || app.status || "APPLIED";
+                    const appliedAt = app.appliedAt || app.createdAt;
+
+                    return (
+                      <Panel
+                        key={appId}
+                        role="button"
+                        tabIndex={0}
+                        onClick={() => handleOpenDetail(app)}
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter" || e.key === " ") {
+                            e.preventDefault();
+                            handleOpenDetail(app);
+                          }
+                        }}
+                        className="p-4 space-y-3 hover:border-petrol-600 cursor-pointer transition-colors"
+                      >
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="min-w-0">
+                            <p className="text-[15px] font-semibold text-ink line-clamp-2">
+                              {jobTitle}
+                            </p>
+                            <p className="text-[13px] text-ink-soft mt-0.5">
+                              {companyName}
+                            </p>
                           </div>
-
-                          {/* ── Khối 5: Chân thẻ (Thao tác rút đơn, xem chi tiết) ── */}
-                          <div className="border-t border-base-200/60 pt-2.5 flex items-center justify-between gap-3">
-                            <div className="flex items-center gap-2">
-                              <Link
-                                to={`/jobs/${app.jobId}`}
-                                className="btn btn-ghost btn-xs text-base-content/70 hover:text-primary gap-1"
-                              >
-                                <ExternalLink className="w-3.5 h-3.5" />
-                                Chi tiết tin tuyển dụng
-                              </Link>
-                              <button
-                                type="button"
-                                onClick={() => handleOpenDetail(app)}
-                                className="btn btn-ghost btn-xs text-primary font-medium hover:bg-primary/10 gap-1"
-                              >
-                                Xem chi tiết đơn
-                                <ChevronRight className="w-3.5 h-3.5" />
-                              </button>
-                            </div>
-
-                            {canWithdraw && (
-                              <motion.button
-                                whileTap={{ scale: 0.94 }}
-                                onClick={() => setWithdrawApp(app)}
-                                className="btn btn-outline btn-error btn-xs gap-1"
-                                title="Rút hồ sơ ứng tuyển nếu bạn không còn nhu cầu"
-                              >
-                                <Undo2 className="w-3 h-3" />
-                                Rút hồ sơ
-                              </motion.button>
-                            )}
-                          </div>
-                        </motion.div>
-                      );
-                    })}
-                  </AnimatePresence>
-                </motion.div>
-              </AnimatePresence>
+                          {status === "WITHDRAWN" ? (
+                            <span className="px-2 py-1 rounded-tag border border-line text-[12px] text-ink-faint shrink-0">
+                              Đã rút
+                            </span>
+                          ) : (
+                            <StatusTrack status={status} variant="compact" />
+                          )}
+                        </div>
+                        <p className="font-mono text-[12px] text-ink-faint tabular-nums">
+                          Nộp ngày {appliedAt ? formatDateVi(appliedAt) : "—"}
+                        </p>
+                      </Panel>
+                    );
+                  })}
+                </div>
+              </>
             )}
           </div>
         </div>
       </main>
 
-      {/* Confirm Withdraw Modal */}
-      <Modal
-        isOpen={Boolean(withdrawApp)}
-        onClose={() => (withdrawLoading ? null : setWithdrawApp(null))}
-        title="Xác nhận rút hồ sơ ứng tuyển"
-        maxWidth="max-w-md"
-      >
-        <div className="flex flex-col items-center text-center">
-          <motion.div
-            variants={scaleInBounce}
-            initial="hidden"
-            animate="visible"
-            className="w-12 h-12 rounded-full bg-error/10 text-error flex items-center justify-center mb-4 ring-8 ring-error/5"
-          >
-            <Undo2 className="w-6 h-6" />
-          </motion.div>
-
-          <h4 className="text-base font-bold text-base-content mb-1">
-            Bạn có chắc muốn rút hồ sơ ứng tuyển?
-          </h4>
-          <p className="text-xs sm:text-sm text-base-content/70 max-w-xs mb-2">
-            Vị trí:{" "}
-            <span className="font-semibold text-base-content">
-              {withdrawApp?.jobPost?.title || "Công việc"}
-            </span>
-          </p>
-          <p className="text-2xs sm:text-xs text-base-content/50 max-w-xs mb-6">
-            Lưu ý: Sau khi rút hồ sơ, nhà tuyển dụng sẽ không thể xử lý đơn ứng tuyển này nữa. Thao tác này không thể hoàn tác.
-          </p>
-
-          <div className="flex items-center gap-3 w-full justify-end">
-            <button
-              onClick={() => setWithdrawApp(null)}
-              disabled={withdrawLoading}
-              className="btn btn-sm btn-ghost"
-            >
-              Hủy
-            </button>
-            <button
-              onClick={handleConfirmWithdraw}
-              disabled={withdrawLoading}
-              className="btn btn-sm btn-error text-white gap-1.5"
-            >
-              {withdrawLoading && <span className="loading loading-spinner loading-xs" />}
-              Xác nhận rút đơn
-            </button>
-          </div>
-        </div>
-      </Modal>
-
-      {/* Detail Application Modal */}
-      <Modal
-        isOpen={Boolean(detailApp)}
-        onClose={() => setDetailApp(null)}
-        title="Chi tiết đơn ứng tuyển"
-        maxWidth="max-w-lg"
-      >
-        {detailApp && (
-          <div className="space-y-4 text-xs sm:text-sm">
-            <div>
-              <p className="text-xs text-base-content/60">Vị trí ứng tuyển</p>
-              <h3 className="text-base font-bold text-base-content mt-0.5">
-                {detailApp.jobPost?.title || detailApp.jobTitle || "Tin tuyển dụng"}
-              </h3>
-              <p className="text-xs text-base-content/75 font-medium mt-0.5">
-                {detailApp.companyName || detailApp.company?.companyName || "Doanh nghiệp tuyển dụng"}
-              </p>
+      {/* Drawer / Modal chi tiết đơn ứng tuyển */}
+      {detailApp && (
+        <div
+          className="fixed inset-0 z-50 flex justify-end"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Chi tiết đơn ứng tuyển"
+        >
+          <div
+            onClick={() => setDetailApp(null)}
+            className="fixed inset-0 bg-ink/30"
+          />
+          <div className="relative z-10 w-full max-w-[560px] bg-surface border-l border-line shadow-pop h-full flex flex-col overflow-hidden">
+            <div className="px-6 py-5 border-b border-line flex items-start justify-between gap-4 shrink-0">
+              <div className="min-w-0 space-y-1">
+                <h2 className="text-[18px] font-semibold text-ink leading-snug">
+                  {detailApp.jobPost?.title || detailApp.jobTitle || "Đơn ứng tuyển"}
+                </h2>
+                <p className="text-[14px] text-ink-soft">
+                  {getCompanyDisplayName(detailApp)}
+                </p>
+                {detailApp.salary && (
+                  <div className="pt-0.5">
+                    <Salary value={detailApp.salary} size="sm" />
+                  </div>
+                )}
+              </div>
+              <button
+                type="button"
+                onClick={() => setDetailApp(null)}
+                aria-label="Đóng chi tiết đơn"
+                className="w-9 h-9 rounded-control hover:bg-mist text-ink-soft hover:text-ink flex items-center justify-center shrink-0 cursor-pointer"
+              >
+                <X className="w-5 h-5" aria-hidden="true" />
+              </button>
             </div>
 
-            <div className="grid grid-cols-2 gap-3 p-3 bg-base-200/50 rounded-box border border-base-200">
-              <div>
-                <p className="text-2xs text-base-content/60">Trạng thái hiện tại</p>
-                <p className="font-semibold text-primary mt-0.5">
-                  {STATUS_CONFIG[detailApp.applicationStatus || detailApp.status]?.label ||
-                    detailApp.applicationStatus ||
-                    detailApp.status}
-                </p>
+            <div className="flex-1 overflow-y-auto p-6 space-y-6">
+              {/* StatusTrack full */}
+              <div className="space-y-2.5">
+                <h3 className="text-[14px] font-semibold text-ink">Tiến độ xét duyệt</h3>
+                {(detailApp.applicationStatus || detailApp.status) === "WITHDRAWN" ? (
+                  <p className="text-[14px] text-ink-soft">
+                    Bạn đã rút đơn ứng tuyển này.
+                  </p>
+                ) : (
+                  <StatusTrack
+                    status={detailApp.applicationStatus || detailApp.status || "APPLIED"}
+                    history={buildHistory(detailApp)}
+                    variant="full"
+                  />
+                )}
               </div>
-              <div>
-                <p className="text-2xs text-base-content/60">Thời gian nộp</p>
-                <p className="font-medium text-base-content mt-0.5">
-                  {formatDate(detailApp.appliedAt)}
-                </p>
-              </div>
-            </div>
 
-            {(detailApp.cvTitle || detailApp.cvUrl || detailApp.cvName) && (
-              <div>
-                <p className="text-xs text-base-content/60 mb-1">CV đính kèm</p>
-                <div className="flex items-center gap-2 p-2.5 bg-base-200/40 rounded-box border border-base-200">
-                  <FileText className="w-4 h-4 text-primary" />
-                  <span className="font-medium text-base-content truncate flex-1">
-                    {detailApp.cvTitle || detailApp.cvName || "CV đính kèm"}
-                  </span>
-                  {detailApp.cvUrl && (
+              {/* Snapshot CV đã nộp */}
+              <div className="space-y-2">
+                <h3 className="text-[14px] font-semibold text-ink">CV đã nộp</h3>
+                <div className="p-4 rounded-surface bg-mist border border-line flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-3 min-w-0">
+                    <FileText className="w-5 h-5 text-petrol-700 shrink-0" aria-hidden="true" />
+                    <span className="text-[14px] font-medium text-ink truncate">
+                      {detailApp.cvTitle || detailApp.cvSnapshot?.title || "CV đã đính kèm"}
+                    </span>
+                  </div>
+                  {(detailApp.cvUrl || detailApp.cvSnapshot?.fileUrl) && (
                     <a
-                      href={detailApp.cvUrl}
+                      href={detailApp.cvUrl || detailApp.cvSnapshot?.fileUrl}
                       target="_blank"
-                      rel="noopener noreferrer"
-                      className="btn btn-ghost btn-xs text-primary gap-1"
+                      rel="noreferrer"
+                      className="inline-flex items-center gap-1 text-[13px] font-medium text-petrol-700 hover:underline shrink-0"
                     >
-                      Xem file
-                      <ExternalLink className="w-3 h-3" />
+                      <span>Xem CV</span>
+                      <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
                     </a>
                   )}
                 </div>
               </div>
-            )}
 
-            {detailApp.coverLetter && (
-              <div>
-                <p className="text-xs text-base-content/60 mb-1">Thư giới thiệu (Cover Letter)</p>
-                <div className="p-3 bg-base-200/30 rounded-box border border-base-200 whitespace-pre-line text-base-content/80 text-xs">
-                  {detailApp.coverLetter}
+              {detailApp.coverLetter && (
+                <div className="space-y-2">
+                  <h3 className="text-[14px] font-semibold text-ink">Thư giới thiệu</h3>
+                  <p className="p-4 rounded-surface bg-mist border border-line text-[14px] text-ink-soft whitespace-pre-line leading-[1.6]">
+                    {detailApp.coverLetter}
+                  </p>
+                </div>
+              )}
+
+              {/* Hành động */}
+              <div className="pt-4 border-t border-line flex flex-wrap items-center justify-between gap-3">
+                {detailApp.jobId && (
+                  <Link
+                    to={`/jobs/${detailApp.jobId}`}
+                    className="text-[13px] font-medium text-petrol-700 hover:underline"
+                  >
+                    Xem tin tuyển dụng
+                  </Link>
+                )}
+
+                <div className="flex items-center gap-2 ml-auto">
+                  {["APPLIED", "VIEWED", "REVIEWING"].includes(
+                    detailApp.applicationStatus || detailApp.status,
+                  ) && (
+                    <>
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        loading={remindingId === (detailApp.applicationId || detailApp.id)}
+                        disabled={isRemindCooldown(detailApp.lastRemindedAt)}
+                        onClick={() =>
+                          handleRemindRecruiter(detailApp.applicationId || detailApp.id)
+                        }
+                      >
+                        {isRemindCooldown(detailApp.lastRemindedAt)
+                          ? "Đã nhắc gần đây"
+                          : "Nhắc nhà tuyển dụng"}
+                      </Button>
+                      <Button
+                        variant="danger"
+                        size="sm"
+                        onClick={() => setWithdrawApp(detailApp)}
+                      >
+                        Rút đơn
+                      </Button>
+                    </>
+                  )}
                 </div>
               </div>
-            )}
-
-            {/* History timeline if available */}
-            {detailApp.statusHistories && detailApp.statusHistories.length > 0 && (
-              <div>
-                <p className="text-xs text-base-content/60 mb-2 font-medium">Lịch sử trạng thái</p>
-                <div className="space-y-3 relative pl-6 before:absolute before:left-2 before:top-2 before:bottom-2 before:w-0.5 before:bg-base-300">
-                  {detailApp.statusHistories.map((hist, idx) => {
-                    const st = hist.status || hist.applicationStatus;
-                    const stCfg = STATUS_CONFIG[st] || STATUS_CONFIG.APPLIED;
-                    const isApplicant =
-                      hist.changedBy === detailApp.jobSeekerId ||
-                      hist.changedBy === detailApp.userId;
-                    return (
-                      <div key={idx} className="relative space-y-1">
-                        <span className="absolute -left-6 top-1 w-3 h-3 rounded-full bg-primary ring-4 ring-base-100" />
-                        <div className="flex items-center gap-2">
-                          <span
-                            className={`badge badge-sm font-medium border ${stCfg.badgeClass}`}
-                          >
-                            {stCfg.label}
-                          </span>
-                          <span className="text-2xs text-base-content/50">
-                            {formatDate(hist.changedAt)}
-                          </span>
-                        </div>
-                        {hist.note && (
-                          <p className="text-xs text-base-content/80 font-medium">
-                            {hist.note}
-                          </p>
-                        )}
-                        <p className="text-2xs text-base-content/50">
-                          Bởi: {isApplicant ? "Bạn (Ứng viên)" : "Nhà tuyển dụng"}
-                        </p>
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-            )}
-            <div className="pt-3 border-t border-base-200 flex justify-end">
-              <button
-                onClick={() => setDetailApp(null)}
-                className="btn btn-sm btn-ghost"
-              >
-                Đóng
-              </button>
             </div>
           </div>
-        )}
-      </Modal>
+        </div>
+      )}
 
-      {/* Footer */}
+      {/* Modal xác nhận rút đơn */}
+      {withdrawApp && (
+        <div
+          className="fixed inset-0 z-[60] flex items-center justify-center p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Xác nhận rút đơn"
+        >
+          <div
+            onClick={() => !withdrawLoading && setWithdrawApp(null)}
+            className="fixed inset-0 bg-ink/35"
+          />
+          <Panel className="relative z-10 w-full max-w-md p-6 shadow-pop space-y-4">
+            <h2 className="text-[18px] font-semibold text-ink">Rút đơn ứng tuyển?</h2>
+            <p className="text-[14px] text-ink-soft leading-relaxed">
+              Bạn có chắc muốn rút đơn cho vị trí{" "}
+              <strong className="text-ink">
+                {withdrawApp.jobPost?.title || withdrawApp.jobTitle}
+              </strong>
+              ? Nhà tuyển dụng sẽ không tiếp tục xét hồ sơ này.
+            </p>
+            <div className="flex justify-end gap-2.5 pt-2">
+              <Button
+                variant="secondary"
+                size="sm"
+                disabled={withdrawLoading}
+                onClick={() => setWithdrawApp(null)}
+              >
+                Hủy
+              </Button>
+              <Button
+                variant="danger"
+                size="sm"
+                loading={withdrawLoading}
+                onClick={handleConfirmWithdraw}
+              >
+                Xác nhận rút đơn
+              </Button>
+            </div>
+          </Panel>
+        </div>
+      )}
+
       <AppFooter />
     </div>
   );

@@ -1,145 +1,130 @@
 import React, { useEffect } from "react";
-import { motion, AnimatePresence } from "framer-motion";
-import { CheckCircle2, AlertCircle, Info, AlertTriangle, X } from "lucide-react";
+import { X } from "lucide-react";
 import { useToastStore } from "@/store/useToastStore";
 
-const getAlertStyle = (type) => {
-  switch (type) {
-    case "success":
-      return {
-        bg: "bg-success text-success-content",
-        icon: <CheckCircle2 className="w-5 h-5 shrink-0 mt-0.5 text-current" />,
-        defaultTitle: "Thành công",
-      };
-    case "error":
-      return {
-        bg: "bg-error text-error-content",
-        icon: <AlertCircle className="w-5 h-5 shrink-0 mt-0.5 text-current" />,
-        defaultTitle: "Đã có lỗi xảy ra",
-      };
-    case "warning":
-      return {
-        bg: "bg-warning text-warning-content",
-        icon: <AlertTriangle className="w-5 h-5 shrink-0 mt-0.5 text-current" />,
-        defaultTitle: "Cảnh báo",
-      };
-    case "info":
-    default:
-      return {
-        bg: "bg-info text-info-content",
-        icon: <Info className="w-5 h-5 shrink-0 mt-0.5 text-current" />,
-        defaultTitle: "Thông báo",
-      };
-  }
+const ACCENT_DOT = {
+  success: "#2E7D32",
+  error: "#B3402F",
+  warning: "#C98A0D",
+  info: "#146A70",
 };
 
-/**
- * Toast đơn lẻ (dành cho các component gọi trực tiếp: { toast, onClose, duration = 4000 })
- * Tự động tắt sau 4s mà không bị treo/đứng màn hình.
- */
 export const Toast = ({ toast, onClose, duration = 4000 }) => {
   useEffect(() => {
     if (!toast || !onClose || duration <= 0) return;
-
-    const timer = setTimeout(() => {
-      onClose();
-    }, duration);
-
+    const timer = setTimeout(() => onClose(), duration);
     return () => clearTimeout(timer);
   }, [toast, onClose, duration]);
 
   if (!toast) return null;
-
-  const style = getAlertStyle(toast.type);
+  const dotColor = ACCENT_DOT[toast.type] || ACCENT_DOT.info;
 
   return (
-    <div className="fixed top-4 right-4 z-[9999] pointer-events-none flex flex-col items-end w-[calc(100vw-2rem)] sm:w-full sm:max-w-md">
-      <AnimatePresence mode="wait">
-        <motion.div
-          key={toast.message || toast.title || "toast-single"}
-          initial={{ opacity: 0, y: -20, scale: 0.95 }}
-          animate={{ opacity: 1, y: 0, scale: 1 }}
-          exit={{ opacity: 0, y: -15, scale: 0.95 }}
-          transition={{ duration: 0.2 }}
-          className={`pointer-events-auto flex items-start gap-3 p-4 rounded-2xl shadow-2xl border border-black/10 w-full whitespace-normal text-left ${style.bg}`}
-        >
-          {style.icon}
-
-          <div className="flex-1 min-w-0">
-            <p className="font-bold text-sm leading-snug whitespace-normal break-words">
-              {toast.title || style.defaultTitle}
+    <div
+      role="status"
+      aria-live="polite"
+      className="fixed bottom-5 right-5 z-[9999] pointer-events-none w-[calc(100vw-2.5rem)] sm:max-w-sm"
+    >
+      <div className="pointer-events-auto flex items-start gap-3 px-4 py-3 rounded-control bg-ink text-white shadow-pop border border-ink-soft/30">
+        <span
+          className="w-2 h-2 rounded-full mt-1.5 shrink-0"
+          style={{ backgroundColor: dotColor }}
+          aria-hidden="true"
+        />
+        <div className="flex-1 min-w-0">
+          {toast.title && (
+            <p className="text-[13px] font-semibold leading-snug">{toast.title}</p>
+          )}
+          {toast.message && (
+            <p className="text-[13px] text-white/80 leading-relaxed mt-0.5">
+              {toast.message}
             </p>
-            {toast.message && (
-              <p className="text-xs mt-1 opacity-90 leading-relaxed whitespace-normal break-words">
-                {toast.message}
-              </p>
-            )}
-          </div>
-
-          {onClose && (
+          )}
+          {toast.actionLabel && toast.onAction && (
             <button
               type="button"
-              onClick={onClose}
-              className="btn btn-ghost btn-xs btn-circle shrink-0 text-current/70 hover:text-current hover:bg-black/10 ml-1"
-              aria-label="Đóng thông báo"
+              onClick={() => {
+                toast.onAction();
+                onClose?.();
+              }}
+              className="mt-2 text-[12px] font-semibold text-saffron-500 hover:underline cursor-pointer"
             >
-              <X className="w-4 h-4" />
+              {toast.actionLabel}
             </button>
           )}
-        </motion.div>
-      </AnimatePresence>
+        </div>
+        {onClose && (
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Đóng thông báo"
+            className="p-1 text-white/60 hover:text-white cursor-pointer shrink-0"
+          >
+            <X className="w-4 h-4" aria-hidden="true" />
+          </button>
+        )}
+      </div>
     </div>
   );
 };
 
-/**
- * ToastContainer toàn cục gắn tại App.jsx (hiển thị danh sách toast từ useToastStore)
- */
 export const ToastContainer = () => {
   const { toasts, removeToast } = useToastStore();
 
   if (!toasts || toasts.length === 0) return null;
 
   return (
-    <div className="fixed top-4 right-4 z-[9999] pointer-events-none flex flex-col items-end gap-2.5 w-[calc(100vw-2rem)] sm:w-full sm:max-w-md">
-      <AnimatePresence>
-        {toasts.map((item) => {
-          const style = getAlertStyle(item.type);
-
-          return (
-            <motion.div
-              key={item.id}
-              initial={{ opacity: 0, y: -20, scale: 0.95 }}
-              animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={{ opacity: 0, y: -15, scale: 0.95 }}
-              transition={{ duration: 0.2 }}
-              className={`pointer-events-auto flex items-start gap-3 p-4 rounded-2xl shadow-2xl border border-black/10 w-full whitespace-normal text-left ${style.bg}`}
-            >
-              {style.icon}
-
-              <div className="flex-1 min-w-0">
-                <p className="font-bold text-sm leading-snug whitespace-normal break-words">
-                  {item.title || style.defaultTitle}
+    <div
+      role="region"
+      aria-label="Thông báo"
+      className="fixed bottom-5 right-5 z-[9999] pointer-events-none flex flex-col items-end gap-2.5 w-[calc(100vw-2.5rem)] sm:max-w-sm"
+    >
+      {toasts.map((item) => {
+        const dotColor = ACCENT_DOT[item.type] || ACCENT_DOT.info;
+        return (
+          <div
+            key={item.id}
+            role="status"
+            className="pointer-events-auto flex items-start gap-3 px-4 py-3 rounded-control bg-ink text-white shadow-pop border border-ink-soft/30 w-full transition-opacity duration-150"
+          >
+            <span
+              className="w-2 h-2 rounded-full mt-1.5 shrink-0"
+              style={{ backgroundColor: dotColor }}
+              aria-hidden="true"
+            />
+            <div className="flex-1 min-w-0">
+              {item.title && (
+                <p className="text-[13px] font-semibold leading-snug">{item.title}</p>
+              )}
+              {item.message && (
+                <p className="text-[13px] text-white/80 leading-relaxed mt-0.5">
+                  {item.message}
                 </p>
-                {item.message && (
-                  <p className="text-xs mt-1 opacity-90 leading-relaxed whitespace-normal break-words">
-                    {item.message}
-                  </p>
-                )}
-              </div>
-
-              <button
-                type="button"
-                onClick={() => removeToast(item.id)}
-                className="btn btn-ghost btn-xs btn-circle shrink-0 text-current/70 hover:text-current hover:bg-black/10 ml-1"
-                aria-label="Đóng thông báo"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </motion.div>
-          );
-        })}
-      </AnimatePresence>
+              )}
+              {item.actionLabel && item.onAction && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    item.onAction();
+                    removeToast(item.id);
+                  }}
+                  className="mt-2 text-[12px] font-semibold text-saffron-500 hover:underline cursor-pointer"
+                >
+                  {item.actionLabel}
+                </button>
+              )}
+            </div>
+            <button
+              type="button"
+              onClick={() => removeToast(item.id)}
+              aria-label="Đóng thông báo"
+              className="p-1 text-white/60 hover:text-white cursor-pointer shrink-0"
+            >
+              <X className="w-4 h-4" aria-hidden="true" />
+            </button>
+          </div>
+        );
+      })}
     </div>
   );
 };

@@ -2,89 +2,131 @@ import daisyui from "daisyui";
 
 /** @type {import('tailwindcss').Config} */
 export default {
-  darkMode: ["class"],
-  content: [
-    "./index.html",
-    "./src/**/*.{js,jsx}",
-  ],
+  content: ["./index.html", "./src/**/*.{js,jsx}"],
   theme: {
     container: {
       center: true,
-      padding: "2rem",
+      padding: "1.5rem",
       screens: {
-        "2xl": "1400px",
+        "2xl": "1200px",
       },
     },
     extend: {
-      fontFamily: {
-        sans: [
-          "Inter",
-          "-apple-system",
-          "BlinkMacSystemFont",
-          '"Segoe UI"',
-          "Roboto",
-          '"Helvetica Neue"',
-          "Arial",
-          "sans-serif",
-        ],
-      },
       colors: {
-        border: "hsl(var(--border))",
-        input: "hsl(var(--input))",
-        ring: "hsl(var(--ring))",
-        background: "hsl(var(--background))",
-        foreground: "hsl(var(--foreground))",
-        // Bảng màu chuẩn từ color pattern người dùng:
-        // #1B365D (Deep Navy) | #005A9C (Ocean Blue) | #60C1E5 (Sky Blue) | #A0E0EF (Ice Blue)
+        // Hệ màu "Petrol & Saffron" — Jobloria
+        mist: "#F4F6F5",
+        surface: "#FFFFFF",
+        line: {
+          DEFAULT: "#DDE3E1",
+          strong: "#C3CCC9",
+        },
+        ink: {
+          DEFAULT: "#11201F",
+          soft: "#4A5957",
+          faint: "#6E7C7A",
+        },
+        petrol: {
+          50: "#EEF6F6",
+          100: "#DCEEEE",
+          600: "#146A70",
+          700: "#0E4D52",
+          800: "#0A3A3E",
+        },
+        saffron: {
+          100: "#FCEFD0",
+          500: "#F2A71B",
+          600: "#D98E0A",
+        },
+        danger: {
+          bg: "#FBE9E5",
+          DEFAULT: "#B3402F",
+        },
+        status: {
+          applied: "#6E7C7A",
+          viewed: "#4F7A93",
+          reviewing: "#C98A0D",
+          interview: "#146A70",
+          hired: "#2E7D32",
+          rejected: "#B3402F",
+        },
+        // Tương thích ngược với các lớp cũ để không lộ màu kem/vàng chanh/xanh dương
+        paper: {
+          DEFAULT: "#F4F6F5",
+          raised: "#FFFFFF",
+        },
+        marker: "#F2A71B",
+        signal: "#B3402F",
+        border: "#DDE3E1",
+        input: "#C3CCC9",
+        ring: "#146A70",
+        background: "#F4F6F5",
+        foreground: "#11201F",
         brand: {
-          navy: "#1B365D",
-          ocean: "#005A9C",
-          sky: "#60C1E5",
-          ice: "#A0E0EF",
+          navy: "#0A3A3E",
+          ocean: "#0E4D52",
+          sky: "#EEF6F6",
+          ice: "#F4F6F5",
         },
         primary: {
-          DEFAULT: "hsl(var(--primary))",
-          foreground: "hsl(var(--primary-foreground))",
-          50: "#f0f7fc",
-          100: "#dceef8",
-          200: "#A0E0EF", // Palette #A0E0EF
-          300: "#60C1E5", // Palette #60C1E5
-          400: "#248ece",
-          500: "#005A9C", // Palette #005A9C (Chủ đạo)
-          600: "#004d85",
-          700: "#00406e",
-          800: "#1B365D", // Palette #1B365D (Navy)
-          900: "#122541",
+          DEFAULT: "#0E4D52",
+          foreground: "#FFFFFF",
+          50: "#EEF6F6",
+          100: "#DCEEEE",
+          200: "#B8DCDC",
+          300: "#8EC3C4",
+          400: "#549DA0",
+          500: "#146A70",
+          600: "#0E4D52",
+          700: "#0A3A3E",
+          800: "#082C2F",
+          900: "#051F21",
         },
         secondary: {
-          DEFAULT: "hsl(var(--secondary))",
-          foreground: "hsl(var(--secondary-foreground))",
+          DEFAULT: "#F2A71B",
+          foreground: "#11201F",
         },
         destructive: {
-          DEFAULT: "hsl(var(--destructive))",
-          foreground: "hsl(var(--destructive-foreground))",
+          DEFAULT: "#B3402F",
+          foreground: "#FFFFFF",
         },
         muted: {
-          DEFAULT: "hsl(var(--muted))",
-          foreground: "hsl(var(--muted-foreground))",
+          DEFAULT: "#F4F6F5",
+          foreground: "#4A5957",
         },
         accent: {
-          DEFAULT: "hsl(var(--accent))",
-          foreground: "hsl(var(--accent-foreground))",
+          DEFAULT: "#146A70",
+          foreground: "#FFFFFF",
         },
         popover: {
-          DEFAULT: "hsl(var(--popover))",
-          foreground: "hsl(var(--popover-foreground))",
+          DEFAULT: "#FFFFFF",
+          foreground: "#11201F",
         },
         card: {
-          DEFAULT: "hsl(var(--card))",
-          foreground: "hsl(var(--card-foreground))",
+          DEFAULT: "#FFFFFF",
+          foreground: "#11201F",
         },
       },
+      fontFamily: {
+        sans: ['"Be Vietnam Pro"', "system-ui", "sans-serif"],
+        mono: ['"JetBrains Mono"', "ui-monospace", "monospace"],
+      },
       borderRadius: {
-        lg: "var(--radius)",
-        md: "calc(var(--radius) - 2px)",
-        sm: "calc(var(--radius) - 4px)",
+        control: "8px",
+        surface: "12px",
+        tag: "6px",
+        tile: "10px",
+        DEFAULT: "8px",
+        sm: "6px",
+        md: "8px",
+        lg: "12px",
+      },
+      boxShadow: {
+        pop: "0 10px 28px -14px rgba(17,32,31,.35)",
+        float: "0 10px 28px -14px rgba(17,32,31,.35)",
+      },
+      maxWidth: {
+        page: "1200px",
+        prose: "68ch",
       },
     },
   },
@@ -93,72 +135,33 @@ export default {
     themes: [
       {
         jobloria: {
-          "primary": "#005A9C",          // Ocean Blue (Màu chính)
-          "primary-content": "#ffffff",
-          "secondary": "#1B365D",        // Deep Navy (Màu phụ & Tiêu đề)
-          "secondary-content": "#ffffff",
-          "accent": "#60C1E5",           // Sky Blue (Màu nhấn)
-          "accent-content": "#1B365D",
-          "neutral": "#1B365D",
-          "neutral-content": "#ffffff",
-          "base-100": "#ffffff",
-          "base-200": "#f4f8fb",         // Nền nhẹ thanh lịch theo tone Ice
-          "base-300": "#dce9f2",         // Viền phân tách
-          "base-content": "#1B365D",     // Chữ chính màu Navy đậm chuyên nghiệp
-          "info": "#60C1E5",
-          "info-content": "#1B365D",
-          "success": "#16a34a",
-          "success-content": "#ffffff",
-          "warning": "#f59e0b",
-          "warning-content": "#ffffff",
-          "error": "#dc2626",
-          "error-content": "#ffffff",
+          primary: "#0E4D52",
+          "primary-content": "#FFFFFF",
+          secondary: "#F2A71B",
+          "secondary-content": "#11201F",
+          accent: "#146A70",
+          "accent-content": "#FFFFFF",
+          neutral: "#11201F",
+          "neutral-content": "#FFFFFF",
+          "base-100": "#FFFFFF",
+          "base-200": "#F4F6F5",
+          "base-300": "#DDE3E1",
+          "base-content": "#11201F",
+          info: "#4F7A93",
+          success: "#2E7D32",
+          warning: "#C98A0D",
+          error: "#B3402F",
           "--rounded-box": "0.75rem",
           "--rounded-btn": "0.5rem",
-          "--rounded-badge": "1rem",
-          "--animation-btn": "0.2s",
-          "--animation-input": "0.2s",
-          "--btn-focus-scale": "0.98",
+          "--rounded-badge": "0.375rem",
+          "--btn-focus-scale": "1",
+          "--animation-btn": "0",
+          "--animation-input": "0",
           "--border-btn": "1px",
-          "--tab-border": "1px",
-          "--tab-radius": "0.5rem",
-        },
-        joblink: {
-          "primary": "#005A9C",          // Ocean Blue (Màu chính)
-          "primary-content": "#ffffff",
-          "secondary": "#1B365D",        // Deep Navy (Màu phụ & Tiêu đề)
-          "secondary-content": "#ffffff",
-          "accent": "#60C1E5",           // Sky Blue (Màu nhấn)
-          "accent-content": "#1B365D",
-          "neutral": "#1B365D",
-          "neutral-content": "#ffffff",
-          "base-100": "#ffffff",
-          "base-200": "#f4f8fb",         // Nền nhẹ thanh lịch theo tone Ice
-          "base-300": "#dce9f2",         // Viền phân tách
-          "base-content": "#1B365D",     // Chữ chính màu Navy đậm chuyên nghiệp
-          "info": "#60C1E5",
-          "info-content": "#1B365D",
-          "success": "#16a34a",
-          "success-content": "#ffffff",
-          "warning": "#f59e0b",
-          "warning-content": "#ffffff",
-          "error": "#dc2626",
-          "error-content": "#ffffff",
-          "--rounded-box": "0.75rem",
-          "--rounded-btn": "0.5rem",
-          "--rounded-badge": "1rem",
-          "--animation-btn": "0.2s",
-          "--animation-input": "0.2s",
-          "--btn-focus-scale": "0.98",
-          "--border-btn": "1px",
-          "--tab-border": "1px",
-          "--tab-radius": "0.5rem",
         },
       },
     ],
     darkTheme: false,
-    base: true,
-    styled: true,
-    utils: true,
+    logs: false,
   },
 };

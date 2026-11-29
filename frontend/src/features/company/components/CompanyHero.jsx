@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { Search, MapPin } from 'lucide-react';
+import { ChevronDown } from 'lucide-react';
+import { Button, Tag } from '@/components/ui';
 import {
   COMPANY_LOCATIONS as LOCATIONS,
   POPULAR_COMPANY_KEYWORDS as POPULAR_KEYWORDS,
@@ -20,89 +21,69 @@ export const CompanyHero = ({ onSearch, initialSearch = '', initialLocation = 'a
   };
 
   return (
-    <div className="bg-base-100 border-b border-base-200 py-6 sm:py-8">
-      <div className="max-w-4xl mx-auto px-4 sm:px-6 text-center space-y-4">
-        {/* Concise Heading & Subtitle */}
+    <section className="bg-paper-raised border-b border-line py-7 px-4 sm:px-6">
+      <div className="max-w-7xl mx-auto space-y-5">
         <div className="space-y-1">
-          <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-base-content">
-            Danh sách công ty
-          </h1>
-          <p className="text-xs sm:text-sm text-base-content/60">
-            {totalCount > 0 ? (
-              <span><span className="font-semibold text-primary">{totalCount}</span> công ty đang hoạt động & tuyển dụng</span>
-            ) : (
-              <span>Khám phá các doanh nghiệp uy tín và cơ hội nghề nghiệp</span>
-            )}
+          <p className="font-mono text-[12px] text-ink-faint uppercase tracking-wider">
+            Danh mục doanh nghiệp IT
           </p>
-        </div>
-
-        {/* Compact Minimal Search Bar */}
-        <div className="max-w-3xl mx-auto pt-1">
-          <form
-            onSubmit={handleSubmit}
-            className="bg-base-100 p-2 border border-base-200 shadow-xs rounded-xl flex flex-col md:flex-row items-center gap-2"
-          >
-            {/* Input Search Name */}
-            <div className="relative flex-1 w-full">
-              <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-base-content/40">
-                <Search className="w-4 h-4" />
-              </div>
-              <input
-                type="text"
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-                placeholder="Nhập tên công ty, ngành nghề..."
-                className="input input-ghost w-full pl-10 h-10 text-xs sm:text-sm focus:outline-none focus:bg-base-200/40 rounded-lg font-medium"
-              />
-            </div>
-
-            <div className="hidden md:block w-px h-6 bg-base-200" />
-
-            {/* Select Location */}
-            <div className="relative w-full md:w-48">
-              <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-base-content/40">
-                <MapPin className="w-4 h-4 text-primary" />
-              </div>
-              <select
-                value={selectedLocation}
-                onChange={(e) => setSelectedLocation(e.target.value)}
-                className="select select-ghost w-full pl-9 h-10 min-h-10 text-xs sm:text-sm focus:outline-none focus:bg-base-200/40 rounded-lg font-medium cursor-pointer"
-              >
-                {LOCATIONS.map((loc) => (
-                  <option key={loc.value} value={loc.value}>
-                    {loc.label}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            {/* Submit Button */}
-            <button
-              type="submit"
-              className="btn btn-primary h-10 min-h-10 px-6 text-white text-xs sm:text-sm font-semibold rounded-lg w-full md:w-auto shadow-2xs hover:shadow-xs gap-2"
-            >
-              <Search className="w-4 h-4" />
-              <span>Tìm kiếm</span>
-            </button>
-          </form>
-
-          {/* Quick Keywords */}
-          <div className="flex items-center justify-center gap-1.5 pt-2.5 text-xs text-base-content/50 flex-wrap">
-            <span className="font-normal text-2xs sm:text-xs">Gợi ý:</span>
-            {POPULAR_KEYWORDS.map((kw) => (
-              <button
-                key={kw}
-                type="button"
-                onClick={() => handleKeywordClick(kw)}
-                className="px-2 py-0.5 rounded-md bg-base-100 hover:bg-primary/10 hover:text-primary border border-base-200 text-base-content/70 transition-colors text-2xs font-medium"
-              >
-                {kw}
-              </button>
-            ))}
+          <div className="flex flex-wrap items-baseline gap-3">
+            <h1 className="text-[28px] sm:text-[32px] leading-[1.2] font-bold tracking-tight text-ink">
+              Doanh nghiệp đang tuyển
+            </h1>
+            {totalCount > 0 && (
+              <span className="font-mono text-[13px] text-ink-soft tabular-nums">
+                {totalCount} công ty
+              </span>
+            )}
           </div>
         </div>
+
+        <form
+          onSubmit={handleSubmit}
+          className="flex flex-col md:flex-row items-stretch bg-paper border border-ink rounded-[6px] p-1.5 gap-1.5 max-w-3xl"
+        >
+          <input
+            type="text"
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+            placeholder="Nhập tên công ty hoặc lĩnh vực..."
+            className="flex-1 h-10 px-3 bg-transparent text-[14px] text-ink placeholder:text-ink-faint focus:outline-none"
+          />
+
+          <div className="hidden md:block w-px bg-line my-1.5" />
+
+          <div className="relative md:w-48 shrink-0">
+            <select
+              value={selectedLocation}
+              onChange={(e) => setSelectedLocation(e.target.value)}
+              aria-label="Địa điểm"
+              className="w-full h-10 pl-3 pr-7 bg-transparent text-[14px] text-ink focus:outline-none cursor-pointer appearance-none"
+            >
+              {LOCATIONS.map((loc) => (
+                <option key={loc.value} value={loc.value}>
+                  {loc.label}
+                </option>
+              ))}
+            </select>
+            <ChevronDown className="w-3.5 h-3.5 text-ink-soft absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+          </div>
+
+          <Button type="submit" variant="marker" className="md:px-6 shrink-0">
+            Tìm công ty
+          </Button>
+        </form>
+
+        <div className="flex flex-wrap items-center gap-1.5">
+          <span className="text-[12px] text-ink-faint mr-1">Gợi ý:</span>
+          {POPULAR_KEYWORDS.map((kw) => (
+            <Tag key={kw} onClick={() => handleKeywordClick(kw)}>
+              {kw}
+            </Tag>
+          ))}
+        </div>
       </div>
-    </div>
+    </section>
   );
 };
 

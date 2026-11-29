@@ -1,8 +1,7 @@
 import React, { useState, useEffect } from "react";
-import { motion } from "framer-motion";
-import { Camera, User, Briefcase, Shield } from "lucide-react";
-import { fadeInUp, scaleInBounce } from "@/lib/motionVariants";
+import { Camera } from "lucide-react";
 import { getInitials } from "@/lib/utils";
+import { Button, Panel } from "@/components/ui";
 
 export const ProfileHeader = ({
   avatar,
@@ -12,124 +11,82 @@ export const ProfileHeader = ({
   onAvatarClick = null,
   onEditClick = null,
 }) => {
-  // State theo dõi lỗi load ảnh — fallback về initials khi ảnh không load được
   const [imgError, setImgError] = useState(false);
 
-  // Reset imgError mỗi khi avatar URL thay đổi (ví dụ: sau khi upload ảnh mới)
   useEffect(() => {
     setImgError(false);
   }, [avatar]);
 
-  const roleConfig = {
-    JOB_SEEKER: {
-      label: "Người tìm việc",
-      badgeClass: "border border-primary/20 bg-primary/10 text-primary",
-      icon: User,
-    },
-    RECRUITER: {
-      label: "Nhà tuyển dụng",
-      badgeClass: "border border-secondary/20 bg-secondary/10 text-secondary",
-      icon: Briefcase,
-    },
-    ADMIN: {
-      label: "Quản trị viên",
-      badgeClass: "border border-accent/20 bg-accent/10 text-accent",
-      icon: Shield,
-    },
+  const roleLabels = {
+    JOB_SEEKER: "Ứng viên",
+    RECRUITER: "Nhà tuyển dụng",
+    ADMIN: "Quản trị viên",
   };
 
-  const currentRole = roleConfig[role] || roleConfig.JOB_SEEKER;
-  const RoleIcon = currentRole.icon;
-
-  // Hiển thị ảnh nếu có URL avatar và ảnh chưa bị lỗi
   const showImage = Boolean(avatar) && !imgError;
 
   return (
-    <motion.div
-      variants={fadeInUp}
-      initial="hidden"
-      animate="visible"
-      className="card bg-base-100 border border-base-200/80 rounded-2xl shadow-xs overflow-hidden mb-6"
-    >
-      {/* Top Banner */}
-      <div className="h-28 sm:h-36 w-full bg-brand-navy relative" />
-
-      {/* Main Avatar & Profile Info Bar */}
-      <div className="px-6 pb-6 pt-0 relative flex flex-col items-start text-left -mt-14 sm:-mt-16 gap-4">
-        {/* Avatar with optional Camera button */}
-        <motion.div
-          variants={scaleInBounce}
-          custom={0.12}
-          initial="hidden"
-          animate="visible"
-          className="relative group flex-shrink-0"
-        >
-          {/* Vòng nền đại diện — luôn render, ảnh đè lên trên nếu có */}
-          <div className="avatar placeholder">
-            <div className="w-24 h-24 sm:w-28 sm:h-28 rounded-full ring-4 ring-base-100 shadow-md overflow-hidden bg-primary flex items-center justify-center text-white text-2xl sm:text-3xl font-bold tracking-wider select-none">
+    <Panel className="p-5 sm:p-6 mb-6">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="flex items-center gap-4 min-w-0">
+          <div className="relative flex-shrink-0">
+            <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-full border border-line overflow-hidden bg-petrol-700 flex items-center justify-center text-white text-xl font-semibold select-none">
               {showImage ? (
                 <img
                   src={avatar}
                   alt={fullName}
                   referrerPolicy="no-referrer"
-                  className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
+                  className="w-full h-full object-cover"
                   onError={() => setImgError(true)}
                 />
               ) : (
                 <span>{getInitials(fullName)}</span>
               )}
             </div>
+
+            {onAvatarClick && (
+              <button
+                type="button"
+                onClick={onAvatarClick}
+                title="Đổi ảnh đại diện"
+                aria-label="Đổi ảnh đại diện"
+                className="w-8 h-8 rounded-full bg-surface border border-line-strong text-ink hover:border-petrol-600 flex items-center justify-center absolute -bottom-0.5 -right-0.5 transition-colors cursor-pointer"
+              >
+                <Camera className="w-3.5 h-3.5" aria-hidden="true" />
+              </button>
+            )}
           </div>
 
-          {onAvatarClick && (
-            <motion.button
-              whileHover={{ scale: 1.08 }}
-              whileTap={{ scale: 0.94 }}
-              onClick={onAvatarClick}
-              title="Đổi ảnh đại diện"
-              className="btn btn-primary btn-circle btn-xs w-8 h-8 absolute bottom-1 right-1 text-white ring-2 ring-base-100 shadow-md"
-            >
-              <Camera className="w-4 h-4" />
-            </motion.button>
-          )}
-        </motion.div>
-
-        {/* User Info & Role Badge */}
-        <div className="flex-1 min-w-0 w-full flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-          <div>
-            <div className="flex items-center gap-3 flex-wrap">
-              <h2 className="text-xl sm:text-2xl font-bold text-base-content tracking-tight">
+          <div className="min-w-0">
+            <div className="flex items-center gap-2.5 flex-wrap">
+              <h1 className="text-[20px] sm:text-[22px] font-bold text-ink tracking-tight truncate">
                 {fullName}
-              </h2>
-              <span
-                className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold ${currentRole.badgeClass}`}
-              >
-                <RoleIcon className="w-3.5 h-3.5" />
-                {currentRole.label}
+              </h1>
+              <span className="text-[12px] font-medium px-2 py-0.5 rounded-tag border border-line bg-mist text-ink-soft">
+                {roleLabels[role] || "Ứng viên"}
               </span>
             </div>
 
-            {/* Extra text (e.g. email, Headline or Position) */}
             {extra && (
-              <p className="text-xs sm:text-sm text-base-content/60 mt-1 max-w-xl">
+              <p className="text-[13px] text-ink-soft mt-1 max-w-xl">
                 {extra}
               </p>
             )}
           </div>
-
-          {/* Quick Edit button */}
-          {onEditClick && (
-            <motion.button
-              whileTap={{ scale: 0.96 }}
-              onClick={onEditClick}
-              className="btn btn-outline btn-sm rounded-xl text-xs font-semibold self-start sm:self-auto"
-            >
-              Chỉnh sửa thông tin
-            </motion.button>
-          )}
         </div>
+
+        {onEditClick && (
+          <Button
+            variant="secondary"
+            size="sm"
+            onClick={onEditClick}
+            className="self-start sm:self-auto shrink-0"
+          >
+            Chỉnh sửa thông tin
+          </Button>
+        )}
       </div>
-    </motion.div>
+    </Panel>
   );
 };
 

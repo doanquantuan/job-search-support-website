@@ -1,50 +1,57 @@
 import React, { useState, useEffect } from "react";
-import { Building2 } from "lucide-react";
-import { getInitials } from "@/lib/utils";
+import { monogram, isPlaceholderStockUrl, getCompanyDisplayName } from "@/lib/format";
 
-const SIZE_MAP = {
-  xs: "w-8 h-8 text-xs rounded-lg",
-  sm: "w-10 h-10 text-xs rounded-lg",
-  md: "w-14 h-14 text-sm rounded-xl",
-  lg: "w-20 h-20 text-lg rounded-2xl",
-  xl: "w-24 h-24 text-xl rounded-2xl",
+const SIZE_PRESETS = {
+  xs: { px: 32, cls: "w-8 h-8 text-[11px]" },
+  sm: { px: 40, cls: "w-10 h-10 text-[13px]" },
+  md: { px: 48, cls: "w-12 h-12 text-[14px]" },
+  lg: { px: 64, cls: "w-16 h-16 text-[18px]" },
+  xl: { px: 80, cls: "w-20 h-20 text-[20px]" },
+  40: { px: 40, cls: "w-10 h-10 text-[13px]" },
+  48: { px: 48, cls: "w-12 h-12 text-[14px]" },
+  56: { px: 56, cls: "w-14 h-14 text-[16px]" },
+  64: { px: 64, cls: "w-16 h-16 text-[18px]" },
 };
 
-/**
- * Component hiển thị Logo công ty tái sử dụng với fallback tự động (ảnh lỗi -> Chữ cái viết tắt)
- */
 export const CompanyLogo = ({
   src,
-  name = "Doanh nghiệp",
-  size = "md",
+  name,
+  size = 48,
   className = "",
-  imgClassName = "object-cover",
+  imgClassName = "object-contain p-1",
 }) => {
   const [hasError, setHasError] = useState(false);
 
-  // Reset lỗi khi link ảnh thay đổi
   useEffect(() => {
     setHasError(false);
   }, [src]);
 
-  const sizeClass = SIZE_MAP[size] || SIZE_MAP.md;
-  const initials = getInitials(name);
+  const displayName = getCompanyDisplayName(name);
+  const preset = SIZE_PRESETS[size] || SIZE_PRESETS[48];
+  const showRealImage = Boolean(src) && !isPlaceholderStockUrl(src) && !hasError;
+  const { initials, bg, fg } = monogram(displayName);
 
   return (
     <div
-      className={`relative overflow-hidden bg-base-100 border border-base-200/80 shadow-2xs flex items-center justify-center shrink-0 select-none ${sizeClass} ${className}`}
+      className={`relative overflow-hidden bg-surface border border-line rounded-tile flex items-center justify-center shrink-0 select-none ${preset.cls} ${className}`}
     >
-      {src && !hasError ? (
+      {showRealImage ? (
         <img
           src={src}
-          alt={name}
+          alt={displayName}
+          width={preset.px}
+          height={preset.px}
           className={`w-full h-full ${imgClassName}`}
           onError={() => setHasError(true)}
           loading="lazy"
         />
       ) : (
-        <div className="w-full h-full bg-primary/10 text-primary flex items-center justify-center font-bold tracking-tight">
-          {initials || <Building2 className="w-1/2 h-1/2 opacity-70" />}
+        <div
+          className="w-full h-full flex items-center justify-center font-sans font-semibold tracking-tight"
+          style={{ backgroundColor: bg, color: fg }}
+          aria-label={displayName}
+        >
+          {initials}
         </div>
       )}
     </div>
@@ -52,4 +59,3 @@ export const CompanyLogo = ({
 };
 
 export default CompanyLogo;
-

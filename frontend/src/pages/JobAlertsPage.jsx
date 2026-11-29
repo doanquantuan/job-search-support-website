@@ -243,7 +243,7 @@ export const JobAlertsPage = () => {
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-base-200/40 text-base-content antialiased">
+    <div className="min-h-screen flex flex-col bg-paper text-ink antialiased">
       <AppHeader />
 
       {/* Page Container */}
@@ -269,7 +269,7 @@ export const JobAlertsPage = () => {
             {/* Header Banner */}
             <div className="card bg-base-100 border border-base-200 shadow-xs p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div className="flex items-start gap-3.5">
-                <div className="w-11 h-11 rounded-2xl bg-primary/10 text-primary border border-primary/20 flex items-center justify-center shrink-0">
+                <div className="w-11 h-11 rounded-[8px] bg-primary/10 text-primary border border-primary/20 flex items-center justify-center shrink-0">
                   <Bell className="w-5 h-5" />
                 </div>
                 <div>
@@ -338,7 +338,7 @@ export const JobAlertsPage = () => {
             </div>
 
             {/* Filter Tabs */}
-            <div className="bg-base-100 rounded-2xl border border-base-200/90 p-2 shadow-xs flex items-center gap-1.5 overflow-x-auto">
+            <div className="bg-base-100 rounded-[8px] border border-base-200/90 p-2 shadow-xs flex items-center gap-1.5 overflow-x-auto">
               {FILTER_TABS.map((tab) => {
                 const isActive = activeTab === tab.key;
                 return (
@@ -370,7 +370,7 @@ export const JobAlertsPage = () => {
             </div>
 
             {/* Notification List Container */}
-            <div className="bg-base-100 rounded-2xl border border-base-200/90 shadow-xs overflow-hidden">
+            <div className="bg-base-100 rounded-[8px] border border-base-200/90 shadow-xs overflow-hidden">
               {loading ? (
                 <div className="p-5 space-y-3">
                   {[1, 2, 3, 4].map((idx) => (
@@ -389,7 +389,7 @@ export const JobAlertsPage = () => {
                 </div>
               ) : items.length === 0 ? (
                 <div className="py-16 px-6 flex flex-col items-center justify-center text-center">
-                  <div className="w-14 h-14 rounded-2xl bg-base-200 flex items-center justify-center text-base-content/40 mb-3">
+                  <div className="w-14 h-14 rounded-[8px] bg-base-200 flex items-center justify-center text-base-content/40 mb-3">
                     <Inbox className="w-7 h-7" />
                   </div>
                   <h3 className="text-base font-bold text-base-content">

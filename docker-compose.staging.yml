@@ -213,6 +213,7 @@ services:
       DATABASE_URL: ${COMPANY_DATABASE_URL:-postgresql://postgres:123456@host.docker.internal:5432/job_search_company?schema=public}
       JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:-jwt_access_secret_super_secure_staging_2026}
       RABBITMQ_URL: amqp://${RABBITMQ_USER:-guest}:${RABBITMQ_PASS:-guest}@rabbitmq:5672
+      JOB_SERVICE_URL: http://job-service:5003
       INTERNAL_SERVICE_KEY: ${INTERNAL_SERVICE_KEY:-job_search_internal_super_secret_key_2026}
     depends_on:
       rabbitmq:

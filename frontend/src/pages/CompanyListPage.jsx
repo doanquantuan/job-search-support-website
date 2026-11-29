@@ -1,13 +1,17 @@
-import React, { useState, useEffect } from 'react';
-import { AppHeader } from '@/components/common/AppHeader';
-import { AppFooter } from '@/components/common/AppFooter';
-import { CompanyHero } from '@/features/company/components/CompanyHero';
-import { CompanyFilterSidebar } from '@/features/company/components/CompanyFilterSidebar';
-import { CompanyCard } from '@/features/company/components/CompanyCard';
-import { SearchX, SlidersHorizontal, ArrowUpDown } from 'lucide-react';
-import { Pagination } from '@/components/common/Pagination';
-import { useCompanyStore } from '@/store/useCompanyStore';
-import { COMPANY_LIST_TABS as CATEGORY_TABS } from '@/constants/categories';
+import React, { useState, useEffect } from "react";
+import { SlidersHorizontal } from "lucide-react";
+import { AppHeader } from "@/components/common/AppHeader";
+import { AppFooter } from "@/components/common/AppFooter";
+import { CompanyFilterSidebar } from "@/features/company/components/CompanyFilterSidebar";
+import { CompanyCard } from "@/features/company/components/CompanyCard";
+import {
+  EmptyState,
+  Pagination,
+  SearchBar,
+  Tag,
+} from "@/components/ui";
+import { useCompanyStore } from "@/store/useCompanyStore";
+import { COMPANY_LIST_TABS as CATEGORY_TABS } from "@/constants/categories";
 
 export const CompanyListPage = () => {
   const {
@@ -22,19 +26,19 @@ export const CompanyListPage = () => {
     activeTab,
     selectedIndustries,
     selectedSizes,
-    selectedMinRating,
     sortBy,
     setHeroSearch,
     setActiveTab,
     setSelectedIndustries,
     setSelectedSizes,
-    setSelectedMinRating,
     setSortBy,
     setCurrentPage,
     resetFilters,
     fetchCompanies,
   } = useCompanyStore();
 
+  const [localKeyword, setLocalKeyword] = useState(searchTerm || "");
+  const [localLocation, setLocalLocation] = useState(location || "");
   const [mobileFilterOpen, setMobileFilterOpen] = useState(false);
 
   useEffect(() => {
@@ -45,106 +49,109 @@ export const CompanyListPage = () => {
     activeTab,
     selectedIndustries,
     selectedSizes,
-    selectedMinRating,
     sortBy,
     currentPage,
   ]);
 
-  const startResult = totalCount === 0 ? 0 : (currentPage - 1) * itemsPerPage + 1;
-  const endResult = Math.min(currentPage * itemsPerPage, totalCount);
+  const handleSearchSubmit = (e) => {
+    e?.preventDefault();
+    setHeroSearch(localKeyword.trim(), localLocation);
+  };
 
   return (
-    <div className="min-h-screen bg-base-200 text-base-content flex flex-col font-sans">
-      {/* 1. App Header */}
+    <div className="min-h-screen bg-mist text-ink flex flex-col font-sans">
       <AppHeader />
 
-      {/* 2. Compact Minimal Header Search */}
-      <CompanyHero
-        onSearch={setHeroSearch}
-        initialSearch={searchTerm}
-        initialLocation={location}
-        totalCount={totalCount}
-      />
+      {/* Đầu trang tìm kiếm công ty */}
+      <section className="bg-surface border-b border-line py-7">
+        <div className="max-w-page mx-auto px-4 md:px-6 xl:px-8 space-y-4">
+          <div className="space-y-1">
+            <h1 className="text-[28px] sm:text-[30px] leading-[1.25] font-bold text-ink tabular-nums">
+              {totalCount > 0
+                ? `${totalCount.toLocaleString("vi-VN")} công ty công nghệ`
+                : "Công ty công nghệ"}
+            </h1>
+            <p className="text-[15px] text-ink-soft">
+              Tìm hiểu môi trường làm việc, quy mô và các vị trí đang tuyển tại từng doanh nghiệp.
+            </p>
+          </div>
 
-      {/* 3. Main Body */}
-      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-6">
-        {/* Quick Category Filter Tabs */}
-        <div className="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-none">
-          {CATEGORY_TABS.map((tab) => {
-            const isActive = activeTab === tab.id;
-            return (
-              <button
-                key={tab.id}
-                type="button"
-                onClick={() => setActiveTab(tab.id)}
-                className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition-all cursor-pointer ${
-                  isActive
-                    ? 'bg-primary text-white shadow-xs'
-                    : 'bg-base-100 text-base-content/70 hover:bg-base-200 hover:text-primary border border-base-200/90 shadow-2xs'
-                }`}
-              >
-                {tab.label}
-              </button>
-            );
-          })}
+          <SearchBar
+            keyword={localKeyword}
+            onKeywordChange={setLocalKeyword}
+            location={localLocation}
+            onLocationChange={setLocalLocation}
+            onSubmit={handleSearchSubmit}
+            placeholder="Tìm theo tên công ty hoặc lĩnh vực..."
+            submitLabel="Tìm công ty"
+            submitVariant="accent"
+            className="max-w-4xl"
+          />
+        </div>
+      </section>
+
+      <main className="flex-1 max-w-page w-full mx-auto px-4 md:px-6 xl:px-8 py-7 space-y-6">
+        {/* Hàng chip lĩnh vực cuộn ngang */}
+        <div className="flex items-center gap-2 overflow-x-auto pb-1 [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]">
+          {CATEGORY_TABS.map((tab) => (
+            <Tag
+              key={tab.id}
+              active={activeTab === tab.id}
+              onClick={() => setActiveTab(tab.id)}
+              className="whitespace-nowrap shrink-0"
+            >
+              {tab.label.replace(/^★\s*/, "")}
+            </Tag>
+          ))}
         </div>
 
-        {/* 2-Column Responsive Layout */}
         <div className="flex flex-col lg:flex-row items-start gap-6">
-          {/* Left: Filter Sidebar (Desktop) */}
-          <div className="hidden lg:block w-72 shrink-0">
+          {/* Sidebar bộ lọc trên desktop */}
+          <div className="hidden lg:block w-64 shrink-0">
             <CompanyFilterSidebar
               selectedIndustries={selectedIndustries}
               onIndustryChange={setSelectedIndustries}
               selectedSizes={selectedSizes}
               onSizeChange={setSelectedSizes}
-              selectedMinRating={selectedMinRating}
-              onRatingChange={setSelectedMinRating}
               onResetFilters={resetFilters}
             />
           </div>
 
-          {/* Right: Company Grid & Controls */}
+          {/* Danh sách công ty dạng hàng ngang */}
           <div className="flex-1 min-w-0 w-full space-y-4">
-            {/* Top Toolbar: Counter, Mobile Filter Trigger, Sort Dropdown */}
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-base-100 p-3.5 sm:px-5 rounded-2xl border border-base-200/90 shadow-2xs">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-line">
               <div className="flex items-center justify-between sm:justify-start gap-3">
-                <span className="text-xs sm:text-sm text-base-content/70">
-                  Hiển thị <span className="font-bold text-base-content">{startResult} - {endResult}</span> trên{' '}
-                  <span className="font-bold text-primary">{totalCount}</span> doanh nghiệp
+                <span className="text-[13px] text-ink-soft tabular-nums">
+                  <strong className="text-ink font-semibold">{totalCount}</strong> công ty
                 </span>
 
-                {/* Mobile Filter Button */}
                 <button
                   type="button"
                   onClick={() => setMobileFilterOpen(!mobileFilterOpen)}
-                  className="lg:hidden btn btn-ghost btn-sm h-8 px-2.5 text-xs text-primary font-semibold gap-1.5 rounded-lg border border-primary/20"
+                  className="lg:hidden h-9 px-3 rounded-control border border-line-strong bg-surface text-[13px] font-medium text-ink inline-flex items-center gap-1.5 cursor-pointer"
                 >
-                  <SlidersHorizontal className="w-3.5 h-3.5" />
+                  <SlidersHorizontal className="w-4 h-4" aria-hidden="true" />
                   <span>Bộ lọc</span>
                 </button>
               </div>
 
-              {/* Sort By Dropdown */}
-              <div className="flex items-center gap-2 self-end sm:self-center">
-                <div className="flex items-center gap-1.5 text-xs text-base-content/60 font-medium">
-                  <ArrowUpDown className="w-3.5 h-3.5 text-base-content/40 hidden sm:inline" />
-                  <span className="hidden sm:inline">Sắp xếp:</span>
-                </div>
+              <div className="flex items-center gap-2 self-end sm:self-auto">
+                <label htmlFor="company-sort" className="text-[13px] text-ink-soft">
+                  Sắp xếp:
+                </label>
                 <select
-                  value={sortBy}
+                  id="company-sort"
+                  value={sortBy === "views" ? "default" : sortBy}
                   onChange={(e) => setSortBy(e.target.value)}
-                  className="select select-bordered select-sm h-9 min-h-9 text-xs focus:select-primary rounded-xl font-medium bg-base-100"
+                  className="h-9 px-3 rounded-control border border-line-strong bg-surface text-[13px] font-medium text-ink focus:outline-none focus:border-petrol-600 cursor-pointer"
                 >
                   <option value="default">Phù hợp nhất</option>
-                  <option value="rating">Đánh giá cao nhất</option>
-                  <option value="jobs">Nhiều việc tuyển nhất</option>
-                  <option value="name">Tên doanh nghiệp (A - Z)</option>
+                  <option value="jobs">Nhiều việc đang mở nhất</option>
+                  <option value="name">Tên công ty (A–Z)</option>
                 </select>
               </div>
             </div>
 
-            {/* Mobile Filter Collapse Area */}
             {mobileFilterOpen && (
               <div className="lg:hidden">
                 <CompanyFilterSidebar
@@ -152,79 +159,45 @@ export const CompanyListPage = () => {
                   onIndustryChange={setSelectedIndustries}
                   selectedSizes={selectedSizes}
                   onSizeChange={setSelectedSizes}
-                  selectedMinRating={selectedMinRating}
-                  onRatingChange={setSelectedMinRating}
                   onResetFilters={resetFilters}
                 />
               </div>
             )}
 
-            {/* Loading Skeletons */}
-            {loading && (
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-                {[1, 2, 3, 4, 5, 6].map((sk) => (
+            {loading ? (
+              <div className="space-y-3">
+                {Array.from({ length: 6 }).map((_, i) => (
                   <div
-                    key={sk}
-                    className="card bg-base-100 border border-base-200 p-5 rounded-2xl shadow-xs space-y-4"
-                  >
-                    <div className="flex items-center gap-3">
-                      <div className="skeleton w-14 h-14 rounded-xl shrink-0" />
-                      <div className="space-y-2 flex-1">
-                        <div className="skeleton h-4 w-3/4" />
-                        <div className="skeleton h-3 w-1/2" />
-                      </div>
-                    </div>
-                    <div className="skeleton h-10 w-full" />
-                    <div className="flex justify-between items-center pt-3 border-t border-base-200">
-                      <div className="skeleton h-6 w-32 rounded-btn" />
-                      <div className="skeleton h-7 w-24 rounded-btn" />
-                    </div>
-                  </div>
+                    key={i}
+                    className="h-24 rounded-surface border border-line bg-surface animate-pulse"
+                  />
                 ))}
               </div>
-            )}
-
-            {/* Empty State */}
-            {!loading && companies.length === 0 && (
-              <div className="card bg-base-100 p-12 border border-base-200 shadow-sm rounded-2xl text-center flex flex-col items-center">
-                <div className="w-16 h-16 rounded-full bg-primary/10 text-primary flex items-center justify-center mb-4 ring-8 ring-primary/5">
-                  <SearchX className="w-8 h-8" />
-                </div>
-                <h3 className="font-bold text-base-content text-base sm:text-lg mb-1">
-                  Không tìm thấy công ty phù hợp
-                </h3>
-                <p className="text-xs sm:text-sm text-base-content/60 max-w-sm mb-5 leading-relaxed">
-                  Thử tìm kiếm với từ khóa khác hoặc xóa bớt các tiêu chí lọc để xem thêm nhiều công ty.
-                </p>
-                <button
-                  type="button"
-                  onClick={resetFilters}
-                  className="btn btn-primary btn-sm h-10 px-6 text-white font-semibold rounded-xl"
-                >
-                  Đặt lại tất cả bộ lọc
-                </button>
-              </div>
-            )}
-
-            {/* Company Cards Grid */}
-            {!loading && companies.length > 0 && (
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+            ) : companies.length === 0 ? (
+              <EmptyState
+                title="Chưa có công ty nào khớp bộ lọc này."
+                description="Thử tìm bằng từ khóa khác hoặc bỏ bớt tiêu chí lọc."
+                actionLabel="Xóa bộ lọc"
+                onAction={resetFilters}
+              />
+            ) : (
+              <div className="space-y-3">
                 {companies.map((company) => (
-                  <CompanyCard key={company.id} company={company} />
+                  <CompanyCard key={company.id || company.companyId} company={company} />
                 ))}
               </div>
             )}
 
-            {/* Pagination Section */}
-            {!loading && totalPages > 1 && (
+            {!loading && companies.length > 0 && (
               <Pagination
-                currentPage={currentPage}
+                page={currentPage}
                 totalPages={totalPages}
                 totalItems={totalCount}
-                itemName="doanh nghiệp"
+                pageSize={itemsPerPage}
+                itemLabel="công ty"
                 onPageChange={(page) => {
                   setCurrentPage(page);
-                  window.scrollTo({ top: 280, behavior: 'smooth' });
+                  window.scrollTo({ top: 180, behavior: "smooth" });
                 }}
               />
             )}
@@ -232,7 +205,6 @@ export const CompanyListPage = () => {
         </div>
       </main>
 
-      {/* 4. App Footer */}
       <AppFooter />
     </div>
   );
