@@ -18,6 +18,7 @@ import {
 import { AppHeader } from "@/components/common/AppHeader";
 import { AppFooter } from "@/components/common/AppFooter";
 import { ProfileSidebar } from "@/components/common/ProfileSidebar";
+import { SectionCard } from "@/components/common/SectionCard";
 import { useAuthStore } from "@/store/useAuthStore";
 import { useNotificationStore } from "@/store/useNotificationStore";
 import { toast } from "@/store/useToastStore";
@@ -246,158 +247,117 @@ export const JobAlertsPage = () => {
     <div className="min-h-screen flex flex-col bg-paper text-ink antialiased">
       <AppHeader />
 
-      {/* Page Container */}
-      <main className="flex-1 max-w-8xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8">
+      {/* Page Container đồng bộ 1384px với Header */}
+      <main className="flex-1 max-w-[1384px] w-full mx-auto px-4 sm:px-6 py-7">
         <div className="flex flex-col lg:flex-row items-start gap-6">
           {/* Left Sidebar Menu */}
-          <motion.div
-            initial={{ opacity: 0, x: -16 }}
-            animate={{ opacity: 1, x: 0 }}
-            transition={{ duration: 0.3 }}
-            className="w-full lg:w-72 flex-shrink-0 self-start"
-          >
+          <div className="w-full lg:w-[280px] shrink-0 lg:sticky lg:top-20">
             <ProfileSidebar />
-          </motion.div>
+          </div>
 
           {/* Right Main Content Area */}
-          <motion.div
-            initial="hidden"
-            animate="visible"
-            variants={fadeInUp}
-            className="flex-1 min-w-0 w-full space-y-5"
-          >
+          <div className="flex-1 min-w-0 w-full space-y-6">
             {/* Header Banner */}
-            <div className="card bg-base-100 border border-base-200 shadow-xs p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-              <div className="flex items-start gap-3.5">
-                <div className="w-11 h-11 rounded-[8px] bg-primary/10 text-primary border border-primary/20 flex items-center justify-center shrink-0">
-                  <Bell className="w-5 h-5" />
-                </div>
-                <div>
-                  <div className="flex flex-wrap items-center gap-2">
-                    <h1 className="text-lg sm:text-xl font-extrabold text-base-content">
-                      Thông báo việc làm & hồ sơ
-                    </h1>
-                    {unreadCount > 0 && (
-                      <span className="badge badge-primary badge-sm font-bold text-white">
-                        {unreadCount} chưa đọc
-                      </span>
-                    )}
-                    <span
-                      className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium border ${
-                        isSocketConnected
-                          ? "bg-success/10 text-success border-success/25"
-                          : "bg-base-200 text-base-content/50 border-base-300"
-                      }`}
-                      title={
-                        isSocketConnected
-                          ? "Đang kết nối nhận thông báo trực tiếp"
-                          : "Đang kết nối lại máy chủ realtime"
-                      }
-                    >
-                      {isSocketConnected ? (
-                        <>
-                          <Wifi className="w-3 h-3" />
-                          <span>Trực tuyến</span>
-                        </>
-                      ) : (
-                        <>
-                          <WifiOff className="w-3 h-3" />
-                          <span>Ngoại tuyến</span>
-                        </>
-                      )}
-                    </span>
-                  </div>
-                  <p className="text-xs sm:text-sm text-base-content/60 mt-1">
-                    Cập nhật tiến trình xét duyệt hồ sơ ứng tuyển, lời mời phỏng vấn và gợi ý công việc mới nhất.
-                  </p>
-                </div>
-              </div>
-
-              <div className="flex items-center gap-2 shrink-0">
-                <button
-                  type="button"
-                  onClick={handleRefresh}
-                  disabled={refreshing}
-                  className="btn btn-outline btn-sm border-base-300 hover:border-primary hover:bg-primary/5 hover:text-primary gap-1.5 text-xs font-semibold rounded-xl"
-                  title="Tải lại danh sách"
-                >
-                  <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? "animate-spin" : ""}`} />
-                  <span>Làm mới</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={handleMarkAllAsRead}
-                  disabled={unreadCount === 0 || markingAll}
-                  className="btn btn-primary btn-sm text-white gap-1.5 text-xs font-semibold rounded-xl shadow-xs"
-                >
-                  <CheckCheck className="w-4 h-4" />
-                  <span>Đọc tất cả</span>
-                </button>
-              </div>
-            </div>
-
-            {/* Filter Tabs */}
-            <div className="bg-base-100 rounded-[8px] border border-base-200/90 p-2 shadow-xs flex items-center gap-1.5 overflow-x-auto">
-              {FILTER_TABS.map((tab) => {
-                const isActive = activeTab === tab.key;
-                return (
+            <SectionCard
+              title="Thông báo việc làm & hồ sơ"
+              subtitle="Cập nhật tiến trình xét duyệt hồ sơ ứng tuyển, lời mời phỏng vấn và gợi ý công việc mới nhất."
+              size="md"
+              bodyClassName="p-4 flex flex-wrap items-center justify-between gap-3"
+              rightAction={
+                <div className="flex items-center gap-2">
                   <button
-                    key={tab.key}
                     type="button"
-                    onClick={() => handleTabChange(tab.key)}
-                    className={`px-3.5 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition-all cursor-pointer ${
-                      isActive
-                        ? "bg-primary text-white shadow-xs"
-                        : "text-base-content/70 hover:text-base-content hover:bg-base-200/70"
-                    }`}
+                    onClick={handleRefresh}
+                    disabled={refreshing}
+                    className="h-9 px-3 rounded-[4px] border border-[#D5E2E7] bg-white hover:border-[#005F78] hover:text-[#005F78] text-[13px] font-medium text-[#465860] inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+                    title="Tải lại danh sách"
                   >
-                    {tab.label}
-                    {tab.key === "UNREAD" && unreadCount > 0 && (
-                      <span
-                        className={`ml-1.5 px-1.5 py-0.5 rounded-full text-[10px] font-bold ${
-                          isActive
-                            ? "bg-white/20 text-white"
-                            : "bg-error/15 text-error"
-                        }`}
-                      >
-                        {unreadCount}
-                      </span>
-                    )}
+                    <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? "animate-spin" : ""}`} />
+                    <span>Làm mới</span>
                   </button>
-                );
-              })}
-            </div>
+
+                  <button
+                    type="button"
+                    onClick={handleMarkAllAsRead}
+                    disabled={unreadCount === 0 || markingAll}
+                    className="h-9 px-3.5 rounded-[4px] bg-[#005F78] hover:bg-[#004457] disabled:opacity-45 text-white text-[13px] font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+                  >
+                    <CheckCheck className="w-4 h-4" />
+                    <span>Đọc tất cả</span>
+                  </button>
+                </div>
+              }
+            >
+              <div className="flex items-center gap-2 flex-wrap">
+                {FILTER_TABS.map((tab) => {
+                  const isActive = activeTab === tab.key;
+                  return (
+                    <button
+                      key={tab.key}
+                      type="button"
+                      onClick={() => handleTabChange(tab.key)}
+                      className={`h-8 px-3 rounded-[4px] text-[12px] font-semibold whitespace-nowrap transition-colors cursor-pointer ${
+                        isActive
+                          ? "bg-[#005F78] text-white"
+                          : "bg-[#F7FAFB] border border-[#D5E2E7] text-[#465860] hover:border-[#005F78] hover:text-[#005F78]"
+                      }`}
+                    >
+                      {tab.label}
+                      {tab.key === "UNREAD" && unreadCount > 0 && (
+                        <span
+                          className={`ml-1.5 px-1.5 py-0.5 rounded-[4px] text-[10px] font-bold ${
+                            isActive
+                              ? "bg-white/20 text-white"
+                              : "bg-[#FEF5E7] text-[#D98218]"
+                          }`}
+                        >
+                          {unreadCount}
+                        </span>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+
+              <span className="inline-flex items-center gap-1.5 text-[12px] font-medium text-[#6A7C85]">
+                <span
+                  className={`w-2 h-2 rounded-full shrink-0 ${
+                    isSocketConnected ? "bg-[#1E7B44]" : "bg-slate-400"
+                  }`}
+                />
+                <span>{isSocketConnected ? "Đang kết nối trực tuyến" : "Ngoại tuyến"}</span>
+              </span>
+            </SectionCard>
 
             {/* Notification List Container */}
-            <div className="bg-base-100 rounded-[8px] border border-base-200/90 shadow-xs overflow-hidden">
+            <div className="bg-white rounded-[4px] border border-[#D5E2E7] overflow-hidden">
               {loading ? (
                 <div className="p-5 space-y-3">
                   {[1, 2, 3, 4].map((idx) => (
                     <div
                       key={idx}
-                      className="flex items-start gap-3.5 p-3 rounded-xl bg-base-200/40 animate-pulse"
+                      className="flex items-start gap-3.5 p-3 rounded-[4px] bg-[#F7FAFB] border border-[#E5E9F0] animate-pulse"
                     >
-                      <div className="w-10 h-10 rounded-xl bg-base-300 shrink-0" />
+                      <div className="w-10 h-10 rounded-[4px] bg-slate-200 shrink-0" />
                       <div className="flex-1 space-y-2">
-                        <div className="h-3.5 bg-base-300 rounded w-1/3" />
-                        <div className="h-3 bg-base-300 rounded w-3/4" />
-                        <div className="h-2.5 bg-base-300 rounded w-1/5" />
+                        <div className="h-3.5 bg-slate-200 rounded-[4px] w-1/3" />
+                        <div className="h-3 bg-slate-100 rounded-[4px] w-3/4" />
+                        <div className="h-2.5 bg-slate-100 rounded-[4px] w-1/5" />
                       </div>
                     </div>
                   ))}
                 </div>
               ) : items.length === 0 ? (
                 <div className="py-16 px-6 flex flex-col items-center justify-center text-center">
-                  <div className="w-14 h-14 rounded-[8px] bg-base-200 flex items-center justify-center text-base-content/40 mb-3">
+                  <div className="w-14 h-14 rounded-[4px] bg-[#EFF6F8] border border-[#D5E2E7] flex items-center justify-center text-[#005F78] mb-3">
                     <Inbox className="w-7 h-7" />
                   </div>
-                  <h3 className="text-base font-bold text-base-content">
+                  <h3 className="text-[16px] font-semibold text-[#152329]">
                     {activeTab === "UNREAD"
                       ? "Tuyệt vời! Bạn đã đọc hết tất cả thông báo"
                       : "Chưa có thông báo nào trong mục này"}
                   </h3>
-                  <p className="text-xs text-base-content/60 max-w-sm mt-1">
+                  <p className="text-[13px] text-[#6A7C85] max-w-sm mt-1">
                     {activeTab === "UNREAD"
                       ? "Khi có cập nhật tuyển dụng hoặc gợi ý việc làm mới, hệ thống sẽ gửi thông báo đến bạn ngay."
                       : "Mọi thông báo về đơn ứng tuyển và việc làm phù hợp sẽ xuất hiện ở đây."}
@@ -408,7 +368,7 @@ export const JobAlertsPage = () => {
                   variants={staggerContainer}
                   initial="hidden"
                   animate="visible"
-                  className="divide-y divide-base-200"
+                  className="divide-y divide-[#E5E9F0]"
                 >
                   <AnimatePresence initial={false}>
                     {items.map((notif) => {
@@ -426,13 +386,13 @@ export const JobAlertsPage = () => {
                           onClick={() => handleOpenNotification(notif)}
                           className={`p-4 sm:p-5 flex items-start gap-3.5 sm:gap-4 transition-colors group cursor-pointer ${
                             isUnread
-                              ? "bg-primary/[0.03] hover:bg-primary/[0.07]"
-                              : "hover:bg-base-200/50"
+                              ? "bg-[#EFF6F8]/55 hover:bg-[#EFF6F8]"
+                              : "bg-white hover:bg-[#F7FAFB]"
                           }`}
                         >
                           {/* Icon Category */}
                           <div
-                            className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${visual.iconWrapClass}`}
+                            className={`w-10 h-10 rounded-[4px] flex items-center justify-center shrink-0 ${visual.iconWrapClass}`}
                           >
                             <Icon className="w-5 h-5" />
                           </div>
@@ -441,37 +401,37 @@ export const JobAlertsPage = () => {
                           <div className="flex-1 min-w-0">
                             <div className="flex items-center gap-2 flex-wrap">
                               <span
-                                className={`badge badge-xs font-bold text-[10px] px-2 py-0.5 ${visual.badgeClass}`}
+                                className={`inline-flex items-center rounded-[4px] font-semibold text-[11px] px-2 py-0.5 border ${visual.badgeClass}`}
                               >
                                 {visual.label}
                               </span>
-                              <span className="text-[11px] text-base-content/50">
+                              <span className="text-[12px] text-[#6A7C85]">
                                 {formatRelativeTime(notif.createdAt)}
                               </span>
                               {isUnread && (
                                 <span
-                                  className="w-2 h-2 rounded-full bg-primary shrink-0"
+                                  className="w-2 h-2 rounded-full bg-[#D98218] shrink-0"
                                   title="Chưa đọc"
                                 />
                               )}
                             </div>
 
                             <h4
-                              className={`text-sm mt-1.5 leading-snug ${
+                              className={`text-[14px] mt-1.5 leading-snug ${
                                 isUnread
-                                  ? "font-bold text-base-content"
-                                  : "font-semibold text-base-content/85"
+                                  ? "font-semibold text-[#152329]"
+                                  : "font-medium text-[#465860]"
                               }`}
                             >
                               {notif.title}
                             </h4>
 
-                            <p className="text-xs text-base-content/70 mt-1 line-clamp-2 leading-relaxed">
+                            <p className="text-[13px] text-[#465860] mt-1 line-clamp-2 leading-relaxed">
                               {notif.content || notif.message}
                             </p>
 
                             {notif.targetUrl && (
-                              <div className="mt-2 flex items-center gap-1 text-[11px] font-semibold text-primary opacity-0 group-hover:opacity-100 transition-opacity">
+                              <div className="mt-2 flex items-center gap-1 text-[12px] font-semibold text-[#005F78] opacity-0 group-hover:opacity-100 transition-opacity">
                                 <span>Xem chi tiết</span>
                                 <ExternalLink className="w-3 h-3" />
                               </div>
@@ -487,22 +447,22 @@ export const JobAlertsPage = () => {
                               <button
                                 type="button"
                                 onClick={(e) => handleMarkAsRead(e, notif)}
-                                className="btn btn-ghost btn-xs btn-square text-base-content/60 hover:text-primary hover:bg-primary/10"
+                                className="p-1.5 rounded-[4px] text-[#6A7C85] hover:text-[#005F78] hover:bg-[#EFF6F8] cursor-pointer"
                                 title="Đánh dấu đã đọc"
                                 aria-label="Đánh dấu đã đọc"
                               >
-                                <Check className="w-3.5 h-3.5" />
+                                <Check className="w-4 h-4" />
                               </button>
                             )}
 
                             <button
                               type="button"
                               onClick={(e) => handleDelete(e, notif.notificationId)}
-                              className="btn btn-ghost btn-xs btn-square text-base-content/40 hover:text-error hover:bg-error/10"
+                              className="p-1.5 rounded-[4px] text-[#6A7C85] hover:text-[#C83E2B] hover:bg-red-50 cursor-pointer"
                               title="Xóa thông báo"
                               aria-label="Xóa thông báo"
                             >
-                              <Trash2 className="w-3.5 h-3.5" />
+                              <Trash2 className="w-4 h-4" />
                             </button>
                           </div>
                         </motion.div>
@@ -514,8 +474,8 @@ export const JobAlertsPage = () => {
 
               {/* Pagination Controls */}
               {pagination.totalPages > 1 && (
-                <div className="p-4 border-t border-base-200 bg-base-100 flex items-center justify-between gap-4">
-                  <span className="text-xs text-base-content/60">
+                <div className="p-4 border-t border-[#E5E9F0] bg-[#FAFBFD] flex items-center justify-between gap-4">
+                  <span className="text-[13px] text-[#6A7C85] tabular-nums">
                     Trang {pagination.currentPage} / {pagination.totalPages} (Tổng{" "}
                     {pagination.totalCount} thông báo)
                   </span>
@@ -525,7 +485,7 @@ export const JobAlertsPage = () => {
                       type="button"
                       disabled={page <= 1 || loading}
                       onClick={() => setPage((p) => Math.max(1, p - 1))}
-                      className="btn btn-ghost btn-sm btn-square text-base-content/70"
+                      className="h-8 w-8 rounded-[4px] border border-[#D5E2E7] bg-white text-[#465860] hover:border-[#005F78] hover:text-[#005F78] disabled:opacity-40 inline-flex items-center justify-center cursor-pointer"
                       title="Trang trước"
                     >
                       <ChevronLeft className="w-4 h-4" />
@@ -541,15 +501,15 @@ export const JobAlertsPage = () => {
                         return (
                           <React.Fragment key={p}>
                             {prev && p - prev > 1 && (
-                              <span className="px-1 text-xs text-base-content/40">...</span>
+                              <span className="px-1 text-[12px] text-[#6A7C85]">...</span>
                             )}
                             <button
                               type="button"
                               onClick={() => setPage(p)}
-                              className={`btn btn-sm btn-square text-xs font-semibold ${
+                              className={`h-8 w-8 rounded-[4px] text-[13px] font-semibold inline-flex items-center justify-center cursor-pointer transition-colors ${
                                 page === p
-                                  ? "btn-primary text-white"
-                                  : "btn-ghost text-base-content/70"
+                                  ? "bg-[#005F78] text-white"
+                                  : "border border-[#D5E2E7] bg-white text-[#465860] hover:border-[#005F78] hover:text-[#005F78]"
                               }`}
                             >
                               {p}
@@ -562,7 +522,7 @@ export const JobAlertsPage = () => {
                       type="button"
                       disabled={page >= pagination.totalPages || loading}
                       onClick={() => setPage((p) => Math.min(pagination.totalPages, p + 1))}
-                      className="btn btn-ghost btn-sm btn-square text-base-content/70"
+                      className="h-8 w-8 rounded-[4px] border border-[#D5E2E7] bg-white text-[#465860] hover:border-[#005F78] hover:text-[#005F78] disabled:opacity-40 inline-flex items-center justify-center cursor-pointer"
                       title="Trang tiếp"
                     >
                       <ChevronRight className="w-4 h-4" />
@@ -571,7 +531,7 @@ export const JobAlertsPage = () => {
                 </div>
               )}
             </div>
-          </motion.div>
+          </div>
         </div>
       </main>
 
