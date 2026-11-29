@@ -4,26 +4,39 @@
 
 @layer base {
   :root {
-    --radius: 0.5rem;
+    --radius: 0.25rem;
+    --font-sans: "Be Vietnam Pro", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   }
 
   * {
-    border-color: #DDE3E1;
+    border-color: #D5E2E7;
+  }
+
+  html {
+    font-family: var(--font-sans);
+    font-size: 16px;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
   }
 
   body {
-    @apply bg-mist text-ink font-sans antialiased;
+    @apply bg-[#F4F7F9] text-[#152329] font-sans antialiased text-[14px] leading-[1.5];
+    font-family: var(--font-sans);
     font-feature-settings: "rlig" 1, "calt" 1;
   }
 
+  button,
+  input,
+  select,
+  textarea,
+  option {
+    font-family: inherit;
+  }
+
   :focus-visible {
-    outline: 2px solid #146A70;
+    outline: 2px solid #005F78;
     outline-offset: 2px;
   }
-}
-
-.tabular-nums {
-  font-variant-numeric: tabular-nums;
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -1,36 +1,31 @@
 import React from "react";
-import { formatSalary } from "@/lib/format";
 
-export const Salary = ({
-  value,
-  size = "md",
-  className = "",
-}) => {
-  const formatted = formatSalary(value);
-  const isNegotiable = formatted === "Thỏa thuận";
+export const Salary = ({ value, size = "md", className = "" }) => {
+  const text = value && String(value).trim() ? String(value).trim() : "Thỏa thuận";
+  const isNegotiable =
+    text.toLowerCase().includes("thỏa thuận") ||
+    text.toLowerCase().includes("thoả thuận") ||
+    text.toLowerCase().includes("thương lượng") ||
+    text.toLowerCase() === "negotiable";
 
   const sizeClass =
     size === "lg"
-      ? "text-[18px]"
+      ? "text-[16px] font-semibold"
       : size === "sm"
-        ? "text-[13px]"
-        : "text-[15px]";
+        ? "text-[14px] font-medium"
+        : "text-[14px] font-medium";
 
   if (isNegotiable) {
     return (
-      <span
-        className={`font-sans tabular-nums font-medium text-ink-soft ${sizeClass} ${className}`}
-      >
+      <span className={`tabular-nums text-[#465860] ${sizeClass} ${className}`}>
         Thỏa thuận
       </span>
     );
   }
 
   return (
-    <span
-      className={`font-sans tabular-nums font-semibold text-petrol-700 ${sizeClass} ${className}`}
-    >
-      {formatted}
+    <span className={`tabular-nums text-[#D98218] ${sizeClass} ${className}`}>
+      {text}
     </span>
   );
 };

@@ -25,9 +25,6 @@ const JobDetailPage = lazy(() => import("./pages/JobDetailPage"));
 const HomePage = lazy(() => import("./pages/HomePage"));
 const PrivacyPolicyPage = lazy(() => import("./pages/PrivacyPolicyPage"));
 const TermsOfServicePage = lazy(() => import("./pages/TermsOfServicePage"));
-const UiShowcasePage = import.meta.env.DEV
-  ? lazy(() => import("./pages/UiShowcasePage"))
-  : null;
 
 // Recruiter Portal Pages & Layouts
 const RecruiterLandingPage = lazy(() => import("./pages/recruiter/RecruiterLandingPage"));
@@ -167,9 +164,6 @@ export const App = () => {
             {/* Public Legal Routes */}
             <Route path="/privacy" element={<PrivacyPolicyPage />} />
             <Route path="/terms" element={<TermsOfServicePage />} />
-
-            {/* Dev-only UI Kit preview */}
-            {UiShowcasePage && <Route path="/__ui" element={<UiShowcasePage />} />}
 
             {/* Public Home Route */}
             <Route path="/" element={<HomePage />} />

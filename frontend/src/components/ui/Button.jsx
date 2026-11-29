@@ -1,41 +1,36 @@
 import React from "react";
-import { Loader2 } from "lucide-react";
 
 const VARIANT_STYLES = {
-  primary: "bg-petrol-700 text-white hover:bg-petrol-800 border border-petrol-700",
-  accent: "bg-saffron-500 text-ink hover:bg-saffron-600 border border-saffron-500 font-semibold",
-  marker: "bg-saffron-500 text-ink hover:bg-saffron-600 border border-saffron-500 font-semibold",
-  secondary: "bg-surface text-ink border border-line-strong hover:border-petrol-600",
-  ghost: "bg-transparent text-ink-soft hover:text-ink hover:bg-mist border border-transparent",
-  danger: "bg-danger text-white hover:opacity-90 border border-danger",
+  primary: "bg-[#005F78] text-white hover:bg-[#003B4C] border border-[#005F78]",
+  cta: "bg-[#D98218] text-white hover:bg-[#BF6F0E] border border-[#D98218] font-medium",
+  marker: "bg-[#D98218] text-white hover:bg-[#BF6F0E] border border-[#D98218] font-medium",
+  secondary:
+    "bg-white text-[#152329] border border-[#CBD5E1] hover:border-[#005F78] hover:text-[#005F78]",
+  ghost:
+    "bg-transparent text-[#465860] hover:text-[#005F78] hover:bg-[#EFF6F8] border border-transparent",
 };
 
 const SIZE_STYLES = {
-  sm: "h-10 sm:h-9 px-3.5 text-[13px]",
-  md: "h-11 sm:h-10 px-4 text-[14px]",
-  lg: "h-11 px-5 text-[15px]",
+  sm: "h-8 px-3 text-[13px]",
+  md: "h-10 px-4 text-[14px]",
+  lg: "h-11 px-6 text-[15px]",
 };
 
 export const Button = ({
   variant = "primary",
   size = "md",
   type = "button",
-  loading = false,
-  disabled = false,
   className = "",
   children,
   ...props
 }) => {
-  const isDisabled = disabled || loading;
   return (
     <button
       type={type}
-      disabled={isDisabled}
-      className={`relative inline-flex items-center justify-center gap-2 rounded-control font-medium transition-colors duration-150 cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed ${VARIANT_STYLES[variant] || VARIANT_STYLES.primary} ${SIZE_STYLES[size] || SIZE_STYLES.md} ${className}`}
+      className={`inline-flex items-center justify-center gap-2 rounded-[4px] font-medium transition-colors duration-150 cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed ${VARIANT_STYLES[variant] || VARIANT_STYLES.primary} ${SIZE_STYLES[size] || SIZE_STYLES.md} ${className}`}
       {...props}
     >
-      {loading && <Loader2 className="w-4 h-4 animate-spin shrink-0" aria-hidden="true" />}
-      <span>{children}</span>
+      {children}
     </button>
   );
 };
