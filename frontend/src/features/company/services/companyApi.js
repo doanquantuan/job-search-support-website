@@ -50,7 +50,7 @@ export const formatCompanyData = (raw) => {
     tags: raw.tags && Array.isArray(raw.tags) && raw.tags.length > 0
       ? raw.tags
       : [industry, province].filter(Boolean),
-    coverImage: raw.coverImage || null,
+    coverImage: raw.coverImage || environmentImages[0] || null,
     workingDays: raw.workingDays || 'Thứ 2 - Thứ 6',
     companyType: raw.companyType || 'Doanh nghiệp',
     founded: raw.foundedYear ? String(raw.foundedYear) : (raw.founded ? String(raw.founded) : null),

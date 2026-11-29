@@ -367,6 +367,8 @@ class CompanyService {
       name: c.companyName,
       companyName: c.companyName,
       logo: c.logo,
+      environmentImages: Array.isArray(c.environmentImages) ? c.environmentImages : [],
+      coverImage: Array.isArray(c.environmentImages) && c.environmentImages.length > 0 ? c.environmentImages[0] : null,
       industry: c.industry,
       size: c.companySize,
       companySize: c.companySize,
