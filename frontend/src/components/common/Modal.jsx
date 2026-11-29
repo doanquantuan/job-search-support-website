@@ -2,6 +2,10 @@ import React, { useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { X } from "lucide-react";
 
+/**
+ * Hộp thoại (Modal) chuẩn phong cách Jobloria: bo góc 4px, viền #D5E2E7,
+ * header nền #EFF6F8 kèm vạch nhấn chéo hai màu (#D98218 / #005F78).
+ */
 export const Modal = ({
   isOpen,
   onClose,
@@ -10,7 +14,6 @@ export const Modal = ({
   children,
   maxWidth = "max-w-lg",
 }) => {
-  // Lock body scroll when modal is open
   useEffect(() => {
     if (isOpen) {
       document.body.style.overflow = "hidden";
@@ -22,10 +25,9 @@ export const Modal = ({
     };
   }, [isOpen]);
 
-  // Handle ESC key
   useEffect(() => {
     const handleKeyDown = (e) => {
-      if (e.key === "Escape") onClose();
+      if (e.key === "Escape") onClose?.();
     };
     if (isOpen) {
       window.addEventListener("keydown", handleKeyDown);
@@ -36,45 +38,46 @@ export const Modal = ({
   return (
     <AnimatePresence>
       {isOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 overflow-y-auto">
-          {/* Backdrop */}
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 overflow-y-auto font-sans">
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            transition={{ duration: 0.2 }}
+            transition={{ duration: 0.16 }}
             onClick={onClose}
-            className="fixed inset-0 bg-neutral/40 backdrop-blur-sm"
+            className="fixed inset-0 bg-[#00222C]/55 backdrop-blur-xs"
           />
 
-          {/* Modal Container */}
           <motion.div
-            initial={{ opacity: 0, scale: 0.95, y: 10 }}
+            initial={{ opacity: 0, scale: 0.97, y: 10 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.95, y: 10 }}
-            transition={{ type: "spring", damping: 25, stiffness: 300 }}
-            className={`modal-box relative w-full ${maxWidth} p-0 bg-base-100 rounded-box shadow-2xl border border-base-200 overflow-hidden my-8 z-10`}
+            exit={{ opacity: 0, scale: 0.97, y: 10 }}
+            transition={{ duration: 0.16, ease: "easeOut" }}
+            className={`relative w-full ${maxWidth} p-0 bg-white rounded-[4px] shadow-float border border-[#D5E2E7] overflow-hidden my-8 z-10`}
           >
             {/* Header */}
-            <div className="px-6 py-4 border-b border-base-200 flex items-center justify-between bg-base-200/50">
-              <div>
-                <h3 className="text-base sm:text-lg font-bold text-base-content tracking-tight">
+            <div className="px-6 py-4 border-b border-[#D5E2E7] flex items-center justify-between gap-3 bg-[#EFF6F8]">
+              <div className="min-w-0">
+                <h3 className="text-[17px] leading-[22px] font-semibold text-[#152329] tracking-tight truncate">
                   {title}
                 </h3>
-                {subtitle && <p className="text-xs text-base-content/60 mt-0.5">{subtitle}</p>}
+                {subtitle && (
+                  <p className="text-[12px] text-[#6A7C85] mt-0.5 truncate">{subtitle}</p>
+                )}
               </div>
 
               <button
                 type="button"
                 onClick={onClose}
-                className="btn btn-ghost btn-sm btn-circle text-base-content/60 hover:text-base-content"
+                aria-label="Đóng"
+                className="p-1.5 rounded-[4px] text-[#6A7C85] hover:text-[#152329] hover:bg-white border border-transparent hover:border-[#D5E2E7] transition-colors cursor-pointer shrink-0"
               >
-                <X className="w-5 h-5" />
+                <X className="w-4 h-4" />
               </button>
             </div>
 
             {/* Content */}
-            <div className="p-6 max-h-[75vh] overflow-y-auto">{children}</div>
+            <div className="p-6 max-h-[76vh] overflow-y-auto text-[#152329]">{children}</div>
           </motion.div>
         </div>
       )}
@@ -83,4 +86,3 @@ export const Modal = ({
 };
 
 export default Modal;
-

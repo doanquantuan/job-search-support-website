@@ -82,14 +82,14 @@ export const ProfileSidebar = ({
 
   const navSections = [
     {
-      title: "Cá nhân",
+      title: "Tài khoản",
       items: [
         { key: "profile", label: "Hồ sơ cá nhân", icon: User, path: "/profile", badge: null },
         { key: "cvs", label: "CV của tôi", icon: FileText, path: "/cvs", badge: cvCount > 0 ? cvCount : null },
       ],
     },
     {
-      title: "Tìm việc",
+      title: "Việc làm của tôi",
       items: [
         { key: "my-jobs", label: "Đơn của tôi", icon: Briefcase, path: "/my-applications", badge: null },
         { key: "saved-jobs", label: "Việc làm đã lưu", icon: Bookmark, path: "/saved", badge: savedJobIds?.length > 0 ? savedJobIds.length : null },
@@ -98,7 +98,7 @@ export const ProfileSidebar = ({
       ],
     },
     {
-      title: "Pháp lý",
+      title: "Quy định",
       items: [
         { key: "privacy", label: "Chính sách bảo mật", icon: Lock, path: "/privacy", badge: null },
       ],
@@ -106,92 +106,99 @@ export const ProfileSidebar = ({
   ];
 
   return (
-    <aside className="w-full lg:w-64 flex-shrink-0 bg-surface rounded-surface border border-line p-4 space-y-5 self-start">
-      <nav className="space-y-4">
-        {navSections.map((section) => (
-          <div key={section.title} className="space-y-1">
-            <h3 className="text-[12px] font-semibold text-ink-faint px-2.5 mb-1.5">
-              {section.title}
-            </h3>
-
-            <ul className="space-y-0.5">
-              {section.items.map((item) => {
-                const Icon = item.icon;
-                const isActive =
-                  location.pathname === item.path ||
-                  (item.path !== "/" && location.pathname.startsWith(item.path));
-
-                return (
-                  <li key={item.key}>
-                    <button
-                      type="button"
-                      onClick={() => navigate(item.path)}
-                      className={`w-full flex items-center justify-between px-2.5 py-2 rounded-control text-[13px] transition-colors cursor-pointer ${
-                        isActive
-                          ? "bg-petrol-50 text-petrol-700 font-semibold"
-                          : "text-ink-soft hover:bg-mist hover:text-ink font-medium"
-                      }`}
-                    >
-                      <div className="flex items-center gap-2.5 min-w-0">
-                        <Icon
-                          className={`w-4 h-4 flex-shrink-0 ${
-                            isActive ? "text-petrol-700" : "text-ink-faint"
-                          }`}
-                          aria-hidden="true"
-                        />
-                        <span className="truncate">{item.label}</span>
-                      </div>
-
-                      {item.badge !== null && item.badge !== undefined && (
-                        <span
-                          className={`text-[12px] px-1.5 py-0.5 rounded-tag tabular-nums ${
-                            isActive
-                              ? "bg-petrol-100 text-petrol-700 font-semibold"
-                              : "bg-mist border border-line text-ink-soft"
-                          }`}
-                        >
-                          {item.badge}
-                        </span>
-                      )}
-                    </button>
-                  </li>
-                );
-              })}
-            </ul>
-          </div>
-        ))}
-      </nav>
-
-      {/* Recruiter Search Toggle */}
-      <div className="rounded-control border border-line p-3 bg-mist space-y-2">
-        <div className="flex items-center justify-between gap-2">
-          <span className="text-[12px] font-medium text-ink">
-            Cho phép NTD tìm thấy
-          </span>
-          <input
-            type="checkbox"
-            checked={allowSearch}
-            onChange={handleToggleAllowSearch}
-            className="toggle toggle-sm"
-          />
-        </div>
-        <p className="text-[11px] text-ink-faint leading-relaxed">
-          {allowSearch
-            ? "Hồ sơ đang ở trạng thái sẵn sàng nhận lời mời."
-            : "Đang tắt hiển thị với nhà tuyển dụng."}
-        </p>
+    <aside className="w-full bg-white rounded-[4px] border border-[#D5E2E7] overflow-hidden self-start font-sans">
+      <div className="bg-[#EFF6F8] px-5 py-3.5 border-b border-[#D5E2E7]">
+        <span className="text-[16px] font-semibold text-[#152329]">
+          Quản lý tài khoản
+        </span>
       </div>
 
-      {/* Logout */}
-      <div className="pt-2 border-t border-line">
-        <button
-          type="button"
-          onClick={handleLogout}
-          className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-[6px] text-[13px] font-medium text-status-rejected hover:bg-paper transition-colors cursor-pointer"
-        >
-          <LogOut className="w-4 h-4" />
-          <span>Đăng xuất</span>
-        </button>
+      <div className="p-4 space-y-5">
+        <nav className="space-y-4">
+          {navSections.map((section) => (
+            <div key={section.title} className="space-y-1">
+              <h3 className="text-[12px] font-semibold text-[#6A7C85] px-3 uppercase tracking-wider mb-1.5">
+                {section.title}
+              </h3>
+
+              <ul className="space-y-1">
+                {section.items.map((item) => {
+                  const Icon = item.icon;
+                  const isActive =
+                    location.pathname === item.path ||
+                    (item.path !== "/" && location.pathname.startsWith(item.path));
+
+                  return (
+                    <li key={item.key}>
+                      <button
+                        type="button"
+                        onClick={() => navigate(item.path)}
+                        className={`w-full flex items-center justify-between px-3 py-2.5 rounded-[4px] text-[14px] leading-[20px] transition-colors cursor-pointer ${
+                          isActive
+                            ? "bg-[#EFF6F8] text-[#005F78] font-semibold"
+                            : "text-[#465860] hover:bg-[#F7FAFB] hover:text-[#005F78] font-medium"
+                        }`}
+                      >
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <Icon
+                            className={`w-[18px] h-[18px] flex-shrink-0 ${
+                              isActive ? "text-[#005F78]" : "text-[#6A7C85]"
+                            }`}
+                          />
+                          <span className="truncate">{item.label}</span>
+                        </div>
+
+                        {item.badge !== null && item.badge !== undefined && (
+                          <span
+                            className={`text-[12px] px-2 py-0.5 rounded-[4px] tabular-nums font-semibold ${
+                              isActive
+                                ? "bg-[#005F78] text-white"
+                                : "bg-[#E5F2F6] text-[#005F78]"
+                            }`}
+                          >
+                            {item.badge}
+                          </span>
+                        )}
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          ))}
+        </nav>
+
+        {/* Recruiter Search Toggle */}
+        <div className="rounded-[4px] border border-[#D5E2E7] p-3.5 bg-[#F7FAFB] space-y-2">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[13px] font-semibold text-[#152329]">
+              Cho phép NTD tìm thấy
+            </span>
+            <input
+              type="checkbox"
+              checked={allowSearch}
+              onChange={handleToggleAllowSearch}
+              className="toggle toggle-primary toggle-sm"
+            />
+          </div>
+          <p className="text-[12px] text-[#6A7C85] leading-relaxed">
+            {allowSearch
+              ? "Hồ sơ đang bật trạng thái sẵn sàng nhận lời mời."
+              : "Đang tắt hiển thị với nhà tuyển dụng."}
+          </p>
+        </div>
+
+        {/* Logout */}
+        <div className="pt-2 border-t border-[#E5E9F0]">
+          <button
+            type="button"
+            onClick={handleLogout}
+            className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-[4px] text-[14px] font-medium text-[#C83E2B] hover:bg-red-50 transition-colors cursor-pointer"
+          >
+            <LogOut className="w-[18px] h-[18px]" />
+            <span>Đăng xuất</span>
+          </button>
+        </div>
       </div>
     </aside>
   );
