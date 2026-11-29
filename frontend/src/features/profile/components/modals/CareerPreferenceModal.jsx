@@ -157,40 +157,40 @@ export const CareerPreferenceModal = ({
 
         {/* Mục tiêu nghề nghiệp */}
         <div className="form-control w-full">
-          <div className="label py-1">
-            <span className="label-text text-sm font-semibold text-base-content">
+          <div className="flex items-center justify-between mb-1">
+            <span className="text-[13px] font-semibold text-[#152329]">
               Mục tiêu phát triển nghề nghiệp
             </span>
-            <span className="label-text-alt text-2xs text-base-content/50">{goalChars}/1000</span>
+            <span className="text-[12px] text-[#6A7C85] tabular-nums">{goalChars}/1000</span>
           </div>
           <textarea
             rows={4}
             maxLength={1000}
             placeholder="Chia sẻ định hướng ngắn hạn, dài hạn và các giá trị bạn muốn mang lại..."
             {...register("careerGoal")}
-            className="textarea textarea-bordered w-full text-sm focus:textarea-primary resize-none"
+            className="w-full p-3 rounded-[4px] border border-[#D5E2E7] bg-white text-[14px] text-[#152329] placeholder:text-[#6A7C85] focus:outline-none focus:border-[#005F78] resize-none"
           />
           {errors.careerGoal && (
-            <p className="text-xs text-error mt-1">{errors.careerGoal.message}</p>
+            <p className="text-[12px] text-[#C83E2B] mt-1">{errors.careerGoal.message}</p>
           )}
         </div>
 
-        <div className="flex items-center justify-end gap-3 pt-4 border-t border-base-200">
+        <div className="flex items-center justify-end gap-2.5 pt-4 border-t border-[#E5E9F0]">
           <button
             type="button"
             disabled={isSubmitting}
             onClick={onClose}
-            className="btn btn-outline border-base-300 h-10 min-h-10 px-4 text-sm font-medium"
+            className="h-10 px-4 rounded-[4px] border border-[#D5E2E7] bg-white hover:border-[#005F78] hover:text-[#005F78] text-[#465860] text-[14px] font-medium transition-colors cursor-pointer"
           >
             Hủy
           </button>
           <button
             type="submit"
             disabled={isSubmitting}
-            className="btn btn-primary h-10 min-h-10 px-5 text-sm font-semibold text-white gap-2"
+            className="h-10 px-5 rounded-[4px] bg-[#005F78] hover:bg-[#004457] disabled:opacity-50 text-white text-[14px] font-semibold inline-flex items-center gap-2 transition-colors cursor-pointer"
           >
-            {isSubmitting && <span className="loading loading-spinner loading-xs" />}
-            Lưu thay đổi
+            {isSubmitting && <Loader2 className="w-4 h-4 animate-spin" />}
+            <span>Lưu thay đổi</span>
           </button>
         </div>
       </form>
