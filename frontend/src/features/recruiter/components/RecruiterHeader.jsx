@@ -70,7 +70,7 @@ export const RecruiterHeader = () => {
       <div className="max-w-8xl w-full mx-auto px-4 sm:px-6 h-14 flex items-center gap-6">
         {/* ── Logo Jobloria đồng nhất với AppHeader ── */}
         <Link to="/recruiter" className="flex items-center shrink-0 mr-2">
-          <img src={logo} alt="Jobloria" className="h-20 w-auto" />
+          <img src={logo} alt="Jobloria" className="h-8 sm:h-9 w-auto object-contain" />
         </Link>
 
         {/* ── Primary Nav: Đồng bộ chuẩn typography 100% với AppHeader ── */}

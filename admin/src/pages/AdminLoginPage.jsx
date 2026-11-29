@@ -56,8 +56,8 @@ export function AdminLoginPage() {
       <div className="w-full max-w-sm space-y-6 relative z-10">
         {/* Brand Header */}
         <div className="flex flex-col items-center text-center space-y-2">
-          <div className="flex items-center justify-center p-2 rounded-2xl bg-card border border-border/80 shadow-sm">
-            <img src={logo} alt="Jobloria" className="h-12 w-auto object-contain" />
+          <div className="flex items-center justify-center px-5 py-3 rounded-[4px] bg-[#002F3D] border border-white/10 shadow-sm">
+            <img src={logo} alt="Jobloria" className="h-10 w-auto object-contain" />
           </div>
           <div className="flex items-center gap-1.5 pt-1">
             <h1 className="text-xl font-bold tracking-tight text-foreground">Jobloria Control Center</h1>

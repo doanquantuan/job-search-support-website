@@ -11,7 +11,7 @@ export const RecruiterFooter = () => {
           {/* Cột 1: Thông tin Doanh nghiệp & Giới thiệu */}
           <div className="lg:col-span-2 space-y-4">
             <div className="flex items-center gap-2">
-              <img src={logo} alt="Jobloria" className="h-10 w-auto brightness-0 invert" />
+              <img src={logo} alt="Jobloria" className="h-9 sm:h-10 w-auto object-contain" />
               <span className="badge bg-primary/20 text-primary-200 border-primary/40 font-bold text-2xs uppercase tracking-wider py-1 px-2.5">
                 DOANH NGHIỆP
               </span>
