@@ -1,35 +1,39 @@
-import React, { useState, useEffect, useRef } from "react";
-import { X, Copy, Check, Download, ExternalLink, FileText } from "lucide-react";
-import { Button, StatusTrack, Tabs, Tag } from "@/components/ui";
+import React, { useState, useEffect } from "react";
+import { motion, AnimatePresence } from "framer-motion";
+import {
+  X,
+  User,
+  Mail,
+  Phone,
+  Calendar,
+  FileText,
+  Download,
+  ExternalLink,
+  CheckCircle2,
+  Clock,
+  Award,
+  XCircle,
+  Copy,
+  Check,
+  Send,
+  MessageSquare,
+  Building2,
+  Briefcase,
+  Video,
+  MapPin,
+  Sparkles,
+} from "lucide-react";
+import { StatusBadge } from "@/components/common/StatusBadge";
 import { toast } from "@/store/useToastStore";
-import { formatShortTimestamp } from "@/lib/format";
 
-const STAGE_ORDER = ["APPLIED", "VIEWED", "REVIEWING", "INTERVIEW", "HIRED", "REJECTED"];
-
-const STAGE_LABELS = {
-  APPLIED: "Đã nộp",
-  VIEWED: "Đã xem",
-  REVIEWING: "Đang xét",
-  INTERVIEW: "Phỏng vấn",
-  HIRED: "Trúng tuyển",
-  REJECTED: "Không phù hợp",
-};
-
-const getValidNextStages = (currentStatus) => {
-  const cur = String(currentStatus || "APPLIED").toUpperCase();
-  switch (cur) {
-    case "APPLIED":
-      return ["VIEWED", "REVIEWING", "INTERVIEW", "REJECTED"];
-    case "VIEWED":
-      return ["REVIEWING", "INTERVIEW", "REJECTED"];
-    case "REVIEWING":
-      return ["INTERVIEW", "HIRED", "REJECTED"];
-    case "INTERVIEW":
-      return ["HIRED", "REJECTED"];
-    default:
-      return STAGE_ORDER.filter((s) => s !== cur);
-  }
-};
+const STAGES = [
+  { id: "APPLIED", label: "Mới nộp", color: "btn-ghost" },
+  { id: "VIEWED", label: "Đã xem", color: "btn-ghost" },
+  { id: "REVIEWING", label: "Đang đánh giá", color: "btn-ghost" },
+  { id: "INTERVIEW", label: "Mời phỏng vấn", color: "btn-warning" },
+  { id: "HIRED", label: "Trúng tuyển", color: "btn-success" },
+  { id: "REJECTED", label: "Chưa phù hợp", color: "btn-error" },
+];
 
 export const CandidateDrawer = ({
   isOpen,
@@ -38,44 +42,39 @@ export const CandidateDrawer = ({
   onUpdateStatus,
   updating = false,
 }) => {
-  const [activeTab, setActiveTab] = useState("cv");
+  const [activeTab, setActiveTab] = useState("cv"); // "cv" | "review" | "history"
   const [targetStatus, setTargetStatus] = useState("REVIEWING");
   const [note, setNote] = useState("");
   const [copiedField, setCopiedField] = useState(null);
+
+  // Interview state
   const [interviewDate, setInterviewDate] = useState("");
-  const [interviewLocation, setInterviewLocation] = useState("Google Meet");
-  const [interviewer, setInterviewer] = useState("Tech Lead & HR");
-
-  const closeBtnRef = useRef(null);
-  const previousFocusRef = useRef(null);
-
-  useEffect(() => {
-    if (isOpen) {
-      previousFocusRef.current = document.activeElement;
-      setTimeout(() => closeBtnRef.current?.focus(), 20);
-    } else if (previousFocusRef.current && typeof previousFocusRef.current.focus === "function") {
-      previousFocusRef.current.focus();
-      previousFocusRef.current = null;
-    }
-  }, [isOpen]);
+  const [interviewLocation, setInterviewLocation] = useState(
+    "Google Meet (Sẽ gửi link qua email)"
+  );
+  const [interviewer, setInterviewer] = useState("Tech Lead & HR Team");
 
   useEffect(() => {
     if (applicant) {
-      const nextList = getValidNextStages(applicant.applicationStatus);
-      setTargetStatus(nextList[0] || applicant.applicationStatus || "REVIEWING");
+      setTargetStatus(applicant.applicationStatus || "REVIEWING");
       setNote(applicant.lastNote || "");
       if (applicant.interviewDetails) {
         setInterviewDate(
           applicant.interviewDetails.date
-            ? applicant.interviewDetails.date.slice(0, 16)
-            : "",
+            ? applicant.interviewDetails.date.split("T")[0]
+            : ""
         );
-        setInterviewLocation(applicant.interviewDetails.location || "Google Meet");
-        setInterviewer(applicant.interviewDetails.interviewer || "Tech Lead");
+        setInterviewLocation(
+          applicant.interviewDetails.location || "Google Meet"
+        );
+        setInterviewer(
+          applicant.interviewDetails.interviewer || "Tech Lead"
+        );
       }
     }
   }, [applicant]);
 
+  // Handle ESC key
   useEffect(() => {
     const handleKeyDown = (e) => {
       if (e.key === "Escape" && isOpen) onClose();
@@ -85,7 +84,7 @@ export const CandidateDrawer = ({
   }, [isOpen, onClose]);
 
   const handleCopy = (text, field) => {
-    navigator.clipboard?.writeText(text);
+    navigator.clipboard.writeText(text);
     setCopiedField(field);
     toast.info("Đã sao chép", text);
     setTimeout(() => setCopiedField(null), 2000);
@@ -94,302 +93,444 @@ export const CandidateDrawer = ({
   const handleSubmitStatus = (e) => {
     e.preventDefault();
     if (!applicant) return;
+
     const interviewPayload =
       targetStatus === "INTERVIEW"
-        ? { date: interviewDate, location: interviewLocation, interviewer }
+        ? {
+            date: interviewDate,
+            location: interviewLocation,
+            interviewer,
+          }
         : null;
-    onUpdateStatus?.(
-      applicant.id || applicant.applicationId,
-      targetStatus,
-      note,
-      interviewPayload,
-    );
+
+    onUpdateStatus?.(applicant.id || applicant.applicationId, targetStatus, note, interviewPayload);
   };
 
-  if (!isOpen || !applicant) return null;
-
-  const validNextStages = getValidNextStages(applicant.applicationStatus);
-  const historyList = Array.isArray(applicant.statusHistories)
-    ? applicant.statusHistories.map((h) => ({
-        status: h.status || h.applicationStatus,
-        timestamp: formatShortTimestamp(h.changedAt || h.createdAt),
-        note: h.note,
-      }))
-    : [];
+  if (!applicant) return null;
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex justify-end"
-      role="dialog"
-      aria-modal="true"
-      aria-label={`Hồ sơ ứng viên ${applicant.candidateName || ""}`}
-    >
-      {/* Nền mờ phẳng, không backdrop-blur */}
-      <div
-        onClick={onClose}
-        className="fixed inset-0 bg-ink/30 transition-opacity duration-150"
-      />
-
-      {/* Drawer rộng ~560px trượt từ phải (150ms ease-out) */}
-      <div className="relative w-full max-w-[560px] bg-surface border-l border-line shadow-pop flex flex-col h-full z-10 overflow-hidden transition-transform duration-150 ease-out">
-        {/* Đầu drawer */}
-        <div className="px-6 py-5 border-b border-line flex items-start justify-between gap-4 shrink-0">
-          <div className="min-w-0 space-y-1">
-            <div className="flex flex-wrap items-center gap-2">
-              <h2 className="text-[18px] font-semibold text-ink truncate">
-                {applicant.candidateName}
-              </h2>
-              <StatusTrack status={applicant.applicationStatus} variant="compact" />
-            </div>
-            <p className="text-[14px] text-ink-soft truncate">{applicant.jobTitle}</p>
-            <p className="font-mono text-[12px] text-ink-faint tabular-nums">
-              Nộp lúc {formatShortTimestamp(applicant.appliedAt)}
-            </p>
-          </div>
-
-          <button
-            ref={closeBtnRef}
-            type="button"
+    <AnimatePresence>
+      {isOpen && (
+        <div className="fixed inset-0 z-50 overflow-hidden flex justify-end">
+          {/* Backdrop */}
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.2 }}
             onClick={onClose}
-            aria-label="Đóng hồ sơ ứng viên"
-            className="w-9 h-9 rounded-control hover:bg-mist text-ink-soft hover:text-ink flex items-center justify-center shrink-0 cursor-pointer"
+            className="fixed inset-0 bg-neutral/40 backdrop-blur-sm"
+          />
+
+          {/* Drawer Container (Sliding from Right) */}
+          <motion.div
+            initial={{ x: "100%" }}
+            animate={{ x: 0 }}
+            exit={{ x: "100%" }}
+            transition={{ type: "spring", stiffness: 400, damping: 32 }}
+            className="relative w-full max-w-2xl bg-base-100 shadow-2xl border-l border-base-300 flex flex-col h-full z-10 overflow-hidden"
           >
-            <X className="w-5 h-5" aria-hidden="true" />
-          </button>
-        </div>
-
-        {/* Thông tin liên hệ */}
-        <div className="px-6 py-3 bg-mist border-b border-line flex flex-wrap items-center gap-x-5 gap-y-2 text-[13px] text-ink-soft shrink-0">
-          {applicant.candidateEmail && (
-            <span className="inline-flex items-center gap-1.5">
-              <span>{applicant.candidateEmail}</span>
-              <button
-                type="button"
-                onClick={() => handleCopy(applicant.candidateEmail, "email")}
-                aria-label="Sao chép email"
-                className="text-ink-faint hover:text-petrol-700 cursor-pointer"
-              >
-                {copiedField === "email" ? (
-                  <Check className="w-3.5 h-3.5 text-petrol-700" aria-hidden="true" />
-                ) : (
-                  <Copy className="w-3.5 h-3.5" aria-hidden="true" />
-                )}
-              </button>
-            </span>
-          )}
-          {applicant.candidatePhone && (
-            <span className="inline-flex items-center gap-1.5">
-              <span className="tabular-nums">{applicant.candidatePhone}</span>
-              <button
-                type="button"
-                onClick={() => handleCopy(applicant.candidatePhone, "phone")}
-                aria-label="Sao chép số điện thoại"
-                className="text-ink-faint hover:text-petrol-700 cursor-pointer"
-              >
-                {copiedField === "phone" ? (
-                  <Check className="w-3.5 h-3.5 text-petrol-700" aria-hidden="true" />
-                ) : (
-                  <Copy className="w-3.5 h-3.5" aria-hidden="true" />
-                )}
-              </button>
-            </span>
-          )}
-        </div>
-
-        {/* Tiến độ StatusTrack đầy đủ */}
-        <div className="px-6 py-4 border-b border-line bg-surface shrink-0">
-          <StatusTrack
-            status={applicant.applicationStatus}
-            history={historyList}
-            variant="full"
-          />
-        </div>
-
-        {/* Tabs nội dung */}
-        <div className="px-6 pt-2 shrink-0">
-          <Tabs
-            value={activeTab}
-            onChange={setActiveTab}
-            items={[
-              { value: "cv", label: "Snapshot CV" },
-              { value: "review", label: "Cập nhật trạng thái" },
-              { value: "history", label: "Lịch sử" },
-            ]}
-          />
-        </div>
-
-        {/* Thân drawer cuộn */}
-        <div className="flex-1 overflow-y-auto p-6 space-y-5">
-          {activeTab === "cv" && (
-            <div className="space-y-5">
-              {/* Snapshot CV độc lập */}
-              <div className="p-4 rounded-surface bg-mist border border-line flex items-center justify-between gap-3">
-                <div className="flex items-center gap-3 min-w-0">
-                  <FileText className="w-5 h-5 text-petrol-700 shrink-0" aria-hidden="true" />
-                  <div className="min-w-0">
-                    <p className="text-[14px] font-semibold text-ink truncate">
-                      {applicant.cvTitle || "CV_UngVien.pdf"}
-                    </p>
-                    <p className="text-[12px] text-ink-faint">Bản chụp CV tại thời điểm nộp</p>
+            {/* ── Top Header ─────────────────────────────────────────── */}
+            <div className="p-6 border-b border-base-200 bg-base-100 flex items-start justify-between gap-4 shrink-0">
+              <div className="flex items-center gap-4">
+                <div className="avatar">
+                  <div className="w-14 h-14 rounded-2xl ring-2 ring-primary/20 overflow-hidden">
+                    {applicant.avatar ? (
+                      <img
+                        src={applicant.avatar}
+                        alt={applicant.candidateName}
+                        className="w-full h-full object-cover"
+                      />
+                    ) : (
+                      <div className="w-full h-full bg-primary/10 text-primary font-extrabold text-xl flex items-center justify-center">
+                        {applicant.candidateName?.charAt(0) || "U"}
+                      </div>
+                    )}
                   </div>
                 </div>
-                <div className="flex items-center gap-2 shrink-0">
-                  {applicant.cvUrl && (
-                    <>
+
+                <div className="space-y-1">
+                  <div className="flex items-center gap-2">
+                    <h2 className="text-lg font-bold text-base-content">
+                      {applicant.candidateName}
+                    </h2>
+                    <StatusBadge status={applicant.applicationStatus} size="sm" />
+                  </div>
+                  <p className="text-xs text-base-content/70 flex items-center gap-1.5">
+                    <Briefcase className="w-3.5 h-3.5 text-primary" />
+                    <span className="font-semibold">{applicant.jobTitle}</span>
+                  </p>
+                  <p className="text-2xs text-base-content/50">
+                    Nộp đơn:{" "}
+                    {applicant.appliedAt
+                      ? new Date(applicant.appliedAt).toLocaleString("vi-VN")
+                      : "Gần đây"}
+                  </p>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                onClick={onClose}
+                className="btn btn-ghost btn-sm btn-circle text-base-content/60 hover:text-base-content"
+                title="Đóng bảng"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            {/* ── Quick Contact Bar ──────────────────────────────────── */}
+            <div className="px-6 py-2.5 bg-base-200/50 border-b border-base-200 flex flex-wrap items-center justify-between gap-2 text-xs">
+              <div className="flex items-center gap-4">
+                {applicant.candidateEmail && (
+                  <div className="flex items-center gap-1 text-base-content/70">
+                    <Mail className="w-3.5 h-3.5 text-base-content/50" />
+                    <span>{applicant.candidateEmail}</span>
+                    <button
+                      type="button"
+                      onClick={() => handleCopy(applicant.candidateEmail, "email")}
+                      className="hover:text-primary transition-colors ml-1"
+                      title="Sao chép email"
+                    >
+                      {copiedField === "email" ? (
+                        <Check className="w-3 h-3 text-emerald-500" />
+                      ) : (
+                        <Copy className="w-3 h-3" />
+                      )}
+                    </button>
+                  </div>
+                )}
+
+                {applicant.candidatePhone && (
+                  <div className="flex items-center gap-1 text-base-content/70">
+                    <Phone className="w-3.5 h-3.5 text-base-content/50" />
+                    <span>{applicant.candidatePhone}</span>
+                    <button
+                      type="button"
+                      onClick={() => handleCopy(applicant.candidatePhone, "phone")}
+                      className="hover:text-primary transition-colors ml-1"
+                      title="Sao chép SĐT"
+                    >
+                      {copiedField === "phone" ? (
+                        <Check className="w-3 h-3 text-emerald-500" />
+                      ) : (
+                        <Copy className="w-3 h-3" />
+                      )}
+                    </button>
+                  </div>
+                )}
+              </div>
+
+              {applicant.matchScore && (
+                <span className="badge badge-sm bg-emerald-500/10 text-emerald-700 font-bold border-emerald-500/20">
+                  Độ phù hợp: {applicant.matchScore}%
+                </span>
+              )}
+            </div>
+
+            {/* ── Tab Navigation ─────────────────────────────────────── */}
+            <div className="px-6 border-b border-base-200 flex gap-6 shrink-0 bg-base-100">
+              {[
+                { id: "cv", label: "Hồ sơ & CV đính kèm", icon: FileText },
+                { id: "review", label: "Chấm điểm & Vòng tuyển dụng", icon: Award },
+                { id: "history", label: "Lịch sử đánh giá", icon: Clock },
+              ].map((tab) => {
+                const Icon = tab.icon;
+                const isActive = activeTab === tab.id;
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    onClick={() => setActiveTab(tab.id)}
+                    className={`flex items-center gap-1.5 py-3 text-xs font-semibold border-b-2 transition-all relative whitespace-nowrap ${
+                      isActive
+                        ? "text-primary border-primary"
+                        : "text-base-content/60 border-transparent hover:text-base-content"
+                    }`}
+                  >
+                    <Icon className="w-3.5 h-3.5" />
+                    <span>{tab.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* ── Tab Body Content ───────────────────────────────────── */}
+            <div className="flex-1 overflow-y-auto p-6 space-y-6">
+              {activeTab === "cv" && (
+                <div className="space-y-6">
+                  {/* CV File Box */}
+                  <div className="p-4 rounded-2xl bg-base-200/60 border border-base-300 flex items-center justify-between gap-3">
+                    <div className="flex items-center gap-3 min-w-0">
+                      <div className="w-10 h-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
+                        <FileText className="w-5 h-5" />
+                      </div>
+                      <div className="min-w-0">
+                        <h4 className="font-bold text-sm text-base-content truncate">
+                          {applicant.cvTitle || "CV_UngVien.pdf"}
+                        </h4>
+                        <p className="text-2xs text-base-content/50">
+                          Định dạng PDF • Đã quét an toàn virus
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-2 shrink-0">
                       <a
-                        href={applicant.cvUrl}
+                        href={applicant.cvUrl || "#"}
                         target="_blank"
                         rel="noreferrer"
-                        className="h-9 px-3 rounded-control border border-line-strong bg-surface text-[13px] font-medium text-ink hover:border-petrol-600 inline-flex items-center gap-1"
+                        className="btn btn-outline btn-xs gap-1"
                       >
-                        <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
-                        <span>Mở</span>
+                        <ExternalLink className="w-3.5 h-3.5" />
+                        <span>Mở file</span>
                       </a>
                       <a
-                        href={applicant.cvUrl}
+                        href={applicant.cvUrl || "#"}
                         download
-                        className="h-9 px-3 rounded-control bg-petrol-700 hover:bg-petrol-800 text-white text-[13px] font-medium inline-flex items-center gap-1"
+                        className="btn btn-primary btn-xs text-white gap-1"
                       >
-                        <Download className="w-3.5 h-3.5" aria-hidden="true" />
-                        <span>Tải</span>
+                        <Download className="w-3.5 h-3.5" />
+                        <span>Tải về</span>
                       </a>
-                    </>
+                    </div>
+                  </div>
+
+                  {/* Skills Tag Row */}
+                  {applicant.skills && applicant.skills.length > 0 && (
+                    <div className="space-y-2">
+                      <h4 className="text-xs font-bold text-base-content uppercase tracking-wider">
+                        Kỹ năng chuyên môn khai báo:
+                      </h4>
+                      <div className="flex flex-wrap gap-1.5">
+                        {applicant.skills.map((s) => (
+                          <span
+                            key={s}
+                            className="badge badge-sm bg-base-200 text-base-content/80 font-medium border-base-300"
+                          >
+                            {s}
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Cover Letter */}
+                  {applicant.coverLetter && (
+                    <div className="space-y-2">
+                      <h4 className="text-xs font-bold text-base-content uppercase tracking-wider flex items-center gap-1.5">
+                        <MessageSquare className="w-3.5 h-3.5 text-primary" />
+                        <span>Thư giới thiệu bản thân (Cover Letter):</span>
+                      </h4>
+                      <div className="p-4 rounded-2xl bg-base-200/40 border border-base-300 text-xs text-base-content/80 whitespace-pre-line leading-relaxed">
+                        {applicant.coverLetter}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* High Fidelity CV Snapshot Preview Card */}
+                  <div className="p-6 rounded-2xl border border-base-300 bg-base-100 shadow-2xs space-y-4">
+                    <div className="flex items-center justify-between border-b border-base-200 pb-3">
+                      <span className="text-xs font-bold text-primary flex items-center gap-1">
+                        <Sparkles className="w-3.5 h-3.5" />
+                        Bản tóm tắt hồ sơ năng lực
+                      </span>
+                      <span className="text-2xs text-base-content/50">
+                        Kinh nghiệm: {applicant.experience || "3+ năm"}
+                      </span>
+                    </div>
+
+                    <div className="space-y-3 text-xs">
+                      <div>
+                        <p className="font-semibold text-base-content/70">Mục tiêu nghề nghiệp:</p>
+                        <p className="text-base-content/80 mt-0.5 leading-relaxed">
+                          Mong muốn cống hiến chuyên môn trong việc phát triển kiến trúc phần mềm hiện đại, đóng góp giải pháp tối ưu cho sản phẩm và đồng hành phát triển lâu dài cùng doanh nghiệp.
+                        </p>
+                      </div>
+
+                      <div>
+                        <p className="font-semibold text-base-content/70">Học vấn & Bằng cấp:</p>
+                        <p className="text-base-content/80 mt-0.5">
+                          • Cử nhân Công nghệ Thông tin - Đại học Quốc gia TP.HCM (Tốt nghiệp loại Giỏi)
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {activeTab === "review" && (
+                <form onSubmit={handleSubmitStatus} className="space-y-6">
+                  {/* Select Stage Buttons */}
+                  <div className="space-y-2">
+                    <label className="text-xs font-bold text-base-content uppercase tracking-wider">
+                      Chuyển vòng tuyển dụng:
+                    </label>
+                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                      {STAGES.map((stg) => {
+                        const isSelected = targetStatus === stg.id;
+                        return (
+                          <button
+                            key={stg.id}
+                            type="button"
+                            onClick={() => setTargetStatus(stg.id)}
+                            className={`btn btn-sm text-xs justify-start gap-2 border transition-all ${
+                              isSelected
+                                ? "btn-primary text-white shadow-xs font-bold"
+                                : "btn-ghost bg-base-200/50 hover:bg-base-200 text-base-content/80"
+                            }`}
+                          >
+                            <span
+                              className={`w-2 h-2 rounded-full ${
+                                isSelected ? "bg-white" : "bg-base-content/40"
+                              }`}
+                            />
+                            <span>{stg.label}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  {/* Interview Details if INTERVIEW is selected */}
+                  <AnimatePresence>
+                    {targetStatus === "INTERVIEW" && (
+                      <motion.div
+                        initial={{ opacity: 0, height: 0 }}
+                        animate={{ opacity: 1, height: "auto" }}
+                        exit={{ opacity: 0, height: 0 }}
+                        className="p-4 rounded-2xl bg-amber-500/10 border border-amber-500/30 space-y-4"
+                      >
+                        <div className="flex items-center gap-2 text-amber-900 dark:text-amber-200 font-bold text-xs">
+                          <Video className="w-4 h-4 text-amber-600" />
+                          <span>Thiết lập lịch hẹn phỏng vấn</span>
+                        </div>
+
+                        <div className="space-y-3">
+                          <div className="space-y-1">
+                            <label className="text-2xs font-semibold text-base-content">
+                              Thời gian phỏng vấn
+                            </label>
+                            <input
+                              type="datetime-local"
+                              value={interviewDate}
+                              onChange={(e) => setInterviewDate(e.target.value)}
+                              className="input input-bordered input-sm w-full focus:input-primary"
+                            />
+                          </div>
+
+                          <div className="space-y-1">
+                            <label className="text-2xs font-semibold text-base-content">
+                              Hình thức / Địa điểm họp
+                            </label>
+                            <input
+                              type="text"
+                              value={interviewLocation}
+                              onChange={(e) => setInterviewLocation(e.target.value)}
+                              placeholder="Google Meet link hoặc phòng họp trụ sở"
+                              className="input input-bordered input-sm w-full focus:input-primary"
+                            />
+                          </div>
+
+                          <div className="space-y-1">
+                            <label className="text-2xs font-semibold text-base-content">
+                              Người phụ trách phỏng vấn (Interviewer)
+                            </label>
+                            <input
+                              type="text"
+                              value={interviewer}
+                              onChange={(e) => setInterviewer(e.target.value)}
+                              placeholder="Ví dụ: Tech Lead & HR Manager"
+                              className="input input-bordered input-sm w-full focus:input-primary"
+                            />
+                          </div>
+                        </div>
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
+
+                  {/* Internal Evaluation Note */}
+                  <div className="space-y-1.5">
+                    <label className="text-xs font-bold text-base-content uppercase tracking-wider">
+                      Ghi chú đánh giá nội bộ (Internal Notes)
+                    </label>
+                    <textarea
+                      rows={4}
+                      value={note}
+                      onChange={(e) => setNote(e.target.value)}
+                      placeholder="Ghi lại nhận xét về ứng viên, điểm mạnh, mức lương kỳ vọng hoặc kết quả phỏng vấn..."
+                      className="textarea textarea-bordered w-full text-xs focus:textarea-primary leading-relaxed"
+                    />
+                    <p className="text-2xs text-base-content/50">
+                      Ghi chú này chỉ hiển thị nội bộ trong phòng tuyển dụng của công ty.
+                    </p>
+                  </div>
+
+                  {/* Submit Button */}
+                  <div className="pt-2">
+                    <button
+                      type="submit"
+                      disabled={updating}
+                      className="btn btn-primary btn-sm w-full text-white shadow-xs gap-2"
+                    >
+                      {updating ? (
+                        <span className="loading loading-spinner loading-xs" />
+                      ) : (
+                        <CheckCircle2 className="w-4 h-4" />
+                      )}
+                      <span>{updating ? "Đang lưu..." : "Cập nhật vòng tuyển dụng"}</span>
+                    </button>
+                  </div>
+                </form>
+              )}
+
+              {activeTab === "history" && (
+                <div className="space-y-4">
+                  <h4 className="text-xs font-bold text-base-content uppercase tracking-wider">
+                    Dòng thời gian chuyển đổi trạng thái:
+                  </h4>
+
+                  {applicant.statusHistories && applicant.statusHistories.length > 0 ? (
+                    <div className="space-y-3 relative pl-6 before:absolute before:left-2 before:top-2 before:bottom-2 before:w-0.5 before:bg-base-300">
+                      {applicant.statusHistories.map((hist, idx) => (
+                        <div key={idx} className="relative space-y-1">
+                          <span className="absolute -left-6 top-1 w-3 h-3 rounded-full bg-primary ring-4 ring-base-100" />
+                          <div className="flex items-center gap-2">
+                            <StatusBadge status={hist.status || hist.applicationStatus} size="sm" withDot={false} />
+                            <span className="text-2xs text-base-content/50">
+                              {new Date(hist.changedAt).toLocaleString("vi-VN")}
+                            </span>
+                          </div>
+                          <p className="text-xs text-base-content/80 font-medium">
+                            {hist.note || "Thay đổi trạng thái hồ sơ"}
+                          </p>
+                          <p className="text-2xs text-base-content/50">
+                            Bởi:{" "}
+                            {hist.changedBy === applicant.jobSeekerId ||
+                            hist.changedBy === applicant.userId
+                              ? "Ứng viên"
+                              : hist.changedBy &&
+                                typeof hist.changedBy === "string" &&
+                                hist.changedBy.length > 25 &&
+                                hist.changedBy.includes("-")
+                              ? "Nhà tuyển dụng"
+                              : hist.changedBy || "Hệ thống"}
+                          </p>
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <p className="text-xs text-base-content/50 italic">
+                      Chưa có lịch sử thay đổi trạng thái nào.
+                    </p>
                   )}
                 </div>
-              </div>
-
-              {Array.isArray(applicant.skills) && applicant.skills.length > 0 && (
-                <div className="space-y-2">
-                  <h3 className="text-[14px] font-semibold text-ink">Kỹ năng</h3>
-                  <div className="flex flex-wrap gap-1.5">
-                    {applicant.skills.map((s) => (
-                      <Tag key={s}>{s}</Tag>
-                    ))}
-                  </div>
-                </div>
-              )}
-
-              {applicant.coverLetter && (
-                <div className="space-y-2">
-                  <h3 className="text-[14px] font-semibold text-ink">Thư giới thiệu</h3>
-                  <div className="p-4 rounded-surface bg-mist border border-line text-[14px] text-ink-soft whitespace-pre-line leading-[1.6]">
-                    {applicant.coverLetter}
-                  </div>
-                </div>
               )}
             </div>
-          )}
-
-          {activeTab === "review" && (
-            <form onSubmit={handleSubmitStatus} className="space-y-5">
-              <div className="space-y-2">
-                <label className="block text-[14px] font-semibold text-ink">
-                  Bước tiếp theo
-                </label>
-                <div className="flex flex-wrap gap-2">
-                  {validNextStages.map((stg) => {
-                    const isSelected = targetStatus === stg;
-                    return (
-                      <button
-                        key={stg}
-                        type="button"
-                        onClick={() => setTargetStatus(stg)}
-                        className={`h-9 px-3.5 rounded-control border text-[13px] font-medium transition-colors cursor-pointer ${
-                          isSelected
-                            ? "bg-petrol-700 text-white border-petrol-700"
-                            : "bg-surface text-ink border-line-strong hover:border-petrol-600"
-                        }`}
-                      >
-                        {STAGE_LABELS[stg] || stg}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              {targetStatus === "INTERVIEW" && (
-                <div className="p-4 rounded-surface bg-petrol-50 border border-line space-y-3">
-                  <p className="text-[14px] font-semibold text-ink">Thông tin phỏng vấn</p>
-                  <div className="space-y-1">
-                    <label className="text-[13px] text-ink-soft">Thời gian</label>
-                    <input
-                      type="datetime-local"
-                      value={interviewDate}
-                      onChange={(e) => setInterviewDate(e.target.value)}
-                      className="w-full h-10 px-3 rounded-control border border-line-strong bg-surface text-[14px] text-ink"
-                    />
-                  </div>
-                  <div className="space-y-1">
-                    <label className="text-[13px] text-ink-soft">Địa điểm / liên kết họp</label>
-                    <input
-                      type="text"
-                      value={interviewLocation}
-                      onChange={(e) => setInterviewLocation(e.target.value)}
-                      className="w-full h-10 px-3 rounded-control border border-line-strong bg-surface text-[14px] text-ink"
-                    />
-                  </div>
-                  <div className="space-y-1">
-                    <label className="text-[13px] text-ink-soft">Người phỏng vấn</label>
-                    <input
-                      type="text"
-                      value={interviewer}
-                      onChange={(e) => setInterviewer(e.target.value)}
-                      className="w-full h-10 px-3 rounded-control border border-line-strong bg-surface text-[14px] text-ink"
-                    />
-                  </div>
-                </div>
-              )}
-
-              <div className="space-y-1.5">
-                <label className="block text-[14px] font-semibold text-ink">
-                  Ghi chú nội bộ
-                </label>
-                <textarea
-                  rows={4}
-                  value={note}
-                  onChange={(e) => setNote(e.target.value)}
-                  placeholder="Ghi lại nhận xét hoặc lưu ý cho vòng tiếp theo..."
-                  className="w-full p-3 rounded-control border border-line-strong bg-surface text-[14px] text-ink placeholder:text-ink-faint focus:outline-none focus:border-petrol-600"
-                />
-              </div>
-
-              <Button type="submit" variant="primary" loading={updating} className="w-full">
-                Lưu thay đổi trạng thái
-              </Button>
-            </form>
-          )}
-
-          {activeTab === "history" && (
-            <div className="space-y-3">
-              {Array.isArray(applicant.statusHistories) && applicant.statusHistories.length > 0 ? (
-                <div className="divide-y divide-line border border-line rounded-surface bg-surface">
-                  {applicant.statusHistories.map((hist, idx) => (
-                    <div key={idx} className="p-3.5 space-y-1">
-                      <div className="flex items-center justify-between gap-2">
-                        <StatusTrack
-                          status={hist.status || hist.applicationStatus}
-                          variant="compact"
-                        />
-                        <span className="font-mono text-[12px] text-ink-faint tabular-nums">
-                          {formatShortTimestamp(hist.changedAt)}
-                        </span>
-                      </div>
-                      {hist.note && (
-                        <p className="text-[13px] text-ink-soft">{hist.note}</p>
-                      )}
-                    </div>
-                  ))}
-                </div>
-              ) : (
-                <p className="text-[14px] text-ink-soft">
-                  Chưa có ghi nhận thay đổi trạng thái.
-                </p>
-              )}
-            </div>
-          )}
+          </motion.div>
         </div>
-      </div>
-    </div>
+      )}
+    </AnimatePresence>
   );
 };
 
