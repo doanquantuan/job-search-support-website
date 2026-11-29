@@ -1,127 +1,105 @@
 import React, { useEffect, useState, useMemo } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import {
+  Search,
+  MapPin,
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  X,
+  Code2,
+  Cloud,
+  Database,
+  ShieldCheck,
+  Bug,
+  Layers,
+  Palette,
+  FileText,
+  ClipboardCheck,
+  Briefcase,
+  Building2,
+} from "lucide-react";
 import { AppHeader } from "@/components/common/AppHeader";
 import { AppFooter } from "@/components/common/AppFooter";
 import { CompanyLogo } from "@/components/common/CompanyLogo";
+import { PillSearchBar } from "@/components/common/PillSearchBar";
+import { SectionCard } from "@/components/common/SectionCard";
 import { ApplyJobModal } from "@/features/job/components/ApplyJobModal";
-import {
-  Button,
-  EmptyState,
-  JobCard,
-  JobCardSkeleton,
-  JobRow,
-  JobRowSkeleton,
-  Panel,
-  Salary,
-  SearchBar,
-  StatusTrack,
-  Tabs,
-  Tag,
-} from "@/components/ui";
+import { StatusTrack, EmptyState } from "@/components/ui";
 import { jobApi } from "@/features/job/services/jobApi";
 import { companyApi } from "@/features/company/services/companyApi";
 import { applicationApi } from "@/features/job/services/applicationApi";
 import { useJobStore } from "@/store/useJobStore";
 import { useAuthStore } from "@/store/useAuthStore";
 import { toast } from "@/store/useToastStore";
-import {
-  formatLocationCompact,
-  formatShortTimestamp,
-  getCompanyDisplayName,
-  parseSalaryRangeMillions,
-} from "@/lib/format";
+import { LOCATIONS } from "@/constants/jobFilters";
+import { matchJobByCategory } from "@/constants/categories";
 
-const HOME_TABS = [
-  { value: "latest", label: "Mới nhất" },
-  { value: "high_salary", label: "Lương cao" },
-  { value: "fresher", label: "Thực tập / Fresher" },
-  { value: "remote", label: "Từ xa" },
-];
+const getOccupationIcon = (name = "") => {
+  const lower = name.toLowerCase();
+  if (lower.includes("an toàn") || lower.includes("bảo mật") || lower.includes("security")) {
+    return ShieldCheck;
+  }
+  if (lower.includes("devops") || lower.includes("cloud") || lower.includes("hạ tầng")) {
+    return Cloud;
+  }
+  if (lower.includes("dữ liệu") || lower.includes("ai") || lower.includes("data")) {
+    return Database;
+  }
+  if (lower.includes("kiểm thử") || lower.includes("qa") || lower.includes("test")) {
+    return Bug;
+  }
+  if (lower.includes("quản trị") || lower.includes("pm") || lower.includes("ba")) {
+    return Layers;
+  }
+  if (lower.includes("thiết kế") || lower.includes("ui") || lower.includes("ux")) {
+    return Palette;
+  }
+  return Code2;
+};
 
-const TECH_CHIPS = [
-  "React",
-  "Node.js",
-  "Java",
-  "Python",
-  "TypeScript",
-  "DevOps",
-  "AI",
-  "Mobile",
-  "QA",
-];
+const parseSalaryMillions = (rawSalary) => {
+  if (!rawSalary) return 0;
+  const s = String(rawSalary).toLowerCase().trim();
+  if (!s || s.includes("thỏa thuận") || s.includes("thoả thuận") || s === "negotiable") {
+    return 0;
+  }
+  const nums = (s.match(/\d+(?:[.,]\d+)?/g) || [])
+    .map((n) => parseFloat(n.replace(",", ".")))
+    .filter((n) => !isNaN(n) && n > 0);
+  if (!nums.length) return 0;
+  const isUsd = s.includes("$") || s.includes("usd");
+  const converted = nums.map((n) => {
+    if (isUsd) return Math.round((n * 25.4) / 1000);
+    if (n > 1000000) return Math.round(n / 1000000);
+    return Math.round(n);
+  });
+  return Math.max(...converted);
+};
 
-const ROLE_BUCKETS = [
-  {
-    key: "backend",
-    label: "Backend",
-    query: "Backend",
-    patterns: ["backend", "back-end", "java", "golang", "node", "spring", ".net", "php", "python"],
-  },
-  {
-    key: "frontend",
-    label: "Frontend / Fullstack",
-    query: "Frontend",
-    patterns: ["frontend", "front-end", "react", "vue", "angular", "fullstack", "full-stack", "typescript"],
-  },
-  {
-    key: "devops",
-    label: "DevOps / Cloud",
-    query: "DevOps",
-    patterns: ["devops", "sre", "cloud", "aws", "kubernetes", "docker", "infra"],
-  },
-  {
-    key: "ai",
-    label: "AI / Machine Learning",
-    query: "AI",
-    patterns: ["ai", "machine learning", "deep learning", "nlp", "llm", "computer vision"],
-  },
-  {
-    key: "data",
-    label: "Data / Analytics",
-    query: "Data",
-    patterns: ["data", "etl", "spark", "warehouse", "analyst"],
-  },
-  {
-    key: "mobile",
-    label: "Mobile",
-    query: "Mobile",
-    patterns: ["mobile", "ios", "android", "flutter", "react native", "swift", "kotlin"],
-  },
-  {
-    key: "qa",
-    label: "QA / Bảo mật",
-    query: "QA",
-    patterns: ["qa", "qc", "tester", "automation", "security", "an toàn"],
-  },
-];
+const isRecentJob = (rawDate) => {
+  if (!rawDate) return false;
+  const d = new Date(rawDate);
+  if (isNaN(d.getTime())) return false;
+  return (Date.now() - d.getTime()) / (1000 * 60 * 60 * 24) <= 7;
+};
 
-const BROWSE_TECH = [
-  "React",
-  "Node.js",
-  "Java",
-  "Python",
-  "DevOps",
-  "AI / ML",
-  "Mobile",
-  "QA / Tester",
-];
+const isUrgentJob = (rawDeadline) => {
+  if (!rawDeadline) return false;
+  const d = new Date(rawDeadline);
+  if (isNaN(d.getTime())) return false;
+  const diff = Math.ceil((d.getTime() - Date.now()) / (1000 * 60 * 60 * 24));
+  return diff >= 0 && diff <= 4;
+};
 
-const BROWSE_CITIES = [
-  { label: "TP. Hồ Chí Minh", value: "Hồ Chí Minh", match: "hồ chí minh" },
-  { label: "Hà Nội", value: "Hà Nội", match: "hà nội" },
-  { label: "Đà Nẵng", value: "Đà Nẵng", match: "đà nẵng" },
-  { label: "Cần Thơ", value: "Cần Thơ", match: "cần thơ" },
-  { label: "Hải Phòng", value: "Hải Phòng", match: "hải phòng" },
-  { label: "Từ xa (Remote)", keyword: "Remote", match: "remote" },
-];
-
-const BROWSE_LEVELS = [
-  { label: "Thực tập / Fresher", keyword: "Fresher", match: ["intern", "fresher", "thực tập"] },
-  { label: "Junior", keyword: "Junior", match: ["junior"] },
-  { label: "Middle", keyword: "Middle", match: ["middle", "mid"] },
-  { label: "Senior", keyword: "Senior", match: ["senior"] },
-  { label: "Tech Lead / Manager", keyword: "Lead", match: ["lead", "manager", "architect"] },
-];
+const formatShortTimestamp = (raw) => {
+  if (!raw) return "";
+  const d = new Date(raw);
+  if (isNaN(d.getTime())) return "";
+  return `${String(d.getDate()).padStart(2, "0")}/${String(d.getMonth() + 1).padStart(2, "0")} ${String(
+    d.getHours(),
+  ).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+};
 
 export const HomePage = () => {
   const navigate = useNavigate();
@@ -131,8 +109,6 @@ export const HomePage = () => {
     setKeyword,
     location: storeLocation,
     setLocation: setStoreLocation,
-    savedJobIds,
-    toggleSaveJob,
     selectedJob,
     setSelectedJob,
   } = useJobStore();
@@ -142,17 +118,25 @@ export const HomePage = () => {
 
   const [jobs, setJobs] = useState([]);
   const [companies, setCompanies] = useState([]);
+  const [occupations, setOccupations] = useState([]);
   const [myApplications, setMyApplications] = useState([]);
   const [loadingJobs, setLoadingJobs] = useState(true);
   const [jobsError, setJobsError] = useState(false);
   const [loadingCompanies, setLoadingCompanies] = useState(true);
-  const [activeTab, setActiveTab] = useState("latest");
+
+  const [bestPage, setBestPage] = useState(0);
+  const [latestPage, setLatestPage] = useState(0);
+  const [spotlightIdx, setSpotlightIdx] = useState(0);
+  const [heroBannerIdx, setHeroBannerIdx] = useState(0);
+
+  const BEST_PER_PAGE = 9;
+  const LATEST_PER_PAGE = 9;
 
   const loadJobs = async () => {
     try {
       setLoadingJobs(true);
       setJobsError(false);
-      const res = await jobApi.getJobs({ limit: 50 });
+      const res = await jobApi.getJobs({ limit: 45 });
       const list = Array.isArray(res) ? res : res?.jobs || res?.data || [];
       setJobs(list);
     } catch (err) {
@@ -168,7 +152,7 @@ export const HomePage = () => {
     loadJobs();
 
     companyApi
-      .getCompanies({ limit: 16 })
+      .getCompanies({ limit: 12 })
       .then((res) => {
         if (!isMounted || !res) return;
         const list = Array.isArray(res) ? res : res.companies || res.data || [];
@@ -179,6 +163,17 @@ export const HomePage = () => {
         if (isMounted) setLoadingCompanies(false);
       });
 
+    jobApi
+      .getOccupations()
+      .then((data) => {
+        if (isMounted && Array.isArray(data)) {
+          setOccupations(
+            data.filter((o) => o?.occupationName && o.occupationName.trim().length > 2),
+          );
+        }
+      })
+      .catch(() => {});
+
     return () => {
       isMounted = false;
     };
@@ -188,7 +183,7 @@ export const HomePage = () => {
     let isMounted = true;
     if (user?.role === "JOB_SEEKER") {
       applicationApi
-        .getMyApplications({ limit: 20 })
+        .getMyApplications({ limit: 10 })
         .then((res) => {
           if (!isMounted || !res) return;
           const items = Array.isArray(res)
@@ -205,189 +200,25 @@ export const HomePage = () => {
     };
   }, [user?.id, user?.role]);
 
-  const appliedStatusByJobId = useMemo(() => {
-    const map = {};
-    myApplications.forEach((app) => {
-      if (app.status === "WITHDRAWN" || app.applicationStatus === "WITHDRAWN") return;
-      const jid = app.jobId || app.job?.jobId || app.job?.id;
-      if (jid && !map[jid]) {
-        map[jid] = app.status || app.applicationStatus || "APPLIED";
-      }
-    });
-    return map;
-  }, [myApplications]);
-
-  // Chuẩn hóa tối đa 3 đơn gần nhất có đủ tên công ty thật
-  const recentApplications = useMemo(() => {
-    return myApplications.slice(0, 3).map((app) => {
+  const latestRealApplication = useMemo(() => {
+    if (!myApplications.length) return null;
+    const app = myApplications[0];
+    let resolvedCompany =
+      app.companyName || app.job?.companyName || app.company?.companyName || app.company?.name;
+    if (!resolvedCompany) {
       const appJobId = app.jobId || app.job?.jobId || app.job?.id;
-      let resolvedCompany =
-        app.companyName || app.job?.companyName || app.company?.companyName || app.company?.name;
-      if (!resolvedCompany && appJobId) {
-        const matchedJob = jobs.find((j) => (j.id || j.jobId) === appJobId);
-        if (matchedJob) {
-          resolvedCompany = getCompanyDisplayName(matchedJob);
-        }
+      const matchedJob = jobs.find((j) => (j.id || j.jobId) === appJobId);
+      if (matchedJob) {
+        resolvedCompany =
+          matchedJob.companyName || matchedJob.company?.companyName || matchedJob.company?.name;
       }
-      if (!resolvedCompany && app.companyId) {
-        const matchedCompany = companies.find(
-          (c) => (c.id || c.companyId) === app.companyId,
-        );
-        if (matchedCompany) {
-          resolvedCompany = getCompanyDisplayName(matchedCompany);
-        }
-      }
-      return {
-        ...app,
-        resolvedCompanyName: getCompanyDisplayName(resolvedCompany),
-        resolvedJobTitle: app.jobTitle || app.job?.title || "Vị trí đã ứng tuyển",
-        resolvedUpdatedAt:
-          app.updatedAt || app.appliedAt || app.createdAt || null,
-      };
-    });
+    }
+    if (!resolvedCompany && app.companyId) {
+      const matchedCompany = companies.find((c) => (c.id || c.companyId) === app.companyId);
+      if (matchedCompany) resolvedCompany = matchedCompany.name || matchedCompany.companyName;
+    }
+    return { ...app, resolvedCompanyName: resolvedCompany || null };
   }, [myApplications, jobs, companies]);
-
-  // Tính lương theo vị trí CHỈ KHI có ít nhất 3 tin khớp (Mục 7.1)
-  const salaryByRole = useMemo(() => {
-    if (!jobs.length) return [];
-    const rows = [];
-    ROLE_BUCKETS.forEach((bucket) => {
-      const matched = jobs.filter((job) => {
-        const hay = `${job.title || ""} ${(job.skills || []).join(" ")} ${
-          job.specializationName || ""
-        }`.toLowerCase();
-        return bucket.patterns.some((p) => hay.includes(p));
-      });
-      if (matched.length < 3) return;
-      const parsed = matched
-        .map((j) => parseSalaryRangeMillions(j.salary ?? j))
-        .filter(Boolean);
-      if (parsed.length < 2) return;
-
-      const sortedMins = parsed.map((p) => p.min).sort((a, b) => a - b);
-      const sortedMaxs = parsed.map((p) => p.max).sort((a, b) => a - b);
-      const medMin = sortedMins[Math.floor(sortedMins.length / 2)];
-      const medMax = sortedMaxs[Math.floor(sortedMaxs.length / 2)];
-
-      rows.push({
-        key: bucket.key,
-        label: bucket.label,
-        query: bucket.query,
-        count: matched.length,
-        salaryObj: { min: medMin * 1_000_000, max: medMax * 1_000_000, currency: "VND" },
-      });
-    });
-    return rows.sort((a, b) => b.count - a.count).slice(0, 5);
-  }, [jobs]);
-
-  const useSalaryPanel = salaryByRole.length >= 3;
-
-  // Nếu không đủ dữ liệu để tính lương trung vị -> panel hero hiện 5 việc mới nhất (và loại trừ khỏi lưới dưới để KHÔNG lặp tin)
-  const heroLatestJobs = useMemo(() => {
-    if (useSalaryPanel) return [];
-    return [...jobs]
-      .sort(
-        (a, b) =>
-          new Date(b.publishedAt || b.createdAt || 0).getTime() -
-          new Date(a.publishedAt || a.createdAt || 0).getTime(),
-      )
-      .slice(0, 5);
-  }, [jobs, useSalaryPanel]);
-
-  const heroJobIds = useMemo(
-    () => new Set(heroLatestJobs.map((j) => j.id || j.jobId)),
-    [heroLatestJobs],
-  );
-
-  // Chip công nghệ kèm số tin thật
-  const techChipsWithCount = useMemo(() => {
-    return TECH_CHIPS.map((tech) => {
-      const q = tech.toLowerCase();
-      const count = jobs.filter((job) => {
-        const hay = `${job.title || ""} ${(job.skills || []).join(" ")}`.toLowerCase();
-        return hay.includes(q);
-      }).length;
-      return { tech, count };
-    });
-  }, [jobs]);
-
-  // Chỉ hiển thị công ty có ít nhất 1 việc đang mở ở hàng "Đang tuyển"
-  const hiringCompanies = useMemo(() => {
-    return companies
-      .filter((c) => Number(c.activeJobsCount) > 0)
-      .sort((a, b) => Number(b.activeJobsCount) - Number(a.activeJobsCount))
-      .slice(0, 8);
-  }, [companies]);
-
-  // Danh sách việc làm cho phần Tab (loại bỏ mọi tin đã xuất hiện ở panel Hero)
-  const tabJobs = useMemo(() => {
-    const pool = jobs.filter((j) => !heroJobIds.has(j.id || j.jobId));
-    if (activeTab === "high_salary") {
-      return pool
-        .filter((j) => {
-          const r = parseSalaryRangeMillions(j.salary ?? j);
-          return r ? r.max >= 25 : false;
-        })
-        .slice(0, 12);
-    }
-    if (activeTab === "fresher") {
-      return pool
-        .filter((j) => {
-          const lv = String(j.jobLevel || j.level || "").toUpperCase();
-          const title = String(j.title || "").toLowerCase();
-          return (
-            lv === "INTERN" ||
-            lv === "FRESHER" ||
-            title.includes("intern") ||
-            title.includes("fresher") ||
-            title.includes("thực tập")
-          );
-        })
-        .slice(0, 12);
-    }
-    if (activeTab === "remote") {
-      return pool
-        .filter((j) => {
-          const wm = String(j.workMode || j.workplaceType || "").toUpperCase();
-          const loc = String(j.province || j.location || "").toLowerCase();
-          return wm.includes("REMOTE") || loc.includes("remote") || loc.includes("từ xa");
-        })
-        .slice(0, 12);
-    }
-    return pool.slice(0, 12);
-  }, [jobs, heroJobIds, activeTab]);
-
-  // Đếm số lượng cho 3 cột "Duyệt theo"
-  const browseTechCounts = useMemo(() => {
-    return BROWSE_TECH.map((label) => {
-      const q = label.split("/")[0].trim().toLowerCase();
-      const count = jobs.filter((j) =>
-        `${j.title || ""} ${(j.skills || []).join(" ")}`.toLowerCase().includes(q),
-      ).length;
-      return { label, query: label.split("/")[0].trim(), count };
-    });
-  }, [jobs]);
-
-  const browseCityCounts = useMemo(() => {
-    return BROWSE_CITIES.map((city) => {
-      const count = jobs.filter((j) =>
-        `${j.province || ""} ${j.location || ""} ${j.workMode || ""}`
-          .toLowerCase()
-          .includes(city.match),
-      ).length;
-      return { ...city, count };
-    });
-  }, [jobs]);
-
-  const browseLevelCounts = useMemo(() => {
-    return BROWSE_LEVELS.map((lv) => {
-      const count = jobs.filter((j) => {
-        const hay = `${j.jobLevel || ""} ${j.level || ""} ${j.title || ""}`.toLowerCase();
-        return lv.match.some((m) => hay.includes(m));
-      }).length;
-      return { ...lv, count };
-    });
-  }, [jobs]);
 
   const handleSearchSubmit = (e) => {
     if (e) e.preventDefault();
@@ -406,430 +237,670 @@ export const HomePage = () => {
     navigate("/recruiter");
   };
 
+  const sortedCompanies = useMemo(() => {
+    return [...companies].sort(
+      (a, b) => (Number(b.activeJobsCount) || 0) - (Number(a.activeJobsCount) || 0),
+    );
+  }, [companies]);
+
+  const topFourCompanies = sortedCompanies.slice(0, 4);
+  const spotlightCompanies = sortedCompanies.slice(0, 5);
+  const activeSpotlight = spotlightCompanies[spotlightIdx] || spotlightCompanies[0] || null;
+  const heroBannerCompanies = useMemo(() => {
+    const withBanner = sortedCompanies.filter(
+      (c) => c.coverImage || c.environmentImages?.[0] || c.cultureGallery?.[0],
+    );
+    return withBanner.length > 0 ? withBanner : sortedCompanies;
+  }, [sortedCompanies]);
+  const activeHeroCompany =
+    heroBannerCompanies[heroBannerIdx % Math.max(1, heroBannerCompanies.length)] || null;
+
+  useEffect(() => {
+    if (heroBannerCompanies.length <= 1) return;
+    const timer = setInterval(() => {
+      setHeroBannerIdx((prev) => (prev + 1) % heroBannerCompanies.length);
+    }, 6000);
+    return () => clearInterval(timer);
+  }, [heroBannerCompanies.length]);
+
+  const bestTotalPages = Math.max(1, Math.ceil(jobs.length / BEST_PER_PAGE));
+  const bestDisplayed = useMemo(() => {
+    const start = bestPage * BEST_PER_PAGE;
+    return jobs.slice(start, start + BEST_PER_PAGE);
+  }, [jobs, bestPage]);
+
+  const highSalaryJobs = useMemo(() => {
+    return [...jobs]
+      .sort((a, b) => parseSalaryMillions(b.salary) - parseSalaryMillions(a.salary))
+      .slice(0, 6);
+  }, [jobs]);
+
+  const latestSorted = useMemo(() => {
+    return [...jobs].sort((a, b) => {
+      const ta = new Date(a.publishedAt || a.createdAt || 0).getTime();
+      const tb = new Date(b.publishedAt || b.createdAt || 0).getTime();
+      return tb - ta;
+    });
+  }, [jobs]);
+  const latestTotalPages = Math.max(1, Math.ceil(latestSorted.length / LATEST_PER_PAGE));
+  const latestDisplayed = useMemo(() => {
+    const start = latestPage * LATEST_PER_PAGE;
+    return latestSorted.slice(start, start + LATEST_PER_PAGE);
+  }, [latestSorted, latestPage]);
+
+  const occupationCards = useMemo(() => {
+    return occupations.slice(0, 5).map((occ) => {
+      const cleanName = occ.occupationName.replace(/\s*\(.*?\)\s*/g, "").trim();
+      const count = jobs.filter((j) => matchJobByCategory(j, occ.occupationName)).length;
+      return {
+        id: occ.occupationId || occ.id || cleanName,
+        cleanName,
+        count,
+        Icon: getOccupationIcon(occ.occupationName),
+      };
+    });
+  }, [occupations, jobs]);
+
   return (
-    <div className="min-h-screen bg-mist text-ink flex flex-col font-sans">
+    <div className="min-h-screen bg-white text-[#152329] flex flex-col font-sans">
       <AppHeader />
 
       <main className="flex-1">
-        {/* ── 1. HERO (2 cột lệch 7/5, nền mist) ── */}
-        <section className="max-w-page mx-auto px-4 md:px-6 xl:px-8 pt-10 pb-12 lg:pt-14 lg:pb-16">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-            {/* Trái (7 cột) */}
-            <div className="lg:col-span-7 space-y-6">
-              <h1 className="text-[36px] sm:text-[44px] lg:text-[48px] leading-[1.12] font-bold tracking-tight text-ink">
-                Việc làm IT ở Việt Nam. Nộp xong là theo dõi được.
-              </h1>
+        {/* ══════════════════════════════════════════════════════════════════
+            1. KHỐI XANH THAN CHÌ ĐẬM (#006D87 -> #002F3D) + KHUNG 1200px
+           ══════════════════════════════════════════════════════════════════ */}
+        <section
+          className="text-white pt-6 pb-10"
+          style={{
+            backgroundImage: "linear-gradient(270deg, #006D87 0%, #002F3D 74%)",
+          }}
+        >
+          <div className="max-w-[1384px] mx-auto px-4 sm:px-6 space-y-6">
+            {/* Thanh tìm kiếm Pill 1200 x 44px dùng chung toàn hệ thống */}
+            <PillSearchBar
+              keyword={searchKeyword}
+              onKeywordChange={setSearchKeyword}
+              placeholder="Tìm kiếm việc làm, kỹ năng, công ty..."
+              location={selectedLocation}
+              onLocationChange={setSelectedLocation}
+              locationOptions={LOCATIONS}
+              submitLabel="Tìm kiếm"
+              onSubmit={handleSearchSubmit}
+            />
 
-              <SearchBar
-                keyword={searchKeyword}
-                onKeywordChange={setSearchKeyword}
-                location={selectedLocation}
-                onLocationChange={setSelectedLocation}
-                onSubmit={handleSearchSubmit}
-                submitLabel="Tìm việc"
-                submitVariant="accent"
-              />
+            {/* Banner Doanh nghiệp nổi bật trên Hero (ảnh bìa + logo + thanh thông tin tối ở dưới) */}
+            {loadingCompanies ? (
+              <div className="h-[380px] sm:h-[460px] md:h-[540px] rounded-[4px] bg-white/10 animate-pulse" />
+            ) : activeHeroCompany ? (
+              <div className="rounded-[4px] overflow-hidden shadow-lg border border-white/10 bg-[#002632]">
+                {/* Phần ảnh banner công ty */}
+                <div className="relative h-[280px] sm:h-[380px] md:h-[460px] w-full bg-[#003B4C] overflow-hidden group">
+                  {(activeHeroCompany.coverImage ||
+                    activeHeroCompany.environmentImages?.[0] ||
+                    activeHeroCompany.cultureGallery?.[0]) && (
+                    <img
+                      src={
+                        activeHeroCompany.coverImage ||
+                        activeHeroCompany.environmentImages?.[0] ||
+                        activeHeroCompany.cultureGallery?.[0]
+                      }
+                      alt={`${activeHeroCompany.name || activeHeroCompany.companyName} banner`}
+                      className="w-full h-full object-cover transition-transform duration-500"
+                    />
+                  )}
+                  <div className="absolute inset-0 bg-gradient-to-t from-[#002632]/85 via-[#002632]/20 to-transparent" />
 
-              {/* Hàng chip công nghệ phổ biến cuộn ngang có mờ dần mép phải */}
-              <div className="relative">
-                <div className="flex items-center gap-2 overflow-x-auto pb-1 pr-10 [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]">
-                  {techChipsWithCount.map(({ tech, count }) => (
-                    <Tag
-                      key={tech}
-                      onClick={() => navigate(`/jobs?keyword=${encodeURIComponent(tech)}`)}
-                      className="whitespace-nowrap shrink-0"
-                    >
-                      <span>{tech}</span>
-                      {count > 0 && (
-                        <span className="text-ink-faint tabular-nums">· {count}</span>
-                      )}
-                    </Tag>
-                  ))}
-                </div>
-                <div
-                  aria-hidden="true"
-                  className="pointer-events-none absolute right-0 top-0 bottom-1 w-10"
-                  style={{
-                    background: "linear-gradient(to left, #F4F6F5 20%, transparent)",
-                  }}
-                />
-              </div>
-            </div>
+                  {/* Logo công ty nổi trực tiếp không viền ở góc trên trái */}
+                  <div className="absolute top-4 left-5 sm:top-6 sm:left-7">
+                    <CompanyLogo
+                      src={activeHeroCompany.logo}
+                      name={activeHeroCompany.name || activeHeroCompany.companyName}
+                      size="xl"
+                      className="w-36 h-16 sm:w-44 sm:h-20 drop-shadow-[0_2px_10px_rgba(0,0,0,0.45)]"
+                    />
+                  </div>
 
-            {/* Phải (5 cột): Lương theo vị trí (nếu đủ dữ liệu >=3 tin/vị trí) HOẶC 5 việc mới nhất (không trùng lưới dưới) */}
-            <div className="lg:col-span-5">
-              <Panel className="overflow-hidden">
-                {useSalaryPanel ? (
-                  <>
-                    <div className="px-5 py-3.5 border-b border-line flex items-baseline justify-between gap-2">
-                      <h2 className="text-[15px] font-semibold text-ink">
-                        Lương theo vị trí
-                      </h2>
-                      <span className="text-[12px] text-ink-faint">
-                        Dựa trên {jobs.length} tin đang đăng
-                      </span>
-                    </div>
-                    <div className="divide-y divide-line">
-                      {salaryByRole.map((row) => (
-                        <Link
-                          key={row.key}
-                          to={`/jobs?keyword=${encodeURIComponent(row.query)}`}
-                          className="px-5 py-3.5 flex items-center justify-between gap-3 hover:bg-mist transition-colors"
-                        >
-                          <div className="min-w-0">
-                            <p className="text-[14px] font-semibold text-ink truncate">
-                              {row.label}
-                            </p>
-                            <p className="text-[12px] text-ink-faint tabular-nums">
-                              {row.count} tin
-                            </p>
-                          </div>
-                          <Salary value={row.salaryObj} size="sm" className="shrink-0" />
-                        </Link>
-                      ))}
-                    </div>
-                  </>
-                ) : (
-                  <>
-                    <div className="px-5 py-3.5 border-b border-line flex items-baseline justify-between gap-2">
-                      <h2 className="text-[15px] font-semibold text-ink">
-                        Việc mới nhất
-                      </h2>
-                      <Link
-                        to="/jobs"
-                        className="text-[13px] font-medium text-petrol-700 hover:underline"
+                  {/* Tên công ty nổi bật ở góc dưới trái */}
+                  <div className="absolute bottom-4 left-4 right-16 sm:bottom-5 sm:left-6">
+                    <h1 className="text-[22px] sm:text-[32px] font-extrabold uppercase tracking-tight text-white drop-shadow-sm line-clamp-1">
+                      {activeHeroCompany.name || activeHeroCompany.companyName}
+                    </h1>
+                    <p className="text-[13px] sm:text-[14px] text-slate-200 mt-0.5 line-clamp-1">
+                      {activeHeroCompany.industry || "Công nghệ thông tin"} ·{" "}
+                      {activeHeroCompany.location || activeHeroCompany.province || "Việt Nam"}
+                      {Number(activeHeroCompany.activeJobsCount) > 0
+                        ? ` · ${activeHeroCompany.activeJobsCount} vị trí đang mở`
+                        : ""}
+                    </p>
+                  </div>
+
+                  {/* Nút chuyển banner trước / sau */}
+                  {heroBannerCompanies.length > 1 && (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setHeroBannerIdx(
+                            (prev) =>
+                              (prev - 1 + heroBannerCompanies.length) %
+                              heroBannerCompanies.length,
+                          )
+                        }
+                        aria-label="Công ty trước"
+                        className="absolute left-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-black/45 hover:bg-black/70 text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer"
                       >
-                        Xem tất cả
-                      </Link>
-                    </div>
-                    {loadingJobs ? (
-                      <JobRowSkeleton count={5} />
-                    ) : heroLatestJobs.length === 0 ? (
-                      <div className="p-5 text-[14px] text-ink-soft">
-                        Chưa có tin tuyển dụng nào đang mở.
-                      </div>
-                    ) : (
-                      <div>
-                        {heroLatestJobs.map((job) => {
-                          const jid = job.id || job.jobId;
-                          return (
-                            <JobRow
-                              key={jid}
-                              job={job}
-                              compact
-                              isSaved={savedJobIds.includes(jid)}
-                              applicationStatus={appliedStatusByJobId[jid] || null}
-                              onToggleSave={toggleSaveJob}
-                            />
-                          );
-                        })}
-                      </div>
-                    )}
-                  </>
-                )}
-              </Panel>
-            </div>
-          </div>
-        </section>
+                        <ChevronLeft className="w-5 h-5" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setHeroBannerIdx((prev) => (prev + 1) % heroBannerCompanies.length)
+                        }
+                        aria-label="Công ty tiếp theo"
+                        className="absolute right-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-black/45 hover:bg-black/70 text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer"
+                      >
+                        <ChevronRight className="w-5 h-5" />
+                      </button>
 
-        {/* ── 2. "ĐANG TUYỂN": Hàng logo công ty có số việc thật (nền surface, viền trên/dưới) ── */}
-        {(loadingCompanies || hiringCompanies.length > 0) && (
-          <section className="bg-surface border-y border-line">
-            <div className="max-w-page mx-auto px-4 md:px-6 xl:px-8 py-8">
-              <div className="flex items-baseline justify-between gap-4 mb-5">
-                <h2 className="text-[20px] leading-[1.3] font-semibold text-ink">
-                  Đang tuyển
+                      {/* Chấm chỉ báo góc dưới phải */}
+                      <div className="absolute bottom-4 right-4 sm:bottom-5 sm:right-6 flex items-center gap-1.5">
+                        {heroBannerCompanies.map((c, idx) => (
+                          <button
+                            key={c.id || idx}
+                            type="button"
+                            onClick={() => setHeroBannerIdx(idx)}
+                            aria-label={`Banner ${idx + 1}`}
+                            className={`h-1.5 rounded-full transition-all cursor-pointer ${
+                              idx === heroBannerIdx % heroBannerCompanies.length
+                                ? "w-5 bg-[#D98218]"
+                                : "w-1.5 bg-white/50 hover:bg-white/80"
+                            }`}
+                          />
+                        ))}
+                      </div>
+                    </>
+                  )}
+                </div>
+
+                {/* Thanh thông tin công ty nền tối ngay bên dưới banner */}
+                <div className="bg-[#002632] px-5 sm:px-6 py-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-t border-white/10">
+                  <div className="flex items-center gap-5 min-w-0">
+                    <CompanyLogo
+                      src={activeHeroCompany.logo}
+                      name={activeHeroCompany.name || activeHeroCompany.companyName}
+                      size="lg"
+                      className="w-24 h-14 sm:w-28 sm:h-16 shrink-0"
+                    />
+                    <div className="min-w-0">
+                      <p className="text-[14px] sm:text-[15px] font-semibold text-white line-clamp-1">
+                        {activeHeroCompany.description ||
+                          `${activeHeroCompany.name || activeHeroCompany.companyName} — Doanh nghiệp công nghệ đang tuyển dụng trên Jobloria.`}
+                      </p>
+                      <p className="text-[13px] text-[#9FC5D1] mt-0.5 truncate">
+                        {activeHeroCompany.name || activeHeroCompany.companyName}
+                      </p>
+                    </div>
+                  </div>
+
+                  <Link
+                    to={`/companies/${activeHeroCompany.id || activeHeroCompany.companyId}`}
+                    className="h-10 px-6 rounded-[4px] border border-white/40 hover:bg-white/10 text-[14px] font-medium text-white inline-flex items-center justify-center shrink-0 transition-colors"
+                  >
+                    Khám Phá Ngay
+                  </Link>
+                </div>
+              </div>
+            ) : null}
+
+            {/* Các Công Ty Hàng Đầu — 4 thẻ trắng 289x240px, Logo 128x128px */}
+            <div className="pt-3">
+              <div className="flex items-center justify-between mb-5">
+                <h2 className="text-[22px] leading-[26.4px] font-semibold text-white">
+                  Các Công Ty Hàng Đầu
                 </h2>
                 <Link
                   to="/companies"
-                  className="text-[13px] font-medium text-petrol-700 hover:underline"
+                  className="text-[14px] font-medium text-[#9FC5D1] hover:text-white inline-flex items-center gap-0.5"
                 >
-                  Xem tất cả công ty
+                  Xem tất cả
+                  <ChevronRight className="w-4 h-4" />
                 </Link>
               </div>
 
               {loadingCompanies ? (
-                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
-                  {Array.from({ length: 6 }).map((_, i) => (
-                    <div
-                      key={i}
-                      className="h-28 rounded-surface border border-line bg-mist animate-pulse"
-                    />
+                <div className="grid grid-cols-2 lg:grid-cols-4 gap-[15px]">
+                  {[...Array(4)].map((_, i) => (
+                    <div key={i} className="h-[240px] rounded-[4px] bg-white/90 animate-pulse" />
                   ))}
                 </div>
               ) : (
-                <div className="flex lg:grid lg:grid-cols-6 gap-4 overflow-x-auto pb-1 [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]">
-                  {hiringCompanies.slice(0, 6).map((company) => {
+                <div className="grid grid-cols-2 lg:grid-cols-4 gap-[15px]">
+                  {topFourCompanies.map((company) => {
                     const cid = company.id || company.companyId;
-                    const cname = getCompanyDisplayName(company);
+                    const cname = company.name || company.companyName || "Doanh nghiệp";
+                    const jobsCount = Number(company.activeJobsCount) || 0;
                     return (
                       <Link
                         key={cid}
                         to={`/companies/${cid}`}
-                        className="group min-w-[160px] lg:min-w-0 bg-surface border border-line hover:border-petrol-600 rounded-surface p-4 flex flex-col items-start gap-2.5 transition-colors duration-150"
+                        className="group bg-white rounded-[4px] border border-[#E5E9F0] p-4 min-h-[240px] flex flex-col items-center text-center justify-between shadow-sm hover:shadow-lg transition-all"
                       >
-                        <CompanyLogo src={company.logo} name={cname} size={56} />
-                        <div className="min-w-0 w-full">
-                          <p
-                            className="text-[14px] font-semibold text-ink group-hover:text-petrol-700 truncate"
+                        <div className="flex flex-col items-center w-full">
+                          <CompanyLogo src={company.logo} name={cname} size="2xl" className="w-[120px] h-[120px] sm:w-[128px] sm:h-[128px] rounded-[4px] mb-3" />
+                          <h3
+                            className="text-[15px] leading-[22.5px] font-semibold text-[#152329] group-hover:text-[#D98218] uppercase line-clamp-2 min-h-[44px] flex items-center justify-center transition-colors"
                             title={cname}
                           >
                             {cname}
-                          </p>
-                          <p className="text-[13px] text-petrol-700 font-medium mt-0.5 tabular-nums">
-                            {company.activeJobsCount} việc mới
-                          </p>
+                          </h3>
                         </div>
+
+                        <span className="mt-2 px-3 py-0.5 rounded-[4px] bg-[#E5F2F6] border border-[#B8D7E2] text-[#005F78] text-[11px] leading-[16.5px] font-bold uppercase tracking-wide">
+                          {jobsCount > 0 ? `${jobsCount} VIỆC LÀM` : "ĐANG CẬP NHẬT"}
+                        </span>
                       </Link>
                     );
                   })}
                 </div>
               )}
             </div>
-          </section>
-        )}
+          </div>
+        </section>
 
-        {/* ── 3. ĐƠN ỨNG TUYỂN CỦA BẠN (chỉ hiện khi đã đăng nhập & có đơn) ── */}
-        {recentApplications.length > 0 && (
-          <section className="max-w-page mx-auto px-4 md:px-6 xl:px-8 pt-10 lg:pt-14">
-            <Panel className="overflow-hidden">
-              <div className="px-5 py-3.5 border-b border-line flex items-baseline justify-between gap-4">
-                <h2 className="text-[17px] font-semibold text-ink">
-                  Đơn ứng tuyển của bạn
-                </h2>
+        {/* ══════════════════════════════════════════════════════════════════
+            2. PHẦN NỀN TRẮNG: VIỆC LÀM TỐT NHẤT + NGÀNH NGHỀ TRỌNG ĐIỂM (1200px)
+           ══════════════════════════════════════════════════════════════════ */}
+        <section className="bg-white pt-[50px] pb-[50px]">
+          <div className="max-w-[1384px] mx-auto px-4 sm:px-6 space-y-[50px]">
+            {/* 2A. VIỆC LÀM TỐT NHẤT (Khung 1200px, header 66px #EFF6F8, thẻ 373x120px, logo 78x78px) */}
+            <SectionCard
+              title="Việc Làm Tốt Nhất"
+              size="lg"
+              className="border-[#C9E1E8]"
+              bodyClassName="p-6"
+              rightAction={
                 <Link
-                  to="/my-applications"
-                  className="text-[13px] font-medium text-petrol-700 hover:underline"
+                  to="/jobs"
+                  className="text-[14px] font-medium text-[#005F78] hover:text-[#D98218] hover:underline inline-flex items-center gap-0.5"
                 >
-                  Xem tất cả đơn
+                  Xem tất cả
+                  <ChevronRight className="w-4 h-4" />
+                </Link>
+              }
+            >
+                {loadingJobs ? (
+                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                    {[...Array(9)].map((_, i) => (
+                      <div key={i} className="h-[120px] rounded-[4px] bg-slate-100 animate-pulse" />
+                    ))}
+                  </div>
+                ) : jobsError ? (
+                  <EmptyState
+                    title="Không tải được danh sách việc làm"
+                    description="Kết nối máy chủ bị gián đoạn. Bạn có thể thử tải lại."
+                    actionLabel="Thử lại"
+                    onAction={loadJobs}
+                  />
+                ) : (
+                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                    {bestDisplayed.map((job) => {
+                      const jid = job.id || job.jobId;
+                      const cname =
+                        job.companyName || job.company?.companyName || job.company?.name || "Doanh nghiệp";
+                      const clogo = job.logo || job.companyLogo || job.company?.logo;
+                      const loc = job.province || job.location || "Việt Nam";
+                      const urgent = isUrgentJob(job.deadline);
+                      const fresh = !urgent && isRecentJob(job.publishedAt || job.createdAt);
+
+                      return (
+                        <Link
+                          key={jid}
+                          to={`/jobs/${jid}`}
+                          className="group min-h-[120px] flex items-start gap-3 py-4 px-3 rounded-[4px] border border-[#EAEEF3] hover:border-[#005F78] hover:bg-[#F8FAFC] transition-all bg-white"
+                        >
+                          <CompanyLogo src={clogo} name={cname} size="lg" className="w-[78px] h-[78px] rounded-[4px] shrink-0" />
+                          <div className="min-w-0 flex-1">
+                            <div className="flex items-start gap-1.5">
+                              <h3
+                                className="text-[17px] leading-[21px] font-medium text-[#152329] group-hover:text-[#005F78] truncate flex-1"
+                                title={job.title}
+                              >
+                                {job.title}
+                              </h3>
+                              {urgent && (
+                                <span className="px-1.5 py-0.5 rounded-[4px] bg-[#D98218] text-white text-[11px] leading-none font-semibold shrink-0 mt-0.5">
+                                  Gấp
+                                </span>
+                              )}
+                              {fresh && (
+                                <span className="px-1.5 py-0.5 rounded-[4px] bg-[#E5F2F6] text-[#005F78] text-[11px] leading-none font-medium shrink-0 mt-0.5">
+                                  Mới
+                                </span>
+                              )}
+                            </div>
+                            <p className="text-[14px] leading-[18px] text-[#465860] truncate mt-1.5">
+                              {cname}
+                            </p>
+                            <p className="text-[14px] leading-[18px] font-medium text-[#D98218] mt-1.5 tabular-nums truncate">
+                              {job.salary || "Thỏa thuận"}
+                            </p>
+                            <p className="text-[14px] leading-[18px] text-[#6A7C85] truncate mt-1">
+                              {loc}
+                            </p>
+                          </div>
+                        </Link>
+                      );
+                    })}
+                  </div>
+                )}
+
+                {bestTotalPages > 1 && (
+                  <div className="mt-6 flex items-center justify-center gap-3">
+                    <button
+                      type="button"
+                      onClick={() => setBestPage((p) => Math.max(0, p - 1))}
+                      disabled={bestPage === 0}
+                      aria-label="Trang trước"
+                      className="text-slate-400 hover:text-[#005F78] disabled:opacity-30 cursor-pointer"
+                    >
+                      <ChevronLeft className="w-5 h-5" />
+                    </button>
+                    <div className="flex items-center gap-2">
+                      {Array.from({ length: bestTotalPages }).map((_, idx) => (
+                        <button
+                          key={idx}
+                          type="button"
+                          onClick={() => setBestPage(idx)}
+                          aria-label={`Trang ${idx + 1}`}
+                          className={`h-2 rounded-full transition-all cursor-pointer ${
+                            idx === bestPage
+                              ? "w-6 bg-[#D98218]"
+                              : "w-2 bg-slate-300 hover:bg-slate-400"
+                          }`}
+                        />
+                      ))}
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setBestPage((p) => Math.min(bestTotalPages - 1, p + 1))}
+                      disabled={bestPage >= bestTotalPages - 1}
+                      aria-label="Trang sau"
+                      className="text-slate-400 hover:text-[#005F78] disabled:opacity-30 cursor-pointer"
+                    >
+                      <ChevronRight className="w-5 h-5" />
+                    </button>
+                  </div>
+                )}
+            </SectionCard>
+
+            {/* 2B. NGÀNH NGHỀ TRỌNG ĐIỂM (5 cột, thẻ 218x225px, icon 90x90px, nền xám-lam #F2F7F9) */}
+            {occupationCards.length > 0 && (
+              <div>
+                <h2 className="text-[22px] leading-[26.4px] font-semibold text-[#152329] mb-5">
+                  Ngành Nghề Trọng Điểm
+                </h2>
+                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
+                  {occupationCards.map(({ id, cleanName, count, Icon }) => (
+                    <Link
+                      key={id}
+                      to={`/jobs?keyword=${encodeURIComponent(cleanName)}`}
+                      className="group min-h-[225px] bg-[#F2F7F9] hover:bg-[#E3EFF3] rounded-[4px] p-5 flex flex-col items-center justify-center text-center transition-colors"
+                    >
+                      <div className="w-[90px] h-[90px] rounded-[4px] bg-white shadow-2xs text-[#005F78] group-hover:text-[#D98218] flex items-center justify-center mb-4 transition-colors">
+                        <Icon className="w-11 h-11" />
+                      </div>
+                      <h3 className="text-[16px] leading-[24px] font-semibold text-[#152329] group-hover:text-[#005F78] uppercase line-clamp-2 min-h-[48px] flex items-center justify-center">
+                        {cleanName}
+                      </h3>
+                      <span className="text-[14px] leading-[21px] text-[#6A7C85] mt-1.5">
+                        {count > 0 ? `${count} việc làm` : "Xem việc làm"}
+                      </span>
+                    </Link>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+        </section>
+
+        {/* ══════════════════════════════════════════════════════════════════
+            3. KHỐI NỀN TỐI OBSIDIAN #07151B: VIỆC LÀM LƯƠNG CAO (Thẻ 387x310px, Heading 48px)
+           ══════════════════════════════════════════════════════════════════ */}
+        {!loadingJobs && highSalaryJobs.length > 0 && (
+          <section className="bg-[#07151B] text-white py-16 relative overflow-hidden">
+            <div
+              className="pointer-events-none absolute -right-48 -top-24 w-[640px] h-[640px] rounded-full opacity-25"
+              style={{
+                background:
+                  "radial-gradient(circle, rgba(217,130,24,0.28) 0%, rgba(0,109,135,0.35) 48%, transparent 74%)",
+              }}
+            />
+
+            <div className="max-w-[1384px] mx-auto px-4 sm:px-6 relative z-10">
+              <h2 className="text-[32px] sm:text-[42px] lg:text-[48px] leading-[1.28] font-semibold text-white mb-12">
+                Việc làm lương cao phù hợp với bạn
+              </h2>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+                {highSalaryJobs.map((job) => {
+                  const jid = job.id || job.jobId;
+                  const cname =
+                    job.companyName || job.company?.companyName || job.company?.name || "Doanh nghiệp";
+                  const clogo = job.logo || job.companyLogo || job.company?.logo;
+                  const loc = job.province || job.location || "Việt Nam";
+                  return (
+                    <Link
+                      key={jid}
+                      to={`/jobs/${jid}`}
+                      className="group min-h-[300px] bg-white/[0.06] border border-[#1D3B47] hover:border-[#D98218] rounded-[4px] p-6 flex flex-col justify-between gap-6 transition-all"
+                    >
+                      <div className="space-y-5">
+                        <div className="flex items-center gap-4">
+                          <CompanyLogo
+                            src={clogo}
+                            name={cname}
+                            size="lg"
+                            className="w-[72px] h-[72px] rounded-[4px] p-1.5 bg-white shrink-0"
+                          />
+                          <p className="text-[18px] leading-[24px] font-semibold text-white line-clamp-2">
+                            {cname}
+                          </p>
+                        </div>
+
+                        <div>
+                          <h3 className="text-[20px] leading-[26px] font-semibold text-white group-hover:text-[#F5B869] line-clamp-2 transition-colors">
+                            {job.title}
+                          </h3>
+                          <p className="text-[16px] leading-[20px] text-slate-300 mt-2.5">
+                            {loc}
+                          </p>
+                        </div>
+                      </div>
+
+                      <div className="pt-4 border-t border-white/10 flex items-center justify-between text-[16px]">
+                        <span className="font-semibold text-white tabular-nums">
+                          {job.salary || "Thỏa thuận"}
+                        </span>
+                        <span className="text-[14px] text-slate-400 group-hover:text-white transition-colors">
+                          Xem chi tiết →
+                        </span>
+                      </div>
+                    </Link>
+                  );
+                })}
+              </div>
+
+              <div className="mt-10 text-center">
+                <Link
+                  to="/jobs"
+                  className="inline-flex items-center justify-center h-11 px-10 rounded-[4px] border border-white/30 hover:bg-white/10 text-[15px] font-medium text-white transition-colors"
+                >
+                  Xem tất cả
                 </Link>
               </div>
-              <div className="divide-y divide-line">
-                {recentApplications.map((app) => (
-                  <Link
-                    key={app.id || app.applicationId}
-                    to="/my-applications"
-                    className="px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-mist transition-colors"
-                  >
-                    <div className="min-w-0">
-                      <p className="text-[15px] font-semibold text-ink truncate">
-                        {app.resolvedJobTitle}
-                      </p>
-                      <p className="text-[13px] text-ink-soft truncate mt-0.5">
-                        {app.resolvedCompanyName}
-                      </p>
-                    </div>
-                    <div className="flex items-center gap-4 shrink-0">
-                      <StatusTrack
-                        status={app.status || app.applicationStatus}
-                        variant="compact"
-                      />
-                      {app.resolvedUpdatedAt && (
-                        <span className="font-mono text-[12px] text-ink-faint tabular-nums">
-                          {formatShortTimestamp(app.resolvedUpdatedAt)}
-                        </span>
-                      )}
-                    </div>
-                  </Link>
-                ))}
-              </div>
-            </Panel>
+            </div>
           </section>
         )}
 
-        {/* ── 4. DANH SÁCH VIỆC LÀM VỚI TABS (lưới 3 cột, không lặp tin với Hero) ── */}
-        <section className="max-w-page mx-auto px-4 md:px-6 xl:px-8 py-12 lg:py-16 space-y-6">
-          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-            <h2 className="text-[22px] leading-[1.3] font-semibold text-ink">
-              Việc làm IT
-            </h2>
-            <Link to={activeTab === "latest" ? "/jobs" : `/jobs?tab=${activeTab}`}>
-              <Button variant="secondary" size="sm">
-                Xem tất cả
-              </Button>
-            </Link>
-          </div>
-
-          <Tabs
-            value={activeTab}
-            onChange={setActiveTab}
-            items={HOME_TABS}
-          />
-
-          {loadingJobs ? (
-            <JobCardSkeleton count={6} />
-          ) : jobsError ? (
-            <EmptyState
-              title="Không tải được danh sách việc làm. Thử lại"
-              description="Kết nối máy chủ bị gián đoạn. Kiểm tra mạng và tải lại."
-              actionLabel="Thử lại"
-              onAction={loadJobs}
-            />
-          ) : tabJobs.length === 0 ? (
-            <EmptyState
-              title="Chưa có việc nào khớp bộ lọc này."
-              description="Thử chuyển sang mục Mới nhất hoặc tìm theo từ khóa khác."
-              actionLabel="Xem việc mới nhất"
-              onAction={() => setActiveTab("latest")}
-            />
-          ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-              {tabJobs.map((job) => {
-                const jid = job.id || job.jobId;
-                return (
-                  <JobCard
-                    key={jid}
-                    job={job}
-                    isSaved={savedJobIds.includes(jid)}
-                    applicationStatus={appliedStatusByJobId[jid] || null}
-                    onToggleSave={toggleSaveJob}
-                  />
-                );
-              })}
-            </div>
-          )}
-        </section>
-
-        {/* ── 5. DUYỆT THEO (3 cột gọn kèm số lượng) ── */}
-        <section className="bg-surface border-y border-line">
-          <div className="max-w-page mx-auto px-4 md:px-6 xl:px-8 py-12 lg:py-14">
-            <h2 className="text-[20px] leading-[1.3] font-semibold text-ink mb-6">
-              Duyệt theo
-            </h2>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-8">
+        {/* ══════════════════════════════════════════════════════════════════
+            4. PHẦN DƯỚI NỀN TRẮNG (1200px): SPOTLIGHT + VIỆC MỚI + CV BANNER + 2 Ô TIỆN ÍCH
+           ══════════════════════════════════════════════════════════════════ */}
+        <section className="bg-white pt-[50px] pb-16">
+          <div className="max-w-[1384px] mx-auto px-4 sm:px-6 space-y-[50px]">
+            {/* 4A. NHÀ TUYỂN DỤNG NỔI BẬT */}
+            {activeSpotlight && (
               <div>
-                <h3 className="text-[14px] font-semibold text-ink mb-3">Công nghệ</h3>
-                <ul className="space-y-2">
-                  {browseTechCounts.map((item) => (
-                    <li key={item.label}>
-                      <Link
-                        to={`/jobs?keyword=${encodeURIComponent(item.query)}`}
-                        className="flex items-center justify-between text-[14px] text-ink-soft hover:text-petrol-700 py-0.5 transition-colors"
-                      >
-                        <span>{item.label}</span>
-                        <span className="text-[13px] text-ink-faint tabular-nums">
-                          {item.count}
-                        </span>
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-              </div>
+                <h2 className="text-[22px] leading-[26.4px] font-semibold text-[#152329] mb-5">
+                  Nhà Tuyển Dụng Nổi Bật
+                </h2>
 
-              <div>
-                <h3 className="text-[14px] font-semibold text-ink mb-3">Thành phố</h3>
-                <ul className="space-y-2">
-                  {browseCityCounts.map((city) => (
-                    <li key={city.label}>
-                      <Link
-                        to={
-                          city.value
-                            ? `/jobs?location=${encodeURIComponent(city.value)}`
-                            : `/jobs?keyword=${encodeURIComponent(city.keyword)}`
-                        }
-                        className="flex items-center justify-between text-[14px] text-ink-soft hover:text-petrol-700 py-0.5 transition-colors"
-                      >
-                        <span>{city.label}</span>
-                        <span className="text-[13px] text-ink-faint tabular-nums">
-                          {city.count}
-                        </span>
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-
-              <div>
-                <h3 className="text-[14px] font-semibold text-ink mb-3">Cấp bậc</h3>
-                <ul className="space-y-2">
-                  {browseLevelCounts.map((lv) => (
-                    <li key={lv.label}>
-                      <Link
-                        to={`/jobs?keyword=${encodeURIComponent(lv.keyword)}`}
-                        className="flex items-center justify-between text-[14px] text-ink-soft hover:text-petrol-700 py-0.5 transition-colors"
-                      >
-                        <span>{lv.label}</span>
-                        <span className="text-[13px] text-ink-faint tabular-nums">
-                          {lv.count}
-                        </span>
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* ── 6. CÔNG TY NỔI BẬT (6 công ty dạng hàng ngang 2 cột, căn trái, không avatar to) ── */}
-        {hiringCompanies.length > 0 && (
-          <section className="max-w-page mx-auto px-4 md:px-6 xl:px-8 py-12 lg:py-16">
-            <div className="flex items-baseline justify-between gap-4 mb-6">
-              <h2 className="text-[20px] leading-[1.3] font-semibold text-ink">
-                Công ty nổi bật
-              </h2>
-              <Link
-                to="/companies"
-                className="text-[13px] font-medium text-petrol-700 hover:underline"
-              >
-                Xem tất cả
-              </Link>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              {hiringCompanies.slice(0, 6).map((company) => {
-                const cid = company.id || company.companyId;
-                const cname = getCompanyDisplayName(company);
-                const city = formatLocationCompact(company.location || company.province);
-                return (
-                  <Link
-                    key={cid}
-                    to={`/companies/${cid}`}
-                    className="group bg-surface border border-line hover:border-petrol-600 rounded-surface p-4 flex items-center justify-between gap-4 transition-colors duration-150"
+                <div>
+                  <div
+                    className="h-[240px] sm:h-[312px] w-full rounded-[4px] relative overflow-hidden flex items-start justify-between p-8 sm:p-12 text-white"
+                    style={{
+                      backgroundImage: "linear-gradient(270deg, #006D87 0%, #002F3D 82%)",
+                    }}
                   >
-                    <div className="flex items-center gap-3.5 min-w-0">
-                      <CompanyLogo src={company.logo} name={cname} size={48} />
-                      <div className="min-w-0">
-                        <h3
-                          className="text-[15px] font-semibold text-ink group-hover:text-petrol-700 truncate"
-                          title={cname}
-                        >
-                          {cname}
-                        </h3>
-                        <p className="text-[13px] text-ink-soft truncate mt-0.5">
-                          {company.industry || "Công nghệ thông tin"} · {city}
+                    {(activeSpotlight.coverImage ||
+                      activeSpotlight.environmentImages?.[0] ||
+                      activeSpotlight.cultureGallery?.[0]) && (
+                      <img
+                        src={
+                          activeSpotlight.coverImage ||
+                          activeSpotlight.environmentImages?.[0] ||
+                          activeSpotlight.cultureGallery?.[0]
+                        }
+                        alt={`${activeSpotlight.name || activeSpotlight.companyName} banner`}
+                        className="absolute inset-0 w-full h-full object-cover"
+                      />
+                    )}
+                    <div className="absolute inset-0 bg-gradient-to-r from-[#00222C]/75 via-[#00222C]/35 to-transparent" />
+                    <div className="relative z-10 max-w-lg space-y-2">
+                      <p className="text-[13px] uppercase tracking-wider text-slate-200 font-semibold">
+                        Doanh nghiệp công nghệ nổi bật
+                      </p>
+                      <p className="text-[26px] sm:text-[34px] font-bold tracking-tight leading-tight drop-shadow-xs">
+                        {activeSpotlight.name || activeSpotlight.companyName}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="max-w-[1010px] mx-auto -mt-[80px] sm:-mt-[105px] bg-[#EEF2F6] p-4 sm:p-5 rounded-[4px] relative z-10">
+                    <div className="bg-white rounded-[4px] p-6 min-h-[176px] flex flex-col sm:flex-row items-start sm:items-center gap-6">
+                      <CompanyLogo src={activeSpotlight.logo} name={activeSpotlight.name || activeSpotlight.companyName} size="xl" className="w-[104px] h-[104px] rounded-[4px] shrink-0" />
+                      <div className="min-w-0 flex-1 space-y-2">
+                        <div className="flex flex-wrap items-center gap-3">
+                          <h3 className="text-[20px] font-bold text-[#152329]">
+                            {activeSpotlight.name || activeSpotlight.companyName}
+                          </h3>
+                          <span className="text-[14px] font-semibold text-[#D98218]">
+                            {activeSpotlight.activeJobsCount || 0} việc làm đang tuyển
+                          </span>
+                        </div>
+                        <p className="text-[14px] leading-[22px] text-[#465860] line-clamp-3">
+                          {activeSpotlight.description ||
+                            `${activeSpotlight.name || activeSpotlight.companyName} hoạt động trong lĩnh vực ${activeSpotlight.industry || "Công nghệ thông tin"} tại ${activeSpotlight.location || "Việt Nam"}.`}
                         </p>
+                        <Link
+                          to={`/companies/${activeSpotlight.id || activeSpotlight.companyId}`}
+                          className="inline-flex items-center gap-1 text-[14px] font-semibold text-[#005F78] hover:text-[#D98218] hover:underline pt-1"
+                        >
+                          Xem trang doanh nghiệp
+                          <ChevronRight className="w-4 h-4" />
+                        </Link>
                       </div>
                     </div>
-                    <span className="text-[13px] font-semibold text-petrol-700 shrink-0 tabular-nums">
-                      {company.activeJobsCount} việc đang mở
-                    </span>
-                  </Link>
-                );
-              })}
-            </div>
-          </section>
-        )}
+                  </div>
+                </div>
 
-        {/* ── 7. DẢI CTA NHÀ TUYỂN DỤNG (nền petrol-800, cao <= 160px) ── */}
-        <section className="bg-petrol-800 text-white">
-          <div className="max-w-page mx-auto px-4 md:px-6 xl:px-8 py-10 flex flex-col sm:flex-row sm:items-center justify-between gap-6">
-            <div className="space-y-1.5">
-              <h2 className="text-[20px] sm:text-[22px] font-semibold text-white">
-                Tuyển kỹ sư cho đội ngũ của bạn
-              </h2>
-              <p className="text-[14px] text-white/80 max-w-prose">
-                Đăng tin tuyển dụng, nhận hồ sơ tập trung và cập nhật trạng thái phỏng vấn cho ứng viên tại một nơi.
-              </p>
-            </div>
-            <Button
-              variant="accent"
-              size="lg"
-              onClick={handleGoRecruiter}
-              className="shrink-0"
-            >
-              Đăng tin tuyển dụng
-            </Button>
+                {spotlightCompanies.length > 1 && (
+                  <div className="mt-5 flex items-center justify-center gap-2">
+                    {spotlightCompanies.map((c, idx) => (
+                      <button
+                        key={c.id || idx}
+                        type="button"
+                        onClick={() => setSpotlightIdx(idx)}
+                        aria-label={`Doanh nghiệp nổi bật ${idx + 1}`}
+                        className={`h-2 rounded-full transition-all cursor-pointer ${
+                          idx === spotlightIdx
+                            ? "w-6 bg-[#D98218]"
+                            : "w-2 bg-slate-300 hover:bg-slate-400"
+                        }`}
+                      />
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* 4B. VIỆC LÀM MỚI NHẤT (Khung xám-lam nhẹ #EBF3F6 viền #BDD8E1) */}
+            {!loadingJobs && latestDisplayed.length > 0 && (
+              <div className="bg-[#EBF3F6] border border-[#BDD8E1] rounded-[4px] p-6">
+                <div className="flex items-center justify-between mb-5">
+                  <h2 className="text-[22px] leading-[26.4px] font-semibold text-[#152329]">
+                    Việc Làm Mới Nhất Dành Cho Bạn
+                  </h2>
+                  <Link
+                    to="/jobs"
+                    className="text-[14px] font-medium text-[#005F78] hover:text-[#D98218] hover:underline inline-flex items-center gap-0.5"
+                  >
+                    Xem tất cả
+                    <ChevronRight className="w-4 h-4" />
+                  </Link>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                  {latestDisplayed.map((job) => {
+                    const jid = job.id || job.jobId;
+                    const cname =
+                      job.companyName || job.company?.companyName || job.company?.name || "Doanh nghiệp";
+                    const clogo = job.logo || job.companyLogo || job.company?.logo;
+                    const loc = job.province || job.location || "Việt Nam";
+                    return (
+                      <Link
+                        key={jid}
+                        to={`/jobs/${jid}`}
+                        className="group min-h-[120px] bg-white rounded-[4px] py-4 px-3 border border-[#E5E9F0] hover:border-[#005F78] hover:shadow-xs flex items-start gap-3 transition-all"
+                      >
+                        <CompanyLogo src={clogo} name={cname} size="lg" className="w-[78px] h-[78px] rounded-[4px] shrink-0" />
+                        <div className="min-w-0 flex-1">
+                          <h3 className="text-[17px] leading-[21px] font-medium text-[#152329] group-hover:text-[#005F78] truncate">
+                            {job.title}
+                          </h3>
+                          <p className="text-[14px] leading-[18px] text-[#465860] truncate mt-1.5">
+                            {cname}
+                          </p>
+                          <p className="text-[14px] leading-[18px] font-medium text-[#D98218] mt-1.5 tabular-nums truncate">
+                            {job.salary || "Thỏa thuận"}
+                          </p>
+                          <p className="text-[14px] leading-[18px] text-[#6A7C85] truncate mt-1">
+                            {loc}
+                          </p>
+                        </div>
+                      </Link>
+                    );
+                  })}
+                </div>
+
+                {latestTotalPages > 1 && (
+                  <div className="mt-6 flex items-center justify-center gap-2">
+                    {Array.from({ length: latestTotalPages }).map((_, idx) => (
+                      <button
+                        key={idx}
+                        type="button"
+                        onClick={() => setLatestPage(idx)}
+                        aria-label={`Trang việc mới ${idx + 1}`}
+                        className={`h-2 rounded-full transition-all cursor-pointer ${
+                          idx === latestPage
+                            ? "w-6 bg-[#D98218]"
+                            : "w-2 bg-slate-400/50 hover:bg-slate-400"
+                        }`}
+                      />
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
           </div>
         </section>
       </main>
@@ -843,7 +914,7 @@ export const HomePage = () => {
           onApplySuccess={(jobTitle) => {
             toast.success(
               "Đã nộp đơn",
-              `Đã nộp đơn vị trí "${jobTitle}". Theo dõi tiến độ tại Đơn của tôi.`,
+              `Bạn có thể theo dõi tiến độ vị trí "${jobTitle}" tại Đơn của tôi.`,
             );
           }}
         />
