@@ -1,75 +1,68 @@
-import React, { useEffect, useState } from "react";
-import { useSearchParams, Link } from "react-router-dom";
-import { motion, AnimatePresence } from "framer-motion";
+import React, { useEffect, useState, useMemo } from "react";
+import { useSearchParams } from "react-router-dom";
 import {
   Users,
-  Briefcase,
   Search,
   LayoutGrid,
   List,
   Calendar,
   FileText,
   Clock,
-  CheckCircle2,
   ChevronRight,
   Eye,
   Award,
   XCircle,
-  Video,
-  ArrowRight,
   ExternalLink,
-  Sparkles,
-  Download,
-  Filter,
+  Loader2,
 } from "lucide-react";
 import { useRecruiterApplicantStore } from "@/store/useRecruiterApplicantStore";
 import { jobApi } from "@/features/job/services/jobApi";
 import { StatusBadge } from "@/components/common/StatusBadge";
+import { SelectDropdown } from "@/components/common/SelectDropdown";
 import { CandidateDrawer } from "@/features/recruiter/components/CandidateDrawer";
 import { EmptyState } from "@/components/common/EmptyState";
-import { FilterTabs } from "@/components/common/FilterTabs";
 
 const KANBAN_COLUMNS = [
   {
     id: "APPLIED",
     label: "Mới nộp",
-    color: "border-sky-500",
-    bgBadge: "bg-sky-500/10 text-sky-700",
+    borderTop: "border-t-[#005F78]",
+    dot: "bg-[#005F78]",
     icon: FileText,
   },
   {
     id: "VIEWED",
     label: "Đã xem",
-    color: "border-indigo-500",
-    bgBadge: "bg-indigo-500/10 text-indigo-700",
+    borderTop: "border-t-[#007694]",
+    dot: "bg-[#007694]",
     icon: Eye,
   },
   {
     id: "REVIEWING",
     label: "Đang đánh giá",
-    color: "border-purple-500",
-    bgBadge: "bg-purple-500/10 text-purple-700",
+    borderTop: "border-t-[#465860]",
+    dot: "bg-[#465860]",
     icon: Clock,
   },
   {
     id: "INTERVIEW",
     label: "Mời phỏng vấn",
-    color: "border-amber-500",
-    bgBadge: "bg-amber-500/10 text-amber-700",
+    borderTop: "border-t-[#D98218]",
+    dot: "bg-[#D98218]",
     icon: Calendar,
   },
   {
     id: "HIRED",
     label: "Trúng tuyển",
-    color: "border-emerald-500",
-    bgBadge: "bg-emerald-500/10 text-emerald-700",
+    borderTop: "border-t-[#1E7B44]",
+    dot: "bg-[#1E7B44]",
     icon: Award,
   },
   {
     id: "REJECTED",
     label: "Chưa phù hợp",
-    color: "border-rose-500",
-    bgBadge: "bg-rose-500/10 text-rose-700",
+    borderTop: "border-t-[#C83E2B]",
+    dot: "bg-[#C83E2B]",
     icon: XCircle,
   },
 ];
@@ -100,7 +93,6 @@ export const CandidateATSPage = () => {
   const [jobList, setJobList] = useState([]);
 
   useEffect(() => {
-    // Tải danh sách tin tuyển dụng để đưa vào dropdown bộ lọc
     jobApi
       .getMyJobs({ limit: 100 })
       .then((res) => {
@@ -108,7 +100,6 @@ export const CandidateATSPage = () => {
       })
       .catch(() => {});
 
-    // Đồng bộ jobId từ URL vào store nếu có
     fetchApplications(urlJobId);
   }, [urlJobId]);
 
@@ -117,97 +108,105 @@ export const CandidateATSPage = () => {
     setSelectedJobId(newJobId);
   };
 
-  // Lọc ứng viên theo searchKeyword
+  const jobOptions = useMemo(
+    () => [
+      { value: "all", label: `Tất cả vị trí tuyển dụng (${jobList.length} tin)` },
+      ...jobList.map((j) => ({
+        value: String(j.id || j.jobId),
+        label: j.title,
+      })),
+    ],
+    [jobList]
+  );
+
   const filteredApplications = applications.filter((app) => {
     if (!searchKeyword.trim()) return true;
     const q = searchKeyword.trim().toLowerCase();
     return (
-      app.candidateName.toLowerCase().includes(q) ||
-      app.candidateEmail.toLowerCase().includes(q) ||
+      (app.candidateName || "").toLowerCase().includes(q) ||
+      (app.candidateEmail || "").toLowerCase().includes(q) ||
       (app.jobTitle && app.jobTitle.toLowerCase().includes(q)) ||
       (app.skills && app.skills.some((s) => s.toLowerCase().includes(q)))
     );
   });
 
   return (
-    <div className="space-y-6 pb-16">
-      {/* ── Top Header ───────────────────────────────────────────────────────── */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-base-100 p-6 rounded-2xl border border-base-300 shadow-2xs">
-        <div>
-          <h1 className="text-2xl font-bold text-base-content flex items-center gap-2">
-            <Users className="w-6 h-6 text-primary" />
-            Hồ Sơ Ứng Viên & Quy Trình Tuyển Dụng (ATS)
-          </h1>
-          <p className="text-xs sm:text-sm text-base-content/60 mt-0.5">
-            Theo dõi ứng viên theo luồng Kanban trực quan, xem trước CV trực tuyến và đánh giá chuyên môn.
+    <div className="space-y-6 pb-12">
+      {/* Header Bar */}
+      <div className="bg-white rounded-[4px] border border-[#D5E2E7] p-5 sm:p-6">
+        <h1 className="text-[22px] leading-[28px] font-bold text-[#152329] tracking-tight">
+          Hồ sơ ứng viên & Quy trình tuyển dụng (ATS)
+        </h1>
+        <p className="text-[13px] text-[#6A7C85] mt-1">
+          Theo dõi ứng viên theo luồng Kanban hoặc bảng danh sách, xem CV đính kèm và cập nhật vòng tuyển dụng.
+        </p>
+      </div>
+
+      {/* Editorial Horizontal Pipeline Metric Strip */}
+      <div className="bg-white border border-[#D5E2E7] rounded-[4px] grid grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-[#E5E9F0]">
+        <div className="p-4 sm:p-5">
+          <p className="text-[13px] font-medium text-[#6A7C85]">Tổng hồ sơ</p>
+          <p className="text-[26px] leading-[32px] font-bold text-[#152329] tabular-nums mt-1">
+            {metrics.total ?? 0}
           </p>
         </div>
-
-        {/* Quick Pipeline Stats */}
-        <div className="flex flex-wrap items-center gap-2">
-          <div className="px-3 py-1.5 rounded-xl bg-base-200 text-xs font-semibold flex items-center gap-1.5">
-            <span>Tổng hồ sơ:</span>
-            <span className="badge badge-primary badge-sm text-white font-bold">
-              {metrics.total}
-            </span>
-          </div>
-          <div className="px-3 py-1.5 rounded-xl bg-purple-500/10 text-purple-700 text-xs font-semibold flex items-center gap-1.5">
-            <span>Đang đánh giá:</span>
-            <span className="font-bold">{metrics.reviewing}</span>
-          </div>
-          <div className="px-3 py-1.5 rounded-xl bg-amber-500/10 text-amber-700 text-xs font-semibold flex items-center gap-1.5">
-            <span>Phỏng vấn:</span>
-            <span className="font-bold">{metrics.interview}</span>
-          </div>
-          <div className="px-3 py-1.5 rounded-xl bg-emerald-500/10 text-emerald-700 text-xs font-semibold flex items-center gap-1.5">
-            <span>Trúng tuyển:</span>
-            <span className="font-bold">{metrics.hired}</span>
-          </div>
+        <div className="p-4 sm:p-5">
+          <p className="text-[13px] font-medium text-[#6A7C85]">Đang đánh giá</p>
+          <p className="text-[26px] leading-[32px] font-bold text-[#005F78] tabular-nums mt-1">
+            {metrics.reviewing ?? 0}
+          </p>
+        </div>
+        <div className="p-4 sm:p-5">
+          <p className="text-[13px] font-medium text-[#6A7C85]">Mời phỏng vấn</p>
+          <p className="text-[26px] leading-[32px] font-bold text-[#D98218] tabular-nums mt-1">
+            {metrics.interview ?? 0}
+          </p>
+        </div>
+        <div className="p-4 sm:p-5">
+          <p className="text-[13px] font-medium text-[#6A7C85]">Trúng tuyển</p>
+          <p className="text-[26px] leading-[32px] font-bold text-[#1E7B44] tabular-nums mt-1">
+            {metrics.hired ?? 0}
+          </p>
         </div>
       </div>
 
-      {/* ── Controls & Filter Bar ────────────────────────────────────────────── */}
-      <div className="bg-base-100 p-4 rounded-2xl border border-base-300 shadow-2xs flex flex-col md:flex-row items-stretch md:items-center justify-between gap-4">
-        {/* Left: Job Filter Dropdown + Search input */}
+      {/* Controls & Filter Bar */}
+      <div className="bg-white p-4 rounded-[4px] border border-[#D5E2E7] flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3.5">
         <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 flex-1">
-          {/* Job Select */}
-          <div className="relative min-w-[220px]">
-            <select
-              value={selectedJobId}
-              onChange={(e) => handleJobSelectChange(e.target.value)}
-              className="select select-bordered select-sm w-full font-medium focus:select-primary"
-            >
-              <option value="all">Tất cả vị trí tuyển dụng ({jobList.length} tin)</option>
-              {jobList.map((j) => (
-                <option key={j.id || j.jobId} value={j.id || j.jobId}>
-                  {j.title}
-                </option>
-              ))}
-            </select>
+          <div className="min-w-[240px] sm:max-w-xs">
+            <SelectDropdown
+              value={String(selectedJobId || "all")}
+              onChange={(val) => handleJobSelectChange(val)}
+              options={jobOptions}
+              placeholder="Lọc theo vị trí tuyển dụng"
+              active={selectedJobId && selectedJobId !== "all"}
+              buttonClassName="w-full"
+              menuWidthClass="w-full min-w-[260px]"
+              ariaLabel="Lọc theo vị trí tuyển dụng"
+            />
           </div>
 
-          {/* Search Input */}
-          <div className="relative flex-1 max-w-sm">
-            <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-base-content/40" />
+          <div className="relative flex-1 max-w-md">
+            <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-[#6A7C85]" />
             <input
               type="text"
               value={searchKeyword}
               onChange={(e) => setSearchKeyword(e.target.value)}
               placeholder="Tìm ứng viên theo tên, email, kỹ năng..."
-              className="input input-bordered input-sm w-full pl-9 focus:input-primary"
+              className="w-full h-10 pl-9 pr-3 rounded-[4px] border border-[#D5E2E7] bg-white text-[14px] text-[#152329] placeholder:text-[#6A7C85] focus:outline-none focus:border-[#005F78]"
             />
           </div>
         </div>
 
-        {/* Right: View Mode Toggle */}
-        <div className="flex items-center gap-1.5 bg-base-200/70 p-1 rounded-xl border border-base-300 self-end sm:self-auto">
+        {/* View Mode Switch */}
+        <div className="inline-flex items-center gap-1 self-end lg:self-auto">
           <button
             type="button"
             onClick={() => setViewMode("kanban")}
-            className={`btn btn-xs rounded-lg gap-1.5 ${
+            className={`h-9 px-3.5 rounded-[4px] border text-[13px] font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
               viewMode === "kanban"
-                ? "btn-primary text-white shadow-xs font-bold"
-                : "btn-ghost text-base-content/70"
+                ? "bg-[#005F78] border-[#005F78] text-white"
+                : "bg-white border-[#D5E2E7] text-[#465860] hover:border-[#005F78] hover:text-[#152329]"
             }`}
           >
             <LayoutGrid className="w-3.5 h-3.5" />
@@ -216,10 +215,10 @@ export const CandidateATSPage = () => {
           <button
             type="button"
             onClick={() => setViewMode("table")}
-            className={`btn btn-xs rounded-lg gap-1.5 ${
+            className={`h-9 px-3.5 rounded-[4px] border text-[13px] font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
               viewMode === "table"
-                ? "btn-primary text-white shadow-xs font-bold"
-                : "btn-ghost text-base-content/70"
+                ? "bg-[#005F78] border-[#005F78] text-white"
+                : "bg-white border-[#D5E2E7] text-[#465860] hover:border-[#005F78] hover:text-[#152329]"
             }`}
           >
             <List className="w-3.5 h-3.5" />
@@ -228,11 +227,11 @@ export const CandidateATSPage = () => {
         </div>
       </div>
 
-      {/* ── Main View Content ────────────────────────────────────────────────── */}
+      {/* Main Content */}
       {loading ? (
-        <div className="bg-base-100 rounded-2xl border border-base-300 p-12 text-center flex flex-col items-center justify-center space-y-3">
-          <span className="loading loading-spinner loading-md text-primary" />
-          <p className="text-xs text-base-content/60">Đang tải hồ sơ ứng viên...</p>
+        <div className="bg-white rounded-[4px] border border-[#D5E2E7] p-12 text-center flex flex-col items-center justify-center gap-3">
+          <Loader2 className="w-6 h-6 text-[#005F78] animate-spin" />
+          <p className="text-[13px] text-[#6A7C85]">Đang tải hồ sơ ứng viên...</p>
         </div>
       ) : filteredApplications.length === 0 ? (
         <EmptyState
@@ -254,10 +253,9 @@ export const CandidateATSPage = () => {
           }}
         />
       ) : viewMode === "kanban" ? (
-        /* ── KANBAN BOARD VIEW (6 COLUMNS) ────────────────────────────────── */
+        /* KANBAN BOARD (6 COLUMNS) */
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-3.5 items-start">
           {KANBAN_COLUMNS.map((col) => {
-            const ColIcon = col.icon;
             const colApps = filteredApplications.filter(
               (a) => a.applicationStatus === col.id
             );
@@ -265,132 +263,114 @@ export const CandidateATSPage = () => {
             return (
               <div
                 key={col.id}
-                className="bg-base-100 rounded-2xl border border-base-300 shadow-2xs flex flex-col max-h-[calc(100vh-14rem)] overflow-hidden"
+                className="bg-white rounded-[4px] border border-[#D5E2E7] flex flex-col max-h-[calc(100vh-14rem)] overflow-hidden"
               >
                 {/* Column Header */}
                 <div
-                  className={`p-3 border-t-4 border-b border-base-200 bg-base-100 flex items-center justify-between ${col.color}`}
+                  className={`px-3 py-2.5 border-t-[3px] border-b border-[#E5E9F0] bg-[#FAFBFD] flex items-center justify-between gap-2 ${col.borderTop}`}
                 >
                   <div className="flex items-center gap-1.5 min-w-0">
-                    <ColIcon className="w-3.5 h-3.5 text-base-content/60 shrink-0" />
-                    <h3 className="font-bold text-xs text-base-content truncate">
+                    <span className={`w-2 h-2 rounded-full shrink-0 ${col.dot}`} />
+                    <h3 className="font-semibold text-[13px] text-[#152329] truncate">
                       {col.label}
                     </h3>
                   </div>
-                  <span
-                    className={`badge badge-sm font-extrabold px-1.5 py-0.5 rounded-full ${col.bgBadge}`}
-                  >
+                  <span className="px-1.5 py-0.5 rounded-[4px] bg-white border border-[#D5E2E7] text-[11px] font-semibold text-[#152329] tabular-nums shrink-0">
                     {colApps.length}
                   </span>
                 </div>
 
-                {/* Candidate Cards List */}
-                <div className="p-2 space-y-2.5 overflow-y-auto flex-1 min-h-[140px] bg-base-200/30">
-                  <AnimatePresence>
-                    {colApps.map((app) => (
-                      <motion.div
-                        key={app.id || app.applicationId}
-                        layout
-                        initial={{ opacity: 0, scale: 0.95 }}
-                        animate={{ opacity: 1, scale: 1 }}
-                        exit={{ opacity: 0, scale: 0.95 }}
-                        transition={{ duration: 0.15 }}
-                        onClick={() => openDrawer(app)}
-                        className="p-3.5 bg-base-100 rounded-xl border border-base-300 shadow-2xs hover:border-primary/50 cursor-pointer transition-colors space-y-2.5 group relative"
-                      >
-                        {/* Top: Avatar & Name */}
-                        <div className="flex items-center gap-2.5">
-                          <div className="avatar">
-                            <div className="w-8 h-8 rounded-full ring-1 ring-base-300 overflow-hidden">
-                              {app.avatar ? (
-                                <img
-                                  src={app.avatar}
-                                  alt={app.candidateName}
-                                  className="w-full h-full object-cover"
-                                />
-                              ) : (
-                                <div className="w-full h-full bg-primary/10 text-primary font-bold text-xs flex items-center justify-center">
-                                  {app.candidateName.charAt(0)}
-                                </div>
-                              )}
-                            </div>
+                {/* Cards */}
+                <div className="p-2 space-y-2 overflow-y-auto flex-1 min-h-[140px] bg-[#F4F7F9]">
+                  {colApps.map((app) => (
+                    <div
+                      key={app.id || app.applicationId}
+                      onClick={() => openDrawer(app)}
+                      className="p-3 bg-white rounded-[4px] border border-[#D5E2E7] hover:border-[#005F78] cursor-pointer transition-colors space-y-2.5 group"
+                    >
+                      <div className="flex items-center gap-2.5">
+                        {app.avatar ? (
+                          <img
+                            src={app.avatar}
+                            alt={app.candidateName}
+                            className="w-8 h-8 rounded-full object-cover border border-[#D5E2E7] shrink-0"
+                          />
+                        ) : (
+                          <div className="w-8 h-8 rounded-full bg-[#005F78] text-white font-semibold text-[12px] flex items-center justify-center shrink-0">
+                            {(app.candidateName || "U").charAt(0).toUpperCase()}
                           </div>
+                        )}
 
-                          <div className="min-w-0 flex-1">
-                            <h4 className="font-bold text-xs text-base-content group-hover:text-primary transition-colors truncate">
-                              {app.candidateName}
-                            </h4>
-                            <p className="text-2xs text-base-content/50 truncate">
-                              {app.jobTitle}
-                            </p>
-                          </div>
+                        <div className="min-w-0 flex-1">
+                          <h4 className="font-semibold text-[13px] text-[#152329] group-hover:text-[#005F78] transition-colors truncate">
+                            {app.candidateName}
+                          </h4>
+                          <p className="text-[11px] text-[#6A7C85] truncate">
+                            {app.jobTitle}
+                          </p>
                         </div>
+                      </div>
 
-                        {/* Match score & CV filename */}
-                        <div className="flex items-center justify-between gap-1 text-2xs text-base-content/60">
-                          <span className="flex items-center gap-1 truncate max-w-[130px]">
-                            <FileText className="w-3 h-3 shrink-0 text-primary" />
-                            <span className="truncate">{app.cvTitle || "CV.pdf"}</span>
+                      <div className="flex items-center justify-between gap-1 text-[11px] text-[#465860]">
+                        <span className="flex items-center gap-1 truncate max-w-[130px]">
+                          <FileText className="w-3 h-3 shrink-0 text-[#005F78]" />
+                          <span className="truncate">{app.cvTitle || "CV.pdf"}</span>
+                        </span>
+                        {app.matchScore && (
+                          <span className="text-[11px] font-semibold text-[#1E7B44] tabular-nums shrink-0">
+                            {app.matchScore}%
                           </span>
-                          {app.matchScore && (
-                            <span className="badge badge-xs bg-emerald-500/10 text-emerald-700 font-bold shrink-0">
-                              {app.matchScore}%
+                        )}
+                      </div>
+
+                      {app.skills && app.skills.length > 0 && (
+                        <div className="flex flex-wrap gap-1">
+                          {app.skills.slice(0, 2).map((s) => (
+                            <span
+                              key={s}
+                              className="text-[11px] px-1.5 py-0.5 rounded-[4px] bg-[#F7FAFB] border border-[#E5E9F0] text-[#465860] font-medium"
+                            >
+                              {s}
+                            </span>
+                          ))}
+                          {app.skills.length > 2 && (
+                            <span className="text-[11px] px-1 py-0.5 text-[#6A7C85]">
+                              +{app.skills.length - 2}
                             </span>
                           )}
                         </div>
+                      )}
 
-                        {/* Skills preview tags */}
-                        {app.skills && app.skills.length > 0 && (
-                          <div className="flex flex-wrap gap-1">
-                            {app.skills.slice(0, 2).map((s) => (
-                              <span
-                                key={s}
-                                className="text-2xs px-1.5 py-0.5 rounded bg-base-200 text-base-content/70 font-medium"
-                              >
-                                {s}
-                              </span>
-                            ))}
-                            {app.skills.length > 2 && (
-                              <span className="text-2xs px-1 py-0.5 text-base-content/40">
-                                +{app.skills.length - 2}
-                              </span>
-                            )}
-                          </div>
-                        )}
-
-                        {/* Interview Date pill if in INTERVIEW */}
-                        {col.id === "INTERVIEW" && app.interviewDetails?.date && (
-                          <div className="text-2xs p-1.5 rounded-lg bg-amber-500/10 text-amber-800 dark:text-amber-300 font-semibold flex items-center gap-1">
-                            <Calendar className="w-3 h-3 text-amber-600 shrink-0" />
-                            <span className="truncate">
-                              {new Date(app.interviewDetails.date).toLocaleString("vi-VN", {
-                                day: "2-digit",
-                                month: "2-digit",
-                                hour: "2-digit",
-                                minute: "2-digit",
-                              })}
-                            </span>
-                          </div>
-                        )}
-
-                        {/* Footer: Date & Arrow action */}
-                        <div className="flex items-center justify-between text-2xs text-base-content/40 pt-1 border-t border-base-200/60">
-                          <span>
-                            {app.appliedAt
-                              ? new Date(app.appliedAt).toLocaleDateString("vi-VN")
-                              : "Gần đây"}
-                          </span>
-                          <span className="text-primary font-semibold flex items-center gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity">
-                            <span>Chi tiết</span>
-                            <ChevronRight className="w-3 h-3" />
+                      {col.id === "INTERVIEW" && app.interviewDetails?.date && (
+                        <div className="text-[11px] px-2 py-1 rounded-[4px] bg-[#F7FAFB] border border-[#E5E9F0] border-l-2 border-l-[#D98218] text-[#152329] font-medium flex items-center gap-1.5 tabular-nums">
+                          <Calendar className="w-3 h-3 text-[#D98218] shrink-0" />
+                          <span className="truncate">
+                            {new Date(app.interviewDetails.date).toLocaleString("vi-VN", {
+                              day: "2-digit",
+                              month: "2-digit",
+                              hour: "2-digit",
+                              minute: "2-digit",
+                            })}
                           </span>
                         </div>
-                      </motion.div>
-                    ))}
-                  </AnimatePresence>
+                      )}
+
+                      <div className="flex items-center justify-between text-[11px] text-[#6A7C85] pt-1.5 border-t border-[#E5E9F0] tabular-nums">
+                        <span>
+                          {app.appliedAt
+                            ? new Date(app.appliedAt).toLocaleDateString("vi-VN")
+                            : "Gần đây"}
+                        </span>
+                        <span className="text-[#005F78] font-semibold inline-flex items-center gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity">
+                          <span>Chi tiết</span>
+                          <ChevronRight className="w-3 h-3" />
+                        </span>
+                      </div>
+                    </div>
+                  ))}
 
                   {colApps.length === 0 && (
-                    <div className="h-24 flex items-center justify-center text-2xs text-base-content/30 italic">
+                    <div className="h-24 flex items-center justify-center text-[12px] text-[#94A3B8]">
                       Trống
                     </div>
                   )}
@@ -400,112 +380,96 @@ export const CandidateATSPage = () => {
           })}
         </div>
       ) : (
-        /* ── TABLE VIEW ───────────────────────────────────────────────────── */
-        <div className="bg-base-100 rounded-2xl border border-base-300 shadow-2xs overflow-hidden">
+        /* TABLE VIEW */
+        <div className="bg-white rounded-[4px] border border-[#D5E2E7] overflow-hidden">
           <div className="overflow-x-auto">
-            <table className="table w-full min-w-[1020px]">
+            <table className="w-full min-w-[980px] text-left border-collapse">
               <thead>
-                <tr className="bg-base-200/60 text-base-content/70 border-b border-base-200 text-xs uppercase tracking-wider">
-                  <th className="py-3.5 px-4 font-bold text-center whitespace-nowrap">Ứng viên</th>
-                  <th className="py-3.5 px-4 font-bold text-center whitespace-nowrap">Vị trí ứng tuyển</th>
-                  <th className="py-3.5 px-4 font-bold text-center whitespace-nowrap">Ngày nộp</th>
-                  <th className="py-3.5 px-4 font-bold text-center whitespace-nowrap">CV đính kèm</th>
-                  <th className="py-3.5 px-4 font-bold text-center whitespace-nowrap">Vòng tuyển dụng</th>
-                  <th className="py-3.5 px-4 font-bold text-center whitespace-nowrap">Đánh giá gần nhất</th>
-                  <th className="py-3.5 px-4 font-bold text-center whitespace-nowrap">Thao tác</th>
+                <tr className="bg-[#FAFBFD] text-[#6A7C85] border-b border-[#E5E9F0] text-[11px] uppercase tracking-wider">
+                  <th className="py-3 px-5 font-semibold">Ứng viên</th>
+                  <th className="py-3 px-4 font-semibold">Vị trí ứng tuyển</th>
+                  <th className="py-3 px-4 font-semibold">Ngày nộp</th>
+                  <th className="py-3 px-4 font-semibold">CV đính kèm</th>
+                  <th className="py-3 px-4 font-semibold">Vòng tuyển dụng</th>
+                  <th className="py-3 px-4 font-semibold">Ghi chú gần nhất</th>
+                  <th className="py-3 px-5 font-semibold text-right">Thao tác</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-base-200 text-xs">
+              <tbody className="divide-y divide-[#E5E9F0] text-[13px]">
                 {filteredApplications.map((app) => (
                   <tr
                     key={app.id || app.applicationId}
-                    className="hover:bg-base-200/40 transition-colors group cursor-pointer"
+                    className="hover:bg-[#FAFBFD] transition-colors group cursor-pointer"
                     onClick={() => openDrawer(app)}
                   >
-                    {/* Ứng viên */}
-                    <td className="py-3 px-4">
-                      <div className="flex items-center gap-2.5 max-w-[220px] mx-auto">
-                        <div className="avatar shrink-0">
-                          <div className="w-8 h-8 rounded-full ring-1 ring-base-300 overflow-hidden">
-                            {app.avatar ? (
-                              <img
-                                src={app.avatar}
-                                alt={app.candidateName}
-                                className="w-full h-full object-cover"
-                              />
-                            ) : (
-                              <div className="w-full h-full bg-primary/10 text-primary font-bold text-xs flex items-center justify-center">
-                                {app.candidateName.charAt(0)}
-                              </div>
-                            )}
+                    <td className="py-3.5 px-5">
+                      <div className="flex items-center gap-3 max-w-[240px]">
+                        {app.avatar ? (
+                          <img
+                            src={app.avatar}
+                            alt={app.candidateName}
+                            className="w-8 h-8 rounded-full object-cover border border-[#D5E2E7] shrink-0"
+                          />
+                        ) : (
+                          <div className="w-8 h-8 rounded-full bg-[#005F78] text-white font-semibold text-[12px] flex items-center justify-center shrink-0">
+                            {(app.candidateName || "U").charAt(0).toUpperCase()}
                           </div>
-                        </div>
-                        <div className="min-w-0 text-left">
-                          <p className="font-bold text-sm text-base-content group-hover:text-primary transition-colors whitespace-nowrap truncate">
+                        )}
+                        <div className="min-w-0">
+                          <p className="font-semibold text-[14px] text-[#152329] group-hover:text-[#005F78] transition-colors truncate">
                             {app.candidateName}
                           </p>
-                          <p className="text-2xs text-base-content/50 whitespace-nowrap truncate">
-                            {app.candidateEmail} • {app.candidatePhone}
+                          <p className="text-[12px] text-[#6A7C85] truncate">
+                            {app.candidateEmail}
+                            {app.candidatePhone ? ` · ${app.candidatePhone}` : ""}
                           </p>
                         </div>
                       </div>
                     </td>
 
-                    {/* Vị trí */}
-                    <td className="py-3 px-4 text-center font-medium text-base-content/80 max-w-[220px]">
-                      <span className="truncate block mx-auto">{app.jobTitle}</span>
+                    <td className="py-3.5 px-4 font-medium text-[#465860] max-w-[220px]">
+                      <span className="truncate block">{app.jobTitle}</span>
                     </td>
 
-                    {/* Ngày nộp */}
-                    <td className="py-3 px-4 text-center text-base-content/70 whitespace-nowrap font-medium">
+                    <td className="py-3.5 px-4 text-[#465860] whitespace-nowrap tabular-nums">
                       {app.appliedAt
                         ? new Date(app.appliedAt).toLocaleDateString("vi-VN")
                         : "Gần đây"}
                     </td>
 
-                    {/* CV đính kèm */}
-                    <td className="py-3 px-4 text-center whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
-                      <div className="flex justify-center">
-                        <a
-                          href={app.cvUrl || "#"}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-primary bg-primary/5 hover:bg-primary/15 border border-primary/20 text-xs font-semibold whitespace-nowrap transition-colors"
-                        >
-                          <FileText className="w-3.5 h-3.5 shrink-0" />
-                          <span className="truncate max-w-[130px]">{app.cvTitle || "CV.pdf"}</span>
-                          <ExternalLink className="w-3 h-3 shrink-0 opacity-70" />
-                        </a>
-                      </div>
+                    <td className="py-3.5 px-4 whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
+                      <a
+                        href={app.cvUrl || "#"}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-flex items-center gap-1.5 text-[#005F78] hover:text-[#D98218] hover:underline font-medium text-[13px]"
+                      >
+                        <FileText className="w-3.5 h-3.5 shrink-0" />
+                        <span className="truncate max-w-[150px]">{app.cvTitle || "CV.pdf"}</span>
+                        <ExternalLink className="w-3 h-3 shrink-0" />
+                      </a>
                     </td>
 
-                    {/* Status Badge */}
-                    <td className="py-3 px-4 text-center whitespace-nowrap">
-                      <div className="flex justify-center">
-                        <StatusBadge status={app.applicationStatus} size="sm" />
-                      </div>
+                    <td className="py-3.5 px-4 whitespace-nowrap">
+                      <StatusBadge status={app.applicationStatus} size="sm" />
                     </td>
 
-                    {/* Đánh giá gần nhất */}
-                    <td className="py-3 px-4 text-center text-base-content/70 max-w-[220px]">
-                      <span className="truncate block mx-auto">
+                    <td className="py-3.5 px-4 text-[#465860] max-w-[220px]">
+                      <span className="truncate block">
                         {app.lastNote || (
-                          <span className="text-base-content/40 italic">Chưa có ghi chú</span>
+                          <span className="text-[#94A3B8]">Chưa có ghi chú</span>
                         )}
                       </span>
                     </td>
 
-                    {/* Action */}
-                    <td className="py-3 px-4 text-center whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
-                      <div className="flex justify-center">
-                        <button
-                          type="button"
-                          onClick={() => openDrawer(app)}
-                          className="btn btn-primary btn-outline btn-xs whitespace-nowrap font-medium h-7 px-3.5 gap-1"
-                        >
-                          <span>Xem hồ sơ</span>
-                        </button>
-                      </div>
+                    <td className="py-3.5 px-5 text-right whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
+                      <button
+                        type="button"
+                        onClick={() => openDrawer(app)}
+                        className="h-8 px-3 rounded-[4px] border border-[#D5E2E7] bg-white hover:border-[#005F78] hover:text-[#005F78] text-[12px] font-semibold text-[#152329] transition-colors cursor-pointer"
+                      >
+                        Xem hồ sơ
+                      </button>
                     </td>
                   </tr>
                 ))}
@@ -515,7 +479,6 @@ export const CandidateATSPage = () => {
         </div>
       )}
 
-      {/* ── Reusable CandidateDrawer ────────────────────────────────────────── */}
       <CandidateDrawer
         isOpen={isDrawerOpen}
         onClose={closeDrawer}
