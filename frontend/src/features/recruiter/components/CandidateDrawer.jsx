@@ -466,7 +466,7 @@ export const CandidateDrawer = ({
                               {new Date(hist.changedAt).toLocaleString("vi-VN")}
                             </span>
                           </div>
-                          <p className="text-[13px] text-[#152329]">
+                          <p className="text-[13px] text-[#152329] whitespace-pre-line">
                             {hist.note || "Thay đổi trạng thái hồ sơ"}
                           </p>
                           <p className="text-[12px] text-[#6A7C85]">

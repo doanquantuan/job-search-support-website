@@ -393,7 +393,7 @@ export const CandidateATSPage = () => {
                   <th className="py-3 px-4 font-semibold">CV đính kèm</th>
                   <th className="py-3 px-4 font-semibold">Vòng tuyển dụng</th>
                   <th className="py-3 px-4 font-semibold">Ghi chú gần nhất</th>
-                  <th className="py-3 px-5 font-semibold text-right">Thao tác</th>
+                  <th className="py-3 px-5 font-semibold text-center">Thao tác</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#E5E9F0] text-[13px]">
@@ -463,7 +463,7 @@ export const CandidateATSPage = () => {
                       </span>
                     </td>
 
-                    <td className="py-3.5 px-5 text-right whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
+                    <td className="py-3.5 px-5 text-center whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
                       <button
                         type="button"
                         onClick={() => openDrawer(app)}
