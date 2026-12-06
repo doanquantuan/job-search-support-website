@@ -782,7 +782,7 @@ export const CreateJobPostPage = () => {
                       <Building2 className="w-4 h-4 text-[#005F78]" />
                       {companyInfo?.companyName || companyInfo?.name || "Chưa đặt tên công ty"}
                     </span>
-                    <span className="text-slate-300">·</span>
+                    <span className="text-[#D5E2E7]">·</span>
                     <span className="inline-flex items-center gap-1">
                       <MapPin className="w-4 h-4 text-[#6A7C85]" />
                       {jobFormDraft.province}
@@ -794,9 +794,11 @@ export const CreateJobPostPage = () => {
                   <p className="text-[12px] text-[#6A7C85]">Mức thu nhập</p>
                   <p className="text-[20px] font-bold text-[#D98218] tabular-nums">
                     {jobFormDraft.salaryType === "RANGE"
-                      ? `${Number(jobFormDraft.salaryMin || 0) / 1000000} – ${
-                          Number(jobFormDraft.salaryMax || 0) / 1000000
-                        } triệu VNĐ`
+                      ? jobFormDraft.salaryMax && Number(jobFormDraft.salaryMax) > 0
+                        ? `${Number(jobFormDraft.salaryMin || 0) / 1000000} – ${
+                            Number(jobFormDraft.salaryMax) / 1000000
+                          } triệu VNĐ`
+                        : `Từ ${Number(jobFormDraft.salaryMin || 0) / 1000000} triệu VNĐ`
                       : "Thỏa thuận theo năng lực"}
                   </p>
                 </div>

@@ -43,6 +43,8 @@ export const RecruiterDashboardOverviewPage = () => {
   const { user } = useAuthStore();
   const [verification, setVerification] = useState(null);
   const [company, setCompany] = useState(null);
+  const [loadingVerification, setLoadingVerification] = useState(true);
+  const [loadingCompany, setLoadingCompany] = useState(true);
 
   const [analyticsData, setAnalyticsData] = useState(null);
   const [loadingAnalytics, setLoadingAnalytics] = useState(true);
@@ -66,7 +68,7 @@ export const RecruiterDashboardOverviewPage = () => {
     updatingStatus,
     openDrawer,
     closeDrawer,
-    changeApplicantStatus,
+    updateApplicantStatus,
   } = useRecruiterApplicantStore();
 
   const fetchAnalytics = useCallback(async () => {
@@ -88,8 +90,16 @@ export const RecruiterDashboardOverviewPage = () => {
   }, []);
 
   useEffect(() => {
-    companyApi.getVerificationStatus().then(setVerification).catch(() => {});
-    companyApi.getMyCompany().then(setCompany).catch(() => {});
+    companyApi
+      .getVerificationStatus()
+      .then(setVerification)
+      .catch(() => {})
+      .finally(() => setLoadingVerification(false));
+    companyApi
+      .getMyCompany()
+      .then(setCompany)
+      .catch(() => {})
+      .finally(() => setLoadingCompany(false));
 
     const loadJobs = fetchMyJobs || fetchJobs;
     if (typeof loadJobs === "function") {
@@ -115,10 +125,14 @@ export const RecruiterDashboardOverviewPage = () => {
   }, [analyticsData]);
 
   const jobsList = Array.isArray(jobs) ? jobs : [];
+  const publishedJobs = useMemo(
+    () => jobsList.filter((j) => !j?.status || j.status === "PUBLISHED"),
+    [jobsList]
+  );
   const applicationsList = Array.isArray(applications) ? applications : [];
 
   const totalPublishedJobs =
-    jobMetrics?.published ?? jobsList.filter((j) => j?.status === "PUBLISHED").length;
+    jobMetrics?.published ?? publishedJobs.length;
   const totalApplications =
     analyticsData?.kpis?.applications ?? (applicantMetrics?.total ?? applicationsList.length);
   const totalViews = analyticsData?.kpis?.views ?? (jobMetrics?.totalViews ?? 0);
@@ -208,7 +222,7 @@ export const RecruiterDashboardOverviewPage = () => {
   ];
 
   const recentApplicants = (applications || []).slice(0, 4);
-  const recentJobs = (jobs || []).slice(0, 3);
+  const recentJobs = publishedJobs.slice(0, 3);
 
   return (
     <div className="space-y-6 pb-10">
@@ -233,6 +247,8 @@ export const RecruiterDashboardOverviewPage = () => {
                 <strong className="text-white font-semibold">
                   {company?.companyName || user?.companyName}
                 </strong>
+              ) : loadingCompany ? (
+                <span className="inline-block align-middle h-4 w-36 bg-white/20 animate-pulse rounded-[4px]" />
               ) : (
                 <Link to="/recruiter/company" className="text-[#F6B458] font-semibold hover:underline">
                   Chưa cập nhật tên công ty (Cập nhật ngay)
@@ -269,7 +285,7 @@ export const RecruiterDashboardOverviewPage = () => {
       </div>
 
       {/* Verification Callout (editorial left-accent bar, no pastel wash) */}
-      {!isVerified && (
+      {!loadingVerification && !isVerified && (
         <div
           className={`p-4 rounded-[4px] bg-[#F7FAFB] border border-[#E5E9F0] border-l-[3px] flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 ${
             isPending
@@ -588,7 +604,7 @@ export const RecruiterDashboardOverviewPage = () => {
               to="/recruiter/jobs"
               className="text-[13px] font-semibold text-[#005F78] hover:text-[#D98218] inline-flex items-center gap-1 transition-colors"
             >
-              <span>Quản lý ({jobs.length})</span>
+              <span>Quản lý ({publishedJobs.length})</span>
               <ChevronRight className="w-3.5 h-3.5" />
             </Link>
           }
@@ -632,7 +648,7 @@ export const RecruiterDashboardOverviewPage = () => {
                       </h4>
                       <div className="flex items-center gap-2 text-[12px] text-[#6A7C85] mt-1 tabular-nums">
                         <span>{viewsCount.toLocaleString("vi-VN")} lượt xem</span>
-                        <span className="text-slate-300">·</span>
+                        <span className="text-[#D5E2E7]">·</span>
                         <span className="font-semibold text-[#005F78]">
                           {appsCount} hồ sơ
                         </span>
@@ -686,7 +702,7 @@ export const RecruiterDashboardOverviewPage = () => {
         isOpen={isDrawerOpen}
         onClose={closeDrawer}
         applicant={selectedApplicant}
-        onUpdateStatus={changeApplicantStatus}
+        onUpdateStatus={updateApplicantStatus}
         updating={updatingStatus}
       />
     </div>

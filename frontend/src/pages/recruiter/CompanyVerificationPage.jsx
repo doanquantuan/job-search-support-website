@@ -244,7 +244,27 @@ export const CompanyVerificationPage = () => {
         </button>
       </div>
 
-      {/* 3-Step Verification Progress Strip */}
+      {loading && !verification ? (
+        <div className="space-y-4">
+          <div className="bg-white rounded-[4px] border border-[#D5E2E7] grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-[#E5E9F0] animate-pulse">
+            {[1, 2, 3].map((idx) => (
+              <div key={idx} className="p-5 flex items-center gap-3.5">
+                <div className="w-9 h-9 rounded-[4px] bg-[#E5E9F0] shrink-0" />
+                <div className="space-y-2 flex-1">
+                  <div className="h-3.5 w-32 bg-[#E5E9F0] rounded-[4px]" />
+                  <div className="h-3 w-44 bg-[#EFF6F8] rounded-[4px]" />
+                </div>
+              </div>
+            ))}
+          </div>
+          <div className="bg-white rounded-[4px] border border-[#D5E2E7] p-6 space-y-3 animate-pulse">
+            <div className="h-4 w-56 bg-[#E5E9F0] rounded-[4px]" />
+            <div className="h-3.5 w-80 bg-[#EFF6F8] rounded-[4px]" />
+          </div>
+        </div>
+      ) : (
+        <>
+          {/* 3-Step Verification Progress Strip */}
       <div className="bg-white rounded-[4px] border border-[#D5E2E7] grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-[#E5E9F0]">
         {steps.map((step) => {
           const isDone = activeStep > step.id || (step.id === 3 && isApproved);
@@ -596,6 +616,8 @@ export const CompanyVerificationPage = () => {
             </div>
           </form>
         </SectionCard>
+      )}
+        </>
       )}
     </div>
   );
