@@ -11,7 +11,9 @@ import { CompanyMiniList } from '@/features/company/components/CompanyMiniList';
 import { JobDetailModal } from '@/features/company/components/JobDetailModal';
 import { EmptyState } from '@/components/ui';
 import { useJobStore } from '@/store/useJobStore';
+import { useAuthStore } from '@/store/useAuthStore';
 import { companyApi } from '@/features/company/services/companyApi';
+import { applicationApi } from '@/features/job/services/applicationApi';
 import { JOB_SORT_OPTIONS as SORT_OPTIONS } from '@/constants/jobFilters';
 
 export const JobListPage = () => {
@@ -30,7 +32,9 @@ export const JobListPage = () => {
     setSelectedJob,
   } = useJobStore();
 
+  const { isAuthenticated, user } = useAuthStore();
   const [topCompanies, setTopCompanies] = useState([]);
+  const [appliedJobIds, setAppliedJobIds] = useState(() => new Set());
   const [toastMessage, setToastMessage] = useState('');
 
   useEffect(() => {
@@ -48,7 +52,45 @@ export const JobListPage = () => {
       .catch(() => {});
   }, []);
 
+  useEffect(() => {
+    if (!isAuthenticated || user?.role !== 'JOB_SEEKER') {
+      setAppliedJobIds(new Set());
+      return;
+    }
+
+    let isMounted = true;
+    applicationApi
+      .getMyApplications({ page: 1, limit: 200 })
+      .then((res) => {
+        if (!isMounted) return;
+        const list = Array.isArray(res)
+          ? res
+          : res?.data || res?.items || res?.applications || [];
+        const ids = new Set();
+        list.forEach((app) => {
+          const st = (app.applicationStatus || app.status || '').toUpperCase();
+          if (st === 'WITHDRAWN') return;
+          const id = app.jobId || app.job?.jobId || app.job?.id;
+          if (id) ids.add(String(id));
+        });
+        setAppliedJobIds(ids);
+      })
+      .catch(() => {});
+
+    return () => {
+      isMounted = false;
+    };
+  }, [isAuthenticated, user?.role]);
+
   const handleApplySuccess = (jobTitle) => {
+    const appliedId = selectedJob?.id || selectedJob?.jobId;
+    if (appliedId) {
+      setAppliedJobIds((prev) => {
+        const next = new Set(prev);
+        next.add(String(appliedId));
+        return next;
+      });
+    }
     setToastMessage(`Đã nộp đơn vị trí: ${jobTitle}. Theo dõi tại Đơn của tôi.`);
     setTimeout(() => {
       setToastMessage('');
@@ -123,6 +165,7 @@ export const JobListPage = () => {
                       variant="full"
                       highlighted={idx < 3}
                       isSaved={savedJobIds.includes(jid)}
+                      isApplied={appliedJobIds.has(String(jid))}
                       onToggleSave={toggleSaveJob}
                       onQuickApply={setSelectedJob}
                     />

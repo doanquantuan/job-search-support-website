@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Heart, MapPin, Clock } from 'lucide-react';
+import { Heart, MapPin, Clock, CheckCircle2 } from 'lucide-react';
 import { CompanyLogo } from '@/components/common/CompanyLogo';
 import { Salary, Button } from '@/components/ui';
 
@@ -39,6 +39,7 @@ export const JobListItemCard = ({
   variant = 'full',
   highlighted = false,
   isSaved = false,
+  isApplied = false,
   onToggleSave,
   onQuickApply,
 }) => {
@@ -97,15 +98,25 @@ export const JobListItemCard = ({
           >
             Chi tiết
           </Link>
-          {onQuickApply && (
-            <Button
-              variant="cta"
-              size="sm"
-              className="h-9 px-4"
-              onClick={() => onQuickApply(job)}
+          {isApplied ? (
+            <Link
+              to="/my-applications"
+              className="h-9 px-3.5 rounded-[4px] bg-[#005F78] hover:bg-[#004457] text-white text-[13px] font-medium inline-flex items-center gap-1.5 transition-colors"
             >
-              Ứng tuyển
-            </Button>
+              <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
+              <span>Đã ứng tuyển</span>
+            </Link>
+          ) : (
+            onQuickApply && (
+              <Button
+                variant="cta"
+                size="sm"
+                className="h-9 px-4"
+                onClick={() => onQuickApply(job)}
+              >
+                Ứng tuyển
+              </Button>
+            )
           )}
         </div>
       </div>
@@ -220,17 +231,29 @@ export const JobListItemCard = ({
           </div>
 
           <div className="flex items-center gap-3 shrink-0">
-            {onQuickApply && (
-              <button
-                type="button"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  onQuickApply(job);
-                }}
-                className="text-[13px] font-semibold text-[#005F78] hover:text-[#D98218] hover:underline cursor-pointer"
+            {isApplied ? (
+              <Link
+                to="/my-applications"
+                onClick={(e) => e.stopPropagation()}
+                className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-[#1E7B44] hover:underline"
+                title="Xem trạng thái đơn ứng tuyển của bạn"
               >
-                Ứng tuyển
-              </button>
+                <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
+                <span>Đã ứng tuyển</span>
+              </Link>
+            ) : (
+              onQuickApply && (
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onQuickApply(job);
+                  }}
+                  className="text-[13px] font-semibold text-[#005F78] hover:text-[#D98218] hover:underline cursor-pointer"
+                >
+                  Ứng tuyển
+                </button>
+              )
             )}
             {onToggleSave && (
               <button
