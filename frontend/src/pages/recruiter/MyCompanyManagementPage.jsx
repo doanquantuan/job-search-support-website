@@ -689,9 +689,9 @@ export const MyCompanyManagementPage = () => {
               </div>
               <p className="text-[13px] text-[#6A7C85] flex flex-wrap items-center justify-center sm:justify-start gap-2">
                 <span>{companyData.industry}</span>
-                <span className="text-slate-300">·</span>
+                <span className="text-[#D5E2E7]">·</span>
                 <span>{companyData.province}</span>
-                <span className="text-slate-300">·</span>
+                <span className="text-[#D5E2E7]">·</span>
                 <span className="tabular-nums">
                   MST: {companyData.taxCode || "Chưa cập nhật"}
                 </span>

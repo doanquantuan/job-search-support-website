@@ -239,7 +239,7 @@ export const RecruiterJobListPage = () => {
                           </Link>
                           <div className="flex items-center gap-1.5 text-[12px] text-[#6A7C85]">
                             <span className="truncate">{job.industry || "Công nghệ"}</span>
-                            <span className="text-slate-300">·</span>
+                            <span className="text-[#D5E2E7]">·</span>
                             <span className="truncate">{job.province || "Toàn quốc"}</span>
                           </div>
                         </div>

@@ -3,9 +3,12 @@ import React from "react";
 const STATUS_CONFIGS = {
   // Job Post Statuses
   PUBLISHED: { label: "Đang tuyển", dotColor: "bg-[#1E7B44]" },
+  OPEN: { label: "Đang tuyển", dotColor: "bg-[#1E7B44]" },
   DRAFT: { label: "Bản nháp", dotColor: "bg-[#D98218]" },
-  CLOSED: { label: "Đã đóng nhận đơn", dotColor: "bg-slate-400" },
+  CLOSED: { label: "Đã đóng nhận đơn", dotColor: "bg-[#6A7C85]" },
   EXPIRED: { label: "Hết hạn tuyển", dotColor: "bg-[#C83E2B]" },
+  AUTO_HIDDEN: { label: "Tạm ẩn", dotColor: "bg-[#6A7C85]" },
+  BANNED: { label: "Đã khóa", dotColor: "bg-[#C83E2B]" },
 
   // Verification Statuses
   APPROVED: { label: "Đã xác thực", dotColor: "bg-[#1E7B44]" },
@@ -19,7 +22,7 @@ const STATUS_CONFIGS = {
   REVIEWING: { label: "Đang đánh giá", dotColor: "bg-[#465860]" },
   INTERVIEW: { label: "Mời phỏng vấn", dotColor: "bg-[#D98218]" },
   HIRED: { label: "Trúng tuyển", dotColor: "bg-[#1E7B44]" },
-  WITHDRAWN: { label: "Đã rút đơn", dotColor: "bg-slate-400" },
+  WITHDRAWN: { label: "Đã rút đơn", dotColor: "bg-[#6A7C85]" },
 };
 
 export const StatusBadge = ({
@@ -32,7 +35,7 @@ export const StatusBadge = ({
   const normKey = (status || "").toUpperCase();
   const config = STATUS_CONFIGS[normKey] || {
     label: status || "Không rõ",
-    dotColor: "bg-slate-400",
+    dotColor: "bg-[#6A7C85]",
   };
 
   const label = customLabel || config.label;
