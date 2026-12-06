@@ -241,8 +241,9 @@ class AnalyticsService {
     const convGrowthNum = convRateNum - prevConvRateNum;
     const conversionGrowth = `${convGrowthNum >= 0 ? '+' : ''}${convGrowthNum.toFixed(1)}%`;
 
-    // 6. Tính toán Phễu Tuyển dụng ATS (Theo Lựa Chọn 1 - Chuẩn hóa theo Schema hiện có)
+    // 6. Tính toán Phễu Tuyển dụng ATS theo đúng trạng thái hiện tại của từng hồ sơ
     const totalAppsAll = allAppsInJobs.length;
+    let appliedCount = 0;
     let viewedCount = 0;
     let reviewingCount = 0;
     let interviewCount = 0;
@@ -250,19 +251,16 @@ class AnalyticsService {
 
     for (const app of allAppsInJobs) {
       const status = app.applicationStatus;
-      const historyStatuses = (app.statusHistories || []).map((h) => h.applicationStatus);
-      const allReached = new Set([status, ...historyStatuses]);
 
-      if (allReached.has('VIEWED') || allReached.has('REVIEWING') || allReached.has('INTERVIEW') || allReached.has('HIRED')) {
+      if (status === 'APPLIED') {
+        appliedCount++;
+      } else if (status === 'VIEWED') {
         viewedCount++;
-      }
-      if (allReached.has('REVIEWING') || allReached.has('INTERVIEW') || allReached.has('HIRED')) {
+      } else if (status === 'REVIEWING') {
         reviewingCount++;
-      }
-      if (allReached.has('INTERVIEW') || allReached.has('HIRED')) {
+      } else if (status === 'INTERVIEW') {
         interviewCount++;
-      }
-      if (status === 'HIRED') {
+      } else if (status === 'HIRED') {
         hiredCount++;
       }
     }
@@ -270,7 +268,7 @@ class AnalyticsService {
     const calcPct = (count) => (totalAppsAll > 0 ? Math.round((count / totalAppsAll) * 100) : 0);
 
     const funnel = [
-      { stage: 'APPLIED', label: '1. Hồ sơ mới nộp (Applied)', count: totalAppsAll, pct: totalAppsAll > 0 ? 100 : 0, color: 'bg-sky-500' },
+      { stage: 'APPLIED', label: '1. Hồ sơ mới nộp (Applied)', count: appliedCount, pct: calcPct(appliedCount), color: 'bg-sky-500' },
       { stage: 'VIEWED', label: '2. Đã xem xét / Thẩm định (Viewed)', count: viewedCount, pct: calcPct(viewedCount), color: 'bg-indigo-500' },
       { stage: 'REVIEWING', label: '3. Đang đánh giá chuyên môn (Reviewing)', count: reviewingCount, pct: calcPct(reviewingCount), color: 'bg-purple-500' },
       { stage: 'INTERVIEW', label: '4. Mời phỏng vấn (Interview)', count: interviewCount, pct: calcPct(interviewCount), color: 'bg-amber-500' },

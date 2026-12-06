@@ -371,9 +371,9 @@ export const RecruiterAnalyticsPage = () => {
                 <tr className="bg-[#FAFBFD] text-[#6A7C85] border-b border-[#E5E9F0] text-[11px] uppercase tracking-wider">
                   <th className="py-3 px-5 font-semibold">Vị trí tuyển dụng</th>
                   <th className="py-3 px-4 font-semibold">Ngành nghề</th>
-                  <th className="py-3 px-4 font-semibold text-right">Lượt xem</th>
-                  <th className="py-3 px-4 font-semibold text-right">Hồ sơ nộp</th>
-                  <th className="py-3 px-4 font-semibold text-right">Chuyển đổi</th>
+                  <th className="py-3 px-4 font-semibold text-center">Lượt xem</th>
+                  <th className="py-3 px-4 font-semibold text-center">Hồ sơ nộp</th>
+                  <th className="py-3 px-4 font-semibold text-center">Chuyển đổi</th>
                   <th className="py-3 px-4 font-semibold text-center">Trạng thái</th>
                   <th className="py-3 px-5 font-semibold text-center">Đánh giá</th>
                 </tr>
@@ -390,20 +390,24 @@ export const RecruiterAnalyticsPage = () => {
                       </Link>
                     </td>
                     <td className="py-3.5 px-4 text-[#465860]">{job.industry}</td>
-                    <td className="py-3.5 px-4 text-right font-medium text-[#152329] tabular-nums">
+                    <td className="py-3.5 px-4 text-center font-medium text-[#152329] tabular-nums">
                       {job.views.toLocaleString("vi-VN")}
                     </td>
-                    <td className="py-3.5 px-4 text-right font-semibold text-[#005F78] tabular-nums">
+                    <td className="py-3.5 px-4 text-center font-semibold text-[#005F78] tabular-nums">
                       {job.apps} hồ sơ
                     </td>
-                    <td className="py-3.5 px-4 text-right font-medium text-[#152329] tabular-nums">
+                    <td className="py-3.5 px-4 text-center font-medium text-[#152329] tabular-nums">
                       {job.convRate}%
                     </td>
                     <td className="py-3.5 px-4 text-center whitespace-nowrap">
-                      <StatusBadge status={job.status} size="sm" />
+                      <StatusBadge
+                        status={job.status}
+                        size="sm"
+                        className="border-0 bg-transparent px-0 py-0"
+                      />
                     </td>
                     <td className="py-3.5 px-5 text-center whitespace-nowrap">
-                      <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-[4px] bg-[#F7FAFB] border border-[#D5E2E7] text-[12px] font-medium text-[#152329]">
+                      <span className="inline-flex items-center gap-1.5 text-[12px] font-medium text-[#152329]">
                         <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${getRatingDot(job.rating)}`} />
                         <span>{job.rating}</span>
                       </span>
