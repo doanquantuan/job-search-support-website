@@ -1,5 +1,6 @@
 import { create } from "zustand";
 import { jobApi } from "@/features/job/services/jobApi";
+import { applicationApi } from "@/features/job/services/applicationApi";
 import { toast } from "@/store/useToastStore";
 
 const DEFAULT_JOB_DRAFT = {
@@ -71,25 +72,55 @@ export const useRecruiterJobStore = create((set, get) => ({
     set({ loading: true, error: null });
 
     try {
-      const res = await jobApi.getMyJobs({
-        status: filterStatus,
-        search: searchTerm,
-        page: currentPage,
-        limit: itemsPerPage,
+      const [res, analyticsRes] = await Promise.all([
+        jobApi.getMyJobs({
+          status: filterStatus,
+          search: searchTerm,
+          page: currentPage,
+          limit: itemsPerPage,
+        }),
+        applicationApi.getRecruiterAnalytics({ timeRange: "year" }).catch(() => null),
+      ]);
+
+      const appsByJobMap = {};
+      if (Array.isArray(analyticsRes?.jobPerformances)) {
+        analyticsRes.jobPerformances.forEach((jp) => {
+          appsByJobMap[jp.id] = jp.apps || 0;
+        });
+      }
+
+      const rawList = res.data || [];
+      const list = rawList.map((job) => {
+        const jid = job.id || job.jobId;
+        const realApps = appsByJobMap[jid];
+        return realApps !== undefined
+          ? { ...job, applicationsCount: realApps }
+          : job;
       });
 
-      const list = res.data || [];
+      const realTotalApplications = Object.values(appsByJobMap).reduce(
+        (sum, count) => sum + count,
+        0
+      );
+
       const pagination = res.pagination || {
         total: list.length,
         totalPages: 1,
       };
 
-      set({
+      set((state) => ({
         jobs: list,
         totalJobs: pagination.total,
         totalPages: pagination.totalPages,
         loading: false,
-      });
+        metrics: {
+          ...state.metrics,
+          totalApplications:
+            analyticsRes !== null
+              ? realTotalApplications
+              : state.metrics.totalApplications,
+        },
+      }));
 
       // Tự động cập nhật metrics
       get().fetchMetrics();
@@ -111,7 +142,10 @@ export const useRecruiterJobStore = create((set, get) => ({
           draft: metrics.draft ?? state.metrics.draft ?? 0,
           closed: metrics.closed ?? state.metrics.closed ?? 0,
           expired: metrics.expired ?? state.metrics.expired ?? 0,
-          totalApplications: metrics.totalApplications ?? state.metrics.totalApplications ?? 0,
+          totalApplications:
+            metrics.totalApplications > 0
+              ? metrics.totalApplications
+              : state.metrics.totalApplications ?? 0,
           totalViews: metrics.totalViews ?? state.metrics.totalViews ?? 0,
         },
       }));

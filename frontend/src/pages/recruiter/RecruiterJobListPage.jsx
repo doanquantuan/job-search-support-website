@@ -257,7 +257,13 @@ export const RecruiterJobListPage = () => {
                       <td className="py-3.5 px-4 whitespace-nowrap text-[#465860] tabular-nums">
                         <p className="inline-flex items-center gap-1.5 text-[13px]">
                           <Calendar className="w-3.5 h-3.5 text-[#6A7C85]" />
-                          <span>{job.deadline ? job.deadline : "Không giới hạn"}</span>
+                          <span>
+                            {job.deadline
+                              ? !isNaN(new Date(job.deadline).getTime())
+                                ? new Date(job.deadline).toLocaleDateString("vi-VN")
+                                : job.deadline
+                              : "Không giới hạn"}
+                          </span>
                         </p>
                         <p className="text-[12px] text-[#6A7C85] mt-0.5">
                           Đăng: {job.createdAt ? new Date(job.createdAt).toLocaleDateString("vi-VN") : "Gần đây"}
