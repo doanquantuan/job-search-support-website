@@ -1,30 +1,30 @@
-import React, { useState, useEffect, useMemo } from "react";
+import React, { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
-import { motion, AnimatePresence } from "framer-motion";
 import {
-  BarChart3,
   TrendingUp,
   Users,
   Eye,
-  Briefcase,
-  Calendar,
   Download,
   Printer,
-  Sparkles,
-  ArrowUpRight,
-  Filter,
   CheckCircle2,
   Clock,
   Award,
-  ChevronDown,
   ArrowRight,
-  HelpCircle,
   Loader2,
 } from "lucide-react";
 import applicationApi from "@/features/job/services/applicationApi";
 import { FilterTabs } from "@/components/common/FilterTabs";
-import { StatusBadge } from "@/components/common/StatusBadge";
 import { toast } from "@/store/useToastStore";
+
+const JOB_STATUS_META = {
+  PUBLISHED: { label: "Đang tuyển", dotClass: "bg-emerald-500" },
+  OPEN: { label: "Đang tuyển", dotClass: "bg-emerald-500" },
+  DRAFT: { label: "Bản nháp", dotClass: "bg-amber-500" },
+  CLOSED: { label: "Đã đóng", dotClass: "bg-slate-400" },
+  EXPIRED: { label: "Hết hạn", dotClass: "bg-rose-500" },
+  AUTO_HIDDEN: { label: "Tạm ẩn", dotClass: "bg-slate-400" },
+  BANNED: { label: "Đã khóa", dotClass: "bg-rose-500" },
+};
 
 const TIME_RANGES = [
   { id: "7d", label: "7 ngày qua" },
@@ -122,30 +122,25 @@ export const RecruiterAnalyticsPage = () => {
   };
 
   return (
-    <div className="space-y-6 pb-16">
-      {/* ── Top Header Banner ──────────────────────────────────────────────── */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-base-100 p-6 rounded-2xl border border-base-300 shadow-xs">
-        <div className="space-y-1">
-          <div className="flex items-center gap-2">
-            <div className="p-2 rounded-xl bg-primary/10 text-primary border border-primary/20">
-              <BarChart3 className="w-5 h-5" />
-            </div>
-            <h1 className="text-xl sm:text-2xl font-extrabold text-[#1B365D]">
-              Báo cáo & Thống kê tuyển dụng
-            </h1>
-          </div>
-          <p className="text-xs sm:text-sm text-slate-500">
-            Theo dõi chi tiết số lượt xem tin đăng, số hồ sơ nộp và tỷ lệ chuyển đổi theo thời gian
+    <div className="space-y-5 pb-12">
+      {/* ── Top Header trực tiếp trên nền trang ────────────────────────────── */}
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
+        <div>
+          <h1 className="text-xl font-bold text-base-content">
+            Báo cáo & Thống kê tuyển dụng
+          </h1>
+          <p className="text-xs sm:text-sm text-base-content/60 mt-0.5">
+            Theo dõi lượt xem tin đăng, hồ sơ nộp và tỷ lệ chuyển đổi theo thời gian.
           </p>
         </div>
 
         {/* Action Controls */}
-        <div className="flex flex-wrap items-center gap-2.5">
+        <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
             onClick={handleExportCSV}
             disabled={exporting || jobPerformances.length === 0}
-            className="btn btn-sm btn-outline border-slate-300 hover:bg-slate-100 text-[#1B365D] gap-2 font-semibold shadow-2xs"
+            className="btn btn-sm btn-outline border-base-300 gap-2 font-medium"
           >
             <Download className="w-4 h-4 text-primary" />
             <span>{exporting ? "Đang xuất..." : "Xuất file CSV"}</span>
@@ -154,21 +149,22 @@ export const RecruiterAnalyticsPage = () => {
           <button
             type="button"
             onClick={handlePrint}
-            className="btn btn-sm btn-outline border-slate-300 hover:bg-slate-100 text-[#1B365D] gap-2 font-semibold shadow-2xs"
+            className="btn btn-sm btn-outline border-base-300 gap-2 font-medium"
           >
-            <Printer className="w-4 h-4 text-slate-600" />
+            <Printer className="w-4 h-4 text-base-content/70" />
             <span>In báo cáo</span>
           </button>
         </div>
       </div>
 
-      {/* ── Time Range Tabs Filter ────────────────────────────────────────── */}
+      {/* ── Time Range Tabs Filter (sửa onTabChange) ───────────────────────── */}
       <div className="flex items-center justify-between flex-wrap gap-3">
         <FilterTabs
           tabs={TIME_RANGES}
           activeTab={timeRange}
-          onChange={setTimeRange}
+          onTabChange={setTimeRange}
           layoutId="analyticsTimeRangePill"
+          size="sm"
         />
 
         <div className="text-xs text-slate-500 flex items-center gap-1.5 font-medium">
@@ -188,110 +184,94 @@ export const RecruiterAnalyticsPage = () => {
 
       {/* ── 4 Top KPI Cards ────────────────────────────────────────────────── */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        {/* Metric 1 */}
-        <motion.div
-          whileHover={{ y: -2 }}
-          className="bg-base-100 rounded-2xl p-5 border border-base-300 shadow-xs space-y-3"
-        >
+        <div className="bg-base-100 rounded-none p-5 border border-base-300 border-t-4 border-t-blue-600 space-y-2.5">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-bold uppercase tracking-wider text-slate-500">
+            <span className="text-xs font-semibold uppercase tracking-wide text-slate-500">
               Tổng lượt xem tin
             </span>
-            <div className="p-2.5 rounded-xl bg-blue-50 text-blue-600 border border-blue-100">
-              <Eye className="w-5 h-5" />
+            <div className="p-2 rounded-md bg-blue-50 text-blue-600">
+              <Eye className="w-4 h-4" />
             </div>
           </div>
           <div>
-            <p className="text-3xl font-extrabold text-[#1B365D]">
+            <p className="text-2xl sm:text-3xl font-bold text-slate-900 tabular-nums">
               {currentKpis.views.toLocaleString("vi-VN")}
             </p>
-            <p className="text-xs font-semibold text-slate-600 mt-1 flex items-center gap-1">
+            <p className="text-xs text-slate-500 mt-1 flex items-center gap-1">
               <TrendingUp className="w-3.5 h-3.5 text-emerald-600" />
-              <span className="text-emerald-600 font-bold">{currentKpis.viewsGrowth}</span>
+              <span className="text-emerald-600 font-semibold">{currentKpis.viewsGrowth}</span>
               <span>so với kỳ trước</span>
             </p>
           </div>
-        </motion.div>
+        </div>
 
-        {/* Metric 2 */}
-        <motion.div
-          whileHover={{ y: -2 }}
-          className="bg-base-100 rounded-2xl p-5 border border-base-300 shadow-xs space-y-3"
-        >
+        <div className="bg-base-100 rounded-md p-5 border border-base-300 border-t-4 border-t-emerald-600 space-y-2.5">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-bold uppercase tracking-wider text-slate-500">
-              Hồ sơ ứng tuyển nhận được
+            <span className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+              Hồ sơ nhận được
             </span>
-            <div className="p-2.5 rounded-xl bg-emerald-50 text-emerald-600 border border-emerald-100">
-              <Users className="w-5 h-5" />
+            <div className="p-2 rounded-none bg-emerald-50 text-emerald-600">
+              <Users className="w-4 h-4" />
             </div>
           </div>
           <div>
-            <p className="text-3xl font-extrabold text-[#1B365D]">
+            <p className="text-2xl sm:text-3xl font-bold text-slate-900 tabular-nums">
               {currentKpis.applications}
             </p>
-            <p className="text-xs font-semibold text-slate-600 mt-1 flex items-center gap-1">
+            <p className="text-xs text-slate-500 mt-1 flex items-center gap-1">
               <TrendingUp className="w-3.5 h-3.5 text-emerald-600" />
-              <span className="text-emerald-600 font-bold">{currentKpis.applicationsGrowth}</span>
+              <span className="text-emerald-600 font-semibold">{currentKpis.applicationsGrowth}</span>
               <span>so với kỳ trước</span>
             </p>
           </div>
-        </motion.div>
+        </div>
 
-        {/* Metric 3 */}
-        <motion.div
-          whileHover={{ y: -2 }}
-          className="bg-base-100 rounded-2xl p-5 border border-base-300 shadow-xs space-y-3"
-        >
+        <div className="bg-base-100 rounded-none p-5 border border-base-300 border-t-4 border-t-amber-500 space-y-2.5">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-bold uppercase tracking-wider text-slate-500">
-              Tỷ lệ chuyển đổi (CV / Lượt xem)
+            <span className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+              Tỷ lệ chuyển đổi
             </span>
-            <div className="p-2.5 rounded-xl bg-amber-50 text-amber-600 border border-amber-100">
-              <TrendingUp className="w-5 h-5" />
+            <div className="p-2 rounded-md bg-amber-50 text-amber-600">
+              <TrendingUp className="w-4 h-4" />
             </div>
           </div>
           <div>
-            <p className="text-3xl font-extrabold text-[#1B365D]">
+            <p className="text-2xl sm:text-3xl font-bold text-slate-900 tabular-nums">
               {currentKpis.conversionRate}
             </p>
-            <p className="text-xs font-semibold text-slate-600 mt-1 flex items-center gap-1">
+            <p className="text-xs text-slate-500 mt-1 flex items-center gap-1">
               <TrendingUp className="w-3.5 h-3.5 text-emerald-600" />
-              <span className="text-emerald-600 font-bold">{currentKpis.conversionGrowth}</span>
-              <span>tỷ lệ click nộp</span>
+              <span className="text-emerald-600 font-semibold">{currentKpis.conversionGrowth}</span>
+              <span>tỷ lệ nộp / lượt xem</span>
             </p>
           </div>
-        </motion.div>
+        </div>
 
-        {/* Metric 4 */}
-        <motion.div
-          whileHover={{ y: -2 }}
-          className="bg-base-100 rounded-2xl p-5 border border-base-300 shadow-xs space-y-3"
-        >
+        <div className="bg-base-100 rounded-md p-5 border border-base-300 border-t-4 border-t-indigo-600 space-y-2.5">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-bold uppercase tracking-wider text-slate-500">
+            <span className="text-xs font-semibold uppercase tracking-wide text-slate-500">
               Ứng viên trúng tuyển
             </span>
-            <div className="p-2.5 rounded-xl bg-purple-50 text-purple-600 border border-purple-100">
-              <Award className="w-5 h-5" />
+            <div className="p-2 rounded-none bg-indigo-50 text-indigo-600">
+              <Award className="w-4 h-4" />
             </div>
           </div>
           <div>
-            <p className="text-3xl font-extrabold text-[#1B365D]">
+            <p className="text-2xl sm:text-3xl font-bold text-slate-900 tabular-nums">
               {currentKpis.hired}
             </p>
-            <p className="text-xs font-semibold text-slate-600 mt-1 flex items-center gap-1">
+            <p className="text-xs text-slate-500 mt-1 flex items-center gap-1">
               <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
-              <span className="text-emerald-600 font-bold">{currentKpis.hiredGrowth}</span>
+              <span className="text-emerald-600 font-semibold">{currentKpis.hiredGrowth}</span>
             </p>
           </div>
-        </motion.div>
+        </div>
       </div>
 
       {/* ── Visual Charts Section ──────────────────────────────────────────── */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        {/* Biểu đồ tương quan Lượt xem & Lượt nộp (7 Cols) */}
-        <div className="lg:col-span-7 bg-base-100 rounded-2xl p-5 sm:p-6 border border-base-300 shadow-xs space-y-4">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        {/* Biểu đồ tương quan Lượt xem & Lượt nộp */}
+        <div className="lg:col-span-7 bg-base-100 rounded-none p-5 border border-base-300 space-y-4">
           <div className="flex items-center justify-between flex-wrap gap-2">
             <div>
               <h3 className="font-bold text-sm text-[#1B365D]">
@@ -330,11 +310,9 @@ export const RecruiterAnalyticsPage = () => {
                       </div>
 
                       <div className="w-full flex items-end justify-center h-36">
-                        <motion.div
-                          initial={{ height: 0 }}
-                          animate={{ height: `${heightPct}%` }}
-                          transition={{ duration: 0.5, delay: idx * 0.05 }}
-                          className="w-full max-w-[42px] bg-gradient-to-t from-[#005A9C] to-sky-400 rounded-t-lg group-hover:from-primary group-hover:to-sky-300 transition-colors shadow-2xs"
+                        <div
+                          style={{ height: `${heightPct}%` }}
+                          className="w-full max-w-[42px] bg-gradient-to-t from-blue-700 to-sky-400 rounded-t-md group-hover:from-blue-600 group-hover:to-sky-300 transition-all duration-300"
                         />
                       </div>
                       <div className="text-center">
@@ -353,10 +331,10 @@ export const RecruiterAnalyticsPage = () => {
           </div>
         </div>
 
-        {/* Phễu tỷ lệ chuyển đổi tuyển dụng (5 Cols) */}
-        <div className="lg:col-span-5 bg-base-100 rounded-2xl p-5 sm:p-6 border border-base-300 shadow-xs space-y-4 flex flex-col justify-between">
+        {/* Phễu tỷ lệ chuyển đổi tuyển dụng */}
+        <div className="lg:col-span-5 bg-base-100 rounded-md p-5 border border-base-300 space-y-4 flex flex-col justify-between">
           <div className="space-y-1">
-            <h3 className="font-bold text-sm text-[#1B365D]">
+            <h3 className="font-bold text-sm text-slate-900">
               Phễu tuyển dụng & Tỷ lệ qua các vòng
             </h3>
             <p className="text-xs text-slate-500">
@@ -368,35 +346,32 @@ export const RecruiterAnalyticsPage = () => {
             {funnelData.map((step) => (
               <div key={step.label} className="space-y-1">
                 <div className="flex justify-between items-center text-xs">
-                  <span className="font-semibold text-slate-700">{step.label}</span>
-                  <span className="font-bold text-[#1B365D]">
+                  <span className="font-medium text-slate-700">{step.label}</span>
+                  <span className="font-bold text-slate-900">
                     {step.count} ({step.pct}%)
                   </span>
                 </div>
                 <div className="h-2.5 w-full bg-slate-100 rounded-full overflow-hidden">
-                  <motion.div
-                    initial={{ width: 0 }}
-                    animate={{ width: `${step.pct}%` }}
-                    transition={{ duration: 0.6 }}
-                    className={`h-full rounded-full ${step.color}`}
+                  <div
+                    style={{ width: `${step.pct}%` }}
+                    className={`h-full rounded-full transition-all duration-500 ${step.color}`}
                   />
                 </div>
               </div>
             ))}
           </div>
 
-          <div className="p-3 rounded-xl bg-blue-50/70 border border-blue-200/80 flex items-start gap-2.5 text-xs text-slate-700">
-            <Sparkles className="w-4 h-4 text-primary shrink-0 mt-0.5" />
-            <p>{insightText}</p>
+          <div className="pt-3 border-t border-slate-100 text-xs text-slate-600">
+            {insightText}
           </div>
         </div>
       </div>
 
       {/* ── Bảng phân tích chi tiết hiệu quả từng tin tuyển dụng ─────────────── */}
-      <div className="bg-base-100 rounded-2xl border border-base-300 shadow-xs overflow-hidden space-y-4 p-5 sm:p-6">
-        <div className="flex items-center justify-between flex-wrap gap-2">
+      <div className="bg-base-100 rounded-none border border-base-300 overflow-hidden">
+        <div className="p-5 border-b border-base-200 flex items-center justify-between flex-wrap gap-2">
           <div>
-            <h3 className="font-bold text-base text-[#1B365D]">
+            <h3 className="font-bold text-base text-slate-900">
               Hiệu quả theo từng tin tuyển dụng
             </h3>
             <p className="text-xs text-slate-500">
@@ -405,7 +380,7 @@ export const RecruiterAnalyticsPage = () => {
           </div>
           <Link
             to="/recruiter/jobs"
-            className="text-xs font-bold text-primary hover:underline flex items-center gap-1"
+            className="text-xs font-semibold text-primary hover:underline flex items-center gap-1"
           >
             <span>Quản lý tin đăng</span>
             <ArrowRight className="w-3.5 h-3.5" />
@@ -418,63 +393,67 @@ export const RecruiterAnalyticsPage = () => {
               Chưa có dữ liệu tin tuyển dụng nào được ghi nhận.
             </div>
           ) : (
-            <table className="table w-full min-w-[850px]">
+            <table className="table w-full">
               <thead>
-                <tr className="bg-base-200/60 text-base-content/70 border-b border-base-200 text-xs uppercase tracking-wider">
-                  <th className="py-3 px-4 font-bold text-left whitespace-nowrap">Vị trí tuyển dụng</th>
-                  <th className="py-3 px-4 font-bold text-center whitespace-nowrap">Ngành nghề</th>
-                  <th className="py-3 px-4 font-bold text-center whitespace-nowrap">Lượt xem</th>
-                  <th className="py-3 px-4 font-bold text-center whitespace-nowrap">Hồ sơ nộp</th>
-                  <th className="py-3 px-4 font-bold text-center whitespace-nowrap">Tỷ lệ chuyển đổi</th>
-                  <th className="py-3 px-4 font-bold text-center whitespace-nowrap">Trạng thái</th>
-                  <th className="py-3 px-4 font-bold text-center whitespace-nowrap">Đánh giá hiệu quả</th>
+                <tr className="bg-base-200/50 text-base-content/70 border-b border-base-200 text-xs font-semibold">
+                  <th className="py-3 px-4 text-left whitespace-nowrap">Vị trí tuyển dụng</th>
+                  <th className="py-3 px-4 text-center whitespace-nowrap">Ngành nghề</th>
+                  <th className="py-3 px-3 text-center whitespace-nowrap">Lượt xem</th>
+                  <th className="py-3 px-3 text-center whitespace-nowrap">Hồ sơ nộp</th>
+                  <th className="py-3 px-3 text-center whitespace-nowrap">Tỷ lệ chuyển đổi</th>
+                  <th className="py-3 px-3 text-center whitespace-nowrap">Trạng thái</th>
+                  <th className="py-3 px-4 text-center whitespace-nowrap">Đánh giá hiệu quả</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-base-200 text-xs">
-                {jobPerformances.map((job) => (
-                  <tr key={job.id} className="hover:bg-base-200/40 transition-colors">
-                    <td className="py-3.5 px-4 font-bold text-sm text-[#1B365D]">
-                      <Link
-                        to={`/recruiter/applications?jobId=${job.id}`}
-                        className="hover:text-primary transition-colors"
-                      >
-                        {job.title}
-                      </Link>
-                    </td>
-                    <td className="py-3.5 px-4 text-center text-slate-600 font-medium">
-                      {job.industry}
-                    </td>
-                    <td className="py-3.5 px-4 text-center font-bold text-slate-700">
-                      {job.views.toLocaleString("vi-VN")}
-                    </td>
-                    <td className="py-3.5 px-4 text-center">
-                      <span className="font-extrabold text-primary px-2.5 py-1 rounded-full bg-primary/10">
-                        {job.apps} hồ sơ
-                      </span>
-                    </td>
-                    <td className="py-3.5 px-4 text-center font-mono font-bold text-slate-700">
-                      {job.convRate}%
-                    </td>
-                    <td className="py-3.5 px-4 text-center whitespace-nowrap">
-                      <div className="flex justify-center">
-                        <StatusBadge status={job.status} size="sm" />
-                      </div>
-                    </td>
-                    <td className="py-3.5 px-4 text-center whitespace-nowrap">
-                      <span
-                        className={`badge badge-sm font-bold ${
-                          job.rating === "Rất tốt"
-                            ? "badge-success text-white"
-                            : job.rating === "Đạt yêu cầu"
-                            ? "badge-info text-white"
-                            : "badge-warning text-white"
-                        }`}
-                      >
-                        {job.rating}
-                      </span>
-                    </td>
-                  </tr>
-                ))}
+                {jobPerformances.map((job) => {
+                  const statusMeta = JOB_STATUS_META[job.status] || JOB_STATUS_META.DRAFT;
+                  return (
+                    <tr key={job.id} className="hover:bg-base-200/40 transition-colors">
+                      <td className="py-3 px-4 font-semibold text-sm text-slate-900">
+                        <Link
+                          to={`/recruiter/applications?jobId=${job.id}`}
+                          className="hover:text-primary transition-colors"
+                        >
+                          {job.title}
+                        </Link>
+                      </td>
+                      <td className="py-3 px-4 text-center text-slate-600 font-medium">
+                        {job.industry}
+                      </td>
+                      <td className="py-3 px-3 text-center font-semibold text-slate-700">
+                        {job.views.toLocaleString("vi-VN")}
+                      </td>
+                      <td className="py-3 px-3 text-center">
+                        <span className="font-semibold text-primary">
+                          {job.apps} hồ sơ
+                        </span>
+                      </td>
+                      <td className="py-3 px-3 text-center font-mono font-semibold text-slate-700">
+                        {job.convRate}%
+                      </td>
+                      <td className="py-3 px-3 text-center whitespace-nowrap">
+                        <span className="inline-flex items-center gap-1.5 font-medium text-xs text-slate-800">
+                          <span className={`w-2 h-2 rounded-full ${statusMeta.dotClass}`} />
+                          <span>{statusMeta.label}</span>
+                        </span>
+                      </td>
+                      <td className="py-3 px-4 text-center whitespace-nowrap">
+                        <span
+                          className={`font-semibold ${
+                            job.rating === "Rất tốt"
+                              ? "text-emerald-600"
+                              : job.rating === "Đạt yêu cầu"
+                              ? "text-blue-600"
+                              : "text-amber-600"
+                          }`}
+                        >
+                          {job.rating}
+                        </span>
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           )}

@@ -166,6 +166,7 @@ class JobClient {
       viewsGrowth: '+0%',
       chartViews: [],
       viewsPerJob: {},
+      jobMetaPerJob: {},
     };
   }
 

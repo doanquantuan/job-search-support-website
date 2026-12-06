@@ -304,6 +304,7 @@ class AnalyticsService {
 
     const jobPerformances = recruiterJobs.map((job) => {
       const views = viewsData.viewsPerJob?.[job.jobId] || 0;
+      const meta = viewsData.jobMetaPerJob?.[job.jobId];
       const apps = appsPerJobMap[job.jobId] || 0;
       const convRate = views > 0 ? parseFloat(((apps / views) * 100).toFixed(1)) : 0.0;
       const rating = convRate >= 8.0 ? 'Rất tốt' : convRate >= 4.0 ? 'Đạt yêu cầu' : 'Cần tối ưu';
@@ -311,8 +312,8 @@ class AnalyticsService {
       return {
         id: job.jobId,
         title: job.title,
-        industry: 'Công nghệ thông tin',
-        status: job.status,
+        industry: meta?.industry || 'Chưa phân loại',
+        status: meta?.status || job.status,
         views,
         apps,
         convRate,
