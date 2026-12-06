@@ -263,7 +263,7 @@ export const EditJobPostPage = () => {
   return (
     <form onSubmit={handleSubmit} className="space-y-6 pb-16">
       {/* Header Bar */}
-      <div className="bg-white rounded-[4px] border border-[#D5E2E7] p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="flex items-start gap-3">
           <Link
             to="/recruiter/jobs"

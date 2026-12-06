@@ -133,7 +133,7 @@ export const CandidateATSPage = () => {
   return (
     <div className="space-y-6 pb-12">
       {/* Header Bar */}
-      <div className="bg-white rounded-[4px] border border-[#D5E2E7] p-5 sm:p-6">
+      <div>
         <h1 className="text-[22px] leading-[28px] font-bold text-[#152329] tracking-tight">
           Hồ sơ ứng viên & Quy trình tuyển dụng (ATS)
         </h1>
