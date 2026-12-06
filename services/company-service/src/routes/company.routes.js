@@ -125,6 +125,12 @@ router.delete(
   companyFollowerController.unfollowCompany
 );
 
+// Ghi nhận lượt xem hồ sơ doanh nghiệp (công khai)
+router.post(
+  '/:id/view',
+  companyController.recordCompanyView
+);
+
 // Xem hồ sơ doanh nghiệp công khai (dành cho Ứng viên / Khách vãng lai)
 router.get(
   '/:id',

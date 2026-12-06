@@ -1,27 +1,28 @@
+import React from 'react';
+import { AuthSplitLayout } from '@/features/auth/components/AuthSplitLayout';
 import { RegisterForm } from '@/features/auth/components/RegisterForm';
-import { AuthBanner } from '@/features/auth/components/AuthBanner';
 
 export function RegisterPage() {
   return (
-    <div className="min-h-screen w-full bg-base-200 flex items-center justify-center px-4 py-8">
-      <div className="card bg-base-100 shadow-xl w-full max-w-5xl border border-base-300">
-        <div className="card-body p-0 flex flex-col md:flex-row">
-
-          {/* Banner trái – giữ tỷ lệ phù hợp ảnh 3:4 */}
-          <div className="md:w-[48%] lg:w-[50%] min-h-[360px] md:min-h-[600px] shrink-0 overflow-hidden rounded-t-2xl md:rounded-l-2xl md:rounded-tr-none border-b md:border-b-0 md:border-r border-base-200">
-            <AuthBanner mode="register" />
-          </div>
-
-          {/* Form phải */}
-          <div className="flex-1 flex flex-col justify-center items-center px-6 py-8 sm:px-8 lg:px-10 overflow-y-auto">
-            <div className="w-full max-w-[420px]">
-              <RegisterForm />
-            </div>
-          </div>
-
-        </div>
-      </div>
-    </div>
+    <AuthSplitLayout
+      eyebrow="Tài khoản ứng viên Jobloria"
+      headline="Tạo hồ sơ kỹ sư, tải CV lên và ứng tuyển trực tiếp"
+      bullets={[
+        'Tiếp cận các vị trí CNTT có mức lương rõ ràng',
+        'Theo dõi lịch sử cập nhật hồ sơ theo từng vòng duyệt',
+        'Chủ động bật/tắt trạng thái tìm việc với nhà tuyển dụng',
+      ]}
+      showcaseTitle="Frontend Developer (React / TypeScript)"
+      showcaseMeta="Hà Nội · Tại văn phòng"
+      showcaseStatus="REVIEWING"
+      showcaseHistory={[
+        { status: 'APPLIED', timestamp: '24/11' },
+        { status: 'VIEWED', timestamp: '25/11' },
+        { status: 'REVIEWING', timestamp: '26/11' },
+      ]}
+    >
+      <RegisterForm />
+    </AuthSplitLayout>
   );
 }
 

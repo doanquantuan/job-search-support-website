@@ -4,7 +4,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { useNavigate, Link } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Building2, ArrowLeft } from 'lucide-react';
+import { ArrowLeft, Loader2, AlertCircle } from 'lucide-react';
 
 import { authApi } from '@/features/auth/services/authApi';
 import { FormInput } from '@/features/auth/components/common/FormInput';
@@ -112,20 +112,16 @@ export function RecruiterRegisterForm() {
   };
 
   return (
-    <div className="w-full max-w-[440px] mx-auto py-2">
+    <div className="w-full py-1">
       {/* Header */}
       <div className="space-y-1.5 mb-6">
-        <div className="flex items-center gap-2">
-          <div className="badge badge-primary badge-sm p-2 rounded-md text-primary-content shadow-xs">
-            <Building2 className="h-3.5 w-3.5" />
-          </div>
-          <span className="text-xs font-semibold text-base-content/70">Dành cho Nhà tuyển dụng</span>
-        </div>
-
-        <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-base-content pt-1">
-          Đăng ký tài khoản
+        <p className="text-[12px] font-semibold uppercase tracking-wide text-[#005F78]">
+          Dành cho Nhà tuyển dụng
+        </p>
+        <h1 className="text-[24px] leading-[30px] font-bold tracking-tight text-[#152329]">
+          Đăng ký tài khoản doanh nghiệp
         </h1>
-        <p className="text-xs text-base-content/60">
+        <p className="text-[13px] text-[#6A7C85] leading-relaxed">
           Sau khi xác thực email và đăng nhập, bạn sẽ hoàn tất xác thực thông tin công ty.
         </p>
       </div>
@@ -137,11 +133,12 @@ export function RecruiterRegisterForm() {
             initial={{ opacity: 0, y: -6, height: 0 }}
             animate={{ opacity: 1, y: 0, height: 'auto' }}
             exit={{ opacity: 0, y: -6, height: 0 }}
-            className="alert alert-error mb-4 py-2.5 px-3 text-xs font-medium rounded-btn shadow-xs"
+            className="mb-4 p-3 rounded-[4px] bg-[#F7FAFB] border border-[#E5E9F0] border-l-[3px] border-l-[#C83E2B] text-[13px] text-[#152329] flex items-center gap-2"
           >
+            <AlertCircle className="w-4 h-4 text-[#C83E2B] shrink-0" />
             <span>
               Email này đã được đăng ký.{' '}
-              <Link to="/recruiter/login" className="underline font-bold">
+              <Link to="/recruiter/login" className="text-[#005F78] hover:text-[#D98218] underline font-semibold">
                 Đăng nhập ngay
               </Link>
             </span>
@@ -151,9 +148,9 @@ export function RecruiterRegisterForm() {
 
       <form id={formId} onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-4">
         {/* Họ và tên */}
-        <div className="form-control w-full space-y-1">
-          <label htmlFor="fullName" className="label py-0">
-            <span className="label-text text-xs font-semibold text-base-content/80">Họ và tên</span>
+        <div className="space-y-1.5">
+          <label htmlFor="fullName" className="block text-[13px] font-semibold text-[#152329]">
+            Họ và tên
           </label>
           <FormInput
             id="fullName"
@@ -168,9 +165,9 @@ export function RecruiterRegisterForm() {
         </div>
 
         {/* Email */}
-        <div className="form-control w-full space-y-1">
-          <label htmlFor="email" className="label py-0">
-            <span className="label-text text-xs font-semibold text-base-content/80">Email công việc</span>
+        <div className="space-y-1.5">
+          <label htmlFor="email" className="block text-[13px] font-semibold text-[#152329]">
+            Email công việc
           </label>
           <FormInput
             id="email"
@@ -185,9 +182,9 @@ export function RecruiterRegisterForm() {
         </div>
 
         {/* Mật khẩu */}
-        <div className="form-control w-full space-y-1">
-          <label htmlFor="password" className="label py-0">
-            <span className="label-text text-xs font-semibold text-base-content/80">Mật khẩu</span>
+        <div className="space-y-1.5">
+          <label htmlFor="password" className="block text-[13px] font-semibold text-[#152329]">
+            Mật khẩu
           </label>
           <PasswordInput
             id="password"
@@ -201,9 +198,9 @@ export function RecruiterRegisterForm() {
         </div>
 
         {/* Xác nhận mật khẩu */}
-        <div className="form-control w-full space-y-1">
-          <label htmlFor="confirmPassword" className="label py-0">
-            <span className="label-text text-xs font-semibold text-base-content/80">Xác nhận mật khẩu</span>
+        <div className="space-y-1.5">
+          <label htmlFor="confirmPassword" className="block text-[13px] font-semibold text-[#152329]">
+            Xác nhận mật khẩu
           </label>
           <PasswordInput
             id="confirmPassword"
@@ -217,21 +214,21 @@ export function RecruiterRegisterForm() {
         </div>
 
         {/* Điều khoản */}
-        <div className="form-control">
-          <label className="label cursor-pointer justify-start gap-2.5 py-1">
+        <div className="space-y-1 pt-0.5">
+          <label className="flex items-start gap-2.5 cursor-pointer">
             <input
               type="checkbox"
-              className="checkbox checkbox-primary checkbox-xs rounded"
+              className="mt-0.5 w-4 h-4 rounded-[4px] border border-[#D5E2E7] accent-[#005F78] cursor-pointer"
               disabled={isSubmitting}
               {...register('termsAgreed')}
             />
-            <span className="label-text text-xs text-base-content/70">
+            <span className="text-[13px] text-[#465860] leading-snug">
               Tôi đồng ý với{' '}
-              <Link to="/terms" className="link link-primary font-medium">
+              <Link to="/terms" className="text-[#005F78] hover:text-[#D98218] font-medium hover:underline">
                 Điều khoản sử dụng
               </Link>{' '}
               và{' '}
-              <Link to="/privacy" className="link link-primary font-medium">
+              <Link to="/privacy" className="text-[#005F78] hover:text-[#D98218] font-medium hover:underline">
                 Chính sách bảo mật
               </Link>
             </span>
@@ -240,15 +237,15 @@ export function RecruiterRegisterForm() {
         </div>
 
         {/* Submit */}
-        <div className="pt-2">
+        <div className="pt-1">
           <button
             type="submit"
             disabled={isSubmitting}
-            className="btn btn-primary w-full h-10 min-h-10 text-sm font-semibold text-white shadow-xs"
+            className="w-full h-10 px-5 rounded-[4px] bg-[#005F78] hover:bg-[#004457] disabled:opacity-60 text-white text-[14px] font-semibold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
           >
             {isSubmitting ? (
               <>
-                <span className="loading loading-spinner loading-xs" />
+                <Loader2 className="w-4 h-4 animate-spin" />
                 <span>Đang đăng ký...</span>
               </>
             ) : (
@@ -259,18 +256,18 @@ export function RecruiterRegisterForm() {
       </form>
 
       {/* Footer Links */}
-      <div className="pt-4 space-y-2 text-center text-xs">
-        <p className="text-base-content/60">
+      <div className="pt-5 space-y-2.5 text-center text-[13px]">
+        <p className="text-[#6A7C85]">
           Đã có tài khoản tuyển dụng?{' '}
-          <Link to="/recruiter/login" className="link link-primary link-hover font-semibold">
+          <Link to="/recruiter/login" className="text-[#005F78] hover:text-[#D98218] font-semibold hover:underline">
             Đăng nhập ngay
           </Link>
         </p>
 
-        <div className="pt-1">
+        <div>
           <Link
             to="/recruiter"
-            className="inline-flex items-center gap-1.5 text-base-content/50 hover:text-primary transition-colors font-medium text-xs"
+            className="inline-flex items-center gap-1.5 text-[#6A7C85] hover:text-[#005F78] transition-colors font-medium text-[13px]"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
             <span>Quay lại Cổng giải pháp tuyển dụng</span>
@@ -278,18 +275,16 @@ export function RecruiterRegisterForm() {
         </div>
       </div>
 
-      {/* Toast */}
+      {/* Inline Toast */}
       <AnimatePresence>
         {toast && (
           <motion.div
             initial={{ opacity: 0, y: 16 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: 16 }}
-            className="toast toast-bottom toast-center z-50"
+            className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-[4px] bg-[#003B4C] text-white text-[13px] font-medium shadow-float"
           >
-            <div className="alert bg-neutral text-neutral-content px-4 py-2 text-xs font-medium shadow-lg rounded-btn">
-              <span>{toast}</span>
-            </div>
+            {toast}
           </motion.div>
         )}
       </AnimatePresence>

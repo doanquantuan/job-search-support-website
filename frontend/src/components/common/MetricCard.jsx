@@ -1,29 +1,14 @@
 import React from "react";
 import { Link } from "react-router-dom";
-import { motion } from "framer-motion";
 import { ArrowUpRight, TrendingUp, TrendingDown, Minus } from "lucide-react";
 
-const COLOR_VARIANTS = {
-  blue: {
-    bg: "bg-blue-500/10 text-blue-600 dark:text-blue-400 border-blue-500/20",
-    iconBg: "bg-blue-500/15 text-blue-600",
-  },
-  emerald: {
-    bg: "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20",
-    iconBg: "bg-emerald-500/15 text-emerald-600",
-  },
-  amber: {
-    bg: "bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20",
-    iconBg: "bg-amber-500/15 text-amber-600",
-  },
-  rose: {
-    bg: "bg-rose-500/10 text-rose-600 dark:text-rose-400 border-rose-500/20",
-    iconBg: "bg-rose-500/15 text-rose-600",
-  },
-  purple: {
-    bg: "bg-purple-500/10 text-purple-600 dark:text-purple-400 border-purple-500/20",
-    iconBg: "bg-purple-500/15 text-purple-600",
-  },
+const VALUE_ACCENT = {
+  blue: "text-[#005F78]",
+  emerald: "text-[#1E7B44]",
+  amber: "text-[#D98218]",
+  rose: "text-[#C83E2B]",
+  purple: "text-[#152329]",
+  neutral: "text-[#152329]",
 };
 
 export const MetricCard = ({
@@ -33,52 +18,47 @@ export const MetricCard = ({
   change,
   changeType = "positive", // "positive" | "negative" | "neutral"
   icon: Icon,
-  color = "blue",
+  color = "neutral",
   link,
   onClick,
   className = "",
 }) => {
-  const scheme = COLOR_VARIANTS[color] || COLOR_VARIANTS.blue;
+  const valueAccent = VALUE_ACCENT[color] || "text-[#152329]";
 
   const content = (
-    <motion.div
-      whileHover={{ y: -3, transition: { duration: 0.15 } }}
-      className={`bg-base-100 rounded-2xl p-5 border border-base-300 shadow-2xs hover:shadow-md hover:border-primary/30 transition-all flex flex-col justify-between relative group ${
+    <div
+      className={`bg-white rounded-[4px] p-5 border border-[#D5E2E7] hover:border-[#005F78] transition-colors flex flex-col justify-between relative group ${
         onClick || link ? "cursor-pointer" : ""
       } ${className}`}
       onClick={onClick}
     >
-      <div className="flex items-center justify-between gap-3">
-        <span className="text-xs font-semibold text-base-content/60 uppercase tracking-wider line-clamp-1">
+      <div className="flex items-center justify-between gap-2">
+        <span className="text-[13px] font-medium text-[#6A7C85] line-clamp-1">
           {title}
         </span>
-        {Icon && (
-          <div className={`p-2.5 rounded-xl shrink-0 ${scheme.iconBg}`}>
-            <Icon className="w-5 h-5" />
-          </div>
-        )}
+        {Icon && <Icon className="w-4 h-4 text-[#005F78] shrink-0" />}
       </div>
 
-      <div className="mt-3">
+      <div className="mt-2.5">
         <div className="flex items-baseline gap-2">
-          <p className="text-2xl sm:text-3xl font-extrabold text-base-content tracking-tight">
+          <p className={`text-[26px] leading-[32px] font-bold tabular-nums tracking-tight ${valueAccent}`}>
             {value}
           </p>
           {link && (
-            <ArrowUpRight className="w-4 h-4 text-base-content/30 group-hover:text-primary group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all" />
+            <ArrowUpRight className="w-4 h-4 text-[#6A7C85] group-hover:text-[#005F78] transition-colors" />
           )}
         </div>
 
         {(change || subtext) && (
-          <div className="text-xs text-base-content/60 mt-1.5 flex items-center gap-1.5">
+          <div className="text-[12px] text-[#6A7C85] mt-1.5 flex items-center gap-1.5">
             {change && (
               <span
-                className={`font-semibold inline-flex items-center gap-0.5 ${
+                className={`font-semibold inline-flex items-center gap-0.5 tabular-nums ${
                   changeType === "positive"
-                    ? "text-emerald-600"
+                    ? "text-[#1E7B44]"
                     : changeType === "negative"
-                    ? "text-rose-600"
-                    : "text-base-content/60"
+                    ? "text-[#C83E2B]"
+                    : "text-[#6A7C85]"
                 }`}
               >
                 {changeType === "positive" && <TrendingUp className="w-3.5 h-3.5" />}
@@ -91,7 +71,7 @@ export const MetricCard = ({
           </div>
         )}
       </div>
-    </motion.div>
+    </div>
   );
 
   if (link) {

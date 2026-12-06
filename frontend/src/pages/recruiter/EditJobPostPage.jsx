@@ -1,28 +1,19 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useMemo } from "react";
 import { useParams, useNavigate, Link } from "react-router-dom";
-import { motion, AnimatePresence } from "framer-motion";
 import {
-  Briefcase,
-  DollarSign,
-  MapPin,
-  Calendar,
-  FileText,
   Save,
   ArrowLeft,
   Plus,
   Trash2,
-  AlertCircle,
-  Clock,
-  GraduationCap,
-  Users,
-  Layers,
-  Sparkles,
+  Loader2,
 } from "lucide-react";
 import { jobApi } from "@/features/job/services/jobApi";
 import { useRecruiterJobStore } from "@/store/useRecruiterJobStore";
 import { MASTER_CATEGORIES } from "@/constants/categories";
 import { TagInput } from "@/components/common/TagInput";
 import { StatusBadge } from "@/components/common/StatusBadge";
+import { SectionCard } from "@/components/common/SectionCard";
+import { SelectDropdown } from "@/components/common/SelectDropdown";
 import { toast } from "@/store/useToastStore";
 
 const JOB_LEVELS = [
@@ -62,9 +53,9 @@ const EXPERIENCE_OPTIONS = [
   "1 - 3 năm",
   "3 - 5 năm",
   "Trên 5 năm",
-];
+].map((exp) => ({ value: exp, label: exp }));
 
-const PROVINCES = [
+const PROVINCE_OPTIONS = [
   "TP. Hồ Chí Minh",
   "Hà Nội",
   "Đà Nẵng",
@@ -74,6 +65,12 @@ const PROVINCES = [
   "Hải Phòng",
   "Bắc Ninh",
   "Toàn quốc",
+].map((prov) => ({ value: prov, label: prov }));
+
+const STATUS_OPTIONS = [
+  { value: "PUBLISHED", label: "Công khai (Đang tuyển)" },
+  { value: "DRAFT", label: "Bản nháp" },
+  { value: "CLOSED", label: "Đã đóng nhận đơn" },
 ];
 
 const POPULAR_SKILLS = [
@@ -92,7 +89,6 @@ const POPULAR_SKILLS = [
   "Tiếng Anh giao tiếp",
 ];
 
-// Helper format ngày sang YYYY-MM-DD cho input type="date"
 const parseDateToInputFormat = (dateVal) => {
   if (!dateVal) return "";
   if (/^\d{4}-\d{2}-\d{2}$/.test(dateVal)) return dateVal;
@@ -108,7 +104,6 @@ const parseDateToInputFormat = (dateVal) => {
   return "";
 };
 
-// Helper tách chuỗi nhiều dòng từ DB thành mảng cho danh sách dòng
 const parseMultilineToList = (val, fallback = []) => {
   if (Array.isArray(val) && val.length > 0) return val;
   if (typeof val === "string" && val.trim().length > 0) {
@@ -121,6 +116,9 @@ const parseMultilineToList = (val, fallback = []) => {
   return fallback;
 };
 
+const inputClass =
+  "w-full h-10 px-3 rounded-[4px] border border-[#D5E2E7] bg-white text-[14px] text-[#152329] placeholder:text-[#6A7C85] focus:outline-none focus:border-[#005F78]";
+
 export const EditJobPostPage = () => {
   const { jobId } = useParams();
   const navigate = useNavigate();
@@ -129,6 +127,14 @@ export const EditJobPostPage = () => {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [formData, setFormData] = useState(null);
+
+  const industryOptions = useMemo(
+    () => [
+      ...MASTER_CATEGORIES.map((cat) => ({ value: cat.name, label: cat.name })),
+      { value: "Khác", label: "Khác" },
+    ],
+    []
+  );
 
   useEffect(() => {
     const loadJob = async () => {
@@ -247,189 +253,157 @@ export const EditJobPostPage = () => {
 
   if (loading || !formData) {
     return (
-      <div className="flex flex-col items-center justify-center min-h-[40vh] gap-3">
-        <span className="loading loading-spinner loading-md text-primary" />
-        <p className="text-xs text-base-content/60">Đang tải thông tin tin tuyển dụng...</p>
+      <div className="bg-white rounded-[4px] border border-[#D5E2E7] flex flex-col items-center justify-center min-h-[40vh] gap-3">
+        <Loader2 className="w-6 h-6 text-[#005F78] animate-spin" />
+        <p className="text-[13px] text-[#6A7C85]">Đang tải thông tin tin tuyển dụng...</p>
       </div>
     );
   }
 
   return (
     <form onSubmit={handleSubmit} className="space-y-6 pb-16">
-      {/* ── Top Header ───────────────────────────────────────────────────────── */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-base-100 p-6 rounded-2xl border border-base-300 shadow-2xs">
-        <div className="flex items-center gap-3">
+      {/* Header Bar */}
+      <div className="bg-white rounded-[4px] border border-[#D5E2E7] p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="flex items-start gap-3">
           <Link
             to="/recruiter/jobs"
-            className="btn btn-ghost btn-sm btn-circle text-base-content/70"
+            className="h-9 w-9 rounded-[4px] border border-[#D5E2E7] bg-white hover:border-[#005F78] text-[#465860] hover:text-[#005F78] inline-flex items-center justify-center transition-colors shrink-0 mt-0.5"
             title="Quay lại danh sách tin"
           >
-            <ArrowLeft className="w-5 h-5" />
+            <ArrowLeft className="w-4 h-4" />
           </Link>
           <div>
-            <div className="flex items-center gap-2">
-              <h1 className="text-2xl font-bold text-base-content">
-                Chỉnh Sửa Tin Tuyển Dụng
+            <div className="flex items-center gap-2.5 flex-wrap">
+              <h1 className="text-[22px] leading-[28px] font-bold text-[#152329] tracking-tight">
+                Chỉnh sửa tin tuyển dụng
               </h1>
               <StatusBadge status={formData.status} size="sm" />
             </div>
-            <p className="text-xs text-base-content/60 mt-0.5">
-              Cập nhật mô tả, mức lương, điều kiện tuyển dụng đầy đủ cho mã tin #{jobId}.
+            <p className="text-[13px] text-[#6A7C85] mt-1 tabular-nums">
+              Cập nhật mô tả, mức lương và điều kiện tuyển dụng cho mã tin #{jobId}.
             </p>
           </div>
         </div>
 
-        <div className="flex items-center gap-2">
-          <button
-            type="submit"
-            disabled={saving}
-            className="btn btn-primary btn-sm text-white px-5 gap-2 shadow-xs"
-          >
-            {saving ? (
-              <span className="loading loading-spinner loading-xs" />
-            ) : (
-              <Save className="w-4 h-4" />
-            )}
-            <span>{saving ? "Đang lưu..." : "Lưu thay đổi"}</span>
-          </button>
-        </div>
+        <button
+          type="submit"
+          disabled={saving}
+          className="h-9 px-5 rounded-[4px] bg-[#005F78] hover:bg-[#004457] disabled:opacity-60 text-white text-[13px] font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer self-start sm:self-auto shrink-0"
+        >
+          {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
+          <span>{saving ? "Đang lưu..." : "Lưu thay đổi"}</span>
+        </button>
       </div>
 
-      {/* ── PHẦN 1: Vị trí & Phân loại tuyển dụng ──────────────────────────── */}
-      <div className="bg-base-100 p-6 sm:p-8 rounded-2xl border border-base-300 shadow-2xs space-y-6">
-        <div className="border-b border-base-200 pb-3 flex items-center gap-2 text-base font-bold text-base-content">
-          <Briefcase className="w-5 h-5 text-primary" />
-          <span>1. Thông tin vị trí & Cấp bậc tuyển dụng</span>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          {/* Tiêu đề */}
+      {/* PHẦN 1 */}
+      <SectionCard title="1. Thông tin vị trí & Cấp bậc tuyển dụng" size="sm" bodyClassName="p-6">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
           <div className="space-y-1.5 md:col-span-2">
-            <label className="text-sm font-semibold text-base-content">
-              Tiêu đề vị trí tuyển dụng <span className="text-error">*</span>
+            <label className="text-[13px] font-semibold text-[#152329] block">
+              Tiêu đề vị trí tuyển dụng <span className="text-[#C83E2B]">*</span>
             </label>
             <input
               type="text"
               value={formData.title}
               onChange={(e) => handleChange("title", e.target.value)}
               placeholder="Ví dụ: Senior React Developer / Kế toán trưởng"
-              className="input input-bordered w-full focus:input-primary"
+              className={inputClass}
               required
             />
           </div>
 
-          {/* Ngành nghề */}
           <div className="space-y-1.5">
-            <label className="text-sm font-semibold text-base-content">
+            <label className="text-[13px] font-semibold text-[#152329] block">
               Nhóm ngành nghề
             </label>
-            <select
+            <SelectDropdown
               value={formData.industry}
-              onChange={(e) => handleChange("industry", e.target.value)}
-              className="select select-bordered w-full focus:select-primary"
-            >
-              {MASTER_CATEGORIES.map((cat) => (
-                <option key={cat.id} value={cat.name}>
-                  {cat.name}
-                </option>
-              ))}
-              <option value="Khác">Khác</option>
-            </select>
+              onChange={(val) => handleChange("industry", val)}
+              options={industryOptions}
+              placeholder="Chọn ngành nghề"
+              buttonClassName="w-full"
+              menuWidthClass="w-full"
+              ariaLabel="Nhóm ngành nghề"
+            />
           </div>
 
-          {/* Cấp bậc */}
           <div className="space-y-1.5">
-            <label className="text-sm font-semibold text-base-content">
+            <label className="text-[13px] font-semibold text-[#152329] block">
               Cấp bậc chuyên môn
             </label>
-            <select
+            <SelectDropdown
               value={formData.jobLevel}
-              onChange={(e) => handleChange("jobLevel", e.target.value)}
-              className="select select-bordered w-full focus:select-primary"
-            >
-              {JOB_LEVELS.map((lvl) => (
-                <option key={lvl.value} value={lvl.value}>
-                  {lvl.label}
-                </option>
-              ))}
-            </select>
+              onChange={(val) => handleChange("jobLevel", val)}
+              options={JOB_LEVELS}
+              placeholder="Chọn cấp bậc"
+              buttonClassName="w-full"
+              menuWidthClass="w-full"
+              ariaLabel="Cấp bậc chuyên môn"
+            />
           </div>
 
-          {/* Hình thức làm việc */}
           <div className="space-y-1.5">
-            <label className="text-sm font-semibold text-base-content">
+            <label className="text-[13px] font-semibold text-[#152329] block">
               Hình thức làm việc
             </label>
-            <select
+            <SelectDropdown
               value={formData.workMode}
-              onChange={(e) => handleChange("workMode", e.target.value)}
-              className="select select-bordered w-full focus:select-primary"
-            >
-              {WORK_MODES.map((wm) => (
-                <option key={wm.value} value={wm.value}>
-                  {wm.label}
-                </option>
-              ))}
-            </select>
+              onChange={(val) => handleChange("workMode", val)}
+              options={WORK_MODES}
+              placeholder="Chọn hình thức làm việc"
+              buttonClassName="w-full"
+              menuWidthClass="w-full"
+              ariaLabel="Hình thức làm việc"
+            />
           </div>
 
-          {/* Hợp đồng */}
           <div className="space-y-1.5">
-            <label className="text-sm font-semibold text-base-content">
+            <label className="text-[13px] font-semibold text-[#152329] block">
               Loại hợp đồng lao động
             </label>
-            <select
+            <SelectDropdown
               value={formData.employmentType}
-              onChange={(e) => handleChange("employmentType", e.target.value)}
-              className="select select-bordered w-full focus:select-primary"
-            >
-              {EMPLOYMENT_TYPES.map((et) => (
-                <option key={et.value} value={et.value}>
-                  {et.label}
-                </option>
-              ))}
-            </select>
+              onChange={(val) => handleChange("employmentType", val)}
+              options={EMPLOYMENT_TYPES}
+              placeholder="Chọn loại hợp đồng"
+              buttonClassName="w-full"
+              menuWidthClass="w-full"
+              ariaLabel="Loại hợp đồng lao động"
+            />
           </div>
 
-          {/* Trình độ học vấn */}
           <div className="space-y-1.5">
-            <label className="text-sm font-semibold text-base-content">
+            <label className="text-[13px] font-semibold text-[#152329] block">
               Yêu cầu trình độ học vấn
             </label>
-            <select
+            <SelectDropdown
               value={formData.educationLevel}
-              onChange={(e) => handleChange("educationLevel", e.target.value)}
-              className="select select-bordered w-full focus:select-primary"
-            >
-              {EDUCATION_LEVELS.map((el) => (
-                <option key={el.value} value={el.value}>
-                  {el.label}
-                </option>
-              ))}
-            </select>
+              onChange={(val) => handleChange("educationLevel", val)}
+              options={EDUCATION_LEVELS}
+              placeholder="Chọn trình độ học vấn"
+              buttonClassName="w-full"
+              menuWidthClass="w-full"
+              ariaLabel="Yêu cầu trình độ học vấn"
+            />
           </div>
 
-          {/* Yêu cầu kinh nghiệm */}
           <div className="space-y-1.5">
-            <label className="text-sm font-semibold text-base-content">
+            <label className="text-[13px] font-semibold text-[#152329] block">
               Yêu cầu số năm kinh nghiệm
             </label>
-            <select
+            <SelectDropdown
               value={formData.experience}
-              onChange={(e) => handleChange("experience", e.target.value)}
-              className="select select-bordered w-full focus:select-primary"
-            >
-              {EXPERIENCE_OPTIONS.map((exp) => (
-                <option key={exp} value={exp}>
-                  {exp}
-                </option>
-              ))}
-            </select>
+              onChange={(val) => handleChange("experience", val)}
+              options={EXPERIENCE_OPTIONS}
+              placeholder="Chọn số năm kinh nghiệm"
+              buttonClassName="w-full"
+              menuWidthClass="w-full"
+              ariaLabel="Yêu cầu số năm kinh nghiệm"
+            />
           </div>
 
-          {/* Số lượng cần tuyển */}
           <div className="space-y-1.5">
-            <label className="text-sm font-semibold text-base-content">
+            <label className="text-[13px] font-semibold text-[#152329] block">
               Số lượng cần tuyển (người)
             </label>
             <input
@@ -438,13 +412,12 @@ export const EditJobPostPage = () => {
               max="100"
               value={formData.quantity}
               onChange={(e) => handleChange("quantity", e.target.value)}
-              className="input input-bordered w-full focus:input-primary"
+              className={`${inputClass} tabular-nums`}
             />
           </div>
 
-          {/* Thời gian làm việc */}
           <div className="space-y-1.5">
-            <label className="text-sm font-semibold text-base-content">
+            <label className="text-[13px] font-semibold text-[#152329] block">
               Thời gian làm việc
             </label>
             <input
@@ -452,32 +425,26 @@ export const EditJobPostPage = () => {
               value={formData.workingHours}
               onChange={(e) => handleChange("workingHours", e.target.value)}
               placeholder="Thứ 2 - Thứ 6 (08:30 - 17:30)"
-              className="input input-bordered w-full focus:input-primary"
+              className={inputClass}
             />
           </div>
         </div>
-      </div>
+      </SectionCard>
 
-      {/* ── PHẦN 2: Mức đãi ngộ & Địa điểm làm việc ────────────────────────── */}
-      <div className="bg-base-100 p-6 sm:p-8 rounded-2xl border border-base-300 shadow-2xs space-y-6">
-        <div className="border-b border-base-200 pb-3 flex items-center gap-2 text-base font-bold text-base-content">
-          <DollarSign className="w-5 h-5 text-primary" />
-          <span>2. Mức đãi ngộ & Địa điểm làm việc</span>
-        </div>
-
-        {/* Lựa chọn loại mức lương */}
+      {/* PHẦN 2 */}
+      <SectionCard title="2. Mức đãi ngộ & Địa điểm làm việc" size="sm" bodyClassName="p-6 space-y-6">
         <div className="space-y-2">
-          <label className="text-sm font-semibold text-base-content">
+          <label className="text-[13px] font-semibold text-[#152329] block">
             Chế độ lương
           </label>
-          <div className="grid grid-cols-2 gap-3 max-w-md">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 max-w-lg">
             <button
               type="button"
               onClick={() => handleChange("salaryType", "RANGE")}
-              className={`p-3 rounded-xl border text-center transition-all ${
+              className={`h-10 px-4 rounded-[4px] border text-[13px] transition-colors cursor-pointer ${
                 formData.salaryType === "RANGE"
-                  ? "bg-primary/10 border-primary text-primary font-bold shadow-xs"
-                  : "bg-base-100 border-base-300 text-base-content/70 hover:bg-base-200/50"
+                  ? "border-[#005F78] bg-[#005F78] text-white font-semibold"
+                  : "border-[#D5E2E7] bg-white text-[#465860] hover:border-[#005F78] font-medium"
               }`}
             >
               Khoảng lương cụ thể (VNĐ)
@@ -485,10 +452,10 @@ export const EditJobPostPage = () => {
             <button
               type="button"
               onClick={() => handleChange("salaryType", "NEGOTIABLE")}
-              className={`p-3 rounded-xl border text-center transition-all ${
+              className={`h-10 px-4 rounded-[4px] border text-[13px] transition-colors cursor-pointer ${
                 formData.salaryType === "NEGOTIABLE"
-                  ? "bg-primary/10 border-primary text-primary font-bold shadow-xs"
-                  : "bg-base-100 border-base-300 text-base-content/70 hover:bg-base-200/50"
+                  ? "border-[#005F78] bg-[#005F78] text-white font-semibold"
+                  : "border-[#D5E2E7] bg-white text-[#465860] hover:border-[#005F78] font-medium"
               }`}
             >
               Thỏa thuận theo năng lực
@@ -496,85 +463,74 @@ export const EditJobPostPage = () => {
           </div>
         </div>
 
-        {/* Input khoảng lương */}
-        <AnimatePresence>
-          {formData.salaryType === "RANGE" && (
-            <motion.div
-              initial={{ opacity: 0, height: 0 }}
-              animate={{ opacity: 1, height: "auto" }}
-              exit={{ opacity: 0, height: 0 }}
-              className="grid grid-cols-1 sm:grid-cols-2 gap-4 bg-base-200/40 p-4 rounded-xl border border-base-300"
-            >
-              <div className="space-y-1.5">
-                <label className="text-xs font-semibold text-base-content">
-                  Mức lương tối thiểu (VNĐ / tháng)
-                </label>
-                <input
-                  type="number"
-                  step="1000000"
-                  value={formData.salaryMin}
-                  onChange={(e) => handleChange("salaryMin", e.target.value)}
-                  placeholder="15000000"
-                  className="input input-bordered w-full focus:input-primary"
-                />
-                <p className="text-2xs text-base-content/50">
-                  = {Number(formData.salaryMin || 0) / 1000000} triệu VNĐ
-                </p>
-              </div>
+        {formData.salaryType === "RANGE" && (
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 bg-[#FAFBFD] p-4 rounded-[4px] border border-[#E5E9F0]">
+            <div className="space-y-1.5">
+              <label className="text-[13px] font-semibold text-[#152329] block">
+                Mức lương tối thiểu (VNĐ / tháng)
+              </label>
+              <input
+                type="number"
+                step="1000000"
+                value={formData.salaryMin}
+                onChange={(e) => handleChange("salaryMin", e.target.value)}
+                placeholder="15000000"
+                className={`${inputClass} tabular-nums`}
+              />
+              <p className="text-[12px] text-[#6A7C85] tabular-nums">
+                = {Number(formData.salaryMin || 0) / 1000000} triệu VNĐ
+              </p>
+            </div>
 
-              <div className="space-y-1.5">
-                <label className="text-xs font-semibold text-base-content">
-                  Mức lương tối đa (VNĐ / tháng)
-                </label>
-                <input
-                  type="number"
-                  step="1000000"
-                  value={formData.salaryMax}
-                  onChange={(e) => handleChange("salaryMax", e.target.value)}
-                  placeholder="25000000"
-                  className="input input-bordered w-full focus:input-primary"
-                />
-                <p className="text-2xs text-base-content/50">
-                  = {Number(formData.salaryMax || 0) / 1000000} triệu VNĐ
-                </p>
-              </div>
-            </motion.div>
-          )}
-        </AnimatePresence>
+            <div className="space-y-1.5">
+              <label className="text-[13px] font-semibold text-[#152329] block">
+                Mức lương tối đa (VNĐ / tháng)
+              </label>
+              <input
+                type="number"
+                step="1000000"
+                value={formData.salaryMax}
+                onChange={(e) => handleChange("salaryMax", e.target.value)}
+                placeholder="25000000"
+                className={`${inputClass} tabular-nums`}
+              />
+              <p className="text-[12px] text-[#6A7C85] tabular-nums">
+                = {Number(formData.salaryMax || 0) / 1000000} triệu VNĐ
+              </p>
+            </div>
+          </div>
+        )}
 
-        {/* Địa điểm làm việc & Hạn chót */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
           <div className="space-y-1.5">
-            <label className="text-sm font-semibold text-base-content">
+            <label className="text-[13px] font-semibold text-[#152329] block">
               Tỉnh / Thành phố
             </label>
-            <select
+            <SelectDropdown
               value={formData.province}
-              onChange={(e) => handleChange("province", e.target.value)}
-              className="select select-bordered w-full focus:select-primary"
-            >
-              {PROVINCES.map((prov) => (
-                <option key={prov} value={prov}>
-                  {prov}
-                </option>
-              ))}
-            </select>
+              onChange={(val) => handleChange("province", val)}
+              options={PROVINCE_OPTIONS}
+              placeholder="Chọn tỉnh / thành phố"
+              buttonClassName="w-full"
+              menuWidthClass="w-full"
+              ariaLabel="Tỉnh / Thành phố"
+            />
           </div>
 
           <div className="space-y-1.5">
-            <label className="text-sm font-semibold text-base-content">
+            <label className="text-[13px] font-semibold text-[#152329] block">
               Hạn chót nhận hồ sơ
             </label>
             <input
               type="date"
               value={formData.deadline}
               onChange={(e) => handleChange("deadline", e.target.value)}
-              className="input input-bordered w-full focus:input-primary"
+              className={`${inputClass} tabular-nums`}
             />
           </div>
 
           <div className="space-y-1.5 md:col-span-2">
-            <label className="text-sm font-semibold text-base-content">
+            <label className="text-[13px] font-semibold text-[#152329] block">
               Địa chỉ làm việc chi tiết
             </label>
             <input
@@ -582,58 +538,48 @@ export const EditJobPostPage = () => {
               value={formData.address}
               onChange={(e) => handleChange("address", e.target.value)}
               placeholder="Số tòa nhà, Tên đường, Phường/Xã, Quận/Huyện"
-              className="input input-bordered w-full focus:input-primary"
+              className={inputClass}
             />
           </div>
         </div>
-      </div>
+      </SectionCard>
 
-      {/* ── PHẦN 3: Yêu cầu chuyên môn & Quyền lợi ────────────────────────── */}
-      <div className="bg-base-100 p-6 sm:p-8 rounded-2xl border border-base-300 shadow-2xs space-y-6">
-        <div className="border-b border-base-200 pb-3 flex items-center gap-2 text-base font-bold text-base-content">
-          <FileText className="w-5 h-5 text-primary" />
-          <span>3. Yêu cầu chuyên môn & Quyền lợi ứng viên</span>
-        </div>
+      {/* PHẦN 3 */}
+      <SectionCard title="3. Yêu cầu chuyên môn & Quyền lợi ứng viên" size="sm" bodyClassName="p-6 space-y-6">
+        <TagInput
+          label="Kỹ năng chuyên môn yêu cầu *"
+          tags={formData.skills}
+          onChange={(newSkills) => handleChange("skills", newSkills)}
+          suggestions={POPULAR_SKILLS}
+          placeholder="Gõ kỹ năng (ví dụ: ReactJS) rồi nhấn Enter..."
+          helperText="Ứng viên tìm kiếm công việc theo các từ khóa kỹ năng này."
+        />
 
-        {/* TagInput Kỹ năng */}
         <div className="space-y-1.5">
-          <TagInput
-            label="Kỹ năng chuyên môn yêu cầu *"
-            tags={formData.skills}
-            onChange={(newSkills) => handleChange("skills", newSkills)}
-            suggestions={POPULAR_SKILLS}
-            placeholder="Gõ kỹ năng (ví dụ: ReactJS) rồi nhấn Enter..."
-            helperText="Ứng viên tìm kiếm công việc theo các từ khóa kỹ năng này."
-          />
-        </div>
-
-        {/* Mô tả chi tiết */}
-        <div className="space-y-1.5">
-          <label className="text-sm font-semibold text-base-content">
+          <label className="text-[13px] font-semibold text-[#152329] block">
             Mô tả chi tiết công việc (Job Description)
           </label>
           <textarea
             rows={5}
             value={formData.description}
             onChange={(e) => handleChange("description", e.target.value)}
-            className="textarea textarea-bordered w-full focus:textarea-primary leading-relaxed"
+            className="w-full p-3 rounded-[4px] border border-[#D5E2E7] bg-white text-[14px] text-[#152329] placeholder:text-[#6A7C85] leading-relaxed focus:outline-none focus:border-[#005F78]"
             placeholder="Mô tả các nhiệm vụ và trách nhiệm chính của vị trí..."
           />
         </div>
 
-        {/* Yêu cầu ứng viên */}
-        <div className="space-y-2">
+        <div className="space-y-2.5">
           <div className="flex items-center justify-between">
-            <label className="text-sm font-semibold text-base-content">
+            <label className="text-[13px] font-semibold text-[#152329]">
               Yêu cầu ứng viên (Requirements)
             </label>
             <button
               type="button"
               onClick={() => handleAddItem("requirements")}
-              className="btn btn-ghost btn-xs text-primary gap-1"
+              className="h-8 px-3 rounded-[4px] border border-[#D5E2E7] bg-white hover:border-[#005F78] text-[#005F78] text-[12px] font-semibold inline-flex items-center gap-1 transition-colors cursor-pointer"
             >
               <Plus className="w-3.5 h-3.5" />
-              Thêm dòng
+              <span>Thêm dòng</span>
             </button>
           </div>
 
@@ -644,13 +590,13 @@ export const EditJobPostPage = () => {
                   type="text"
                   value={req}
                   onChange={(e) => handleUpdateItem("requirements", idx, e.target.value)}
-                  className="input input-bordered input-sm flex-1 focus:input-primary"
+                  className="flex-1 h-9 px-3 rounded-[4px] border border-[#D5E2E7] bg-white text-[13px] text-[#152329] placeholder:text-[#6A7C85] focus:outline-none focus:border-[#005F78]"
                   placeholder="Ví dụ: Có ít nhất 2 năm kinh nghiệm làm việc thực tế"
                 />
                 <button
                   type="button"
                   onClick={() => handleRemoveItem("requirements", idx)}
-                  className="btn btn-ghost btn-sm btn-square text-error"
+                  className="h-9 w-9 rounded-[4px] border border-[#D5E2E7] bg-white hover:border-[#C83E2B] text-[#6A7C85] hover:text-[#C83E2B] inline-flex items-center justify-center transition-colors cursor-pointer"
                   title="Xóa dòng"
                 >
                   <Trash2 className="w-4 h-4" />
@@ -660,19 +606,18 @@ export const EditJobPostPage = () => {
           </div>
         </div>
 
-        {/* Quyền lợi */}
-        <div className="space-y-2">
+        <div className="space-y-2.5">
           <div className="flex items-center justify-between">
-            <label className="text-sm font-semibold text-base-content">
+            <label className="text-[13px] font-semibold text-[#152329]">
               Quyền lợi được hưởng (Benefits)
             </label>
             <button
               type="button"
               onClick={() => handleAddItem("benefits")}
-              className="btn btn-ghost btn-xs text-primary gap-1"
+              className="h-8 px-3 rounded-[4px] border border-[#D5E2E7] bg-white hover:border-[#005F78] text-[#005F78] text-[12px] font-semibold inline-flex items-center gap-1 transition-colors cursor-pointer"
             >
               <Plus className="w-3.5 h-3.5" />
-              Thêm dòng
+              <span>Thêm dòng</span>
             </button>
           </div>
 
@@ -683,13 +628,13 @@ export const EditJobPostPage = () => {
                   type="text"
                   value={ben}
                   onChange={(e) => handleUpdateItem("benefits", idx, e.target.value)}
-                  className="input input-bordered input-sm flex-1 focus:input-primary"
+                  className="flex-1 h-9 px-3 rounded-[4px] border border-[#D5E2E7] bg-white text-[13px] text-[#152329] placeholder:text-[#6A7C85] focus:outline-none focus:border-[#005F78]"
                   placeholder="Ví dụ: Thưởng tháng 13 và review lương định kỳ hàng năm"
                 />
                 <button
                   type="button"
                   onClick={() => handleRemoveItem("benefits", idx)}
-                  className="btn btn-ghost btn-sm btn-square text-error"
+                  className="h-9 w-9 rounded-[4px] border border-[#D5E2E7] bg-white hover:border-[#C83E2B] text-[#6A7C85] hover:text-[#C83E2B] inline-flex items-center justify-center transition-colors cursor-pointer"
                   title="Xóa dòng"
                 >
                   <Trash2 className="w-4 h-4" />
@@ -699,38 +644,36 @@ export const EditJobPostPage = () => {
           </div>
         </div>
 
-        {/* Trạng thái tin */}
-        <div className="space-y-1.5 max-w-xs pt-2">
-          <label className="text-sm font-semibold text-base-content">
+        <div className="space-y-1.5 max-w-xs pt-1">
+          <label className="text-[13px] font-semibold text-[#152329] block">
             Trạng thái tin tuyển dụng
           </label>
-          <select
+          <SelectDropdown
             value={formData.status}
-            onChange={(e) => handleChange("status", e.target.value)}
-            className="select select-bordered w-full focus:select-primary"
-          >
-            <option value="PUBLISHED">Công khai (PUBLISHED)</option>
-            <option value="DRAFT">Bản nháp (DRAFT)</option>
-            <option value="CLOSED">Đã đóng nhận đơn (CLOSED)</option>
-          </select>
+            onChange={(val) => handleChange("status", val)}
+            options={STATUS_OPTIONS}
+            placeholder="Chọn trạng thái"
+            buttonClassName="w-full"
+            menuWidthClass="w-full"
+            ariaLabel="Trạng thái tin tuyển dụng"
+          />
         </div>
-      </div>
+      </SectionCard>
 
-      {/* ── Sticky Save Footer ──────────────────────────────────────────────── */}
-      <div className="bg-base-100 p-4 rounded-2xl border border-base-300 shadow-sm flex items-center justify-end gap-3 sticky bottom-4 z-20">
-        <Link to="/recruiter/jobs" className="btn btn-ghost btn-sm">
+      {/* Sticky Save Footer */}
+      <div className="bg-white p-4 rounded-[4px] border border-[#D5E2E7] shadow-float flex items-center justify-end gap-2.5 sticky bottom-4 z-20">
+        <Link
+          to="/recruiter/jobs"
+          className="h-9 px-4 rounded-[4px] border border-[#D5E2E7] bg-white hover:border-[#005F78] text-[13px] font-semibold text-[#465860] inline-flex items-center transition-colors"
+        >
           Hủy bỏ
         </Link>
         <button
           type="submit"
           disabled={saving}
-          className="btn btn-primary btn-sm text-white px-6 gap-2 shadow-xs"
+          className="h-9 px-5 rounded-[4px] bg-[#005F78] hover:bg-[#004457] disabled:opacity-60 text-white text-[13px] font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
         >
-          {saving ? (
-            <span className="loading loading-spinner loading-xs" />
-          ) : (
-            <Save className="w-4 h-4" />
-          )}
+          {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
           <span>{saving ? "Đang lưu..." : "Lưu thay đổi"}</span>
         </button>
       </div>

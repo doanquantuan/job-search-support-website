@@ -1,17 +1,9 @@
 import React from 'react';
 import { useNavigate, Link } from 'react-router-dom';
-import { motion } from 'framer-motion';
-import {
-  MapPin,
-  Calendar,
-  CheckCircle2,
-  ArrowRight,
-  Banknote,
-  Briefcase,
-  Bookmark,
-} from 'lucide-react';
+import { Bookmark } from 'lucide-react';
 import { useJobStore } from '@/store/useJobStore';
 import { CompanyLogo } from '@/components/common/CompanyLogo';
+import { Salary, Tag } from '@/components/ui';
 
 export const JobCard = ({ job }) => {
   const navigate = useNavigate();
@@ -28,9 +20,9 @@ export const JobCard = ({ job }) => {
     province,
     location: directLocation,
     salary = 'Thỏa thuận',
-    experience = 'Không yêu cầu kinh nghiệm',
+    experience,
     deadline: rawDeadline,
-    publishedAt,
+    skills = [],
     companyId,
   } = job;
 
@@ -39,20 +31,24 @@ export const JobCard = ({ job }) => {
 
   const companyName = directCompanyName || company.companyName || company.name || 'Doanh nghiệp';
   const companyLogo = directLogo || directCompanyLogo || company.logo;
-  const location = province || directLocation || 'Toàn quốc';
+  const location = province || directLocation || 'Việt Nam';
+  const visibleSkills = Array.isArray(skills) ? skills.slice(0, 3) : [];
 
-  // Định dạng deadline hiển thị dd/mm nếu là ISO date string
-  let deadlineText = rawDeadline || 'Đang tuyển';
+  let deadlineText = null;
+  let isUrgent = false;
   if (rawDeadline) {
     const d = new Date(rawDeadline);
     if (!isNaN(d.getTime())) {
-      const day = String(d.getDate()).padStart(2, '0');
-      const month = String(d.getMonth() + 1).padStart(2, '0');
-      deadlineText = `${day}/${month}`;
+      const daysLeft = Math.ceil((d.getTime() - Date.now()) / (1000 * 60 * 60 * 24));
+      isUrgent = daysLeft >= 0 && daysLeft <= 3;
+      deadlineText = isUrgent
+        ? daysLeft === 0
+          ? 'Hết hạn hôm nay'
+          : `Gấp · còn ${daysLeft} ngày`
+        : `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}`;
     }
   }
 
-  // Điều hướng đến trang chi tiết việc làm
   const handleCardClick = () => {
     navigate(`/jobs/${realId}`);
   };
@@ -68,118 +64,92 @@ export const JobCard = ({ job }) => {
   };
 
   return (
-    <motion.div
+    <div
+      role="button"
+      tabIndex={0}
       onClick={handleCardClick}
-      whileHover={{ y: -4 }}
-      whileTap={{ scale: 0.98 }}
-      transition={{ duration: 0.2, ease: 'easeOut' }}
-      className="group card bg-base-100 border border-base-200/90 shadow-2xs hover:shadow-lg hover:border-primary/40 transition-colors transition-shadow duration-300 rounded-2xl overflow-hidden cursor-pointer flex flex-col justify-between"
+      onKeyDown={(e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          handleCardClick();
+        }
+      }}
+      className="group bg-white border border-[#E5E9F0] hover:border-[#005F78] hover:shadow-sm rounded-[4px] p-4 flex flex-col justify-between gap-3 transition-all duration-150 cursor-pointer"
     >
-      <div className="p-5 space-y-3.5 flex-1">
-        {/* Hàng Header: Logo + Chức danh + Nút lưu tin */}
-        <div className="flex items-start gap-3.5">
-          {/* Logo Công ty tái sử dụng với hover scale đồng bộ */}
-          <CompanyLogo
-            src={companyLogo}
-            name={companyName}
-            size="md"
-            className="ring-1 ring-base-200/60 group-hover:scale-105 transition-transform duration-300"
-          />
+      <div className="flex items-start gap-3">
+        <CompanyLogo src={companyLogo} name={companyName} size="md" className="w-12 h-12 rounded-[4px] shrink-0" />
 
-          {/* Tiêu đề công việc & Tên công ty */}
-          <div className="min-w-0 flex-1">
-            <div className="flex items-start justify-between gap-2">
-              <h3
-                className="font-bold text-base sm:text-lg text-base-content group-hover:text-primary transition-colors line-clamp-1 flex-1"
-                title={title}
+        <div className="min-w-0 flex-1">
+          <div className="flex items-start justify-between gap-2">
+            <h3
+              className="text-[15px] leading-[1.35] font-semibold text-[#152329] group-hover:text-[#005F78] line-clamp-2 flex-1"
+              title={title}
+            >
+              <Link to={`/jobs/${realId}`} onClick={(e) => e.stopPropagation()}>
+                {title}
+              </Link>
+            </h3>
+
+            <button
+              type="button"
+              onClick={handleBookmarkClick}
+              aria-label={isSaved ? 'Bỏ lưu việc làm' : 'Lưu việc làm'}
+              className={`p-1 rounded shrink-0 transition-colors cursor-pointer ${
+                isSaved ? 'text-[#D98218]' : 'text-slate-400 hover:text-[#D98218]'
+              }`}
+            >
+              <Bookmark className={`w-4 h-4 ${isSaved ? 'fill-current' : ''}`} />
+            </button>
+          </div>
+
+          <div className="text-[13px] text-[#465860] mt-0.5 truncate">
+            {companyId ? (
+              <Link
+                to={`/companies/${companyId}`}
+                onClick={(e) => e.stopPropagation()}
+                className="hover:text-[#005F78] hover:underline"
               >
-                <Link to={`/jobs/${realId}`} onClick={(e) => e.stopPropagation()}>
-                  {title}
-                </Link>
-              </h3>
-
-              <button
-                type="button"
-                onClick={handleBookmarkClick}
-                className={`btn btn-ghost btn-xs btn-circle shrink-0 transition-colors ${
-                  isSaved
-                    ? 'text-primary bg-primary/10 hover:bg-primary/20'
-                    : 'text-base-content/40 hover:text-primary hover:bg-base-200'
-                }`}
-                title={isSaved ? 'Bỏ lưu việc làm' : 'Lưu việc làm'}
-              >
-                <Bookmark className={`w-4 h-4 ${isSaved ? 'fill-current' : ''}`} />
-              </button>
-            </div>
-
-            {/* Tên công ty & Huy hiệu xác thực */}
-            <div className="flex items-center gap-1.5 mt-0.5">
-              {companyId ? (
-                <Link
-                  to={`/companies/${companyId}`}
-                  onClick={(e) => e.stopPropagation()}
-                  className="text-xs sm:text-sm font-medium text-base-content/70 hover:text-primary transition-colors truncate"
-                >
-                  {companyName}
-                </Link>
-              ) : (
-                <span className="text-xs sm:text-sm font-medium text-base-content/70 truncate">
-                  {companyName}
-                </span>
-              )}
-              <CheckCircle2
-                className="w-3.5 h-3.5 text-success shrink-0"
-                title="Doanh nghiệp đã xác thực"
-              />
-            </div>
-          </div>
-        </div>
-
-        {/* Hàng Mức lương */}
-        <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-2xl bg-primary-50 text-primary-700 dark:bg-primary-950/40 dark:text-primary-300 font-bold text-xs sm:text-sm border border-primary-200/60 dark:border-primary-800/50">
-            <Banknote className="w-4 h-4 shrink-0 text-primary-600 dark:text-emerald-400" />
-            <span>{salary}</span>
-          </div>
-        </div>
-
-        {/* Địa điểm & Kinh nghiệm */}
-        <div className="flex items-center gap-4 text-xs text-base-content/70">
-          <div className="flex items-center gap-1.5 min-w-0">
-            <MapPin className="w-3.5 h-3.5 text-base-content/40 shrink-0" />
-            <span className="truncate font-medium">{location}</span>
-          </div>
-
-          <span className="opacity-40">•</span>
-
-          <div className="flex items-center gap-1.5 min-w-0">
-            <Briefcase className="w-3.5 h-3.5 text-base-content/40 shrink-0" />
-            <span className="truncate">{experience || job.level || 'Nhân viên'}</span>
+                {companyName}
+              </Link>
+            ) : (
+              <span>{companyName}</span>
+            )}
           </div>
         </div>
       </div>
 
-      {/* ── Footer Bottom Bar đồng bộ CompanyCard ── */}
-      <div className="px-5 py-3.5 bg-base-200/40 border-t border-base-200/80 flex items-center justify-between gap-3">
-        {/* Hạn nộp hồ sơ */}
-        <div className="flex items-center gap-1.5 text-xs text-base-content/70">
-          <Calendar className="w-3.5 h-3.5 text-base-content/40" />
-          <span>
-            Hạn nộp: <strong className="text-base-content font-semibold">{deadlineText}</strong>
-          </span>
-        </div>
+      <div className="flex flex-wrap items-center gap-2 text-[13px]">
+        <Salary value={salary} size="sm" />
+        <span className="text-slate-300">|</span>
+        <span className="text-[#465860] truncate max-w-[140px]">{location}</span>
+        {visibleSkills.map((sk) => (
+          <Tag key={sk}>{sk}</Tag>
+        ))}
+        {visibleSkills.length === 0 && experience && (
+          <span className="text-[12px] text-[#6A7C85] truncate">{experience}</span>
+        )}
+      </div>
 
-        {/* Nút Xem chi tiết & Ứng tuyển */}
+      <div className="flex items-center justify-between gap-2 pt-2.5 border-t border-slate-100">
+        <span
+          className={`text-[12px] tabular-nums ${
+            isUrgent
+              ? 'px-1.5 py-0.5 rounded bg-[#FEF5E7] text-[#D98218] font-semibold'
+              : 'text-[#6A7C85]'
+          }`}
+        >
+          {deadlineText ? (isUrgent ? deadlineText : `Hạn ${deadlineText}`) : 'Đang tuyển'}
+        </span>
+
         <button
           type="button"
           onClick={handleQuickApply}
-          className="btn btn-ghost btn-xs h-8 px-3 text-xs font-semibold text-base-content group-hover:text-primary group-hover:bg-primary/10 gap-1.5 rounded-xl transition-colors cursor-pointer"
+          className="text-[13px] font-semibold text-[#005F78] hover:text-[#D98218] hover:underline cursor-pointer"
         >
-          <span>Ứng tuyển ngay</span>
-          <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
+          Ứng tuyển →
         </button>
       </div>
-    </motion.div>
+    </div>
   );
 };
 

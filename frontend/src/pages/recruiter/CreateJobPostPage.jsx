@@ -1,10 +1,8 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
+import { motion, AnimatePresence } from "framer-motion";
 import {
-  Briefcase,
-  DollarSign,
   MapPin,
-  FileText,
   CheckCircle2,
   ArrowRight,
   ArrowLeft,
@@ -13,17 +11,21 @@ import {
   Plus,
   Trash2,
   Building2,
+  Loader2,
 } from "lucide-react";
 import { useRecruiterJobStore } from "@/store/useRecruiterJobStore";
 import { companyApi } from "@/features/company/services/companyApi";
 import { MASTER_CATEGORIES } from "@/constants/categories";
 import { TagInput } from "@/components/common/TagInput";
+import { StatusBadge } from "@/components/common/StatusBadge";
+import { SectionCard } from "@/components/common/SectionCard";
+import { SelectDropdown } from "@/components/common/SelectDropdown";
 
 const WIZARD_STEPS = [
-  { id: 1, title: "Vị trí & Cấp bậc", desc: "Thông tin chức danh và phân loại" },
-  { id: 2, title: "Lương & Địa điểm", desc: "Mức thu nhập và nơi làm việc" },
-  { id: 3, title: "Yêu cầu & Quyền lợi", desc: "Kỹ năng, mô tả và chế độ đãi ngộ" },
-  { id: 4, title: "Xem trước & Đăng tin", desc: "Kiểm tra và hoàn tất đăng tuyển" },
+  { id: 1, title: "Vị trí & Cấp bậc", desc: "Chức danh và phân loại" },
+  { id: 2, title: "Lương & Địa điểm", desc: "Thu nhập và nơi làm việc" },
+  { id: 3, title: "Yêu cầu & Quyền lợi", desc: "Kỹ năng, mô tả, đãi ngộ" },
+  { id: 4, title: "Xem trước & Đăng tin", desc: "Kiểm tra và xuất bản" },
 ];
 
 const JOB_LEVELS = [
@@ -57,7 +59,15 @@ const EDUCATION_LEVELS = [
   { value: "POSTGRADUATE", label: "Sau đại học (Thạc sĩ / Tiến sĩ)" },
 ];
 
-const PROVINCES = [
+const EXPERIENCE_OPTIONS = [
+  { value: "Không yêu cầu", label: "Không yêu cầu kinh nghiệm" },
+  { value: "Dưới 1 năm", label: "Dưới 1 năm" },
+  { value: "1 - 3 năm", label: "1 – 3 năm kinh nghiệm" },
+  { value: "3 - 5 năm", label: "3 – 5 năm kinh nghiệm" },
+  { value: "Trên 5 năm", label: "Trên 5 năm kinh nghiệm" },
+];
+
+const PROVINCE_OPTIONS = [
   "TP. Hồ Chí Minh",
   "Hà Nội",
   "Đà Nẵng",
@@ -67,7 +77,7 @@ const PROVINCES = [
   "Hải Phòng",
   "Bắc Ninh",
   "Toàn quốc",
-];
+].map((prov) => ({ value: prov, label: prov }));
 
 const POPULAR_SKILLS = [
   "React",
@@ -87,14 +97,26 @@ const POPULAR_SKILLS = [
   "Quản lý dự án",
 ];
 
+const inputClass =
+  "w-full h-10 px-3 rounded-[4px] border border-[#D5E2E7] bg-white text-[14px] text-[#152329] placeholder:text-[#6A7C85] focus:outline-none focus:border-[#005F78]";
+
 export const CreateJobPostPage = () => {
   const navigate = useNavigate();
   const { jobFormDraft, setJobFormDraft, createJobPost, saving } =
     useRecruiterJobStore();
 
   const [currentStep, setCurrentStep] = useState(1);
+  const [direction, setDirection] = useState(1);
   const [companyInfo, setCompanyInfo] = useState(null);
   const [validationErrors, setValidationErrors] = useState({});
+
+  const industryOptions = useMemo(
+    () => [
+      ...MASTER_CATEGORIES.map((cat) => ({ value: cat.name, label: cat.name })),
+      { value: "Khác", label: "Ngành nghề khác" },
+    ],
+    []
+  );
 
   useEffect(() => {
     companyApi
@@ -152,15 +174,16 @@ export const CreateJobPostPage = () => {
 
   const handleNextStep = () => {
     if (validateCurrentStep()) {
+      setDirection(1);
       setCurrentStep((prev) => Math.min(prev + 1, 4));
     }
   };
 
   const handlePrevStep = () => {
+    setDirection(-1);
     setCurrentStep((prev) => Math.max(prev - 1, 1));
   };
 
-  // Dynamic Array Handlers for Requirements & Benefits
   const handleAddItem = (field) => {
     const currentList = jobFormDraft[field] || [];
     setJobFormDraft({ [field]: [...currentList, ""] });
@@ -190,15 +213,15 @@ export const CreateJobPostPage = () => {
   };
 
   return (
-    <div className="space-y-4 pb-12">
-      {/* ── Top Header trực tiếp trên nền trang ─────────────────────────────── */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+    <div className="space-y-6 pb-16">
+      {/* Header Bar */}
+      <div className="bg-white rounded-[4px] border border-[#D5E2E7] p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-xl font-bold text-base-content">
+          <h1 className="text-[22px] leading-[28px] font-bold text-[#152329] tracking-tight">
             Tạo tin tuyển dụng mới
           </h1>
-          <p className="text-xs sm:text-sm text-base-content/60 mt-0.5">
-            Hoàn thiện 4 bước bên dưới để đăng tải vị trí tuyển dụng.
+          <p className="text-[13px] text-[#6A7C85] mt-1">
+            Hoàn thiện 4 bước thông tin để đăng tải vị trí tuyển dụng và tiếp cận ứng viên phù hợp.
           </p>
         </div>
 
@@ -206,7 +229,7 @@ export const CreateJobPostPage = () => {
           type="button"
           onClick={() => handleSubmit(true)}
           disabled={saving || !jobFormDraft.title.trim()}
-          className="btn btn-outline btn-sm gap-1.5 self-start sm:self-auto"
+          className="h-9 px-3.5 rounded-[4px] border border-[#D5E2E7] bg-white hover:border-[#005F78] hover:text-[#005F78] disabled:opacity-50 text-[13px] font-semibold text-[#152329] inline-flex items-center gap-1.5 transition-colors cursor-pointer self-start sm:self-auto"
           title="Lưu lại dạng bản nháp để hoàn thiện sau"
         >
           <Save className="w-4 h-4" />
@@ -214,437 +237,443 @@ export const CreateJobPostPage = () => {
         </button>
       </div>
 
-      {/* ── Khối Form chính duy nhất (Stepper + Nội dung + Chân trang) ──────── */}
-      <div className="bg-base-100 rounded-none border border-base-300 overflow-hidden">
-        {/* Step Navigation Bar */}
-        <div className="grid grid-cols-2 md:grid-cols-4 border-b border-base-200 bg-base-200/30">
-          {WIZARD_STEPS.map((step) => {
-            const isCompleted = currentStep > step.id;
-            const isCurrent = currentStep === step.id;
+      {/* Horizontal 4-Step Editorial Stepper */}
+      <div className="bg-white rounded-[4px] border border-[#D5E2E7] grid grid-cols-2 md:grid-cols-4 divide-y md:divide-y-0 md:divide-x divide-[#E5E9F0]">
+        {WIZARD_STEPS.map((step) => {
+          const isCompleted = currentStep > step.id;
+          const isCurrent = currentStep === step.id;
 
-            return (
-              <button
-                key={step.id}
-                type="button"
-                onClick={() => {
-                  if (step.id < currentStep || validateCurrentStep()) {
-                    setCurrentStep(step.id);
-                  }
-                }}
-                className={`px-4 py-3 text-left transition-colors relative border-b-2 ${
-                  isCurrent
-                    ? "border-primary bg-base-100 text-primary"
-                    : isCompleted
-                    ? "border-transparent text-base-content hover:bg-base-100/60"
-                    : "border-transparent text-base-content/50 hover:bg-base-100/40"
-                }`}
-              >
-                <div className="flex items-center gap-2.5">
-                  <span
-                    className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold shrink-0 ${
+          return (
+            <button
+              key={step.id}
+              type="button"
+              onClick={() => {
+                if (step.id < currentStep || validateCurrentStep()) {
+                  setDirection(step.id > currentStep ? 1 : -1);
+                  setCurrentStep(step.id);
+                }
+              }}
+              className={`relative p-4 text-left transition-colors cursor-pointer ${
+                isCurrent ? "bg-[#FAFBFD]" : "hover:bg-[#FAFBFD]"
+              }`}
+            >
+              {isCurrent && (
+                <span className="absolute bottom-0 left-0 right-0 h-[2px] bg-[#005F78]" />
+              )}
+              <div className="flex items-center gap-3">
+                <span
+                  className={`w-7 h-7 rounded-[4px] flex items-center justify-center text-[12px] font-bold tabular-nums shrink-0 ${
+                    isCurrent
+                      ? "bg-[#005F78] text-white"
+                      : isCompleted
+                      ? "bg-[#1E7B44] text-white"
+                      : "bg-[#F4F7F9] border border-[#D5E2E7] text-[#6A7C85]"
+                  }`}
+                >
+                  {isCompleted ? <CheckCircle2 className="w-4 h-4" /> : step.id}
+                </span>
+                <div className="min-w-0 flex-1">
+                  <p
+                    className={`text-[13px] font-semibold truncate ${
                       isCurrent
-                        ? "bg-primary text-white"
+                        ? "text-[#005F78]"
                         : isCompleted
-                        ? "bg-emerald-600 text-white"
-                        : "bg-base-300 text-base-content/60"
+                        ? "text-[#152329]"
+                        : "text-[#6A7C85]"
                     }`}
                   >
-                    {isCompleted ? <CheckCircle2 className="w-3.5 h-3.5" /> : step.id}
-                  </span>
-                  <div className="min-w-0 flex-1">
-                    <p className="text-xs font-semibold truncate">{step.title}</p>
-                    <p className="text-[11px] opacity-70 truncate hidden sm:block">
-                      {step.desc}
-                    </p>
-                  </div>
+                    {step.title}
+                  </p>
+                  <p className="text-[12px] text-[#6A7C85] truncate hidden sm:block">
+                    {step.desc}
+                  </p>
                 </div>
-              </button>
-            );
-          })}
-        </div>
-
-        {/* Step Form Body */}
-        <div className="p-5 sm:p-6">
-          {currentStep === 1 && (
-            <div className="space-y-4">
-              <div className="border-b border-base-200 pb-2.5">
-                <h3 className="text-sm font-bold text-base-content flex items-center gap-2">
-                  <Briefcase className="w-4 h-4 text-primary" />
-                  Bước 1: Vị trí & Định danh công việc
-                </h3>
-                <p className="text-xs text-base-content/60 mt-0.5">
-                  Xác định chức danh, nhóm ngành nghề và cấp bậc để tiếp cận đúng ứng viên mục tiêu.
-                </p>
               </div>
+            </button>
+          );
+        })}
+      </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                {/* Tiêu đề công việc */}
-                <div className="space-y-1 md:col-span-2">
-                  <label className="text-xs font-semibold text-base-content">
-                    Tiêu đề công việc <span className="text-error">*</span>
+      {/* Step Content */}
+      <AnimatePresence mode="wait" custom={direction}>
+        {currentStep === 1 && (
+          <motion.div
+            key="step-1"
+            custom={direction}
+            initial={{ x: direction > 0 ? 20 : -20, opacity: 0 }}
+            animate={{ x: 0, opacity: 1 }}
+            exit={{ x: direction < 0 ? 20 : -20, opacity: 0 }}
+            transition={{ duration: 0.16, ease: "easeOut" }}
+          >
+            <SectionCard
+              title="Bước 1: Vị trí & Định danh công việc"
+              subtitle="Xác định chức danh, nhóm ngành nghề và cấp bậc để tiếp cận đúng ứng viên mục tiêu."
+              size="sm"
+              bodyClassName="p-6"
+            >
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                <div className="space-y-1.5 md:col-span-2">
+                  <label className="text-[13px] font-semibold text-[#152329] block">
+                    Tiêu đề công việc <span className="text-[#C83E2B]">*</span>
                   </label>
                   <input
                     type="text"
                     value={jobFormDraft.title}
                     onChange={(e) => handleChange("title", e.target.value)}
                     placeholder="Ví dụ: Senior Frontend Engineer (React / TypeScript)"
-                    className={`input input-bordered input-sm w-full text-xs sm:text-sm focus:input-primary ${
-                      validationErrors.title ? "input-error" : ""
+                    className={`${inputClass} ${
+                      validationErrors.title ? "border-[#C83E2B]" : ""
                     }`}
                   />
-                  {validationErrors.title && (
-                    <p className="text-xs text-error">{validationErrors.title}</p>
+                  {validationErrors.title ? (
+                    <p className="text-[12px] text-[#C83E2B]">{validationErrors.title}</p>
+                  ) : (
+                    <p className="text-[12px] text-[#6A7C85]">
+                      Tiêu đề rõ ràng, chứa từ khóa chuyên môn giúp ứng viên tìm kiếm dễ dàng hơn.
+                    </p>
                   )}
                 </div>
 
-                {/* Ngành nghề hoạt động */}
-                <div className="space-y-1">
-                  <label className="text-xs font-semibold text-base-content">
-                    Nhóm ngành nghề <span className="text-error">*</span>
-                  </label>
-                  <select
-                    value={jobFormDraft.industry}
-                    onChange={(e) => handleChange("industry", e.target.value)}
-                    className="select select-bordered select-sm w-full text-xs sm:text-sm focus:select-primary"
-                  >
-                    {MASTER_CATEGORIES.map((cat) => (
-                      <option key={cat.id} value={cat.name}>
-                        {cat.name}
-                      </option>
-                    ))}
-                    <option value="Khác">Ngành nghề khác</option>
-                  </select>
-                </div>
-
-                {/* Cấp bậc công việc */}
-                <div className="space-y-1">
-                  <label className="text-xs font-semibold text-base-content">
-                    Cấp bậc chuyên môn <span className="text-error">*</span>
-                  </label>
-                  <select
-                    value={jobFormDraft.jobLevel}
-                    onChange={(e) => handleChange("jobLevel", e.target.value)}
-                    className="select select-bordered select-sm w-full text-xs sm:text-sm focus:select-primary"
-                  >
-                    {JOB_LEVELS.map((lvl) => (
-                      <option key={lvl.value} value={lvl.value}>
-                        {lvl.label}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                {/* Hình thức làm việc */}
-                <div className="space-y-1">
-                  <label className="text-xs font-semibold text-base-content">
-                    Hình thức làm việc <span className="text-error">*</span>
-                  </label>
-                  <select
-                    value={jobFormDraft.workMode}
-                    onChange={(e) => handleChange("workMode", e.target.value)}
-                    className="select select-bordered select-sm w-full text-xs sm:text-sm focus:select-primary"
-                  >
-                    {WORK_MODES.map((wm) => (
-                      <option key={wm.value} value={wm.value}>
-                        {wm.label}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                {/* Loại hợp đồng */}
-                <div className="space-y-1">
-                  <label className="text-xs font-semibold text-base-content">
-                    Loại hợp đồng lao động <span className="text-error">*</span>
-                  </label>
-                  <select
-                    value={jobFormDraft.employmentType}
-                    onChange={(e) => handleChange("employmentType", e.target.value)}
-                    className="select select-bordered select-sm w-full text-xs sm:text-sm focus:select-primary"
-                  >
-                    {EMPLOYMENT_TYPES.map((et) => (
-                      <option key={et.value} value={et.value}>
-                        {et.label}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                {/* Trình độ học vấn */}
-                <div className="space-y-1 md:col-span-2">
-                  <label className="text-xs font-semibold text-base-content">
-                    Yêu cầu trình độ học vấn <span className="text-error">*</span>
-                  </label>
-                  <select
-                    value={jobFormDraft.educationLevel || "NO_REQUIREMENT"}
-                    onChange={(e) => handleChange("educationLevel", e.target.value)}
-                    className="select select-bordered select-sm w-full text-xs sm:text-sm focus:select-primary"
-                  >
-                    {EDUCATION_LEVELS.map((el) => (
-                      <option key={el.value} value={el.value}>
-                        {el.label}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              </div>
-            </div>
-          )}
-
-          {currentStep === 2 && (
-            <div className="space-y-4">
-              <div className="border-b border-base-200 pb-2.5">
-                <h3 className="text-sm font-bold text-base-content flex items-center gap-2">
-                  <DollarSign className="w-4 h-4 text-primary" />
-                  Bước 2: Mức đãi ngộ & Địa điểm làm việc
-                </h3>
-                <p className="text-xs text-base-content/60 mt-0.5">
-                  Mức thu nhập minh bạch giúp ứng viên dễ dàng đánh giá mức độ phù hợp.
-                </p>
-              </div>
-
-              <div className="space-y-4">
-                {/* Lựa chọn loại mức lương */}
                 <div className="space-y-1.5">
-                  <label className="text-xs font-semibold text-base-content">
-                    Chế độ lương <span className="text-error">*</span>
+                  <label className="text-[13px] font-semibold text-[#152329] block">
+                    Nhóm ngành nghề <span className="text-[#C83E2B]">*</span>
                   </label>
-                  <div className="grid grid-cols-2 gap-2.5 max-w-lg">
-                    <button
-                      type="button"
-                      onClick={() => handleChange("salaryType", "RANGE")}
-                      className={`px-3 py-2 rounded-md border text-xs font-medium text-center transition-all ${
-                        jobFormDraft.salaryType === "RANGE"
-                          ? "bg-primary/10 border-primary text-primary font-semibold shadow-xs"
-                          : "bg-base-100 border-base-300 text-base-content/70 hover:bg-base-200/50"
-                      }`}
-                    >
-                      Khoảng lương cụ thể (VNĐ)
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => handleChange("salaryType", "NEGOTIABLE")}
-                      className={`px-3 py-2 rounded-md border text-xs font-medium text-center transition-all ${
-                        jobFormDraft.salaryType === "NEGOTIABLE"
-                          ? "bg-primary/10 border-primary text-primary font-semibold shadow-xs"
-                          : "bg-base-100 border-base-300 text-base-content/70 hover:bg-base-200/50"
-                      }`}
-                    >
-                      Thỏa thuận theo năng lực
-                    </button>
-                  </div>
+                  <SelectDropdown
+                    value={jobFormDraft.industry}
+                    onChange={(val) => handleChange("industry", val)}
+                    options={industryOptions}
+                    placeholder="Chọn ngành nghề"
+                    buttonClassName="w-full"
+                    menuWidthClass="w-full"
+                    ariaLabel="Nhóm ngành nghề"
+                  />
                 </div>
 
-                {/* Input khoảng lương */}
-                {jobFormDraft.salaryType === "RANGE" && (
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 bg-base-200/40 p-3.5 rounded-none border border-base-200">
-                      <div className="space-y-1">
-                        <label className="text-xs font-semibold text-base-content">
-                          Mức lương tối thiểu (VNĐ / tháng) <span className="text-error">*</span>
-                        </label>
-                        <input
-                          type="number"
-                          step="1000000"
-                          value={jobFormDraft.salaryMin}
-                          onChange={(e) => handleChange("salaryMin", e.target.value)}
-                          placeholder="15000000"
-                          className="input input-bordered input-sm w-full text-xs sm:text-sm focus:input-primary"
-                        />
-                        <p className="text-2xs text-base-content/50">
-                          = {Number(jobFormDraft.salaryMin || 0) / 1000000} triệu VNĐ
-                        </p>
-                      </div>
-
-                      <div className="space-y-1">
-                        <label className="text-xs font-semibold text-base-content">
-                          Mức lương tối đa (VNĐ / tháng)
-                        </label>
-                        <input
-                          type="number"
-                          step="1000000"
-                          value={jobFormDraft.salaryMax}
-                          onChange={(e) => handleChange("salaryMax", e.target.value)}
-                          placeholder="25000000"
-                          className="input input-bordered input-sm w-full text-xs sm:text-sm focus:input-primary"
-                        />
-                        <p className="text-2xs text-base-content/50">
-                          = {Number(jobFormDraft.salaryMax || 0) / 1000000} triệu VNĐ
-                        </p>
-                      </div>
-                    </div>
-                  )}
-
-                {/* Địa điểm làm việc */}
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                  <div className="space-y-1">
-                    <label className="text-xs font-semibold text-base-content">
-                      Tỉnh / Thành phố <span className="text-error">*</span>
-                    </label>
-                    <select
-                      value={jobFormDraft.province}
-                      onChange={(e) => handleChange("province", e.target.value)}
-                      className="select select-bordered select-sm w-full text-xs sm:text-sm focus:select-primary"
-                    >
-                      {PROVINCES.map((prov) => (
-                        <option key={prov} value={prov}>
-                          {prov}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-
-                  <div className="space-y-1 md:col-span-2">
-                    <label className="text-xs font-semibold text-base-content">
-                      Địa chỉ làm việc chi tiết <span className="text-error">*</span>
-                    </label>
-                    <input
-                      type="text"
-                      value={jobFormDraft.address}
-                      onChange={(e) => handleChange("address", e.target.value)}
-                      placeholder="Số tòa nhà, Tên đường, Phường/Xã, Quận/Huyện"
-                      className={`input input-bordered input-sm w-full text-xs sm:text-sm focus:input-primary ${
-                        validationErrors.address ? "input-error" : ""
-                      }`}
-                    />
-                    {validationErrors.address && (
-                      <p className="text-xs text-error">{validationErrors.address}</p>
-                    )}
-                  </div>
+                <div className="space-y-1.5">
+                  <label className="text-[13px] font-semibold text-[#152329] block">
+                    Cấp bậc chuyên môn <span className="text-[#C83E2B]">*</span>
+                  </label>
+                  <SelectDropdown
+                    value={jobFormDraft.jobLevel}
+                    onChange={(val) => handleChange("jobLevel", val)}
+                    options={JOB_LEVELS}
+                    placeholder="Chọn cấp bậc"
+                    buttonClassName="w-full"
+                    menuWidthClass="w-full"
+                    ariaLabel="Cấp bậc chuyên môn"
+                  />
                 </div>
 
-                {/* Số lượng, Giờ làm việc & Hạn chót */}
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                  <div className="space-y-1">
-                    <label className="text-xs font-semibold text-base-content">
-                      Số lượng cần tuyển
+                <div className="space-y-1.5">
+                  <label className="text-[13px] font-semibold text-[#152329] block">
+                    Hình thức làm việc <span className="text-[#C83E2B]">*</span>
+                  </label>
+                  <SelectDropdown
+                    value={jobFormDraft.workMode}
+                    onChange={(val) => handleChange("workMode", val)}
+                    options={WORK_MODES}
+                    placeholder="Chọn hình thức làm việc"
+                    buttonClassName="w-full"
+                    menuWidthClass="w-full"
+                    ariaLabel="Hình thức làm việc"
+                  />
+                </div>
+
+                <div className="space-y-1.5">
+                  <label className="text-[13px] font-semibold text-[#152329] block">
+                    Loại hợp đồng lao động <span className="text-[#C83E2B]">*</span>
+                  </label>
+                  <SelectDropdown
+                    value={jobFormDraft.employmentType}
+                    onChange={(val) => handleChange("employmentType", val)}
+                    options={EMPLOYMENT_TYPES}
+                    placeholder="Chọn loại hợp đồng"
+                    buttonClassName="w-full"
+                    menuWidthClass="w-full"
+                    ariaLabel="Loại hợp đồng lao động"
+                  />
+                </div>
+
+                <div className="space-y-1.5 md:col-span-2">
+                  <label className="text-[13px] font-semibold text-[#152329] block">
+                    Yêu cầu trình độ học vấn <span className="text-[#C83E2B]">*</span>
+                  </label>
+                  <SelectDropdown
+                    value={jobFormDraft.educationLevel || "NO_REQUIREMENT"}
+                    onChange={(val) => handleChange("educationLevel", val)}
+                    options={EDUCATION_LEVELS}
+                    placeholder="Chọn trình độ học vấn"
+                    buttonClassName="w-full"
+                    menuWidthClass="w-full"
+                    ariaLabel="Yêu cầu trình độ học vấn"
+                  />
+                </div>
+              </div>
+            </SectionCard>
+          </motion.div>
+        )}
+
+        {currentStep === 2 && (
+          <motion.div
+            key="step-2"
+            custom={direction}
+            initial={{ x: direction > 0 ? 20 : -20, opacity: 0 }}
+            animate={{ x: 0, opacity: 1 }}
+            exit={{ x: direction < 0 ? 20 : -20, opacity: 0 }}
+            transition={{ duration: 0.16, ease: "easeOut" }}
+          >
+            <SectionCard
+              title="Bước 2: Mức đãi ngộ & Địa điểm làm việc"
+              subtitle="Mức thu nhập minh bạch giúp tăng tỷ lệ ứng viên phù hợp nộp hồ sơ."
+              size="sm"
+              bodyClassName="p-6 space-y-6"
+            >
+              {/* Chế độ lương */}
+              <div className="space-y-2">
+                <label className="text-[13px] font-semibold text-[#152329] block">
+                  Chế độ lương <span className="text-[#C83E2B]">*</span>
+                </label>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 max-w-lg">
+                  <button
+                    type="button"
+                    onClick={() => handleChange("salaryType", "RANGE")}
+                    className={`h-10 px-4 rounded-[4px] border text-[13px] transition-colors cursor-pointer ${
+                      jobFormDraft.salaryType === "RANGE"
+                        ? "border-[#005F78] bg-[#005F78] text-white font-semibold"
+                        : "border-[#D5E2E7] bg-white text-[#465860] hover:border-[#005F78] font-medium"
+                    }`}
+                  >
+                    Khoảng lương cụ thể (VNĐ)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleChange("salaryType", "NEGOTIABLE")}
+                    className={`h-10 px-4 rounded-[4px] border text-[13px] transition-colors cursor-pointer ${
+                      jobFormDraft.salaryType === "NEGOTIABLE"
+                        ? "border-[#005F78] bg-[#005F78] text-white font-semibold"
+                        : "border-[#D5E2E7] bg-white text-[#465860] hover:border-[#005F78] font-medium"
+                    }`}
+                  >
+                    Thỏa thuận theo năng lực
+                  </button>
+                </div>
+              </div>
+
+              {jobFormDraft.salaryType === "RANGE" && (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 bg-[#FAFBFD] p-4 rounded-[4px] border border-[#E5E9F0]">
+                  <div className="space-y-1.5">
+                    <label className="text-[13px] font-semibold text-[#152329] block">
+                      Mức lương tối thiểu (VNĐ / tháng) <span className="text-[#C83E2B]">*</span>
                     </label>
                     <input
                       type="number"
-                      min="1"
-                      max="100"
-                      value={jobFormDraft.quantity}
-                      onChange={(e) => handleChange("quantity", e.target.value)}
-                      className="input input-bordered input-sm w-full text-xs sm:text-sm focus:input-primary"
+                      step="1000000"
+                      value={jobFormDraft.salaryMin}
+                      onChange={(e) => handleChange("salaryMin", e.target.value)}
+                      placeholder="15000000"
+                      className={`${inputClass} tabular-nums ${
+                        validationErrors.salaryMin ? "border-[#C83E2B]" : ""
+                      }`}
                     />
+                    {validationErrors.salaryMin ? (
+                      <p className="text-[12px] text-[#C83E2B]">{validationErrors.salaryMin}</p>
+                    ) : (
+                      <p className="text-[12px] text-[#6A7C85] tabular-nums">
+                        = {Number(jobFormDraft.salaryMin || 0) / 1000000} triệu VNĐ
+                      </p>
+                    )}
                   </div>
 
-                  <div className="space-y-1">
-                    <label className="text-xs font-semibold text-base-content">
-                      Thời gian làm việc
+                  <div className="space-y-1.5">
+                    <label className="text-[13px] font-semibold text-[#152329] block">
+                      Mức lương tối đa (VNĐ / tháng)
                     </label>
                     <input
-                      type="text"
-                      value={jobFormDraft.workingHours || ""}
-                      onChange={(e) => handleChange("workingHours", e.target.value)}
-                      placeholder="Thứ 2 - Thứ 6 (08:30 - 17:30)"
-                      className="input input-bordered input-sm w-full text-xs sm:text-sm focus:input-primary"
+                      type="number"
+                      step="1000000"
+                      value={jobFormDraft.salaryMax}
+                      onChange={(e) => handleChange("salaryMax", e.target.value)}
+                      placeholder="25000000"
+                      className={`${inputClass} tabular-nums ${
+                        validationErrors.salaryMax ? "border-[#C83E2B]" : ""
+                      }`}
                     />
-                  </div>
-
-                  <div className="space-y-1">
-                    <label className="text-xs font-semibold text-base-content">
-                      Hạn chót nhận hồ sơ
-                    </label>
-                    <input
-                      type="date"
-                      min={new Date().toISOString().split("T")[0]}
-                      value={jobFormDraft.deadline}
-                      onChange={(e) => handleChange("deadline", e.target.value)}
-                      className="input input-bordered input-sm w-full text-xs sm:text-sm focus:input-primary"
-                    />
+                    {validationErrors.salaryMax ? (
+                      <p className="text-[12px] text-[#C83E2B]">{validationErrors.salaryMax}</p>
+                    ) : (
+                      <p className="text-[12px] text-[#6A7C85] tabular-nums">
+                        = {Number(jobFormDraft.salaryMax || 0) / 1000000} triệu VNĐ
+                      </p>
+                    )}
                   </div>
                 </div>
-              </div>
-            </div>
-          )}
+              )}
 
-          {currentStep === 3 && (
-            <div className="space-y-4">
-              <div className="border-b border-base-200 pb-2.5">
-                <h3 className="text-sm font-bold text-base-content flex items-center gap-2">
-                  <FileText className="w-4 h-4 text-primary" />
-                  Bước 3: Yêu cầu chuyên môn & Quyền lợi
-                </h3>
-                <p className="text-xs text-base-content/60 mt-0.5">
-                  Mô tả chi tiết công việc, các kỹ năng bắt buộc và chính sách đãi ngộ dành cho nhân sự.
-                </p>
+              {/* Địa điểm */}
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div className="space-y-1.5">
+                  <label className="text-[13px] font-semibold text-[#152329] block">
+                    Tỉnh / Thành phố <span className="text-[#C83E2B]">*</span>
+                  </label>
+                  <SelectDropdown
+                    value={jobFormDraft.province}
+                    onChange={(val) => handleChange("province", val)}
+                    options={PROVINCE_OPTIONS}
+                    placeholder="Chọn tỉnh / thành phố"
+                    buttonClassName="w-full"
+                    menuWidthClass="w-full"
+                    ariaLabel="Tỉnh / Thành phố"
+                  />
+                </div>
+
+                <div className="space-y-1.5 md:col-span-2">
+                  <label className="text-[13px] font-semibold text-[#152329] block">
+                    Địa chỉ làm việc chi tiết <span className="text-[#C83E2B]">*</span>
+                  </label>
+                  <input
+                    type="text"
+                    value={jobFormDraft.address}
+                    onChange={(e) => handleChange("address", e.target.value)}
+                    placeholder="Số tòa nhà, Tên đường, Phường/Xã, Quận/Huyện"
+                    className={`${inputClass} ${
+                      validationErrors.address ? "border-[#C83E2B]" : ""
+                    }`}
+                  />
+                  {validationErrors.address && (
+                    <p className="text-[12px] text-[#C83E2B]">{validationErrors.address}</p>
+                  )}
+                </div>
               </div>
 
-              {/* TagInput Reusable Component */}
-              <div className="space-y-1">
-                <TagInput
-                  label="Kỹ năng chuyên môn yêu cầu *"
-                  tags={jobFormDraft.skills}
-                  onChange={(newSkills) => handleChange("skills", newSkills)}
-                  suggestions={POPULAR_SKILLS}
-                  placeholder="Gõ kỹ năng (ví dụ: ReactJS) rồi nhấn Enter..."
-                  error={validationErrors.skills}
-                  helperText="Ứng viên tìm kiếm công việc theo các từ khóa kỹ năng này."
+              {/* Số lượng, Giờ làm việc & Hạn chót */}
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div className="space-y-1.5">
+                  <label className="text-[13px] font-semibold text-[#152329] block">
+                    Số lượng cần tuyển
+                  </label>
+                  <input
+                    type="number"
+                    min="1"
+                    max="100"
+                    value={jobFormDraft.quantity}
+                    onChange={(e) => handleChange("quantity", e.target.value)}
+                    className={`${inputClass} tabular-nums`}
+                  />
+                </div>
+
+                <div className="space-y-1.5">
+                  <label className="text-[13px] font-semibold text-[#152329] block">
+                    Thời gian làm việc
+                  </label>
+                  <input
+                    type="text"
+                    value={jobFormDraft.workingHours || ""}
+                    onChange={(e) => handleChange("workingHours", e.target.value)}
+                    placeholder="Thứ 2 - Thứ 6 (08:30 - 17:30)"
+                    className={inputClass}
+                  />
+                </div>
+
+                <div className="space-y-1.5">
+                  <label className="text-[13px] font-semibold text-[#152329] block">
+                    Hạn chót nhận hồ sơ
+                  </label>
+                  <input
+                    type="date"
+                    min={new Date().toISOString().split("T")[0]}
+                    value={jobFormDraft.deadline}
+                    onChange={(e) => handleChange("deadline", e.target.value)}
+                    className={`${inputClass} tabular-nums`}
+                  />
+                </div>
+              </div>
+            </SectionCard>
+          </motion.div>
+        )}
+
+        {currentStep === 3 && (
+          <motion.div
+            key="step-3"
+            custom={direction}
+            initial={{ x: direction > 0 ? 20 : -20, opacity: 0 }}
+            animate={{ x: 0, opacity: 1 }}
+            exit={{ x: direction < 0 ? 20 : -20, opacity: 0 }}
+            transition={{ duration: 0.16, ease: "easeOut" }}
+          >
+            <SectionCard
+              title="Bước 3: Yêu cầu chuyên môn & Quyền lợi"
+              subtitle="Mô tả chi tiết công việc, kỹ năng bắt buộc và chính sách đãi ngộ cho ứng viên."
+              size="sm"
+              bodyClassName="p-6 space-y-6"
+            >
+              <TagInput
+                label="Kỹ năng chuyên môn yêu cầu *"
+                tags={jobFormDraft.skills}
+                onChange={(newSkills) => handleChange("skills", newSkills)}
+                suggestions={POPULAR_SKILLS}
+                placeholder="Gõ kỹ năng (ví dụ: ReactJS) rồi nhấn Enter..."
+                error={validationErrors.skills}
+                helperText="Ứng viên tìm kiếm công việc theo các từ khóa kỹ năng này."
+              />
+
+              <div className="space-y-1.5 max-w-md">
+                <label className="text-[13px] font-semibold text-[#152329] block">
+                  Yêu cầu số năm kinh nghiệm
+                </label>
+                <SelectDropdown
+                  value={jobFormDraft.experience}
+                  onChange={(val) => handleChange("experience", val)}
+                  options={EXPERIENCE_OPTIONS}
+                  placeholder="Chọn kinh nghiệm"
+                  buttonClassName="w-full"
+                  menuWidthClass="w-full"
+                  ariaLabel="Yêu cầu số năm kinh nghiệm"
                 />
               </div>
 
-              {/* Kinh nghiệm */}
-              <div className="space-y-1">
-                <label className="text-xs font-semibold text-base-content">
-                  Yêu cầu số năm kinh nghiệm
-                </label>
-                <select
-                  value={jobFormDraft.experience}
-                  onChange={(e) => handleChange("experience", e.target.value)}
-                  className="select select-bordered select-sm w-full text-xs sm:text-sm focus:select-primary"
-                >
-                  <option value="Không yêu cầu">Không yêu cầu kinh nghiệm</option>
-                  <option value="Dưới 1 năm">Dưới 1 năm</option>
-                  <option value="1 - 3 năm">1 – 3 năm kinh nghiệm</option>
-                  <option value="3 - 5 năm">3 – 5 năm kinh nghiệm</option>
-                  <option value="Trên 5 năm">Trên 5 năm kinh nghiệm</option>
-                </select>
-              </div>
-
-              {/* Mô tả công việc */}
-              <div className="space-y-1">
+              <div className="space-y-1.5">
                 <div className="flex items-center justify-between">
-                  <label className="text-xs font-semibold text-base-content">
-                    Mô tả công việc (Job Description) <span className="text-error">*</span>
+                  <label className="text-[13px] font-semibold text-[#152329]">
+                    Mô tả công việc (Job Description) <span className="text-[#C83E2B]">*</span>
                   </label>
-                  <span className="text-2xs text-base-content/50">
+                  <span className="text-[12px] text-[#6A7C85] tabular-nums">
                     {jobFormDraft.description.length} ký tự
                   </span>
                 </div>
                 <textarea
-                  rows={4}
+                  rows={5}
                   value={jobFormDraft.description}
                   onChange={(e) => handleChange("description", e.target.value)}
                   placeholder="Mô tả các trách nhiệm hàng ngày, quy trình làm việc và mục tiêu của vị trí..."
-                  className={`textarea textarea-bordered textarea-sm w-full text-xs sm:text-sm focus:textarea-primary leading-relaxed ${
-                    validationErrors.description ? "textarea-error" : ""
+                  className={`w-full p-3 rounded-[4px] border bg-white text-[14px] text-[#152329] placeholder:text-[#6A7C85] leading-relaxed focus:outline-none focus:border-[#005F78] ${
+                    validationErrors.description ? "border-[#C83E2B]" : "border-[#D5E2E7]"
                   }`}
                 />
                 {validationErrors.description && (
-                  <p className="text-xs text-error">{validationErrors.description}</p>
+                  <p className="text-[12px] text-[#C83E2B]">{validationErrors.description}</p>
                 )}
               </div>
 
-              {/* Yêu cầu ứng viên (Dynamic List) */}
-              <div className="space-y-1.5">
+              {/* Yêu cầu ứng viên */}
+              <div className="space-y-2.5">
                 <div className="flex items-center justify-between">
-                  <label className="text-xs font-semibold text-base-content">
+                  <label className="text-[13px] font-semibold text-[#152329]">
                     Yêu cầu ứng viên (Requirements)
                   </label>
                   <button
                     type="button"
                     onClick={() => handleAddItem("requirements")}
-                    className="btn btn-ghost btn-xs text-primary gap-1"
+                    className="h-8 px-3 rounded-[4px] border border-[#D5E2E7] bg-white hover:border-[#005F78] text-[#005F78] text-[12px] font-semibold inline-flex items-center gap-1 transition-colors cursor-pointer"
                   >
                     <Plus className="w-3.5 h-3.5" />
-                    Thêm yêu cầu
+                    <span>Thêm yêu cầu</span>
                   </button>
                 </div>
 
                 <div className="space-y-2">
                   {jobFormDraft.requirements?.map((req, idx) => (
                     <div key={idx} className="flex items-center gap-2">
-                      <span className="w-6 text-center text-xs text-base-content/40 font-bold">
+                      <span className="w-6 text-center text-[12px] text-[#6A7C85] font-semibold tabular-nums">
                         {idx + 1}.
                       </span>
                       <input
@@ -652,12 +681,13 @@ export const CreateJobPostPage = () => {
                         value={req}
                         onChange={(e) => handleUpdateItem("requirements", idx, e.target.value)}
                         placeholder={`Yêu cầu số ${idx + 1}...`}
-                        className="input input-bordered input-sm flex-1 text-xs sm:text-sm focus:input-primary"
+                        className="flex-1 h-9 px-3 rounded-[4px] border border-[#D5E2E7] bg-white text-[13px] text-[#152329] placeholder:text-[#6A7C85] focus:outline-none focus:border-[#005F78]"
                       />
                       <button
                         type="button"
                         onClick={() => handleRemoveItem("requirements", idx)}
-                        className="btn btn-ghost btn-sm btn-square text-error"
+                        className="h-9 w-9 rounded-[4px] border border-[#D5E2E7] bg-white hover:border-[#C83E2B] text-[#6A7C85] hover:text-[#C83E2B] inline-flex items-center justify-center transition-colors cursor-pointer"
+                        title="Xóa dòng"
                       >
                         <Trash2 className="w-4 h-4" />
                       </button>
@@ -666,26 +696,26 @@ export const CreateJobPostPage = () => {
                 </div>
               </div>
 
-              {/* Quyền lợi ứng viên (Dynamic List) */}
-              <div className="space-y-1.5">
+              {/* Quyền lợi */}
+              <div className="space-y-2.5">
                 <div className="flex items-center justify-between">
-                  <label className="text-xs font-semibold text-base-content">
+                  <label className="text-[13px] font-semibold text-[#152329]">
                     Quyền lợi & Đãi ngộ (Benefits)
                   </label>
                   <button
                     type="button"
                     onClick={() => handleAddItem("benefits")}
-                    className="btn btn-ghost btn-xs text-primary gap-1"
+                    className="h-8 px-3 rounded-[4px] border border-[#D5E2E7] bg-white hover:border-[#005F78] text-[#005F78] text-[12px] font-semibold inline-flex items-center gap-1 transition-colors cursor-pointer"
                   >
                     <Plus className="w-3.5 h-3.5" />
-                    Thêm đãi ngộ
+                    <span>Thêm đãi ngộ</span>
                   </button>
                 </div>
 
                 <div className="space-y-2">
                   {jobFormDraft.benefits?.map((ben, idx) => (
                     <div key={idx} className="flex items-center gap-2">
-                      <span className="w-6 text-center text-xs text-base-content/40 font-bold">
+                      <span className="w-6 text-center text-[12px] text-[#6A7C85] font-semibold tabular-nums">
                         {idx + 1}.
                       </span>
                       <input
@@ -693,12 +723,13 @@ export const CreateJobPostPage = () => {
                         value={ben}
                         onChange={(e) => handleUpdateItem("benefits", idx, e.target.value)}
                         placeholder={`Quyền lợi số ${idx + 1}...`}
-                        className="input input-bordered input-sm flex-1 text-xs sm:text-sm focus:input-primary"
+                        className="flex-1 h-9 px-3 rounded-[4px] border border-[#D5E2E7] bg-white text-[13px] text-[#152329] placeholder:text-[#6A7C85] focus:outline-none focus:border-[#005F78]"
                       />
                       <button
                         type="button"
                         onClick={() => handleRemoveItem("benefits", idx)}
-                        className="btn btn-ghost btn-sm btn-square text-error"
+                        className="h-9 w-9 rounded-[4px] border border-[#D5E2E7] bg-white hover:border-[#C83E2B] text-[#6A7C85] hover:text-[#C83E2B] inline-flex items-center justify-center transition-colors cursor-pointer"
+                        title="Xóa dòng"
                       >
                         <Trash2 className="w-4 h-4" />
                       </button>
@@ -706,210 +737,210 @@ export const CreateJobPostPage = () => {
                   ))}
                 </div>
               </div>
-            </div>
-          )}
+            </SectionCard>
+          </motion.div>
+        )}
 
-          {currentStep === 4 && (
-            <div className="space-y-4">
-              {/* Preview Notice */}
-              <div className="bg-emerald-50 p-3.5 rounded-none border-l-4 border-emerald-500 flex items-center justify-between gap-4">
-                <div className="flex items-center gap-3">
-                  <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-                  <div>
-                    <h4 className="font-semibold text-xs sm:text-sm text-emerald-900">
-                      Tin tuyển dụng đã sẵn sàng đăng tải
-                    </h4>
-                    <p className="text-xs text-emerald-800/80">
-                      Kiểm tra lại thông tin tóm tắt bên dưới trước khi bấm xuất bản chính thức.
-                    </p>
-                  </div>
+        {currentStep === 4 && (
+          <motion.div
+            key="step-4"
+            custom={direction}
+            initial={{ x: direction > 0 ? 20 : -20, opacity: 0 }}
+            animate={{ x: 0, opacity: 1 }}
+            exit={{ x: direction < 0 ? 20 : -20, opacity: 0 }}
+            transition={{ duration: 0.16, ease: "easeOut" }}
+            className="space-y-5"
+          >
+            {/* Ready Callout */}
+            <div className="p-4 rounded-[4px] bg-[#F7FAFB] border border-[#E5E9F0] border-l-[3px] border-l-[#1E7B44] flex flex-wrap items-center justify-between gap-4">
+              <div className="flex items-center gap-3">
+                <CheckCircle2 className="w-5 h-5 text-[#1E7B44] shrink-0" />
+                <div>
+                  <h4 className="font-semibold text-[14px] text-[#152329]">
+                    Tin tuyển dụng đã sẵn sàng đăng tải
+                  </h4>
+                  <p className="text-[13px] text-[#465860]">
+                    Kiểm tra lại thông tin bên dưới trước khi xuất bản chính thức.
+                  </p>
                 </div>
-                <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-700 shrink-0">
-                  <span className="w-2 h-2 rounded-full bg-emerald-500" />
-                  Sẵn sàng đăng
-                </span>
               </div>
+              <StatusBadge status="PUBLISHED" size="md" />
+            </div>
 
-              {/* Full Job Preview */}
-              <div className="space-y-4">
-                <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 pb-4 border-b border-base-200">
-                  <div className="space-y-1">
-                    <p className="text-xs font-semibold uppercase tracking-wider text-primary">
-                      {jobFormDraft.industry}
-                    </p>
-                    <h2 className="text-lg sm:text-xl font-bold text-base-content">
-                      {jobFormDraft.title}
-                    </h2>
-                    <p className="text-xs sm:text-sm text-base-content/70 flex items-center gap-2">
-                      <Building2 className="w-4 h-4 text-primary" />
-                      <span>{companyInfo?.companyName || companyInfo?.name || "Chưa đặt tên công ty"}</span>
-                      <span>•</span>
-                      <MapPin className="w-4 h-4 text-base-content/50" />
-                      <span>{jobFormDraft.province}</span>
-                    </p>
-                  </div>
-
-                  <div className="text-left sm:text-right">
-                    <p className="text-xs text-base-content/60 font-medium">Mức thu nhập</p>
-                    <p className="text-base sm:text-lg font-bold text-primary">
-                      {jobFormDraft.salaryType === "RANGE"
-                        ? jobFormDraft.salaryMax && Number(jobFormDraft.salaryMax) > 0
-                          ? `${Number(jobFormDraft.salaryMin || 0) / 1000000} – ${
-                              Number(jobFormDraft.salaryMax) / 1000000
-                            } triệu VNĐ`
-                          : `Từ ${Number(jobFormDraft.salaryMin || 0) / 1000000} triệu VNĐ`
-                        : "Thỏa thuận theo năng lực"}
-                    </p>
-                  </div>
-                </div>
-
-                {/* Key Metrics Row */}
-                <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 p-4 bg-base-200/40 rounded-none border border-base-200">
-                  <div>
-                    <p className="text-2xs text-base-content/50">Cấp bậc</p>
-                    <p className="text-xs font-bold text-base-content mt-0.5">
-                      {JOB_LEVELS.find((l) => l.value === jobFormDraft.jobLevel)?.label ||
-                        jobFormDraft.jobLevel}
-                    </p>
-                  </div>
-                  <div>
-                    <p className="text-2xs text-base-content/50">Hình thức</p>
-                    <p className="text-xs font-bold text-base-content mt-0.5">
-                      {WORK_MODES.find((w) => w.value === jobFormDraft.workMode)?.label ||
-                        jobFormDraft.workMode}
-                    </p>
-                  </div>
-                  <div>
-                    <p className="text-2xs text-base-content/50">Trình độ học vấn</p>
-                    <p className="text-xs font-bold text-base-content mt-0.5">
-                      {EDUCATION_LEVELS.find((el) => el.value === jobFormDraft.educationLevel)?.label ||
-                        jobFormDraft.educationLevel ||
-                        "Không yêu cầu"}
-                    </p>
-                  </div>
-                  <div>
-                    <p className="text-2xs text-base-content/50">Kinh nghiệm</p>
-                    <p className="text-xs font-bold text-base-content mt-0.5">
-                      {jobFormDraft.experience}
-                    </p>
-                  </div>
-                  <div>
-                    <p className="text-2xs text-base-content/50">Giờ làm việc</p>
-                    <p className="text-xs font-bold text-base-content mt-0.5">
-                      {jobFormDraft.workingHours || "Thứ 2 - Thứ 6"}
-                    </p>
-                  </div>
-                  <div>
-                    <p className="text-2xs text-base-content/50">Hạn nộp hồ sơ</p>
-                    <p className="text-xs font-bold text-base-content mt-0.5">
-                      {jobFormDraft.deadline || "Không giới hạn"}
-                    </p>
-                  </div>
-                </div>
-
-                {/* Skills */}
-                <div className="space-y-2">
-                  <h4 className="text-sm font-bold text-base-content">Kỹ năng chuyên môn:</h4>
-                  <div className="flex flex-wrap gap-1.5">
-                    {jobFormDraft.skills.map((s) => (
-                      <span
-                        key={s}
-                        className="px-2.5 py-1 rounded-md bg-base-200 text-base-content text-xs font-medium"
-                      >
-                        {s}
-                      </span>
-                    ))}
-                  </div>
-                </div>
-
-                {/* Description */}
-                <div className="space-y-2">
-                  <h4 className="text-sm font-bold text-base-content">Mô tả công việc:</h4>
-                  <p className="text-sm text-base-content/80 whitespace-pre-line leading-relaxed">
-                    {jobFormDraft.description}
+            {/* Preview Card */}
+            <SectionCard title="Xem trước tin tuyển dụng" size="sm" bodyClassName="p-6 space-y-6">
+              <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 pb-5 border-b border-[#E5E9F0]">
+                <div className="space-y-1.5">
+                  <span className="inline-block px-2.5 py-0.5 rounded-[4px] bg-[#E5F2F6] text-[#005F78] border border-[#B8D7E2] text-[12px] font-semibold">
+                    {jobFormDraft.industry}
+                  </span>
+                  <h2 className="text-[22px] leading-[28px] font-bold text-[#152329]">
+                    {jobFormDraft.title}
+                  </h2>
+                  <p className="text-[13px] text-[#465860] flex flex-wrap items-center gap-2">
+                    <span className="inline-flex items-center gap-1.5">
+                      <Building2 className="w-4 h-4 text-[#005F78]" />
+                      {companyInfo?.companyName || companyInfo?.name || "Chưa đặt tên công ty"}
+                    </span>
+                    <span className="text-slate-300">·</span>
+                    <span className="inline-flex items-center gap-1">
+                      <MapPin className="w-4 h-4 text-[#6A7C85]" />
+                      {jobFormDraft.province}
+                    </span>
                   </p>
                 </div>
 
-                {/* Requirements */}
-                {jobFormDraft.requirements?.filter(Boolean).length > 0 && (
-                  <div className="space-y-2">
-                    <h4 className="text-sm font-bold text-base-content">Yêu cầu ứng viên:</h4>
-                    <ul className="list-disc list-inside space-y-1 text-sm text-base-content/80">
-                      {jobFormDraft.requirements.filter(Boolean).map((r, i) => (
-                        <li key={i}>{r}</li>
-                      ))}
-                    </ul>
-                  </div>
-                )}
-
-                {/* Benefits */}
-                {jobFormDraft.benefits?.filter(Boolean).length > 0 && (
-                  <div className="space-y-2">
-                    <h4 className="text-sm font-bold text-base-content">Quyền lợi được hưởng:</h4>
-                    <ul className="list-disc list-inside space-y-1 text-sm text-base-content/80">
-                      {jobFormDraft.benefits.filter(Boolean).map((b, i) => (
-                        <li key={i}>{b}</li>
-                      ))}
-                    </ul>
-                  </div>
-                )}
+                <div className="sm:text-right shrink-0">
+                  <p className="text-[12px] text-[#6A7C85]">Mức thu nhập</p>
+                  <p className="text-[20px] font-bold text-[#D98218] tabular-nums">
+                    {jobFormDraft.salaryType === "RANGE"
+                      ? `${Number(jobFormDraft.salaryMin || 0) / 1000000} – ${
+                          Number(jobFormDraft.salaryMax || 0) / 1000000
+                        } triệu VNĐ`
+                      : "Thỏa thuận theo năng lực"}
+                  </p>
+                </div>
               </div>
-            </div>
+
+              <dl className="grid grid-cols-2 sm:grid-cols-3 gap-x-6 gap-y-4 py-4 border-y border-[#E5E9F0] text-[13px]">
+                <div>
+                  <dt className="text-[12px] text-[#6A7C85]">Cấp bậc</dt>
+                  <dd className="font-semibold text-[#152329] mt-0.5">
+                    {JOB_LEVELS.find((l) => l.value === jobFormDraft.jobLevel)?.label ||
+                      jobFormDraft.jobLevel}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-[12px] text-[#6A7C85]">Hình thức</dt>
+                  <dd className="font-semibold text-[#152329] mt-0.5">
+                    {WORK_MODES.find((w) => w.value === jobFormDraft.workMode)?.label ||
+                      jobFormDraft.workMode}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-[12px] text-[#6A7C85]">Trình độ học vấn</dt>
+                  <dd className="font-semibold text-[#152329] mt-0.5">
+                    {EDUCATION_LEVELS.find((el) => el.value === jobFormDraft.educationLevel)?.label ||
+                      jobFormDraft.educationLevel ||
+                      "Không yêu cầu"}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-[12px] text-[#6A7C85]">Kinh nghiệm</dt>
+                  <dd className="font-semibold text-[#152329] mt-0.5">{jobFormDraft.experience}</dd>
+                </div>
+                <div>
+                  <dt className="text-[12px] text-[#6A7C85]">Giờ làm việc</dt>
+                  <dd className="font-semibold text-[#152329] mt-0.5">
+                    {jobFormDraft.workingHours || "Thứ 2 - Thứ 6"}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-[12px] text-[#6A7C85]">Hạn nộp hồ sơ</dt>
+                  <dd className="font-semibold text-[#152329] tabular-nums mt-0.5">
+                    {jobFormDraft.deadline || "Không giới hạn"}
+                  </dd>
+                </div>
+              </dl>
+
+              <div className="space-y-2">
+                <h4 className="text-[14px] font-semibold text-[#152329]">Kỹ năng chuyên môn</h4>
+                <div className="flex flex-wrap gap-1.5">
+                  {jobFormDraft.skills.map((s) => (
+                    <span
+                      key={s}
+                      className="px-2.5 py-0.5 rounded-[4px] text-[12px] font-semibold bg-[#E5F2F6] text-[#005F78] border border-[#B8D7E2]"
+                    >
+                      {s}
+                    </span>
+                  ))}
+                </div>
+              </div>
+
+              <div className="space-y-1.5">
+                <h4 className="text-[14px] font-semibold text-[#152329]">Mô tả công việc</h4>
+                <p className="text-[14px] text-[#465860] whitespace-pre-line leading-relaxed">
+                  {jobFormDraft.description}
+                </p>
+              </div>
+
+              {jobFormDraft.requirements?.filter(Boolean).length > 0 && (
+                <div className="space-y-1.5">
+                  <h4 className="text-[14px] font-semibold text-[#152329]">Yêu cầu ứng viên</h4>
+                  <ul className="list-disc list-inside space-y-1 text-[14px] text-[#465860]">
+                    {jobFormDraft.requirements.filter(Boolean).map((r, i) => (
+                      <li key={i}>{r}</li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+
+              {jobFormDraft.benefits?.filter(Boolean).length > 0 && (
+                <div className="space-y-1.5">
+                  <h4 className="text-[14px] font-semibold text-[#152329]">Quyền lợi được hưởng</h4>
+                  <ul className="list-disc list-inside space-y-1 text-[14px] text-[#465860]">
+                    {jobFormDraft.benefits.filter(Boolean).map((b, i) => (
+                      <li key={i}>{b}</li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+            </SectionCard>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Sticky Action Footer */}
+      <div className="bg-white p-4 rounded-[4px] border border-[#D5E2E7] shadow-float flex items-center justify-between sticky bottom-4 z-20">
+        <div>
+          {currentStep > 1 && (
+            <button
+              type="button"
+              onClick={handlePrevStep}
+              className="h-9 px-3.5 rounded-[4px] border border-[#D5E2E7] bg-white hover:border-[#005F78] text-[13px] font-semibold text-[#465860] hover:text-[#152329] inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+            >
+              <ArrowLeft className="w-4 h-4" />
+              <span>Quay lại</span>
+            </button>
           )}
         </div>
 
-        {/* Action Footer tích hợp cuối khối form */}
-        <div className="px-6 py-4 bg-base-200/30 border-t border-base-200 flex items-center justify-between">
-          <div>
-            {currentStep > 1 && (
+        <div className="flex items-center gap-2.5">
+          {currentStep < 4 ? (
+            <button
+              type="button"
+              onClick={handleNextStep}
+              className="h-9 px-5 rounded-[4px] bg-[#005F78] hover:bg-[#004457] text-white text-[13px] font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+            >
+              <span>Tiếp tục</span>
+              <ArrowRight className="w-4 h-4" />
+            </button>
+          ) : (
+            <>
               <button
                 type="button"
-                onClick={handlePrevStep}
-                className="btn btn-ghost btn-sm gap-1.5"
+                onClick={() => handleSubmit(true)}
+                disabled={saving}
+                className="h-9 px-4 rounded-[4px] border border-[#D5E2E7] bg-white hover:border-[#005F78] text-[13px] font-semibold text-[#465860] inline-flex items-center gap-1.5 transition-colors cursor-pointer"
               >
-                <ArrowLeft className="w-4 h-4" />
-                <span>Quay lại</span>
+                <Save className="w-4 h-4" />
+                <span>Lưu nháp</span>
               </button>
-            )}
-          </div>
-
-          <div className="flex items-center gap-2">
-            {currentStep < 4 ? (
               <button
                 type="button"
-                onClick={handleNextStep}
-                className="btn btn-primary btn-sm text-white px-5 gap-1.5"
+                onClick={() => handleSubmit(false)}
+                disabled={saving}
+                className="h-9 px-5 rounded-[4px] bg-[#D98218] hover:bg-[#BF6F0E] disabled:opacity-60 text-white text-[13px] font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
               >
-                <span>Tiếp tục</span>
-                <ArrowRight className="w-4 h-4" />
+                {saving ? (
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                ) : (
+                  <Send className="w-4 h-4" />
+                )}
+                <span>{saving ? "Đang xuất bản..." : "Đăng tin ngay"}</span>
               </button>
-            ) : (
-              <>
-                <button
-                  type="button"
-                  onClick={() => handleSubmit(true)}
-                  disabled={saving}
-                  className="btn btn-ghost btn-sm gap-1.5"
-                >
-                  <Save className="w-4 h-4" />
-                  <span>Lưu nháp</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => handleSubmit(false)}
-                  disabled={saving}
-                  className="btn btn-primary btn-sm text-white px-6 gap-1.5"
-                >
-                  {saving ? (
-                    <span className="loading loading-spinner loading-xs" />
-                  ) : (
-                    <Send className="w-4 h-4" />
-                  )}
-                  <span>{saving ? "Đang xuất bản..." : "Đăng tin ngay"}</span>
-                </button>
-              </>
-            )}
-          </div>
+            </>
+          )}
         </div>
       </div>
     </div>

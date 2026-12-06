@@ -1,6 +1,7 @@
-import React, { useState, useRef, useEffect, useMemo } from 'react';
-import { ChevronDown, Check, RotateCcw, Filter } from 'lucide-react';
+import React, { useState, useEffect, useMemo } from 'react';
+import { RotateCcw, SlidersHorizontal } from 'lucide-react';
 import { useJobStore } from '@/store/useJobStore';
+import { SelectDropdown } from '@/components/common/SelectDropdown';
 import {
   SALARY_OPTIONS,
   EXPERIENCE_OPTIONS,
@@ -12,41 +13,24 @@ import jobApi from '../services/jobApi';
 
 export const JobFilterBar = () => {
   const { filters, setFilter, resetFilters } = useJobStore();
-  const [activeDropdown, setActiveDropdown] = useState(null);
   const [adminOccupations, setAdminOccupations] = useState([]);
-  const containerRef = useRef(null);
 
-  // Tải danh sách ngành nghề thực tế do Admin quản lý từ cơ sở dữ liệu
   useEffect(() => {
     let isMounted = true;
     jobApi
       .getOccupations()
       .then((data) => {
         if (isMounted && Array.isArray(data) && data.length > 0) {
-          setAdminOccupations(data);
+          setAdminOccupations(
+            data.filter((occ) => occ?.occupationName && occ.occupationName.trim().length > 2),
+          );
         }
       })
-      .catch((err) => {
-        console.warn('[JobFilterBar] Lỗi tải danh mục ngành nghề từ admin:', err?.message || err);
-      });
+      .catch(() => {});
     return () => {
       isMounted = false;
     };
   }, []);
-
-  useEffect(() => {
-    const handleClickOutside = (event) => {
-      if (containerRef.current && !containerRef.current.contains(event.target)) {
-        setActiveDropdown(null);
-      }
-    };
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, []);
-
-  const toggleDropdown = (key) => {
-    setActiveDropdown((prev) => (prev === key ? null : key));
-  };
 
   const hasActiveFilters =
     filters.salary !== 'all' ||
@@ -55,144 +39,67 @@ export const JobFilterBar = () => {
     filters.industry !== 'all' ||
     filters.level !== 'all';
 
-  // Đồng bộ options ngành nghề: Ưu tiên dữ liệu từ Admin Occupations
   const industryOptions = useMemo(() => {
     if (adminOccupations && adminOccupations.length > 0) {
       return [
-        { value: 'all', label: 'Tất cả ngành nghề' },
+        { value: 'all', label: 'Tất cả chuyên môn' },
         ...adminOccupations.map((occ) => ({
           value: occ.occupationId,
-          label: occ.occupationName,
+          label: occ.occupationName.replace(/\s*\(.*?\)\s*/g, '').trim(),
         })),
       ];
     }
     return [
-      { value: 'all', label: 'Tất cả ngành nghề' },
+      { value: 'all', label: 'Tất cả chuyên môn' },
       ...INDUSTRY_OPTIONS.filter((o) => o.value !== 'all'),
     ];
   }, [adminOccupations]);
 
   const filterConfigs = [
-    {
-      key: 'salary',
-      label: 'Mức lương',
-      options: SALARY_OPTIONS,
-      currentValue: filters.salary,
-    },
-    {
-      key: 'experience',
-      label: 'Kinh nghiệm',
-      options: EXPERIENCE_OPTIONS,
-      currentValue: filters.experience,
-    },
-    {
-      key: 'workType',
-      label: 'Hình thức làm việc',
-      options: WORK_TYPE_OPTIONS,
-      currentValue: filters.workType,
-    },
-    {
-      key: 'industry',
-      label: 'Ngành nghề',
-      options: industryOptions,
-      currentValue: filters.industry,
-    },
-    {
-      key: 'level',
-      label: 'Cấp bậc',
-      options: LEVEL_OPTIONS,
-      currentValue: filters.level,
-    },
+    { key: 'salary', label: 'Mức lương', options: SALARY_OPTIONS, currentValue: filters.salary, width: 'w-52' },
+    { key: 'experience', label: 'Kinh nghiệm', options: EXPERIENCE_OPTIONS, currentValue: filters.experience, width: 'w-52' },
+    { key: 'workType', label: 'Hình thức', options: WORK_TYPE_OPTIONS, currentValue: filters.workType, width: 'w-48' },
+    { key: 'industry', label: 'Chuyên môn', options: industryOptions, currentValue: filters.industry, width: 'w-72' },
+    { key: 'level', label: 'Cấp bậc', options: LEVEL_OPTIONS, currentValue: filters.level, width: 'w-48' },
   ];
 
   return (
-    <div
-      ref={containerRef}
-      className="bg-base-100 border border-base-200/90 rounded-2xl p-3.5 shadow-xs mb-6"
-    >
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        {/* Nhóm Bộ lọc bên trái */}
+    <div className="bg-white border border-[#D5E2E7] rounded-[4px] p-3.5 mb-5">
+      <div className="flex flex-wrap items-center justify-between gap-2.5">
         <div className="flex flex-wrap items-center gap-2">
-          <div className="inline-flex items-center gap-1.5 font-bold text-sm text-base-content mr-1">
-            <Filter className="w-4 h-4 text-primary" />
+          <span className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-[#152329] mr-1">
+            <SlidersHorizontal className="w-3.5 h-3.5 text-[#005F78]" />
             <span>Bộ lọc</span>
-          </div>
+          </span>
 
           {filterConfigs.map((cfg) => {
             const isSelected = cfg.currentValue !== 'all';
-            const currentLabel =
-              cfg.options.find((o) => o.value === cfg.currentValue)?.label || cfg.label;
-            const isOpen = activeDropdown === cfg.key;
-
             return (
-              <div key={cfg.key} className="relative">
-                <button
-                  type="button"
-                  onClick={() => toggleDropdown(cfg.key)}
-                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs sm:text-sm font-medium transition cursor-pointer ${
-                    isSelected
-                      ? 'border-primary bg-primary text-white shadow-xs'
-                      : 'border-base-300 bg-base-100 text-base-content/80 hover:border-primary/50 hover:bg-base-200/50'
-                  }`}
-                >
-                  <span className="truncate max-w-[130px] sm:max-w-[160px]">
-                    {isSelected ? currentLabel : cfg.label}
-                  </span>
-                  <ChevronDown
-                    className={`w-3.5 h-3.5 transition-transform duration-200 ${
-                      isOpen ? 'rotate-180' : ''
-                    }`}
-                  />
-                </button>
-
-                {/* Popover Dropdown Menu - Đã thu gọn và có lăn chuột cuộn mượt */}
-                {isOpen && (
-                  <div
-                    className={`absolute top-full left-0 mt-2 bg-base-100 border border-base-200 rounded-xl shadow-xl py-1.5 z-30 animate-in fade-in zoom-in-95 duration-150 max-h-60 overflow-y-auto ${
-                      cfg.key === 'industry' ? 'w-72 sm:w-80' : 'w-52'
-                    }`}
-                  >
-                    {cfg.options.map((opt) => {
-                      const isOptionActive = cfg.currentValue === opt.value;
-                      return (
-                        <button
-                          key={opt.value}
-                          type="button"
-                          onClick={() => {
-                            setFilter(cfg.key, opt.value);
-                            setActiveDropdown(null);
-                          }}
-                          className={`w-full text-left px-3.5 py-2 text-xs sm:text-sm flex items-center justify-between transition hover:bg-base-200/70 cursor-pointer ${
-                            isOptionActive
-                              ? 'font-bold text-primary bg-primary/10'
-                              : 'text-base-content/80'
-                          }`}
-                        >
-                          <span className="truncate pr-2">{opt.label}</span>
-                          {isOptionActive && <Check className="w-4 h-4 text-primary shrink-0" />}
-                        </button>
-                      );
-                    })}
-                  </div>
-                )}
-              </div>
+              <SelectDropdown
+                key={cfg.key}
+                value={isSelected ? cfg.currentValue : '__placeholder__'}
+                onChange={(val) => setFilter(cfg.key, val)}
+                options={cfg.options}
+                placeholder={cfg.label}
+                active={isSelected}
+                menuWidthClass={cfg.width}
+                buttonClassName="max-w-[200px]"
+                ariaLabel={cfg.label}
+              />
             );
           })}
         </div>
 
-        {/* Nút Xóa bộ lọc */}
-        <button
-          type="button"
-          onClick={resetFilters}
-          className={`btn btn-ghost btn-xs h-8 px-3 rounded-xl text-xs font-semibold gap-1.5 transition-colors cursor-pointer ${
-            hasActiveFilters
-              ? 'text-error bg-error/10 hover:bg-error/20'
-              : 'text-base-content/60 hover:text-base-content hover:bg-base-200'
-          }`}
-        >
-          <RotateCcw className="w-3.5 h-3.5" />
-          <span>Xóa bộ lọc</span>
-        </button>
+        {hasActiveFilters && (
+          <button
+            type="button"
+            onClick={resetFilters}
+            className="inline-flex items-center gap-1.5 h-9 px-3 rounded-[4px] text-[13px] font-medium text-[#D98218] hover:bg-[#F4F7F9] transition-colors cursor-pointer"
+          >
+            <RotateCcw className="w-3.5 h-3.5" />
+            <span>Xóa bộ lọc</span>
+          </button>
+        )}
       </div>
     </div>
   );

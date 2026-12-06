@@ -2,9 +2,13 @@ import React, { useEffect, useState } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { AppHeader } from '@/components/common/AppHeader';
 import { AppFooter } from '@/components/common/AppFooter';
+import { CompanyLogo } from '@/components/common/CompanyLogo';
+import { SectionCard } from '@/components/common/SectionCard';
+import { PageBreadcrumb } from '@/components/common/PageBreadcrumb';
 import { JobCard } from '@/features/job/components/JobCard';
 import { JobDetailModal } from '@/features/company/components/JobDetailModal';
 import { ReportJobModal } from '@/features/job/components/ReportJobModal';
+import { Button, EmptyState, Salary, Tag } from '@/components/ui';
 import { useJobStore } from '@/store/useJobStore';
 import { useAuthStore } from '@/store/useAuthStore';
 import { jobApi } from '@/features/job/services/jobApi';
@@ -18,18 +22,15 @@ import {
   GraduationCap,
   Users,
   Clock,
-  Banknote,
   Bookmark,
   Share2,
   ArrowLeft,
   CheckCircle2,
-  Sparkles,
   Send,
   ExternalLink,
   ShieldCheck,
   AlertCircle,
   ShieldAlert,
-  HelpCircle,
   Loader2,
 } from 'lucide-react';
 
@@ -56,7 +57,6 @@ export const JobDetailPage = () => {
   const [checkingApplied, setCheckingApplied] = useState(false);
   const [toastMessage, setToastMessage] = useState('');
   const [copied, setCopied] = useState(false);
-  const [imgError, setImgError] = useState(false);
 
   useEffect(() => {
     if (id) {
@@ -69,7 +69,6 @@ export const JobDetailPage = () => {
     }
   }, [id, fetchJobDetail, isAuthenticated, user?.role, fetchSavedJobs]);
 
-  // Kiểm tra xem ứng viên đã nộp đơn vào công việc này chưa
   useEffect(() => {
     let isMounted = true;
     const targetJobId = job?.id || id;
@@ -88,10 +87,10 @@ export const JobDetailPage = () => {
           const appList = Array.isArray(myAppsRes)
             ? myAppsRes
             : Array.isArray(myAppsRes?.data)
-            ? myAppsRes.data
-            : Array.isArray(myAppsRes?.items)
-            ? myAppsRes.items
-            : [];
+              ? myAppsRes.data
+              : Array.isArray(myAppsRes?.items)
+                ? myAppsRes.items
+                : [];
 
           const foundInList = appList.some((app) => {
             if (app.applicationStatus === 'WITHDRAWN') return false;
@@ -103,8 +102,7 @@ export const JobDetailPage = () => {
 
           setHasApplied(directCheck || foundInList);
         })
-        .catch((err) => {
-          console.warn('[JobDetailPage] Lỗi kiểm tra trạng thái ứng tuyển:', err);
+        .catch(() => {
           if (isMounted) setHasApplied(false);
         })
         .finally(() => {
@@ -124,16 +122,18 @@ export const JobDetailPage = () => {
     : false;
   const isReported = job ? isJobReported(job.id) : false;
 
-  // Đồng bộ kiểm tra trực tiếp trạng thái lưu việc làm với backend
   useEffect(() => {
     if (targetJobId && isAuthenticated && user?.role !== 'RECRUITER') {
-      jobApi.checkIsJobSaved(targetJobId).then((res) => {
-        if (res?.isSaved) {
-          useJobStore.setState((state) => ({
-            savedJobIds: [...new Set([...state.savedJobIds, targetJobId])],
-          }));
-        }
-      }).catch(() => {});
+      jobApi
+        .checkIsJobSaved(targetJobId)
+        .then((res) => {
+          if (res?.isSaved) {
+            useJobStore.setState((state) => ({
+              savedJobIds: [...new Set([...state.savedJobIds, targetJobId])],
+            }));
+          }
+        })
+        .catch(() => {});
     }
   }, [targetJobId, isAuthenticated, user?.role]);
 
@@ -145,25 +145,18 @@ export const JobDetailPage = () => {
 
   const handleApplySuccess = (jobTitle) => {
     setHasApplied(true);
-    setToastMessage(`Nộp đơn ứng tuyển thành công vị trí: ${jobTitle}!`);
+    setToastMessage(`Đã nộp đơn ứng tuyển vị trí: ${jobTitle}. Theo dõi tại Đơn của tôi.`);
     setTimeout(() => setToastMessage(''), 4500);
   };
 
   if (loading) {
     return (
-      <div className="min-h-screen flex flex-col bg-base-200/30 text-base-content">
+      <div className="min-h-screen flex flex-col bg-[#F4F7F9] text-[#152329]">
         <AppHeader />
-        <main className="flex-1 max-w-6xl w-full mx-auto px-4 py-8">
-          <div className="h-6 w-32 bg-base-200 animate-pulse rounded-lg mb-6" />
-          <div className="card bg-base-100 border border-base-200 p-8 rounded-2xl animate-pulse space-y-6 mb-8">
-            <div className="flex gap-4">
-              <div className="w-20 h-20 bg-base-200 rounded-xl" />
-              <div className="flex-1 space-y-3">
-                <div className="h-6 bg-base-200 rounded w-2/3" />
-                <div className="h-4 bg-base-200 rounded w-1/3" />
-              </div>
-            </div>
-            <div className="h-12 bg-base-200 rounded-xl w-full" />
+        <main className="flex-1 max-w-[1384px] w-full mx-auto px-4 sm:px-6 py-7">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+            <div className="lg:col-span-8 bg-white border border-[#D5E2E7] rounded-[4px] p-6 h-[520px] animate-pulse" />
+            <div className="lg:col-span-4 bg-white border border-[#D5E2E7] rounded-[4px] p-6 h-[380px] animate-pulse" />
           </div>
         </main>
         <AppFooter />
@@ -173,23 +166,15 @@ export const JobDetailPage = () => {
 
   if (error || !job) {
     return (
-      <div className="min-h-screen flex flex-col bg-base-200/30 text-base-content">
+      <div className="min-h-screen flex flex-col bg-[#F4F7F9] text-[#152329]">
         <AppHeader />
-        <main className="flex-1 max-w-4xl w-full mx-auto px-4 py-16 text-center">
-          <div className="card bg-base-100 border border-base-200 p-10 rounded-2xl shadow-xs">
-            <AlertCircle className="w-16 h-16 text-error mx-auto mb-4" />
-            <h2 className="text-xl font-bold text-base-content mb-2">
-              Không tìm thấy tin tuyển dụng
-            </h2>
-            <p className="text-sm text-base-content/60 max-w-md mx-auto mb-6">
-              Tin tuyển dụng này có thể đã hết hạn hoặc tạm dừng nhận hồ sơ.
-            </p>
-            <div className="flex justify-center gap-3">
-              <Link to="/jobs" className="btn btn-primary rounded-xl text-white">
-                Xem việc làm khác
-              </Link>
-            </div>
-          </div>
+        <main className="flex-1 max-w-4xl w-full mx-auto px-4 py-14">
+          <EmptyState
+            title="Không tìm thấy tin tuyển dụng"
+            description="Tin tuyển dụng này có thể đã hết hạn hoặc tạm dừng nhận hồ sơ."
+            actionLabel="Xem việc làm khác"
+            onAction={() => navigate('/jobs')}
+          />
         </main>
         <AppFooter />
       </div>
@@ -200,496 +185,379 @@ export const JobDetailPage = () => {
   const isDraft = job?.status === 'DRAFT';
   const isClosed = ['CLOSED', 'EXPIRED', 'AUTO_HIDDEN', 'BANNED'].includes(job?.status);
 
-  const companyInitials = (company.name || 'DN')
-    .split(' ')
-    .map((w) => w[0])
-    .filter(Boolean)
-    .slice(0, 2)
-    .join('')
-    .toUpperCase();
-
   return (
-    <div className="min-h-screen flex flex-col bg-base-200/30 text-base-content font-sans">
+    <div className="min-h-screen flex flex-col bg-[#F4F7F9] text-[#152329] font-sans">
       <AppHeader />
 
-      <main className="flex-1 max-w-6xl w-full mx-auto px-4 py-6">
-        {/* Breadcrumb quay lại */}
-        <div className="flex items-center gap-2 text-xs sm:text-sm text-base-content/60 mb-5">
-          <button
-            onClick={() => navigate('/jobs')}
-            className="hover:text-primary transition-colors flex items-center gap-1 font-medium cursor-pointer"
-          >
-            <ArrowLeft className="w-4 h-4" />
-            <span>Việc làm</span>
-          </button>
-          <span>/</span>
-          <span className="truncate max-w-xs sm:max-w-md text-base-content/90 font-semibold">
-            {job.title}
-          </span>
-        </div>
+      {/* Khung rộng đồng bộ 1384px với Header, tỉ lệ 2:1 (8/12 trái, 4/12 phải) */}
+      <main className="flex-1 max-w-[1384px] w-full mx-auto px-4 sm:px-6 py-6 space-y-5">
+        <PageBreadcrumb
+          items={[
+            { label: 'Trang chủ', to: '/' },
+            { label: 'Việc làm', to: '/jobs' },
+            { label: job.title },
+          ]}
+        />
 
-        {/* Cảnh báo trạng thái tin tuyển dụng: DRAFT hoặc CLOSED */}
         {isDraft && (
-          <div className="alert alert-warning mb-6 shadow-xs rounded-2xl flex items-start sm:items-center gap-3 border border-warning/30 bg-warning/10 text-warning-content">
-            <AlertCircle className="w-5 h-5 text-warning shrink-0 mt-0.5 sm:mt-0" />
-            <div className="text-xs sm:text-sm leading-relaxed">
-              <span className="font-bold">Bản nháp:</span> Tin tuyển dụng này hiện đang được lưu dưới dạng bản nháp và chưa được Nhà tuyển dụng phát hành công khai. Hệ thống tạm thời đóng chức năng nộp đơn ứng tuyển cho vị trí này.
+          <div className="mb-4 p-4 rounded-[4px] border border-amber-200 bg-amber-50 text-amber-900 flex items-start gap-3 text-[13px]">
+            <AlertCircle className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
+            <div>
+              <strong>Bản nháp:</strong> Tin tuyển dụng này chưa phát hành công khai.
             </div>
           </div>
         )}
 
         {isClosed && (
-          <div className="alert alert-error mb-6 shadow-xs rounded-2xl flex items-start sm:items-center gap-3 border border-error/30 bg-error/10 text-error">
-            <AlertCircle className="w-5 h-5 shrink-0 mt-0.5 sm:mt-0" />
-            <div className="text-xs sm:text-sm leading-relaxed">
-              <span className="font-bold">Đã đóng tuyển dụng:</span> Tin tuyển dụng này đã hết hạn hoặc tạm dừng nhận hồ sơ.
+          <div className="mb-4 p-4 rounded-[4px] border border-red-200 bg-red-50 text-red-800 flex items-start gap-3 text-[13px]">
+            <AlertCircle className="w-5 h-5 text-red-600 shrink-0 mt-0.5" />
+            <div>
+              <strong>Đã đóng tuyển dụng:</strong> Tin tuyển dụng này đã hết hạn hoặc tạm dừng nhận hồ sơ.
             </div>
           </div>
         )}
 
-        {/* ── BANNER HEADER CÔNG VIỆC CHÍNH ── */}
-        <div className="card bg-base-100 border border-base-200/90 rounded-3xl p-6 sm:p-8 shadow-xs mb-8">
-          <div className="flex flex-col md:flex-row md:items-start justify-between gap-6">
-            {/* Cột trái: Logo & Thông tin công việc */}
-            <div className="flex items-start gap-5">
-              <div className="w-20 h-20 rounded-2xl bg-base-100 border border-base-200 ring-1 ring-base-200/60 shadow-sm flex items-center justify-center overflow-hidden shrink-0">
-                {company.logo && !imgError ? (
-                  <img
-                    src={company.logo}
-                    alt={company.name}
-                    className="w-full h-full object-cover"
-                    onError={() => setImgError(true)}
-                  />
-                ) : (
-                  <div className="w-full h-full bg-primary/10 text-primary flex items-center justify-center font-bold text-xl select-none">
-                    {companyInitials || <Building2 className="w-8 h-8" />}
-                  </div>
-                )}
-              </div>
-
-              <div className="space-y-2 flex-1">
-                <div className="flex items-center gap-2">
-                  <span className="badge badge-primary text-white text-2xs font-bold py-1 px-2.5">
-                    {job.industry || 'Tuyển dụng trực tiếp'}
-                  </span>
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+          {/* CỘT TRÁI (8/12 = ~766px): Card trắng p-6 rounded-[4px] */}
+          <div className="lg:col-span-8 space-y-4">
+            {/* Header & CTA Card */}
+            <div className="bg-white rounded-[4px] border border-[#E5E9F0] p-6 space-y-5">
+              <div className="space-y-2">
+                <div className="flex items-center gap-2 flex-wrap">
+                  {job.industry && (
+                    <span className="px-2.5 py-0.5 rounded-[4px] bg-[#E5F2F6] text-[#005F78] text-[12px] font-medium">
+                      {job.industry}
+                    </span>
+                  )}
                   {job.isHot && (
-                    <span className="badge badge-error/15 text-error text-2xs font-bold border-0">
+                    <span className="px-2 py-0.5 rounded-[4px] bg-[#FEF5E7] text-[#D98218] text-[12px] font-semibold">
                       Tuyển gấp
                     </span>
                   )}
                 </div>
 
-                <h1 className="text-xl sm:text-2xl md:text-3xl font-extrabold text-base-content tracking-tight">
+                <h1 className="text-[20px] sm:text-[22px] leading-[28px] font-semibold text-[#152329]">
                   {job.title}
                 </h1>
 
-                <div className="flex items-center gap-2 flex-wrap">
-                  {job.companyId ? (
-                    <Link
-                      to={`/companies/${job.companyId}`}
-                      className="text-sm sm:text-base font-semibold text-primary hover:underline flex items-center gap-1.5"
-                    >
-                      <Building2 className="w-4 h-4 text-primary" />
-                      <span>{company.name}</span>
-                    </Link>
-                  ) : (
-                    <span className="text-sm sm:text-base font-semibold text-base-content/80 flex items-center gap-1.5">
-                      <Building2 className="w-4 h-4 text-primary" />
-                      <span>{company.name}</span>
+                <div className="flex flex-wrap items-center gap-x-5 gap-y-2 pt-1 text-[14px] text-[#465860]">
+                  <Salary value={job.salary} size="lg" />
+                  <span className="inline-flex items-center gap-1.5">
+                    <MapPin className="w-4 h-4 text-[#6A7C85]" />
+                    {job.province || job.location}
+                  </span>
+                  {job.deadline && (
+                    <span className="inline-flex items-center gap-1.5">
+                      <Calendar className="w-4 h-4 text-[#6A7C85]" />
+                      Hạn nộp: <strong className="text-[#152329] tabular-nums">{job.deadline}</strong>
                     </span>
                   )}
-
-                  {company.isVerified && (
-                    <CheckCircle2
-                      className="w-4 h-4 text-success"
-                      title="Doanh nghiệp đã xác thực"
-                    />
-                  )}
-                </div>
-
-                {/* Thông tin nhanh: Lương, Địa điểm, Hạn */}
-                <div className="flex flex-wrap items-center gap-y-2 gap-x-5 pt-2 text-xs sm:text-sm text-base-content/70">
-                  <div className="flex items-center gap-1.5 font-bold text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/40 px-3 py-1 rounded-xl border border-emerald-200/60">
-                    <Banknote className="w-4 h-4" />
-                    <span>{job.salary}</span>
-                  </div>
-
-                  <div className="flex items-center gap-1.5">
-                    <MapPin className="w-4 h-4 text-base-content/40" />
-                    <span>{job.province || job.location}</span>
-                  </div>
-
-                  <div className="flex items-center gap-1.5">
-                    <Calendar className="w-4 h-4 text-base-content/40" />
-                    <span>
-                      Hạn nộp: <strong className="text-base-content">{job.deadline}</strong>
-                    </span>
-                  </div>
                 </div>
               </div>
-            </div>
 
-            {/* Cột phải: Các nút CTA Ứng tuyển & Lưu tin */}
-            <div className="flex md:flex-col items-center md:items-end justify-between md:justify-start gap-3 shrink-0 pt-4 md:pt-0 border-t md:border-t-0 border-base-200">
-              {checkingApplied ? (
-                <button
-                  type="button"
-                  disabled
-                  className="btn btn-primary px-8 h-12 rounded-xl text-white font-bold text-sm shadow-md flex items-center gap-2 cursor-wait flex-1 md:flex-initial opacity-80"
-                >
-                  <Loader2 className="w-4 h-4 animate-spin" />
-                  <span>Đang kiểm tra...</span>
-                </button>
-              ) : hasApplied ? (
-                <Link
-                  to="/my-applications"
-                  className="btn btn-success text-white px-8 h-12 rounded-xl font-bold text-sm shadow-md hover:shadow-lg transition-all flex items-center gap-2 cursor-pointer flex-1 md:flex-initial"
-                  title="Bạn đã nộp hồ sơ cho việc làm này. Nhấn để quản lý đơn ứng tuyển."
-                >
-                  <CheckCircle2 className="w-5 h-5 stroke-[2.2]" />
-                  <span>Đã ứng tuyển</span>
-                </Link>
-              ) : isDraft ? (
-                <button
-                  type="button"
-                  disabled
-                  className="btn btn-disabled bg-base-300 text-base-content/60 px-8 h-12 rounded-xl font-bold text-sm flex items-center gap-2 cursor-not-allowed flex-1 md:flex-initial"
-                  title="Tin tuyển dụng này đang là bản nháp, chưa mở nhận hồ sơ."
-                >
-                  <Clock className="w-4 h-4" />
-                  <span>Bản nháp (Chưa mở nộp đơn)</span>
-                </button>
-              ) : isClosed ? (
-                <button
-                  type="button"
-                  disabled
-                  className="btn btn-disabled bg-base-300 text-base-content/60 px-8 h-12 rounded-xl font-bold text-sm flex items-center gap-2 cursor-not-allowed flex-1 md:flex-initial"
-                  title="Tin tuyển dụng đã hết hạn hoặc tạm dừng nhận hồ sơ."
-                >
-                  <Clock className="w-4 h-4" />
-                  <span>Đã đóng tuyển dụng</span>
-                </button>
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => setIsApplyModalOpen(true)}
-                  className="btn btn-primary px-8 h-12 rounded-xl text-white font-bold text-sm shadow-md hover:shadow-lg transition-all flex items-center gap-2 cursor-pointer flex-1 md:flex-initial"
-                >
-                  <Send className="w-4 h-4" />
-                  <span>Ứng tuyển ngay</span>
-                </button>
-              )}
+              {/* Thanh nút Nộp đơn lớn (445px / flex-1) màu Đỏ Gạch #D98218 */}
+              <div className="flex flex-wrap items-center gap-3 pt-1">
+                {checkingApplied ? (
+                  <Button variant="primary" size="md" disabled className="flex-1 min-w-[220px]">
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                    <span>Đang kiểm tra...</span>
+                  </Button>
+                ) : hasApplied ? (
+                  <Link
+                    to="/my-applications"
+                    className="flex-1 min-w-[220px] h-10 px-6 rounded-[4px] bg-[#005F78] hover:bg-[#004457] text-white font-semibold text-[14px] transition-colors inline-flex items-center justify-center gap-2"
+                  >
+                    <CheckCircle2 className="w-4 h-4 text-white" />
+                    <span>Đã ứng tuyển · Xem tiến độ</span>
+                  </Link>
+                ) : isDraft || isClosed ? (
+                  <Button variant="secondary" size="md" disabled className="flex-1 min-w-[220px]">
+                    <Clock className="w-4 h-4" />
+                    <span>{isDraft ? 'Bản nháp' : 'Đã đóng tuyển dụng'}</span>
+                  </Button>
+                ) : (
+                  <Button
+                    variant="cta"
+                    size="md"
+                    onClick={() => setIsApplyModalOpen(true)}
+                    className="flex-1 min-w-[220px] h-10"
+                  >
+                    <Send className="w-4 h-4" />
+                    <span>Ứng tuyển ngay</span>
+                  </Button>
+                )}
 
-              <div className="flex items-center gap-2">
                 <button
                   type="button"
                   onClick={() => toggleSaveJob(targetJobId)}
-                  className={`btn btn-ghost btn-sm h-10 px-3.5 rounded-xl border border-base-300 gap-1.5 font-medium transition ${
+                  className={`h-10 px-4 rounded-[4px] border bg-white text-[14px] font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
                     isSaved
-                      ? 'text-primary border-primary bg-primary/10'
-                      : 'text-base-content/70 hover:text-base-content hover:bg-base-200'
+                      ? 'border-[#D98218] text-[#152329] hover:bg-[#F7FAFB]'
+                      : 'border-[#CBD5E1] text-[#152329] hover:border-[#005F78]'
                   }`}
-                  title={isSaved ? 'Đã lưu việc làm' : 'Lưu tin'}
                 >
-                  <Bookmark className={`w-4 h-4 ${isSaved ? 'fill-current' : ''}`} />
-                  <span className="hidden sm:inline">{isSaved ? 'Đã lưu' : 'Lưu tin'}</span>
+                  <Bookmark
+                    className={`w-4 h-4 ${
+                      isSaved ? 'fill-[#D98218] text-[#D98218]' : 'text-[#465860]'
+                    }`}
+                  />
+                  <span>{isSaved ? 'Đã lưu' : 'Lưu tin'}</span>
                 </button>
 
                 <button
                   type="button"
                   onClick={handleShare}
-                  className="btn btn-ghost btn-sm h-10 px-3.5 rounded-xl border border-base-300 text-base-content/70 hover:text-base-content hover:bg-base-200 gap-1.5 font-medium"
-                  title="Chia sẻ tin tuyển dụng"
+                  className="h-10 px-3.5 rounded-[4px] border border-[#CBD5E1] bg-white text-[#465860] hover:border-[#005F78] hover:text-[#152329] text-[14px] font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer"
                 >
                   <Share2 className="w-4 h-4" />
-                  <span className="hidden sm:inline">{copied ? 'Đã chép link' : 'Chia sẻ'}</span>
-                </button>
-
-                <button
-                  type="button"
-                  disabled={isReported}
-                  onClick={() => openReportModal({ id: job.id, title: job.title, companyName: company.name })}
-                  className={`btn btn-ghost btn-sm h-10 px-3 rounded-xl border gap-1.5 font-medium transition ${
-                    isReported
-                      ? 'border-base-200 bg-base-200/50 text-base-content/40 cursor-not-allowed opacity-60'
-                      : 'border-base-300 text-error/80 hover:text-error hover:bg-error/10 hover:border-error/30'
-                  }`}
-                  title={isReported ? 'Bạn đã gửi báo cáo cho tin tuyển dụng này' : 'Báo cáo tin tuyển dụng vi phạm'}
-                >
-                  <ShieldAlert className="w-4 h-4" />
-                  <span className="hidden sm:inline">{isReported ? 'Đã báo cáo' : 'Báo cáo'}</span>
+                  <span className="hidden sm:inline">{copied ? 'Đã chép' : 'Chia sẻ'}</span>
                 </button>
               </div>
             </div>
-          </div>
-        </div>
 
-        {/* ── BỐ CỤC 2 CỘT NỘI DUNG ── */}
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-          {/* CỘT TRÁI (2/3): MÔ TẢ, YÊU CẦU, QUYỀN LỢI */}
-          <div className="lg:col-span-2 space-y-6">
-            {/* Tổng quan thông số công việc */}
-            <div className="card bg-base-100 border border-base-200/90 rounded-2xl p-6 shadow-xs">
-              <h2 className="text-base sm:text-lg font-bold text-base-content mb-4 flex items-center gap-2">
-                <Briefcase className="w-5 h-5 text-primary" />
-                <span>Thông tin chung</span>
-              </h2>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs sm:text-sm">
-                <div className="flex items-start gap-3 p-3 rounded-xl bg-base-200/40">
-                  <Briefcase className="w-5 h-5 text-primary shrink-0 mt-0.5" />
-                  <div>
-                    <span className="text-base-content/60 block text-2xs uppercase tracking-wider font-semibold">
-                      Cấp bậc
-                    </span>
-                    <span className="font-semibold text-base-content">{job.level}</span>
-                  </div>
-                </div>
-
-                <div className="flex items-start gap-3 p-3 rounded-xl bg-base-200/40">
-                  <Clock className="w-5 h-5 text-primary shrink-0 mt-0.5" />
-                  <div>
-                    <span className="text-base-content/60 block text-2xs uppercase tracking-wider font-semibold">
-                      Kinh nghiệm
-                    </span>
-                    <span className="font-semibold text-base-content">{job.experience}</span>
-                  </div>
-                </div>
-
-                <div className="flex items-start gap-3 p-3 rounded-xl bg-base-200/40">
-                  <Users className="w-5 h-5 text-primary shrink-0 mt-0.5" />
-                  <div>
-                    <span className="text-base-content/60 block text-2xs uppercase tracking-wider font-semibold">
-                      Số lượng tuyển
-                    </span>
-                    <span className="font-semibold text-base-content">{job.vacancies} người</span>
-                  </div>
-                </div>
-
-                <div className="flex items-start gap-3 p-3 rounded-xl bg-base-200/40">
-                  <GraduationCap className="w-5 h-5 text-primary shrink-0 mt-0.5" />
-                  <div>
-                    <span className="text-base-content/60 block text-2xs uppercase tracking-wider font-semibold">
-                      Bằng cấp
-                    </span>
-                    <span className="font-semibold text-base-content">{job.educationLevel}</span>
-                  </div>
-                </div>
-
-                <div className="flex items-start gap-3 p-3 rounded-xl bg-base-200/40">
-                  <Building2 className="w-5 h-5 text-primary shrink-0 mt-0.5" />
-                  <div>
-                    <span className="text-base-content/60 block text-2xs uppercase tracking-wider font-semibold">
-                      Hình thức làm việc
-                    </span>
-                    <span className="font-semibold text-base-content">
-                      {job.workplaceType} ({job.employmentType})
-                    </span>
-                  </div>
-                </div>
-
-                <div className="flex items-start gap-3 p-3 rounded-xl bg-base-200/40">
-                  <Clock className="w-5 h-5 text-primary shrink-0 mt-0.5" />
-                  <div>
-                    <span className="text-base-content/60 block text-2xs uppercase tracking-wider font-semibold">
-                      Giờ làm việc
-                    </span>
-                    <span className="font-semibold text-base-content">{job.workingHours || "Thứ 2 – Thứ 6 (Giờ hành chính)"}</span>
-                  </div>
-                </div>
-
-                <div className="flex items-start gap-3 p-3 rounded-xl bg-base-200/40">
-                  <Briefcase className="w-5 h-5 text-primary shrink-0 mt-0.5" />
-                  <div>
-                    <span className="text-base-content/60 block text-2xs uppercase tracking-wider font-semibold">
-                      Ngành nghề
-                    </span>
-                    <span className="font-semibold text-base-content">{job.industry || "Công nghệ thông tin"}</span>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            {/* Chi tiết: Kỹ năng chuyên môn yêu cầu */}
-            {job.skills && job.skills.length > 0 && (
-              <div className="card bg-base-100 border border-base-200/90 rounded-2xl p-6 sm:p-7 shadow-xs space-y-3">
-                <h2 className="text-base sm:text-lg font-bold text-base-content flex items-center gap-2">
-                  <Sparkles className="w-5 h-5 text-primary" />
-                  <span>Kỹ năng chuyên môn yêu cầu</span>
+            {/* Nội dung chi tiết công việc bọc trong SectionCard đồng bộ HomePage */}
+            <SectionCard title="Chi tiết tin tuyển dụng" size="md" bodyClassName="p-6 space-y-6">
+              {/* Thông tin việc làm */}
+              <div>
+                <h2 className="text-[18px] leading-[22px] font-semibold text-[#152329] mb-4">
+                  Thông tin việc làm
                 </h2>
-                <div className="flex flex-wrap gap-2 pt-1">
-                  {job.skills.map((skill, sIdx) => (
-                    <span
-                      key={sIdx}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-primary/10 text-primary border border-primary/20 text-xs sm:text-sm font-semibold shadow-2xs"
-                    >
-                      <span className="w-1.5 h-1.5 rounded-full bg-primary" />
-                      {skill}
-                    </span>
-                  ))}
-                </div>
+                <dl className="grid grid-cols-1 sm:grid-cols-2 gap-4 p-4 rounded-[4px] bg-[#F7FAFB] border border-[#E5E9F0] text-[14px]">
+                  <div className="flex items-start gap-3">
+                    <Briefcase className="w-4 h-4 text-[#005F78] shrink-0 mt-1" />
+                    <div>
+                      <dt className="text-[12px] text-[#6A7C85]">Cấp bậc</dt>
+                      <dd className="font-medium text-[#152329]">{job.level || 'Chưa cập nhật'}</dd>
+                    </div>
+                  </div>
+                  <div className="flex items-start gap-3">
+                    <Clock className="w-4 h-4 text-[#005F78] shrink-0 mt-1" />
+                    <div>
+                      <dt className="text-[12px] text-[#6A7C85]">Kinh nghiệm</dt>
+                      <dd className="font-medium text-[#152329]">{job.experience || 'Không yêu cầu'}</dd>
+                    </div>
+                  </div>
+                  <div className="flex items-start gap-3">
+                    <Users className="w-4 h-4 text-[#005F78] shrink-0 mt-1" />
+                    <div>
+                      <dt className="text-[12px] text-[#6A7C85]">Số lượng tuyển</dt>
+                      <dd className="font-medium text-[#152329]">{job.vacancies || 1} người</dd>
+                    </div>
+                  </div>
+                  <div className="flex items-start gap-3">
+                    <GraduationCap className="w-4 h-4 text-[#005F78] shrink-0 mt-1" />
+                    <div>
+                      <dt className="text-[12px] text-[#6A7C85]">Học vấn</dt>
+                      <dd className="font-medium text-[#152329]">{job.educationLevel || 'Không yêu cầu'}</dd>
+                    </div>
+                  </div>
+                  <div className="flex items-start gap-3">
+                    <Building2 className="w-4 h-4 text-[#005F78] shrink-0 mt-1" />
+                    <div>
+                      <dt className="text-[12px] text-[#6A7C85]">Hình thức làm việc</dt>
+                      <dd className="font-medium text-[#152329]">
+                        {job.workplaceType}
+                        {job.employmentType ? ` (${job.employmentType})` : ''}
+                      </dd>
+                    </div>
+                  </div>
+                  <div className="flex items-start gap-3">
+                    <Calendar className="w-4 h-4 text-[#005F78] shrink-0 mt-1" />
+                    <div>
+                      <dt className="text-[12px] text-[#6A7C85]">Giờ làm việc</dt>
+                      <dd className="font-medium text-[#152329]">
+                        {job.workingHours || 'Thứ 2 – Thứ 6 (Giờ hành chính)'}
+                      </dd>
+                    </div>
+                  </div>
+                </dl>
               </div>
-            )}
 
-            {/* Chi tiết: Mô tả công việc */}
-            <div className="card bg-base-100 border border-base-200/90 rounded-2xl p-6 sm:p-7 shadow-xs space-y-3">
-              <h2 className="text-base sm:text-lg font-bold text-base-content">
-                Mô tả công việc
-              </h2>
-              <div className="text-sm leading-relaxed text-base-content/80 whitespace-pre-line">
-                {job.description}
-              </div>
-            </div>
-
-            {/* Chi tiết: Yêu cầu ứng viên */}
-            <div className="card bg-base-100 border border-base-200/90 rounded-2xl p-6 sm:p-7 shadow-xs space-y-3">
-              <h2 className="text-base sm:text-lg font-bold text-base-content">
-                Yêu cầu ứng viên
-              </h2>
-              {typeof job.requirements === 'string' && job.requirements.includes('\n') ? (
-                <ul className="space-y-2 text-sm leading-relaxed text-base-content/85">
-                  {job.requirements.split('\n').filter(Boolean).map((line, lIdx) => (
-                    <li key={lIdx} className="flex items-start gap-2.5">
-                      <span className="w-1.5 h-1.5 rounded-full bg-primary mt-2 shrink-0" />
-                      <span>{line.replace(/^[-•*]\s*/, '')}</span>
-                    </li>
-                  ))}
-                </ul>
-              ) : (
-                <div className="text-sm leading-relaxed text-base-content/80 whitespace-pre-line">
-                  {job.requirements}
+              {job.skills && job.skills.length > 0 && (
+                <div>
+                  <h2 className="text-[18px] leading-[22px] font-semibold text-[#152329] mb-3">
+                    Kỹ năng yêu cầu
+                  </h2>
+                  <div className="flex flex-wrap gap-2">
+                    {job.skills.map((skill, sIdx) => (
+                      <Tag key={sIdx} className="px-3 py-1 text-[13px]">
+                        {skill}
+                      </Tag>
+                    ))}
+                  </div>
                 </div>
               )}
-            </div>
 
-            {/* Chi tiết: Quyền lợi được hưởng */}
-            <div className="card bg-base-100 border border-base-200/90 rounded-2xl p-6 sm:p-7 shadow-xs space-y-3">
-              <h2 className="text-base sm:text-lg font-bold text-base-content">
-                Quyền lợi được hưởng
-              </h2>
-              {typeof job.benefits === 'string' && job.benefits.includes('\n') ? (
-                <ul className="space-y-2 text-sm leading-relaxed text-base-content/85">
-                  {job.benefits.split('\n').filter(Boolean).map((line, lIdx) => (
-                    <li key={lIdx} className="flex items-start gap-2.5">
-                      <span className="w-1.5 h-1.5 rounded-full bg-success mt-2 shrink-0" />
-                      <span>{line.replace(/^[-•*]\s*/, '')}</span>
-                    </li>
-                  ))}
-                </ul>
-              ) : (
-                <div className="text-sm leading-relaxed text-base-content/80 whitespace-pre-line">
-                  {job.benefits}
+              <div>
+                <h2 className="text-[18px] leading-[22px] font-semibold text-[#152329] mb-3">
+                  Mô tả công việc
+                </h2>
+                <div className="text-[14px] leading-[24px] text-[#374151] whitespace-pre-line">
+                  {job.description}
                 </div>
-              )}
-            </div>
+              </div>
 
-            {/* Địa điểm làm việc chi tiết */}
-            <div className="card bg-base-100 border border-base-200/90 rounded-2xl p-6 sm:p-7 shadow-xs space-y-3">
-              <h2 className="text-base sm:text-lg font-bold text-base-content flex items-center gap-2">
-                <MapPin className="w-5 h-5 text-primary" />
-                <span>Địa điểm làm việc</span>
-              </h2>
-              <p className="text-sm text-base-content/80">{job.address || job.province}</p>
-            </div>
+              <div>
+                <h2 className="text-[18px] leading-[22px] font-semibold text-[#152329] mb-3">
+                  Yêu cầu công việc
+                </h2>
+                {typeof job.requirements === 'string' && job.requirements.includes('\n') ? (
+                  <ul className="space-y-2 text-[14px] leading-[24px] text-[#374151]">
+                    {job.requirements
+                      .split('\n')
+                      .filter(Boolean)
+                      .map((line, lIdx) => (
+                        <li key={lIdx} className="flex items-start gap-2.5">
+                          <span className="w-1.5 h-1.5 rounded-full bg-[#005F78] mt-2.5 shrink-0" />
+                          <span>{line.replace(/^[-•*]\s*/, '')}</span>
+                        </li>
+                      ))}
+                  </ul>
+                ) : (
+                  <div className="text-[14px] leading-[24px] text-[#374151] whitespace-pre-line">
+                    {job.requirements}
+                  </div>
+                )}
+              </div>
+
+              <div>
+                <h2 className="text-[18px] leading-[22px] font-semibold text-[#152329] mb-3">
+                  Các phúc lợi dành cho bạn
+                </h2>
+                {typeof job.benefits === 'string' && job.benefits.includes('\n') ? (
+                  <ul className="space-y-2 text-[14px] leading-[24px] text-[#374151]">
+                    {job.benefits
+                      .split('\n')
+                      .filter(Boolean)
+                      .map((line, lIdx) => (
+                        <li key={lIdx} className="flex items-start gap-2.5">
+                          <span className="w-1.5 h-1.5 rounded-full bg-[#D98218] mt-2.5 shrink-0" />
+                          <span>{line.replace(/^[-•*]\s*/, '')}</span>
+                        </li>
+                      ))}
+                  </ul>
+                ) : (
+                  <div className="text-[14px] leading-[24px] text-[#374151] whitespace-pre-line">
+                    {job.benefits}
+                  </div>
+                )}
+              </div>
+
+              <div className="pt-4 border-t border-[#E5E9F0]">
+                <h2 className="text-[18px] leading-[22px] font-semibold text-[#152329] mb-2">
+                  Địa điểm làm việc
+                </h2>
+                <p className="text-[14px] text-[#465860] flex items-start gap-2">
+                  <MapPin className="w-4 h-4 text-[#005F78] shrink-0 mt-0.5" />
+                  <span>{job.address || job.province}</span>
+                </p>
+              </div>
+            </SectionCard>
           </div>
 
-          {/* CỘT PHẢI (1/3): THÔNG TIN CÔNG TY & VIỆC LÀM TƯƠNG TỰ */}
-          <div className="space-y-6">
-            {/* Box thông tin công ty */}
-            <div className="card bg-base-100 border border-base-200/90 rounded-2xl p-6 shadow-xs space-y-4">
-              <h3 className="font-bold text-base text-base-content">Về công ty tuyển dụng</h3>
-
-              <div className="flex items-center gap-3.5">
-                <div className="w-14 h-14 rounded-xl bg-base-100 border border-base-200 flex items-center justify-center overflow-hidden shrink-0">
-                  {company.logo && !imgError ? (
-                    <img
-                      src={company.logo}
-                      alt={company.name}
-                      className="w-full h-full object-cover"
-                      onError={() => setImgError(true)}
-                    />
-                  ) : (
-                    <Building2 className="w-7 h-7 text-primary" />
-                  )}
-                </div>
-                <div className="min-w-0 flex-1">
-                  <h4 className="font-bold text-sm text-base-content line-clamp-1">
-                    {company.name}
-                  </h4>
-                  <p className="text-xs text-base-content/60 truncate mt-0.5">
-                    {company.industry || 'Doanh nghiệp'}
-                  </p>
-                </div>
+          {/* CỘT PHẢI (4/12): Card Công ty có ảnh bìa + logo không viền + An toàn + Việc tương tự */}
+          <div className="lg:col-span-4 space-y-4">
+            <div className="bg-white rounded-[4px] border border-[#D5E2E7] overflow-hidden">
+              <div
+                className="h-[112px] w-full relative overflow-hidden"
+                style={{
+                  backgroundImage: 'linear-gradient(270deg, #006D87 0%, #002F3D 80%)',
+                }}
+              >
+                {(company.coverImage || company.environmentImages?.[0]) && (
+                  <img
+                    src={company.coverImage || company.environmentImages?.[0]}
+                    alt={`${company.name || 'Doanh nghiệp'} banner`}
+                    className="w-full h-full object-cover"
+                  />
+                )}
+                <div className="absolute inset-0 bg-[#00222C]/20" />
               </div>
-
-              {company.description && (
-                <p className="text-xs text-base-content/70 line-clamp-3 leading-relaxed">
-                  {company.description}
-                </p>
-              )}
-
-              {company.address && (
-                <div className="text-xs text-base-content/70 flex items-start gap-1.5 pt-2 border-t border-base-200">
-                  <MapPin className="w-3.5 h-3.5 text-base-content/40 shrink-0 mt-0.5" />
-                  <span className="line-clamp-2">{company.address}</span>
+              <div className="p-5 space-y-4">
+                <div className="flex items-center gap-3.5">
+                  <CompanyLogo
+                    src={company.logo}
+                    name={company.name || 'Doanh nghiệp'}
+                    size="lg"
+                    className="w-16 h-16 rounded-[4px] shrink-0"
+                  />
+                  <div className="min-w-0 flex-1">
+                    <h3 className="font-bold text-[15px] text-[#152329] line-clamp-2">
+                      {company.name}
+                    </h3>
+                    <p className="text-[12px] text-[#6A7C85] truncate mt-0.5">
+                      {company.industry || 'Công nghệ thông tin'}
+                    </p>
+                  </div>
                 </div>
-              )}
 
-              {job.companyId && (
-                <Link
-                  to={`/companies/${job.companyId}`}
-                  className="btn btn-outline btn-primary btn-sm w-full rounded-xl gap-1 text-xs font-semibold"
-                >
-                  <span>Xem trang công ty</span>
-                  <ExternalLink className="w-3.5 h-3.5" />
-                </Link>
-              )}
+                {company.description && (
+                  <p className="text-[13px] text-[#465860] line-clamp-3 leading-relaxed">
+                    {company.description}
+                  </p>
+                )}
+
+                {company.address && (
+                  <div className="text-[13px] text-[#465860] flex items-start gap-2 pt-2 border-t border-slate-100">
+                    <MapPin className="w-4 h-4 text-[#6A7C85] shrink-0 mt-0.5" />
+                    <span className="line-clamp-2">{company.address}</span>
+                  </div>
+                )}
+
+                {job.companyId && (
+                  <Link
+                    to={`/companies/${job.companyId}`}
+                    className="w-full h-10 rounded-[4px] border border-[#005F78] bg-white text-[#005F78] hover:bg-[#005F78] hover:text-white text-[13px] font-semibold inline-flex items-center justify-center gap-1.5 transition-colors"
+                  >
+                    <span>Xem trang công ty</span>
+                    <ExternalLink className="w-3.5 h-3.5" />
+                  </Link>
+                )}
+              </div>
             </div>
 
-            {/* Box cam kết & an toàn tìm việc */}
-            <div className="card bg-primary/5 border border-primary/20 rounded-2xl p-5 space-y-2.5">
-              <div className="flex items-center gap-2 font-bold text-xs sm:text-sm text-primary">
-                <ShieldCheck className="w-4 h-4" />
-                <span>Bảo vệ quyền lợi ứng viên</span>
+            <div className="bg-white border border-[#E5E9F0] rounded-[4px] p-5 space-y-2.5">
+              <div className="flex items-center gap-2 font-semibold text-[14px] text-[#152329]">
+                <ShieldCheck className="w-4 h-4 text-[#005F78]" />
+                <span>Lưu ý an toàn khi ứng tuyển</span>
               </div>
-              <p className="text-2xs sm:text-xs text-base-content/70 leading-relaxed">
-                Nhà tuyển dụng không được thu bất kỳ khoản phí nào khi bạn nộp hồ sơ hoặc phỏng vấn.
+              <p className="text-[13px] text-[#465860] leading-relaxed">
+                Nhà tuyển dụng không được thu bất kỳ khoản phí nào khi bạn nộp hồ sơ hoặc tham gia phỏng vấn.
               </p>
               {isReported ? (
-                <div className="text-2xs text-base-content/50 font-medium flex items-center gap-1 pt-1">
-                  <CheckCircle2 className="w-3.5 h-3.5 text-success" />
-                  <span>Bạn đã gửi báo cáo vi phạm cho tin này</span>
+                <div className="text-[12px] text-[#6A7C85] font-medium inline-flex items-center gap-1 pt-1">
+                  <CheckCircle2 className="w-3.5 h-3.5 text-[#237A3E]" />
+                  <span>Bạn đã gửi báo cáo cho tin này</span>
                 </div>
               ) : (
                 <button
                   type="button"
-                  onClick={() => openReportModal({ id: job.id, title: job.title, companyName: company.name })}
-                  className="text-xs text-error font-semibold hover:underline flex items-center gap-1 pt-1"
+                  onClick={() =>
+                    openReportModal({ id: job.id, title: job.title, companyName: company.name })
+                  }
+                  className="text-[13px] text-[#D98218] font-semibold hover:underline inline-flex items-center gap-1 pt-1 cursor-pointer"
                 >
-                  <ShieldAlert className="w-3.5 h-3.5" />
-                  <span>Nếu phát hiện dấu hiệu lừa đảo? Báo cáo ngay</span>
+                  <ShieldAlert className="w-4 h-4" />
+                  <span>Báo cáo tin tuyển dụng vi phạm</span>
                 </button>
               )}
             </div>
 
-            {/* Cột việc làm liên quan / tương tự */}
             {similarJobs && similarJobs.length > 0 && (
-              <div className="space-y-3">
-                <h3 className="font-bold text-base text-base-content">
-                  Việc làm tương tự
-                </h3>
-                <div className="space-y-3">
-                  {similarJobs.map((simJob) => (
-                    <JobCard key={simJob.id} job={simJob} />
-                  ))}
-                </div>
-              </div>
+              <SectionCard
+                title="Việc làm tương tự"
+                size="sm"
+                bodyClassName="p-3.5 space-y-3"
+              >
+                {similarJobs.map((simJob) => (
+                  <JobCard key={simJob.id} job={simJob} />
+                ))}
+              </SectionCard>
             )}
           </div>
         </div>
       </main>
 
-      {/* Modal nộp đơn ứng tuyển (chỉ mở khi tin đã PUBLISHED và chưa đóng) */}
       {isApplyModalOpen && !isDraft && !isClosed && (
         <JobDetailModal
           job={job}
@@ -700,14 +568,11 @@ export const JobDetailPage = () => {
         />
       )}
 
-      {/* Modal báo cáo vi phạm */}
       <ReportJobModal />
 
-      {/* Toast thông báo */}
       {toastMessage && (
-        <div className="fixed bottom-6 right-6 z-50 bg-primary text-white px-5 py-3 rounded-xl shadow-2xl text-sm font-semibold animate-in slide-in-from-bottom duration-200 flex items-center gap-2">
-          <span>✓</span>
-          <span>{toastMessage}</span>
+        <div className="fixed bottom-6 right-6 z-50 bg-[#003B4C] text-white px-5 py-3 rounded-[4px] shadow-float text-[13px] font-medium">
+          {toastMessage}
         </div>
       )}
 
@@ -717,4 +582,3 @@ export const JobDetailPage = () => {
 };
 
 export default JobDetailPage;
-

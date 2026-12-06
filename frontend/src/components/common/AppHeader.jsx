@@ -1,33 +1,25 @@
 import React, { useState, useRef, useEffect } from "react";
 import { useNavigate, useLocation, Link } from "react-router-dom";
-import { motion } from "framer-motion";
 import {
-  MessageSquare,
   ChevronDown,
   LogOut,
   User,
   FileText,
   Briefcase,
   Bookmark,
-  Settings,
   Building2,
   LayoutDashboard,
   ShieldCheck,
 } from "lucide-react";
 import { useAuthStore } from "../../store/useAuthStore";
 import { getInitials } from "@/lib/utils";
-import logo from "../../assets/logo.png";
 import { NotificationBell } from "@/features/notification/components/NotificationBell";
-
-// ── Nav items ─────────────────────────────────────────────────────────────────
+import logo from "@/assets/logo.png";
 
 const NAV_ITEMS = [
-  { label: "Trang chủ", to: "/" },
   { label: "Việc làm", to: "/jobs" },
   { label: "Công ty", to: "/companies" },
 ];
-
-// ── AppHeader ────────────────────────────────────────────────────────────────
 
 export const AppHeader = () => {
   const navigate = useNavigate();
@@ -37,17 +29,14 @@ export const AppHeader = () => {
 
   const [userMenuOpen, setUserMenuOpen] = useState(false);
   const [avatarError, setAvatarError] = useState(false);
-
   const userMenuRef = useRef(null);
 
-  // Reset avatar error khi user hoặc avatar thay đổi
   useEffect(() => {
     setAvatarError(false);
   }, [user?.avatar]);
 
-  // Tự động đồng bộ avatar từ profile service nếu user trong store chưa có avatar hoặc avatar thay đổi
   useEffect(() => {
-    if (user && user.role === 'JOB_SEEKER') {
+    if (user && user.role === "JOB_SEEKER") {
       import("@/features/profile/services/profile.service")
         .then(({ profileService }) => profileService.getJobSeekerMe())
         .then((res) => {
@@ -57,17 +46,20 @@ export const AppHeader = () => {
         })
         .catch(() => {});
 
-      import('@/store/useJobStore').then(({ useJobStore }) => {
-        useJobStore.getState().fetchSavedJobs?.();
-      }).catch(() => {});
+      import("@/store/useJobStore")
+        .then(({ useJobStore }) => {
+          useJobStore.getState().fetchSavedJobs?.();
+        })
+        .catch(() => {});
 
-      import('@/store/useCompanyStore').then(({ useCompanyStore }) => {
-        useCompanyStore.getState().fetchFollowedCompanies?.();
-      }).catch(() => {});
+      import("@/store/useCompanyStore")
+        .then(({ useCompanyStore }) => {
+          useCompanyStore.getState().fetchFollowedCompanies?.();
+        })
+        .catch(() => {});
     }
   }, [user?.id]);
 
-  // Close dropdowns when clicking outside
   useEffect(() => {
     const handler = (e) => {
       if (userMenuRef.current && !userMenuRef.current.contains(e.target)) {
@@ -93,262 +85,199 @@ export const AppHeader = () => {
   const initials = getInitials(user?.fullName);
 
   return (
-    <motion.header
-      initial={{ y: -16, opacity: 0 }}
-      animate={{ y: 0, opacity: 1 }}
-      transition={{ duration: 0.35, ease: "easeOut" }}
-      className="navbar bg-base-100 border-b border-base-300 sticky top-0 z-40 shadow-sm min-h-14 py-0 px-0"
-    >
-      <div className="max-w-8xl w-full mx-auto px-4 sm:px-6 h-14 flex items-center gap-6">
-        {/* ── Logo ─────────────────────────────────────────────────── */}
-        <Link to="/" className="flex items-center flex-shrink-0 mr-2">
-          <img src={logo} alt="Jobloria" className="h-20 w-auto" />
-        </Link>
+    <header className="h-[56px] bg-[#003B4C] text-white sticky top-0 z-40 border-b border-white/10">
+      <div className="max-w-[1384px] mx-auto px-4 sm:px-6 h-full flex items-center justify-between gap-6">
+        {/* Left: Wordmark + Pill Nav (Xanh Than Chì #003B4C / #005F78 + Đỏ Gạch #D98218) */}
+        <div className="flex items-center gap-6">
+          <Link
+            to="/"
+            className="inline-flex items-center hover:opacity-90 transition-opacity shrink-0"
+            aria-label="Jobloria - Trang chủ"
+          >
+            <img
+              src={logo}
+              alt="Jobloria"
+              className="h-8 sm:h-9 w-auto object-contain"
+            />
+          </Link>
 
-        {/* ── Primary Nav ──────────────────────────────────────────── */}
-        <nav className="hidden md:flex items-center gap-1 flex-1">
-          {NAV_ITEMS.map(({ label, to }) => {
-            const active = location.pathname === to;
-            return (
+          <nav className="hidden md:flex items-center gap-2" aria-label="Điều hướng chính">
+            {NAV_ITEMS.map(({ label, to }) => {
+              const active = location.pathname.startsWith(to);
+              return (
+                <Link
+                  key={to}
+                  to={to}
+                  className={`h-10 px-3.5 rounded-full inline-flex items-center text-[14px] font-medium transition-colors ${
+                    active
+                      ? "bg-[#005F78] text-white shadow-[inset_0_0.5px_8px_rgba(255,255,255,0.08)]"
+                      : "text-slate-200 hover:bg-[#005F78]/80 hover:text-white"
+                  }`}
+                >
+                  {label}
+                </Link>
+              );
+            })}
+            {user && !isRecruiter && (
               <Link
-                key={to}
-                to={to}
-                className={`relative px-3 py-4 text-sm font-medium transition-colors ${
-                  active
-                    ? "text-primary font-semibold"
-                    : "text-base-content/70 hover:text-base-content"
+                to="/my-applications"
+                className={`h-10 px-3.5 rounded-full inline-flex items-center text-[14px] font-medium transition-colors ${
+                  location.pathname.startsWith("/my-applications")
+                    ? "bg-[#005F78] text-white shadow-[inset_0_0.5px_8px_rgba(255,255,255,0.08)]"
+                    : "text-slate-200 hover:bg-[#005F78]/80 hover:text-white"
                 }`}
               >
-                {label}
-                {active && (
-                  <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-primary rounded-full" />
-                )}
+                Đơn của tôi
               </Link>
-            );
-          })}
-        </nav>
+            )}
+          </nav>
+        </div>
 
-        {/* ── Right Section ─────────────────────────────────────────── */}
-        <div className="flex items-center gap-2 ml-auto">
+        {/* Right: Recruiter Pill + Notification + Account */}
+        <div className="flex items-center gap-2.5">
+          <button
+            type="button"
+            onClick={handleGoToRecruiter}
+            className="hidden sm:inline-flex items-center h-10 px-4 rounded-full border border-[#3D95AD] bg-transparent hover:bg-[#005F78] text-[14px] font-medium text-white transition-colors cursor-pointer"
+          >
+            Dành cho Nhà tuyển dụng
+          </button>
+
           {user ? (
             <>
-              {/* Notification Bell */}
-              <NotificationBell />
+              <NotificationBell variant="dark" />
 
-              {/* Messages */}
-              <button
-                type="button"
-                className="w-10 h-10 rounded-full flex items-center justify-center text-base-content/75 hover:text-base-content hover:bg-base-200 transition-colors"
-                title="Tin nhắn"
-              >
-                <MessageSquare className="w-[22px] h-[22px] stroke-[1.9]" />
-              </button>
-
-              {/* User Avatar + Dropdown */}
               <div className="relative" ref={userMenuRef}>
                 <button
+                  type="button"
                   onClick={() => setUserMenuOpen((v) => !v)}
-                  className={`btn btn-ghost btn-sm h-10 pl-1 pr-2 rounded-full gap-1.5 group transition-colors ${
-                    userMenuOpen ? "bg-base-200" : "hover:bg-base-200"
-                  }`}
+                  className="h-9 pl-1.5 pr-2.5 rounded-full bg-[#005F78] hover:bg-[#006D87] flex items-center gap-2 transition-colors cursor-pointer"
                   aria-expanded={userMenuOpen}
-                  title="Menu người dùng"
+                  title="Tài khoản"
                 >
-                  {/* Avatar circle */}
                   {user?.avatar && !avatarError ? (
-                    <div className="avatar">
-                      <div className="w-8 h-8 rounded-full ring-2 ring-primary/20 overflow-hidden">
-                        <img
-                          src={user.avatar}
-                          alt={user.fullName}
-                          referrerPolicy="no-referrer"
-                          className="w-full h-full object-cover rounded-full"
-                          onError={() => setAvatarError(true)}
-                        />
-                      </div>
-                    </div>
+                    <img
+                      src={user.avatar}
+                      alt={user.fullName}
+                      referrerPolicy="no-referrer"
+                      className="w-7 h-7 rounded-full object-cover border border-white/25"
+                      onError={() => setAvatarError(true)}
+                    />
                   ) : (
-                    <div className="avatar placeholder">
-                      <div className="w-8 h-8 rounded-full bg-gradient-to-br from-primary to-secondary text-white text-xs font-bold select-none flex items-center justify-center shadow-xs ring-2 ring-base-100 group-hover:ring-primary/40 transition-all">
-                        <span className="text-white font-bold">{initials}</span>
-                      </div>
-                    </div>
+                    <span className="w-7 h-7 rounded-full bg-[#D98218] text-white text-[11px] font-bold flex items-center justify-center select-none">
+                      {initials}
+                    </span>
                   )}
+                  <span className="hidden sm:inline text-[13px] font-medium text-white max-w-[120px] truncate">
+                    {user?.fullName || "Tài khoản"}
+                  </span>
                   <ChevronDown
-                    className={`w-3.5 h-3.5 text-base-content/60 group-hover:text-base-content transition-transform duration-200 ${
-                      userMenuOpen ? "rotate-180 text-primary" : ""
+                    className={`w-3.5 h-3.5 text-slate-300 transition-transform duration-150 ${
+                      userMenuOpen ? "rotate-180" : ""
                     }`}
                   />
                 </button>
 
-                {/* Dropdown */}
                 {userMenuOpen && (
-                  <div className="absolute top-full right-0 mt-2 w-64 bg-base-100 rounded-box border border-base-200 shadow-lg py-1 z-50">
-                    {/* User info header */}
-                    <div className="px-4 py-3 border-b border-base-200 flex items-center gap-3">
-                      {user?.avatar && !avatarError ? (
-                        <div className="avatar">
-                          <div className="w-9 h-9 rounded-full ring-1 ring-base-300 overflow-hidden">
-                            <img
-                              src={user.avatar}
-                              alt={user.fullName}
-                              referrerPolicy="no-referrer"
-                              className="w-full h-full object-cover rounded-full"
-                              onError={() => setAvatarError(true)}
-                            />
-                          </div>
-                        </div>
-                      ) : (
-                        <div className="avatar placeholder">
-                          <div className="w-9 h-9 rounded-full bg-gradient-to-br from-primary to-secondary text-white text-xs font-bold select-none flex items-center justify-center shadow-xs">
-                            <span className="text-white font-bold">
-                              {initials}
-                            </span>
-                          </div>
-                        </div>
-                      )}
-                      <div className="min-w-0 flex-1">
-                        <p className="text-sm font-semibold text-base-content truncate">
-                          {user?.fullName || "Người dùng"}
-                        </p>
-                        <p className="text-xs text-base-content/60 truncate mt-0.5">
-                          {user?.email || ""}
-                        </p>
-                        {isRecruiter && (
-                          <span className="inline-block mt-1 px-2 py-0.5 text-[10px] font-semibold bg-primary text-white rounded-full">
-                            Doanh nghiệp
-                          </span>
-                        )}
-                      </div>
+                  <div className="absolute top-full right-0 mt-2 w-60 bg-white text-[#152329] rounded-[4px] border border-[#D5E2E7] shadow-float py-1 z-50 font-sans">
+                    <div className="px-3.5 py-2.5 border-b border-[#E5E9F0] bg-[#EFF6F8]">
+                      <p className="text-[13px] font-semibold text-[#152329] truncate">
+                        {user?.fullName || "Người dùng"}
+                      </p>
+                      <p className="text-[12px] text-[#6A7C85] truncate mt-0.5">
+                        {user?.email || ""}
+                      </p>
                     </div>
 
-                    {/* Menu items */}
-                    <ul className="menu menu-sm p-1.5">
+                    <div className="py-1">
                       {isRecruiter ? (
                         <>
-                          <li>
-                            <Link
-                              to="/recruiter/dashboard"
-                              onClick={() => setUserMenuOpen(false)}
-                              className="flex items-center gap-3 py-2 text-sm text-base-content hover:bg-primary hover:text-white focus:bg-primary focus:text-white active:bg-primary active:text-white group transition-colors rounded-btn"
-                            >
-                              <LayoutDashboard className="w-4 h-4 text-base-content/60 group-hover:text-white group-focus:text-white group-active:text-white transition-colors" />
-                              <span>Bảng quản trị tuyển dụng</span>
-                            </Link>
-                          </li>
-                          <li>
-                            <Link
-                              to="/recruiter/company"
-                              onClick={() => setUserMenuOpen(false)}
-                              className="flex items-center gap-3 py-2 text-sm text-base-content hover:bg-primary hover:text-white focus:bg-primary focus:text-white active:bg-primary active:text-white group transition-colors rounded-btn"
-                            >
-                              <Building2 className="w-4 h-4 text-base-content/60 group-hover:text-white group-focus:text-white group-active:text-white transition-colors" />
-                              <span>Thông tin công ty</span>
-                            </Link>
-                          </li>
-                          <li>
-                            <Link
-                              to="/recruiter/verification"
-                              onClick={() => setUserMenuOpen(false)}
-                              className="flex items-center gap-3 py-2 text-sm text-base-content hover:bg-primary hover:text-white focus:bg-primary focus:text-white active:bg-primary active:text-white group transition-colors rounded-btn"
-                            >
-                              <ShieldCheck className="w-4 h-4 text-base-content/60 group-hover:text-white group-focus:text-white group-active:text-white transition-colors" />
-                              <span>Xác thực công ty</span>
-                            </Link>
-                          </li>
-                          <li>
-                            <Link
-                              to="/profile"
-                              onClick={() => setUserMenuOpen(false)}
-                              className="flex items-center gap-3 py-2 text-sm text-base-content hover:bg-primary hover:text-white focus:bg-primary focus:text-white active:bg-primary active:text-white group transition-colors rounded-btn"
-                            >
-                              <User className="w-4 h-4 text-base-content/60 group-hover:text-white group-focus:text-white group-active:text-white transition-colors" />
-                              <span>Hồ sơ nhà tuyển dụng</span>
-                            </Link>
-                          </li>
-                          <li>
-                            <Link
-                              to="/settings"
-                              onClick={() => setUserMenuOpen(false)}
-                              className="flex items-center gap-3 py-2 text-sm text-base-content hover:bg-primary hover:text-white focus:bg-primary focus:text-white active:bg-primary active:text-white group transition-colors rounded-btn"
-                            >
-                              <Settings className="w-4 h-4 text-base-content/60 group-hover:text-white group-focus:text-white group-active:text-white transition-colors" />
-                              <span>Cài đặt tài khoản</span>
-                            </Link>
-                          </li>
+                          <Link
+                            to="/recruiter/dashboard"
+                            onClick={() => setUserMenuOpen(false)}
+                            className="flex items-center gap-2.5 px-3.5 py-2 text-[13px] text-[#465860] hover:bg-[#EFF6F8] hover:text-[#005F78] transition-colors"
+                          >
+                            <LayoutDashboard className="w-4 h-4 text-[#6A7C85]" />
+                            <span>Quản trị tuyển dụng</span>
+                          </Link>
+                          <Link
+                            to="/recruiter/company"
+                            onClick={() => setUserMenuOpen(false)}
+                            className="flex items-center gap-2.5 px-3.5 py-2 text-[13px] text-[#465860] hover:bg-[#EFF6F8] hover:text-[#005F78] transition-colors"
+                          >
+                            <Building2 className="w-4 h-4 text-[#6A7C85]" />
+                            <span>Thông tin công ty</span>
+                          </Link>
+                          <Link
+                            to="/recruiter/verification"
+                            onClick={() => setUserMenuOpen(false)}
+                            className="flex items-center gap-2.5 px-3.5 py-2 text-[13px] text-[#465860] hover:bg-[#EFF6F8] hover:text-[#005F78] transition-colors"
+                          >
+                            <ShieldCheck className="w-4 h-4 text-[#6A7C85]" />
+                            <span>Xác thực công ty</span>
+                          </Link>
+                          <Link
+                            to="/profile"
+                            onClick={() => setUserMenuOpen(false)}
+                            className="flex items-center gap-2.5 px-3.5 py-2 text-[13px] text-[#465860] hover:bg-[#EFF6F8] hover:text-[#005F78] transition-colors"
+                          >
+                            <User className="w-4 h-4 text-[#6A7C85]" />
+                            <span>Hồ sơ tài khoản</span>
+                          </Link>
                         </>
                       ) : (
                         <>
-                          <li>
-                            <Link
-                              to="/profile"
-                              onClick={() => setUserMenuOpen(false)}
-                              className="flex items-center gap-3 py-2 text-sm text-base-content hover:bg-primary hover:text-white focus:bg-primary focus:text-white active:bg-primary active:text-white group transition-colors rounded-btn"
-                            >
-                              <User className="w-4 h-4 text-base-content/60 group-hover:text-white group-focus:text-white group-active:text-white transition-colors" />
-                              <span>Hồ sơ cá nhân</span>
-                            </Link>
-                          </li>
-                          <li>
-                            <Link
-                              to="/cvs"
-                              onClick={() => setUserMenuOpen(false)}
-                              className="flex items-center gap-3 py-2 text-sm text-base-content hover:bg-primary hover:text-white focus:bg-primary focus:text-white active:bg-primary active:text-white group transition-colors rounded-btn"
-                            >
-                              <FileText className="w-4 h-4 text-base-content/60 group-hover:text-white group-focus:text-white group-active:text-white transition-colors" />
-                              <span>CV của tôi</span>
-                            </Link>
-                          </li>
-                          <li>
-                            <Link
-                              to="/my-applications"
-                              onClick={() => setUserMenuOpen(false)}
-                              className="flex items-center gap-3 py-2 text-sm text-base-content hover:bg-primary hover:text-white focus:bg-primary focus:text-white active:bg-primary active:text-white group transition-colors rounded-btn"
-                            >
-                              <Briefcase className="w-4 h-4 text-base-content/60 group-hover:text-white group-focus:text-white group-active:text-white transition-colors" />
-                              <span>Việc làm đã ứng tuyển</span>
-                            </Link>
-                          </li>
-                          <li>
-                            <Link
-                              to="/saved"
-                              onClick={() => setUserMenuOpen(false)}
-                              className="flex items-center gap-3 py-2 text-sm text-base-content hover:bg-primary hover:text-white focus:bg-primary focus:text-white active:bg-primary active:text-white group transition-colors rounded-btn"
-                            >
-                              <Bookmark className="w-4 h-4 text-base-content/60 group-hover:text-white group-focus:text-white group-active:text-white transition-colors" />
-                              <span>Việc làm đã lưu</span>
-                            </Link>
-                          </li>
-                          <li>
-                            <Link
-                              to="/companies/following"
-                              onClick={() => setUserMenuOpen(false)}
-                              className="flex items-center gap-3 py-2 text-sm text-base-content hover:bg-primary hover:text-white focus:bg-primary focus:text-white active:bg-primary active:text-white group transition-colors rounded-btn"
-                            >
-                              <Building2 className="w-4 h-4 text-base-content/60 group-hover:text-white group-focus:text-white group-active:text-white transition-colors" />
-                              <span>Công ty đang theo dõi</span>
-                            </Link>
-                          </li>
-                          <li>
-                            <Link
-                              to="/settings"
-                              onClick={() => setUserMenuOpen(false)}
-                              className="flex items-center gap-3 py-2 text-sm text-base-content hover:bg-primary hover:text-white focus:bg-primary focus:text-white active:bg-primary active:text-white group transition-colors rounded-btn"
-                            >
-                              <Settings className="w-4 h-4 text-base-content/60 group-hover:text-white group-focus:text-white group-active:text-white transition-colors" />
-                              <span>Cài đặt tài khoản</span>
-                            </Link>
-                          </li>
+                          <Link
+                            to="/profile"
+                            onClick={() => setUserMenuOpen(false)}
+                            className="flex items-center gap-2.5 px-3.5 py-2 text-[13px] text-[#465860] hover:bg-[#EFF6F8] hover:text-[#005F78] transition-colors"
+                          >
+                            <User className="w-4 h-4 text-[#6A7C85]" />
+                            <span>Hồ sơ cá nhân</span>
+                          </Link>
+                          <Link
+                            to="/cvs"
+                            onClick={() => setUserMenuOpen(false)}
+                            className="flex items-center gap-2.5 px-3.5 py-2 text-[13px] text-[#465860] hover:bg-[#EFF6F8] hover:text-[#005F78] transition-colors"
+                          >
+                            <FileText className="w-4 h-4 text-[#6A7C85]" />
+                            <span>CV của tôi</span>
+                          </Link>
+                          <Link
+                            to="/my-applications"
+                            onClick={() => setUserMenuOpen(false)}
+                            className="flex items-center gap-2.5 px-3.5 py-2 text-[13px] text-[#465860] hover:bg-[#EFF6F8] hover:text-[#005F78] transition-colors"
+                          >
+                            <Briefcase className="w-4 h-4 text-[#6A7C85]" />
+                            <span>Đơn của tôi</span>
+                          </Link>
+                          <Link
+                            to="/saved"
+                            onClick={() => setUserMenuOpen(false)}
+                            className="flex items-center gap-2.5 px-3.5 py-2 text-[13px] text-[#465860] hover:bg-[#EFF6F8] hover:text-[#005F78] transition-colors"
+                          >
+                            <Bookmark className="w-4 h-4 text-[#6A7C85]" />
+                            <span>Việc làm đã lưu</span>
+                          </Link>
+                          <Link
+                            to="/companies/following"
+                            onClick={() => setUserMenuOpen(false)}
+                            className="flex items-center gap-2.5 px-3.5 py-2 text-[13px] text-[#465860] hover:bg-[#EFF6F8] hover:text-[#005F78] transition-colors"
+                          >
+                            <Building2 className="w-4 h-4 text-[#6A7C85]" />
+                            <span>Công ty đang theo dõi</span>
+                          </Link>
                         </>
                       )}
-                    </ul>
+                    </div>
 
-                    <div className="border-t border-base-200 p-1.5">
+                    <div className="border-t border-[#E5E9F0] pt-1">
                       <button
+                        type="button"
                         onClick={handleLogout}
-                        className="btn btn-ghost btn-sm w-full justify-start gap-3 text-error hover:bg-error hover:text-white font-medium transition-colors group rounded-btn"
+                        className="w-full flex items-center gap-2.5 px-3.5 py-2 text-[13px] font-medium text-[#C83E2B] hover:bg-red-50 transition-colors cursor-pointer"
                       >
-                        <LogOut className="w-4 h-4 text-error group-hover:text-white transition-colors" />
+                        <LogOut className="w-4 h-4" />
                         <span>Đăng xuất</span>
                       </button>
                     </div>
@@ -360,35 +289,21 @@ export const AppHeader = () => {
             <div className="flex items-center gap-2">
               <Link
                 to="/login"
-                className="btn btn-ghost btn-sm h-9 min-h-9 px-4 text-xs font-semibold text-base-content"
+                className="h-9 px-3.5 rounded-full inline-flex items-center text-[14px] font-medium text-slate-200 hover:text-white hover:bg-[#005F78] transition-colors"
               >
                 Đăng nhập
               </Link>
               <Link
                 to="/register"
-                className="btn btn-primary btn-sm h-9 min-h-9 px-4 text-xs font-semibold text-white shadow-xs"
+                className="h-9 px-4 rounded-full inline-flex items-center text-[14px] font-semibold bg-[#D98218] hover:bg-[#BF6F0E] text-white transition-colors"
               >
                 Đăng ký
               </Link>
             </div>
           )}
-
-          {/* Phân cách đứng */}
-          <div className="h-6 w-px bg-base-300 mx-1 hidden sm:block" />
-
-          {/* Nút dành cho Nhà Tuyển Dụng ở góc phải cùng */}
-          <button
-            type="button"
-            onClick={handleGoToRecruiter}
-            className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold shadow-xs transition-all hover:shadow-md shrink-0 border border-slate-700/60 group cursor-pointer"
-            title="Dành cho Nhà tuyển dụng & Doanh nghiệp"
-          >
-            <span className="hidden lg:inline">Dành cho Nhà tuyển dụng</span>
-            <span className="lg:hidden">Tuyển dụng</span>
-          </button>
         </div>
       </div>
-    </motion.header>
+    </header>
   );
 };
 

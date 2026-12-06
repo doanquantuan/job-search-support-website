@@ -53,14 +53,11 @@ export function AdminLoginPage() {
 
   return (
     <div className="min-h-screen w-full flex items-center justify-center p-4 bg-muted/40 relative">
-      {/* Decorative background grid pattern */}
-      <div className="absolute inset-0 bg-[linear-gradient(to_right,#8080800a_1px,transparent_1px),linear-gradient(to_bottom,#8080800a_1px,transparent_1px)] bg-[size:24px_24px] pointer-events-none" />
-
       <div className="w-full max-w-sm space-y-6 relative z-10">
         {/* Brand Header */}
         <div className="flex flex-col items-center text-center space-y-2">
-          <div className="flex items-center justify-center p-2 rounded-2xl bg-card border border-border/80 shadow-sm">
-            <img src={logo} alt="Jobloria" className="h-12 w-auto object-contain" />
+          <div className="flex items-center justify-center px-5 py-3 rounded-[4px] bg-[#002F3D] border border-white/10 shadow-sm">
+            <img src={logo} alt="Jobloria" className="h-10 w-auto object-contain" />
           </div>
           <div className="flex items-center gap-1.5 pt-1">
             <h1 className="text-xl font-bold tracking-tight text-foreground">Jobloria Control Center</h1>

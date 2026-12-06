@@ -20,6 +20,7 @@ import { Badge } from "@/components/ui/badge";
 import { useAdminAuthStore } from "@/store/useAdminAuthStore";
 import { useNotificationStore } from "@/store/useNotificationStore";
 import logo from "@/assets/logo.png";
+import logoMark from "@/assets/logo-mark.png";
 
 export function AdminSidebar({ collapsed, setCollapsed }) {
   const { adminUser, logout } = useAdminAuthStore();
@@ -58,18 +59,14 @@ export function AdminSidebar({ collapsed, setCollapsed }) {
       {/* 1. Brand Logo Header */}
       <div className={cn("flex h-16 items-center border-b transition-all", collapsed ? "justify-center px-2" : "justify-between px-4")}>
         <Link to="/" className="flex items-center gap-2.5 overflow-hidden">
-          <img src={logo} alt="Jobloria" className="h-9 w-auto shrink-0 object-contain" />
-          {!collapsed && (
-            <div className="flex flex-col min-w-0">
-              <span className="font-bold text-sm tracking-tight flex items-center gap-1.5 text-foreground leading-none">
-                Jobloria
-                <Badge variant="secondary" className="text-[10px] py-0 px-1.5 h-4 font-mono font-bold bg-primary/10 text-primary border-primary/20">
-                  ADMIN
-                </Badge>
-              </span>
-              <span className="text-[11px] text-muted-foreground truncate mt-1">
-                Control Center
-              </span>
+          {collapsed ? (
+            <img src={logoMark} alt="Jobloria" className="h-9 w-9 shrink-0 object-contain" />
+          ) : (
+            <div className="flex items-center gap-2 min-w-0">
+              <img src={logo} alt="Jobloria" className="h-7 w-auto shrink-0 object-contain" />
+              <Badge variant="secondary" className="text-[10px] py-0 px-1.5 h-4 font-mono font-bold bg-primary/10 text-primary border-primary/20 shrink-0">
+                ADMIN
+              </Badge>
             </div>
           )}
         </Link>

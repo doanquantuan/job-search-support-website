@@ -1,5 +1,5 @@
-import React, { useState, useEffect } from "react";
-import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
+import React, { useState, useEffect, useRef } from "react";
+import { Link, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   LayoutDashboard,
@@ -9,16 +9,12 @@ import {
   BarChart3,
   Building2,
   ShieldCheck,
-  User,
   LogOut,
   ChevronRight,
   Menu,
   X,
   ExternalLink,
   ChevronDown,
-  CheckCircle2,
-  Clock,
-  AlertTriangle,
   Settings,
   Home,
   Bell,
@@ -97,14 +93,23 @@ export const RecruiterDashboardLayout = () => {
   const [companyInfo, setCompanyInfo] = useState(null);
   const [verificationInfo, setVerificationInfo] = useState(null);
   const [isCheckingVerification, setIsCheckingVerification] = useState(true);
+  const userMenuRef = useRef(null);
 
   useEffect(() => {
-    // Tự động đóng mobile sidebar khi đổi route
     setMobileSidebarOpen(false);
   }, [location.pathname]);
 
   useEffect(() => {
-    // Tải thông tin công ty và xác thực doanh nghiệp (đồng bộ theo từng thay đổi route)
+    const handleOutsideClick = (e) => {
+      if (userMenuRef.current && !userMenuRef.current.contains(e.target)) {
+        setUserMenuOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", handleOutsideClick);
+    return () => document.removeEventListener("mousedown", handleOutsideClick);
+  }, []);
+
+  useEffect(() => {
     let isMounted = true;
     companyApi
       .getMyCompany()
@@ -138,10 +143,6 @@ export const RecruiterDashboardLayout = () => {
   };
 
   const isVerified = verificationInfo?.verificationStatus === "APPROVED";
-  const isPending = verificationInfo?.verificationStatus === "PENDING";
-  const isRejected = verificationInfo?.verificationStatus === "REJECTED";
-  const isAdditionalInfo =
-    verificationInfo?.verificationStatus === "ADDITIONAL_INFO_REQUIRED";
 
   useEffect(() => {
     if (
@@ -153,14 +154,12 @@ export const RecruiterDashboardLayout = () => {
     }
   }, [isCheckingVerification, isVerified, location.pathname, navigate]);
 
-  // Lấy tên công ty thực tế của nhà tuyển dụng từ companyInfo hoặc verificationInfo
   const companyName =
     companyInfo?.companyName ||
     companyInfo?.name ||
     verificationInfo?.companyName ||
     user?.companyName;
 
-  // Tạo breadcrumbs từ URL
   const getBreadcrumbs = () => {
     const path = location.pathname;
     if (path === "/recruiter/dashboard") return [{ label: "Tổng quan", to: "/recruiter/dashboard" }];
@@ -180,38 +179,33 @@ export const RecruiterDashboardLayout = () => {
   const initials = getInitials(user?.fullName || "Recruiter");
 
   return (
-    <div className="min-h-screen bg-base-200/50 flex flex-col font-sans text-base-content antialiased">
-      {/* ── Top Navbar ───────────────────────────────────────────────────────── */}
-      <header className="navbar bg-base-100 border-b border-base-300 sticky top-0 z-40 h-16 px-4 sm:px-6 shadow-2xs">
-        <div className="flex-1 flex items-center gap-3">
+    <div className="min-h-screen bg-[#F4F7F9] flex flex-col font-sans text-[#152329] antialiased">
+      {/* Top Navbar — Nordic Petrol đậm đồng bộ AppHeader */}
+      <header className="bg-[#003B4C] border-b border-white/10 sticky top-0 z-40 h-16 px-4 sm:px-6 flex items-center justify-between gap-4">
+        <div className="flex items-center gap-3 min-w-0">
           {/* Mobile hamburger button */}
           <button
             type="button"
             onClick={() => setMobileSidebarOpen(!mobileSidebarOpen)}
-            className="btn btn-ghost btn-sm btn-square lg:hidden"
-            aria-label="Toggle menu"
+            className="lg:hidden w-9 h-9 rounded-[4px] inline-flex items-center justify-center text-white/90 hover:bg-white/10 transition-colors cursor-pointer"
+            aria-label="Mở menu quản lý"
           >
             {mobileSidebarOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
           </button>
 
-          {/* Logo & Portal Badge */}
-          <Link to="/recruiter/dashboard" className="flex items-center gap-2.5">
-            <img src={logo} alt="Jobloria" className="h-10 w-auto" />
-            <div className="flex flex-col">
-              <span className="font-extrabold text-sm sm:text-base tracking-tight leading-none text-primary">
-                RECRUITER
-              </span>
-              <span className="text-[10px] text-base-content/60 font-medium tracking-wide uppercase mt-0.5">
-                Trung tâm tuyển dụng
-              </span>
-            </div>
+          {/* Logo & Portal label */}
+          <Link to="/recruiter/dashboard" className="flex items-center gap-2.5 shrink-0 hover:opacity-95 transition-opacity">
+            <img src={logo} alt="Jobloria" className="h-8 sm:h-9 w-auto object-contain" />
+            <span className="hidden sm:inline-block px-2 py-0.5 rounded-[4px] bg-white/10 border border-white/15 text-[#CBE0E7] text-[11px] font-semibold uppercase tracking-wide">
+              Recruiter
+            </span>
           </Link>
 
-          {/* Công ty */}
-          <div className="hidden md:flex items-center gap-2 pl-4 ml-4 border-l border-base-300 text-base">
+          {/* Tên công ty hiện tại */}
+          <div className="hidden md:flex items-center gap-2 pl-4 ml-2 border-l border-white/15 min-w-0">
             {companyName ? (
               <span
-                className="font-semibold text-base-content truncate max-w-[220px]"
+                className="text-[14px] font-semibold text-white truncate max-w-[260px]"
                 title={companyName}
               >
                 {companyName}
@@ -219,7 +213,7 @@ export const RecruiterDashboardLayout = () => {
             ) : (
               <Link
                 to="/recruiter/company"
-                className="text-warning hover:underline font-medium text-xs flex items-center gap-1"
+                className="text-[13px] font-medium text-[#F6B458] hover:underline truncate"
                 title="Nhấn để thiết lập hồ sơ công ty"
               >
                 Chưa đặt tên công ty
@@ -229,88 +223,98 @@ export const RecruiterDashboardLayout = () => {
         </div>
 
         {/* Right Actions */}
-        <div className="flex items-center gap-2 sm:gap-3">
-          {/* Nút quay về trang chủ Nhà tuyển dụng (/recruiter) */}
+        <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
           <Link
             to="/recruiter"
-            className="inline-flex items-center gap-1.5 btn btn-outline btn-sm border-base-300 hover:border-primary hover:bg-primary/5 hover:text-primary text-xs font-semibold rounded-xl transition-all"
+            className="h-9 px-3 rounded-[4px] border border-white/20 bg-white/5 hover:bg-white/15 text-white text-[13px] font-medium inline-flex items-center gap-1.5 transition-colors"
             title="Quay về trang chủ Nhà tuyển dụng"
           >
-            <Home className="w-3.5 h-3.5" />
+            <Home className="w-3.5 h-3.5 text-[#CBE0E7]" />
             <span className="hidden sm:inline">Trang chủ tuyển dụng</span>
           </Link>
 
-          {/* Quick link to Candidate portal */}
           <Link
             to="/jobs"
             target="_blank"
             rel="noopener noreferrer"
-            className="hidden md:inline-flex items-center gap-1.5 btn btn-ghost btn-sm text-xs text-base-content/70 hover:text-primary font-medium"
+            className="hidden md:inline-flex items-center gap-1.5 h-9 px-3 rounded-[4px] text-[13px] font-medium text-[#CBE0E7] hover:text-white hover:bg-white/10 transition-colors"
           >
             <span>Cổng việc làm</span>
             <ExternalLink className="w-3.5 h-3.5" />
           </Link>
 
-          {/* Notification Bell Dropdown */}
-          <NotificationBell viewAllPath="/recruiter/notifications" />
+          <NotificationBell variant="dark" viewAllPath="/recruiter/notifications" />
 
           {/* User Profile Dropdown */}
-          <div className="relative">
+          <div className="relative" ref={userMenuRef}>
             <button
               type="button"
-              onClick={() => setUserMenuOpen(!userMenuOpen)}
-              className="flex items-center gap-2 p-1 pl-2 rounded-full hover:bg-base-200 transition-colors"
+              onClick={() => setUserMenuOpen((prev) => !prev)}
+              className={`h-10 pl-1.5 pr-2.5 rounded-[4px] inline-flex items-center gap-2 transition-colors cursor-pointer ${
+                userMenuOpen ? "bg-white/15" : "hover:bg-white/10"
+              }`}
+              aria-expanded={userMenuOpen}
             >
-              <div className="avatar placeholder">
-                <div className="w-8 h-8 rounded-full bg-primary text-primary-content text-xs font-bold">
-                  <span>{initials}</span>
-                </div>
-              </div>
-              <span className="hidden sm:inline-block text-xs font-semibold text-base-content text-left max-w-[120px] truncate">
+              <span className="w-8 h-8 rounded-full bg-[#005F78] border border-white/20 text-white text-[12px] font-semibold inline-flex items-center justify-center select-none">
+                {initials}
+              </span>
+              <span className="hidden sm:inline-block text-[13px] font-medium text-white text-left max-w-[130px] truncate">
                 {user?.fullName || "Nhà tuyển dụng"}
               </span>
-              <ChevronDown className={`w-3.5 h-3.5 text-base-content/60 transition-transform ${userMenuOpen ? "rotate-180" : ""}`} />
+              <ChevronDown
+                className={`w-3.5 h-3.5 text-[#CBE0E7] transition-transform duration-150 ${
+                  userMenuOpen ? "rotate-180 text-white" : ""
+                }`}
+              />
             </button>
 
             {userMenuOpen && (
               <div
-                className="absolute right-0 mt-2 w-56 bg-base-100 rounded-box border border-base-200 shadow-xl py-1.5 z-50 text-xs"
+                className="absolute right-0 mt-2 w-60 bg-white rounded-[4px] border border-[#D5E2E7] shadow-float py-1 z-50"
                 onClick={() => setUserMenuOpen(false)}
               >
-                <div className="px-4 py-2.5 border-b border-base-200">
-                  <p className="font-bold text-sm text-base-content truncate">{user?.fullName || "Nhà tuyển dụng"}</p>
-                  <p className="text-base-content/60 truncate mt-0.5">{user?.email || "recruiter@example.com"}</p>
-                  <span className="inline-block mt-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-primary/10 text-primary border border-primary/20 max-w-full truncate">
-                    {companyName || "Doanh nghiệp"}
+                <div className="px-4 py-3 border-b border-[#E5E9F0]">
+                  <p className="font-semibold text-[14px] text-[#152329] truncate">
+                    {user?.fullName || "Nhà tuyển dụng"}
+                  </p>
+                  <p className="text-[12px] text-[#6A7C85] truncate mt-0.5">
+                    {user?.email || ""}
+                  </p>
+                  <span className="inline-flex items-center gap-1.5 mt-1.5 px-2 py-0.5 rounded-[4px] bg-[#F7FAFB] border border-[#D5E2E7] text-[11px] font-medium text-[#152329] max-w-full truncate">
+                    <span className="w-1.5 h-1.5 rounded-full bg-[#005F78] shrink-0" />
+                    <span className="truncate">{companyName || "Doanh nghiệp"}</span>
                   </span>
                 </div>
 
-                <ul className="menu menu-sm p-1.5 space-y-0.5">
-                  <li>
-                    <Link to="/recruiter/company" className="flex items-center gap-2.5 py-2">
-                      <Building2 className="w-4 h-4 text-base-content/70" />
-                      <span>Thông tin công ty</span>
-                    </Link>
-                  </li>
-                  <li>
-                    <Link to="/recruiter/verification" className="flex items-center gap-2.5 py-2">
-                      <ShieldCheck className="w-4 h-4 text-base-content/70" />
-                      <span>Xác thực công ty</span>
-                    </Link>
-                  </li>
-                  <li>
-                    <Link to="/settings" className="flex items-center gap-2.5 py-2">
-                      <Settings className="w-4 h-4 text-base-content/70" />
-                      <span>Cài đặt tài khoản</span>
-                    </Link>
-                  </li>
-                </ul>
+                <div className="py-1">
+                  <Link
+                    to="/recruiter/company"
+                    className="flex items-center gap-2.5 px-3.5 py-2 text-[13px] text-[#465860] hover:bg-[#EFF6F8] hover:text-[#005F78] transition-colors"
+                  >
+                    <Building2 className="w-4 h-4 text-[#6A7C85]" />
+                    <span>Thông tin công ty</span>
+                  </Link>
+                  <Link
+                    to="/recruiter/verification"
+                    className="flex items-center gap-2.5 px-3.5 py-2 text-[13px] text-[#465860] hover:bg-[#EFF6F8] hover:text-[#005F78] transition-colors"
+                  >
+                    <ShieldCheck className="w-4 h-4 text-[#6A7C85]" />
+                    <span>Xác thực công ty</span>
+                  </Link>
+                  <Link
+                    to="/settings"
+                    className="flex items-center gap-2.5 px-3.5 py-2 text-[13px] text-[#465860] hover:bg-[#EFF6F8] hover:text-[#005F78] transition-colors"
+                  >
+                    <Settings className="w-4 h-4 text-[#6A7C85]" />
+                    <span>Cài đặt tài khoản</span>
+                  </Link>
+                </div>
 
-                <div className="border-t border-base-200 p-1.5">
+                <div className="border-t border-[#E5E9F0] pt-1">
                   <button
                     type="button"
                     onClick={handleLogout}
-                    className="btn btn-ghost btn-sm w-full justify-start text-error hover:bg-error hover:text-white gap-2.5 font-medium rounded-btn"
+                    className="w-full flex items-center gap-2.5 px-3.5 py-2 text-[13px] font-medium text-[#C83E2B] hover:bg-[#F7FAFB] transition-colors cursor-pointer"
                   >
                     <LogOut className="w-4 h-4" />
                     <span>Đăng xuất</span>
@@ -322,28 +326,28 @@ export const RecruiterDashboardLayout = () => {
         </div>
       </header>
 
-      {/* ── Body Container with Left Sidebar & Main Content ───────────────────── */}
-      <div className="flex-1 flex max-w-8xl w-full mx-auto">
+      {/* Body Container with Left Sidebar & Main Content */}
+      <div className="flex-1 flex w-full">
         {/* Backdrop for Mobile Sidebar */}
         {mobileSidebarOpen && (
           <div
-            className="fixed inset-0 bg-black/40 z-30 lg:hidden backdrop-blur-sm"
+            className="fixed inset-0 bg-[#00222C]/50 z-30 lg:hidden"
             onClick={() => setMobileSidebarOpen(false)}
           />
         )}
 
         {/* Sidebar */}
         <aside
-          className={`fixed lg:sticky top-16 left-0 z-30 w-64 h-[calc(100vh-4rem)] bg-base-100 border-r border-base-300 flex flex-col justify-between transition-transform duration-200 ease-in-out ${
-            mobileSidebarOpen ? "translate-x-0 shadow-2xl" : "-translate-x-full lg:translate-x-0"
+          className={`fixed lg:sticky top-16 left-0 z-30 w-[264px] shrink-0 h-[calc(100vh-4rem)] bg-white border-r border-[#D5E2E7] flex flex-col justify-between transition-transform duration-200 ease-in-out ${
+            mobileSidebarOpen ? "translate-x-0 shadow-float" : "-translate-x-full lg:translate-x-0"
           }`}
         >
           <div className="p-3 space-y-1 overflow-y-auto flex-1">
-            <div className="px-3 py-2 text-[11px] font-bold text-base-content/50 uppercase tracking-wider">
+            <div className="px-3 py-2 text-[11px] font-semibold text-[#6A7C85] uppercase tracking-wider">
               Menu quản lý
             </div>
 
-            <nav className="space-y-1">
+            <nav className="space-y-0.5">
               {NAV_ITEMS.map((item) => {
                 const Icon = item.icon;
                 const isLocked =
@@ -351,7 +355,6 @@ export const RecruiterDashboardLayout = () => {
                   !isVerified &&
                   item.to !== "/recruiter/verification";
 
-                // Phân biệt chính xác giữa /recruiter/jobs (danh sách tin) và /recruiter/jobs/create (đăng tin mới)
                 const isCurrentActive =
                   item.to === "/recruiter/jobs"
                     ? location.pathname === "/recruiter/jobs" ||
@@ -371,33 +374,33 @@ export const RecruiterDashboardLayout = () => {
                   <Link
                     key={item.to}
                     to={item.to}
-                    className={`relative flex items-center justify-between px-3.5 py-2.5 rounded-btn text-xs font-semibold transition-colors duration-150 group overflow-hidden ${
+                    className={`relative flex items-center justify-between px-3 py-2.5 rounded-[4px] text-[13px] transition-colors group ${
                       isCurrentActive
-                        ? "text-primary font-bold bg-primary/10"
-                        : "text-base-content/70 hover:text-base-content hover:bg-base-200/70"
+                        ? "bg-[#EFF6F8] text-[#005F78] font-semibold"
+                        : "text-[#465860] font-medium hover:text-[#152329] hover:bg-[#F7FAFB]"
                     }`}
                   >
                     {isCurrentActive && (
                       <motion.div
                         layoutId="recruiterSidebarIndicator"
-                        className="absolute left-0 top-1 bottom-1 w-1 bg-primary rounded-r-full"
+                        className="absolute left-0 top-1.5 bottom-1.5 w-[3px] bg-[#005F78]"
                         transition={{ type: "spring", stiffness: 500, damping: 35 }}
                       />
                     )}
 
-                    <div className="flex items-center gap-3 z-10">
-                      <Icon className={`w-4 h-4 transition-colors ${isCurrentActive ? "text-primary" : "text-base-content/60 group-hover:text-base-content"}`} />
-                      <span>{item.label}</span>
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <Icon
+                        className={`w-4 h-4 shrink-0 transition-colors ${
+                          isCurrentActive
+                            ? "text-[#005F78]"
+                            : "text-[#6A7C85] group-hover:text-[#005F78]"
+                        }`}
+                      />
+                      <span className="truncate">{item.label}</span>
                     </div>
 
                     {(item.badge || (item.isNotifications && unreadCount > 0)) && (
-                      <span
-                        className={`badge badge-xs z-10 font-bold px-1.5 py-0.5 ${
-                          item.isNotifications
-                            ? "badge-error text-white"
-                            : item.badgeColor || "badge-neutral"
-                        }`}
-                      >
+                      <span className="px-1.5 py-0.5 rounded-[4px] text-[11px] font-semibold tabular-nums bg-[#C83E2B] text-white leading-none">
                         {item.isNotifications
                           ? unreadCount > 99
                             ? "99+"
@@ -411,19 +414,19 @@ export const RecruiterDashboardLayout = () => {
             </nav>
           </div>
 
-          {/* Bottom Sidebar Action Card */}
-          <div className="p-3 border-t border-base-300 bg-base-200/40">
-            <div className="card bg-base-100 p-3.5 rounded-box border border-base-300 shadow-2xs space-y-2">
-              <div className="flex items-center gap-2 text-xs font-bold text-base-content">
-                <ShieldCheck className="w-4 h-4 text-primary" />
-                <span>Hỗ trợ pháp lý</span>
+          {/* Bottom Sidebar Verification Card */}
+          <div className="p-3 border-t border-[#E5E9F0] bg-[#FAFBFD]">
+            <div className="bg-white p-3.5 rounded-[4px] border border-[#D5E2E7] space-y-2.5">
+              <div className="flex items-center gap-2 text-[13px] font-semibold text-[#152329]">
+                <ShieldCheck className="w-4 h-4 text-[#005F78] shrink-0" />
+                <span>Xác thực doanh nghiệp</span>
               </div>
-              <p className="text-[11px] text-base-content/60 leading-relaxed">
-                Doanh nghiệp cần xác thực đầy đủ để được đăng tin không giới hạn.
+              <p className="text-[12px] text-[#6A7C85] leading-relaxed">
+                Doanh nghiệp đã xác thực có thể đăng tin và quản lý ứng viên không giới hạn.
               </p>
               <Link
                 to="/recruiter/verification"
-                className="btn btn-primary btn-outline btn-xs w-full font-semibold"
+                className="w-full h-8 px-3 rounded-[4px] border border-[#005F78] bg-white text-[#005F78] hover:bg-[#005F78] hover:text-white text-[12px] font-semibold inline-flex items-center justify-center transition-colors"
               >
                 Kiểm tra hồ sơ
               </Link>
@@ -431,42 +434,44 @@ export const RecruiterDashboardLayout = () => {
           </div>
         </aside>
 
-        {/* ── Main Content Area ──────────────────────────────────────────────── */}
-        <main className="flex-1 min-w-0 p-4 sm:p-6 lg:p-8 flex flex-col space-y-5">
-          {/* Breadcrumbs Navigation */}
-          <div className="flex items-center gap-2 text-xs text-base-content/60 pb-1">
-            <Link to="/recruiter/dashboard" className="hover:text-primary transition-colors">
-              Recruiter
-            </Link>
-            {breadcrumbs.map((crumb, idx) => (
-              <React.Fragment key={idx}>
-                <ChevronRight className="w-3.5 h-3.5 text-base-content/40" />
-                {crumb.to ? (
-                  <Link to={crumb.to} className="hover:text-primary transition-colors font-medium">
-                    {crumb.label}
-                  </Link>
-                ) : (
-                  <span className="font-semibold text-base-content">{crumb.label}</span>
-                )}
-              </React.Fragment>
-            ))}
-          </div>
+        {/* Main Content Area — rộng thoáng, tận dụng màn hình */}
+        <main className="flex-1 min-w-0 p-4 sm:p-6 lg:p-7">
+          <div className="max-w-[1384px] w-full mx-auto flex flex-col space-y-5">
+            {/* Breadcrumb Navigation */}
+            <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 text-[13px] text-[#6A7C85]">
+              <Link to="/recruiter/dashboard" className="hover:text-[#005F78] transition-colors">
+                Recruiter
+              </Link>
+              {breadcrumbs.map((crumb, idx) => (
+                <React.Fragment key={idx}>
+                  <ChevronRight className="w-3.5 h-3.5 text-[#94A3B8] shrink-0" />
+                  {crumb.to ? (
+                    <Link to={crumb.to} className="hover:text-[#005F78] transition-colors">
+                      {crumb.label}
+                    </Link>
+                  ) : (
+                    <span className="font-semibold text-[#152329]">{crumb.label}</span>
+                  )}
+                </React.Fragment>
+              ))}
+            </nav>
 
-          {/* Dynamic Page Outlet with Fade Animation */}
-          <AnimatePresence mode="wait">
-            <motion.div
-              key={location.pathname}
-              initial={{ opacity: 0, y: 8 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -8 }}
-              transition={{ duration: 0.18, ease: "easeOut" }}
-              className="flex-1"
-            >
-              <ErrorBoundary>
-                <Outlet />
-              </ErrorBoundary>
-            </motion.div>
-          </AnimatePresence>
+            {/* Dynamic Page Outlet */}
+            <AnimatePresence mode="wait">
+              <motion.div
+                key={location.pathname}
+                initial={{ opacity: 0, y: 6 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -6 }}
+                transition={{ duration: 0.16, ease: "easeOut" }}
+                className="flex-1"
+              >
+                <ErrorBoundary>
+                  <Outlet />
+                </ErrorBoundary>
+              </motion.div>
+            </AnimatePresence>
+          </div>
         </main>
       </div>
     </div>

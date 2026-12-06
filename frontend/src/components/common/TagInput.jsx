@@ -1,6 +1,5 @@
 import React, { useState } from "react";
-import { motion, AnimatePresence } from "framer-motion";
-import { Plus, X, Tag } from "lucide-react";
+import { X, Tag } from "lucide-react";
 
 export const TagInput = ({
   tags = [],
@@ -20,10 +19,7 @@ export const TagInput = ({
     if (disabled) return;
     const trimmed = (tagToAdd || inputValue).trim();
     if (!trimmed) return;
-
-    if (tags.length >= maxTags) {
-      return;
-    }
+    if (tags.length >= maxTags) return;
 
     if (tags.some((t) => t.toLowerCase() === trimmed.toLowerCase())) {
       setInputValue("");
@@ -53,9 +49,9 @@ export const TagInput = ({
   return (
     <div className={`space-y-2 ${className}`}>
       {label && (
-        <label className="text-sm font-semibold text-base-content flex items-center justify-between">
+        <label className="text-[13px] font-semibold text-[#152329] flex items-center justify-between">
           <span>{label}</span>
-          <span className="text-2xs text-base-content/50 font-normal">
+          <span className="text-[12px] text-[#6A7C85] font-normal tabular-nums">
             {tags.length}/{maxTags} thẻ
           </span>
         </label>
@@ -63,40 +59,33 @@ export const TagInput = ({
 
       {/* Tags Box */}
       <div
-        className={`min-h-12 p-2 bg-base-100 rounded-xl border transition-all flex flex-wrap items-center gap-1.5 ${
+        className={`min-h-[44px] p-2 bg-white rounded-[4px] border transition-colors flex flex-wrap items-center gap-1.5 ${
           error
-            ? "border-error focus-within:ring-2 focus-within:ring-error/20"
-            : "border-base-300 focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/20"
-        } ${disabled ? "opacity-60 bg-base-200/50 cursor-not-allowed" : ""}`}
+            ? "border-[#C83E2B]"
+            : "border-[#D5E2E7] focus-within:border-[#005F78]"
+        } ${disabled ? "opacity-60 bg-[#F7FAFB] cursor-not-allowed" : ""}`}
       >
-        <AnimatePresence>
-          {tags.map((tag, idx) => (
-            <motion.span
-              key={tag}
-              initial={{ scale: 0.8, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              exit={{ scale: 0.7, opacity: 0 }}
-              transition={{ type: "spring", stiffness: 450, damping: 25 }}
-              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold bg-primary/10 text-primary border border-primary/20 shadow-2xs group"
-            >
-              <span>{tag}</span>
-              {!disabled && (
-                <button
-                  type="button"
-                  onClick={() => handleRemoveTag(idx)}
-                  className="hover:bg-primary/20 rounded p-0.5 text-primary/70 hover:text-primary transition-colors cursor-pointer"
-                  title="Xóa thẻ"
-                >
-                  <X className="w-3 h-3" />
-                </button>
-              )}
-            </motion.span>
-          ))}
-        </AnimatePresence>
+        {tags.map((tag, idx) => (
+          <span
+            key={tag}
+            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[4px] text-[12px] font-semibold bg-[#E5F2F6] text-[#005F78] border border-[#B8D7E2]"
+          >
+            <span>{tag}</span>
+            {!disabled && (
+              <button
+                type="button"
+                onClick={() => handleRemoveTag(idx)}
+                className="rounded-[2px] p-0.5 text-[#005F78]/70 hover:text-[#005F78] hover:bg-white/60 transition-colors cursor-pointer"
+                title="Xóa thẻ"
+              >
+                <X className="w-3 h-3" />
+              </button>
+            )}
+          </span>
+        ))}
 
-        {/* Text Input Inside Box */}
         {tags.length < maxTags && !disabled && (
-          <div className="flex-1 min-w-[140px] flex items-center">
+          <div className="flex-1 min-w-[150px] flex items-center">
             <input
               type="text"
               value={inputValue}
@@ -105,27 +94,25 @@ export const TagInput = ({
               onBlur={() => {
                 if (inputValue.trim()) handleAddTag();
               }}
-              placeholder={tags.length === 0 ? placeholder : "Thêm tiếp..."}
-              className="w-full bg-transparent border-none outline-none text-sm text-base-content placeholder:text-base-content/40 px-1.5 py-1"
+              placeholder={tags.length === 0 ? placeholder : "Thêm kỹ năng..."}
+              className="w-full bg-transparent border-none outline-none text-[14px] text-[#152329] placeholder:text-[#6A7C85] px-1.5 py-0.5"
             />
           </div>
         )}
       </div>
 
-      {/* Error & Helper texts */}
-      {error && <p className="text-xs text-error">{error}</p>}
+      {error && <p className="text-[12px] text-[#C83E2B]">{error}</p>}
       {helperText && !error && (
-        <p className="text-xs text-base-content/50">{helperText}</p>
+        <p className="text-[12px] text-[#6A7C85]">{helperText}</p>
       )}
 
-      {/* Suggested Quick Select Pills */}
       {suggestions.length > 0 && !disabled && (
-        <div className="space-y-1 pt-1">
-          <p className="text-2xs font-medium text-base-content/60 flex items-center gap-1">
-            <Tag className="w-3 h-3 text-primary" />
-            <span>Gợi ý chọn nhanh (bấm để thêm):</span>
+        <div className="space-y-1.5 pt-1">
+          <p className="text-[12px] font-medium text-[#6A7C85] flex items-center gap-1.5">
+            <Tag className="w-3.5 h-3.5 text-[#005F78]" />
+            <span>Gợi ý chọn nhanh:</span>
           </p>
-          <div className="flex flex-wrap gap-1">
+          <div className="flex flex-wrap gap-1.5">
             {suggestions.map((item) => {
               const isSelected = tags.includes(item);
               return (
@@ -134,10 +121,10 @@ export const TagInput = ({
                   type="button"
                   disabled={isSelected || tags.length >= maxTags}
                   onClick={() => handleAddTag(item)}
-                  className={`btn btn-xs rounded-md transition-all ${
+                  className={`h-7 px-2.5 rounded-[4px] border text-[12px] font-medium transition-colors ${
                     isSelected
-                      ? "btn-disabled opacity-40 line-through"
-                      : "btn-ghost bg-base-200/80 hover:bg-primary/10 hover:text-primary hover:border-primary/30"
+                      ? "border-[#E5E9F0] bg-[#F7FAFB] text-[#94A3B8] line-through cursor-not-allowed"
+                      : "border-[#D5E2E7] bg-white text-[#465860] hover:border-[#005F78] hover:text-[#005F78] cursor-pointer"
                   }`}
                 >
                   + {item}

@@ -1,30 +1,19 @@
 import React, { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
+import { motion } from "framer-motion";
 import {
-  TrendingUp,
-  Users,
-  Eye,
   Download,
   Printer,
-  CheckCircle2,
   Clock,
-  Award,
   ArrowRight,
   Loader2,
+  Info,
 } from "lucide-react";
 import applicationApi from "@/features/job/services/applicationApi";
 import { FilterTabs } from "@/components/common/FilterTabs";
+import { StatusBadge } from "@/components/common/StatusBadge";
+import { SectionCard } from "@/components/common/SectionCard";
 import { toast } from "@/store/useToastStore";
-
-const JOB_STATUS_META = {
-  PUBLISHED: { label: "Đang tuyển", dotClass: "bg-emerald-500" },
-  OPEN: { label: "Đang tuyển", dotClass: "bg-emerald-500" },
-  DRAFT: { label: "Bản nháp", dotClass: "bg-amber-500" },
-  CLOSED: { label: "Đã đóng", dotClass: "bg-slate-400" },
-  EXPIRED: { label: "Hết hạn", dotClass: "bg-rose-500" },
-  AUTO_HIDDEN: { label: "Tạm ẩn", dotClass: "bg-slate-400" },
-  BANNED: { label: "Đã khóa", dotClass: "bg-rose-500" },
-};
 
 const TIME_RANGES = [
   { id: "7d", label: "7 ngày qua" },
@@ -32,6 +21,14 @@ const TIME_RANGES = [
   { id: "quarter", label: "Quý này" },
   { id: "year", label: "Năm nay" },
 ];
+
+const FUNNEL_COLORS = {
+  APPLIED: "bg-[#005F78]",
+  VIEWED: "bg-[#007694]",
+  REVIEWING: "bg-[#465860]",
+  INTERVIEW: "bg-[#D98218]",
+  HIRED: "bg-[#1E7B44]",
+};
 
 export const RecruiterAnalyticsPage = () => {
   const [timeRange, setTimeRange] = useState("7d");
@@ -76,20 +73,23 @@ export const RecruiterAnalyticsPage = () => {
   const maxAppsInChart = Math.max(...chartData.map((d) => d.apps), 1);
 
   const funnelData = analyticsData?.funnel || [
-    { stage: "APPLIED", label: "1. Hồ sơ mới nộp (Applied)", count: 0, pct: 0, color: "bg-sky-500" },
-    { stage: "VIEWED", label: "2. Đã xem xét / Thẩm định (Viewed)", count: 0, pct: 0, color: "bg-indigo-500" },
-    { stage: "REVIEWING", label: "3. Đang đánh giá chuyên môn (Reviewing)", count: 0, pct: 0, color: "bg-purple-500" },
-    { stage: "INTERVIEW", label: "4. Mời phỏng vấn (Interview)", count: 0, pct: 0, color: "bg-amber-500" },
-    { stage: "HIRED", label: "5. Trúng tuyển chính thức (Hired)", count: 0, pct: 0, color: "bg-emerald-500" },
+    { stage: "APPLIED", label: "1. Hồ sơ mới nộp", count: 0, pct: 0 },
+    { stage: "VIEWED", label: "2. Đã xem hồ sơ", count: 0, pct: 0 },
+    { stage: "REVIEWING", label: "3. Đang đánh giá chuyên môn", count: 0, pct: 0 },
+    { stage: "INTERVIEW", label: "4. Mời phỏng vấn", count: 0, pct: 0 },
+    { stage: "HIRED", label: "5. Trúng tuyển chính thức", count: 0, pct: 0 },
   ];
 
-  const insightText = analyticsData?.insight || "Chưa có đủ dữ liệu để đưa ra phân tích hiệu suất tuyển dụng.";
+  const insightText =
+    analyticsData?.insight ||
+    "Chưa có đủ dữ liệu để đưa ra phân tích hiệu suất tuyển dụng.";
   const jobPerformances = analyticsData?.jobPerformances || [];
 
   const handleExportCSV = () => {
     setExporting(true);
     setTimeout(() => {
-      const headers = "Mã tin,Tiêu đề,Ngành nghề,Lượt xem,Lượt nộp,Tỷ lệ chuyển đổi,Trạng thái,Đánh giá\n";
+      const headers =
+        "Mã tin,Tiêu đề,Ngành nghề,Lượt xem,Lượt nộp,Tỷ lệ chuyển đổi,Trạng thái,Đánh giá\n";
       const rows = jobPerformances
         .map(
           (j) =>
@@ -121,181 +121,150 @@ export const RecruiterAnalyticsPage = () => {
     window.print();
   };
 
+  const getRatingDot = (rating) => {
+    if (rating === "Rất tốt") return "bg-[#1E7B44]";
+    if (rating === "Đạt yêu cầu") return "bg-[#005F78]";
+    return "bg-[#D98218]";
+  };
+
   return (
-    <div className="space-y-5 pb-12">
-      {/* ── Top Header trực tiếp trên nền trang ────────────────────────────── */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
+    <div className="space-y-6 pb-12">
+      {/* Header Bar */}
+      <div className="bg-white rounded-[4px] border border-[#D5E2E7] p-5 sm:p-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <h1 className="text-xl font-bold text-base-content">
+          <h1 className="text-[22px] leading-[28px] font-bold text-[#152329] tracking-tight">
             Báo cáo & Thống kê tuyển dụng
           </h1>
-          <p className="text-xs sm:text-sm text-base-content/60 mt-0.5">
-            Theo dõi lượt xem tin đăng, hồ sơ nộp và tỷ lệ chuyển đổi theo thời gian.
+          <p className="text-[13px] text-[#6A7C85] mt-1">
+            Theo dõi chi tiết lượt xem tin đăng, lượng hồ sơ nộp và tỷ lệ chuyển đổi theo thời gian.
           </p>
         </div>
 
-        {/* Action Controls */}
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2.5">
           <button
             type="button"
             onClick={handleExportCSV}
             disabled={exporting || jobPerformances.length === 0}
-            className="btn btn-sm btn-outline border-base-300 gap-2 font-medium"
+            className="h-9 px-3.5 rounded-[4px] border border-[#D5E2E7] bg-white hover:border-[#005F78] hover:text-[#005F78] disabled:opacity-50 text-[13px] font-semibold text-[#152329] inline-flex items-center gap-1.5 transition-colors cursor-pointer"
           >
-            <Download className="w-4 h-4 text-primary" />
+            <Download className="w-4 h-4 text-[#005F78]" />
             <span>{exporting ? "Đang xuất..." : "Xuất file CSV"}</span>
           </button>
 
           <button
             type="button"
             onClick={handlePrint}
-            className="btn btn-sm btn-outline border-base-300 gap-2 font-medium"
+            className="h-9 px-3.5 rounded-[4px] border border-[#D5E2E7] bg-white hover:border-[#005F78] hover:text-[#005F78] text-[13px] font-semibold text-[#465860] inline-flex items-center gap-1.5 transition-colors cursor-pointer"
           >
-            <Printer className="w-4 h-4 text-base-content/70" />
+            <Printer className="w-4 h-4" />
             <span>In báo cáo</span>
           </button>
         </div>
       </div>
 
-      {/* ── Time Range Tabs Filter (sửa onTabChange) ───────────────────────── */}
+      {/* Time Range Filter */}
       <div className="flex items-center justify-between flex-wrap gap-3">
         <FilterTabs
           tabs={TIME_RANGES}
           activeTab={timeRange}
           onTabChange={setTimeRange}
-          layoutId="analyticsTimeRangePill"
-          size="sm"
         />
 
-        <div className="text-xs text-slate-500 flex items-center gap-1.5 font-medium">
+        <div className="text-[12px] text-[#6A7C85] flex items-center gap-1.5 font-medium tabular-nums">
           {loading ? (
-            <span className="flex items-center gap-1 text-primary">
+            <span className="inline-flex items-center gap-1.5 text-[#005F78]">
               <Loader2 className="w-3.5 h-3.5 animate-spin" />
               <span>Đang cập nhật số liệu...</span>
             </span>
           ) : (
             <>
-              <Clock className="w-3.5 h-3.5 text-slate-400" />
-              <span>Cập nhật lúc: {new Date().toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" })} hôm nay</span>
+              <Clock className="w-3.5 h-3.5 text-[#6A7C85]" />
+              <span>
+                Cập nhật lúc:{" "}
+                {new Date().toLocaleTimeString("vi-VN", {
+                  hour: "2-digit",
+                  minute: "2-digit",
+                })}{" "}
+                hôm nay
+              </span>
             </>
           )}
         </div>
       </div>
 
-      {/* ── 4 Top KPI Cards ────────────────────────────────────────────────── */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="bg-base-100 rounded-none p-5 border border-base-300 border-t-4 border-t-blue-600 space-y-2.5">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-              Tổng lượt xem tin
-            </span>
-            <div className="p-2 rounded-md bg-blue-50 text-blue-600">
-              <Eye className="w-4 h-4" />
-            </div>
-          </div>
-          <div>
-            <p className="text-2xl sm:text-3xl font-bold text-slate-900 tabular-nums">
+      {/* Editorial Horizontal KPI Metric Strip */}
+      <div className="bg-white border border-[#D5E2E7] rounded-[4px] grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-[#E5E9F0]">
+        <div className="p-5">
+          <p className="text-[13px] font-medium text-[#6A7C85]">Tổng lượt xem tin</p>
+          <div className="mt-1.5 flex items-baseline gap-2">
+            <span className="text-[28px] leading-[34px] font-bold text-[#152329] tabular-nums">
               {currentKpis.views.toLocaleString("vi-VN")}
-            </p>
-            <p className="text-xs text-slate-500 mt-1 flex items-center gap-1">
-              <TrendingUp className="w-3.5 h-3.5 text-emerald-600" />
-              <span className="text-emerald-600 font-semibold">{currentKpis.viewsGrowth}</span>
-              <span>so với kỳ trước</span>
-            </p>
+            </span>
+            <span className="text-[12px] font-semibold text-[#1E7B44] tabular-nums">
+              {currentKpis.viewsGrowth}
+            </span>
           </div>
         </div>
 
-        <div className="bg-base-100 rounded-md p-5 border border-base-300 border-t-4 border-t-emerald-600 space-y-2.5">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-              Hồ sơ nhận được
-            </span>
-            <div className="p-2 rounded-none bg-emerald-50 text-emerald-600">
-              <Users className="w-4 h-4" />
-            </div>
-          </div>
-          <div>
-            <p className="text-2xl sm:text-3xl font-bold text-slate-900 tabular-nums">
+        <div className="p-5">
+          <p className="text-[13px] font-medium text-[#6A7C85]">Hồ sơ nhận được</p>
+          <div className="mt-1.5 flex items-baseline gap-2">
+            <span className="text-[28px] leading-[34px] font-bold text-[#005F78] tabular-nums">
               {currentKpis.applications}
-            </p>
-            <p className="text-xs text-slate-500 mt-1 flex items-center gap-1">
-              <TrendingUp className="w-3.5 h-3.5 text-emerald-600" />
-              <span className="text-emerald-600 font-semibold">{currentKpis.applicationsGrowth}</span>
-              <span>so với kỳ trước</span>
-            </p>
+            </span>
+            <span className="text-[12px] font-semibold text-[#1E7B44] tabular-nums">
+              {currentKpis.applicationsGrowth}
+            </span>
           </div>
         </div>
 
-        <div className="bg-base-100 rounded-none p-5 border border-base-300 border-t-4 border-t-amber-500 space-y-2.5">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-              Tỷ lệ chuyển đổi
-            </span>
-            <div className="p-2 rounded-md bg-amber-50 text-amber-600">
-              <TrendingUp className="w-4 h-4" />
-            </div>
-          </div>
-          <div>
-            <p className="text-2xl sm:text-3xl font-bold text-slate-900 tabular-nums">
+        <div className="p-5">
+          <p className="text-[13px] font-medium text-[#6A7C85]">Tỷ lệ chuyển đổi</p>
+          <div className="mt-1.5 flex items-baseline gap-2">
+            <span className="text-[28px] leading-[34px] font-bold text-[#D98218] tabular-nums">
               {currentKpis.conversionRate}
-            </p>
-            <p className="text-xs text-slate-500 mt-1 flex items-center gap-1">
-              <TrendingUp className="w-3.5 h-3.5 text-emerald-600" />
-              <span className="text-emerald-600 font-semibold">{currentKpis.conversionGrowth}</span>
-              <span>tỷ lệ nộp / lượt xem</span>
-            </p>
+            </span>
+            <span className="text-[12px] text-[#6A7C85] tabular-nums">
+              {currentKpis.conversionGrowth}
+            </span>
           </div>
         </div>
 
-        <div className="bg-base-100 rounded-md p-5 border border-base-300 border-t-4 border-t-indigo-600 space-y-2.5">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-              Ứng viên trúng tuyển
-            </span>
-            <div className="p-2 rounded-none bg-indigo-50 text-indigo-600">
-              <Award className="w-4 h-4" />
-            </div>
-          </div>
-          <div>
-            <p className="text-2xl sm:text-3xl font-bold text-slate-900 tabular-nums">
+        <div className="p-5">
+          <p className="text-[13px] font-medium text-[#6A7C85]">Ứng viên trúng tuyển</p>
+          <div className="mt-1.5 flex items-baseline gap-2">
+            <span className="text-[28px] leading-[34px] font-bold text-[#1E7B44] tabular-nums">
               {currentKpis.hired}
-            </p>
-            <p className="text-xs text-slate-500 mt-1 flex items-center gap-1">
-              <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
-              <span className="text-emerald-600 font-semibold">{currentKpis.hiredGrowth}</span>
-            </p>
+            </span>
+            <span className="text-[12px] text-[#6A7C85] tabular-nums">
+              {currentKpis.hiredGrowth}
+            </span>
           </div>
         </div>
       </div>
 
-      {/* ── Visual Charts Section ──────────────────────────────────────────── */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-        {/* Biểu đồ tương quan Lượt xem & Lượt nộp */}
-        <div className="lg:col-span-7 bg-base-100 rounded-none p-5 border border-base-300 space-y-4">
-          <div className="flex items-center justify-between flex-wrap gap-2">
-            <div>
-              <h3 className="font-bold text-sm text-[#1B365D]">
-                Biểu đồ xu hướng nhận hồ sơ ứng tuyển
-              </h3>
-              <p className="text-xs text-slate-500">
-                Phân bổ hồ sơ theo từng mốc thời gian trong {TIME_RANGES.find((t) => t.id === timeRange)?.label.toLowerCase()}
-              </p>
-            </div>
-            <div className="flex items-center gap-3 text-xs font-semibold">
-              <span className="flex items-center gap-1.5 text-[#005A9C]">
-                <span className="w-2.5 h-2.5 rounded-full bg-[#005A9C]" />
-                Số hồ sơ nộp
-              </span>
-            </div>
-          </div>
-
-          <div className="pt-6 pb-2">
+      {/* Charts */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <SectionCard
+          title="Xu hướng nhận hồ sơ ứng tuyển"
+          subtitle={`Phân bổ hồ sơ trong ${TIME_RANGES.find((t) => t.id === timeRange)?.label.toLowerCase()}`}
+          size="sm"
+          className="lg:col-span-7"
+          rightAction={
+            <span className="inline-flex items-center gap-1.5 text-[12px] font-medium text-[#465860]">
+              <span className="w-2.5 h-2.5 rounded-[2px] bg-[#005F78]" />
+              <span>Số hồ sơ nộp</span>
+            </span>
+          }
+          bodyClassName="p-5"
+        >
+          <div className="pt-5 pb-1">
             {chartData.length === 0 ? (
-              <div className="h-48 flex items-center justify-center text-xs text-slate-400">
-                Chưa có dữ liệu biểu đồ
+              <div className="h-48 flex items-center justify-center text-[13px] text-[#6A7C85]">
+                Chưa có dữ liệu biểu đồ trong khoảng thời gian này.
               </div>
             ) : (
-              <div className="h-48 flex items-end justify-between gap-3 px-2 border-b border-slate-200 pb-2">
+              <div className="h-48 flex items-end justify-between gap-3 px-2 border-b border-[#E5E9F0] pb-2">
                 {chartData.map((item, idx) => {
                   const heightPct = Math.round((item.apps / maxAppsInChart) * 100);
                   return (
@@ -303,23 +272,28 @@ export const RecruiterAnalyticsPage = () => {
                       key={item.label}
                       className="flex-1 flex flex-col items-center gap-2 group relative"
                     >
-                      {/* Tooltip on Hover */}
-                      <div className="opacity-0 group-hover:opacity-100 transition-opacity absolute -top-12 px-2.5 py-1 rounded-lg bg-[#1B365D] text-white text-xs font-semibold whitespace-nowrap z-20 pointer-events-none shadow-md space-y-0.5 text-center">
-                        <p className="font-bold">{item.apps} hồ sơ</p>
-                        <p className="text-[10px] text-blue-200">{item.views} lượt xem</p>
+                      <div className="opacity-0 group-hover:opacity-100 transition-opacity absolute -top-11 px-2.5 py-1 rounded-[4px] bg-[#003B4C] text-white text-[11px] font-medium whitespace-nowrap z-20 pointer-events-none text-center tabular-nums">
+                        <p className="font-semibold">{item.apps} hồ sơ</p>
+                        <p className="text-[#9FC5D1]">{item.views} lượt xem</p>
                       </div>
 
                       <div className="w-full flex items-end justify-center h-36">
-                        <div
-                          style={{ height: `${heightPct}%` }}
-                          className="w-full max-w-[42px] bg-gradient-to-t from-blue-700 to-sky-400 rounded-t-md group-hover:from-blue-600 group-hover:to-sky-300 transition-all duration-300"
+                        <motion.div
+                          initial={{ height: 0 }}
+                          animate={{ height: `${Math.max(heightPct, item.apps > 0 ? 6 : 2)}%` }}
+                          transition={{ duration: 0.45, delay: idx * 0.04 }}
+                          className={`w-full max-w-[40px] rounded-t-[4px] transition-colors ${
+                            item.apps > 0
+                              ? "bg-[#005F78] group-hover:bg-[#D98218]"
+                              : "bg-[#E5E9F0]"
+                          }`}
                         />
                       </div>
                       <div className="text-center">
-                        <span className="block text-xs font-bold text-[#1B365D]">
+                        <span className="block text-[12px] font-semibold text-[#152329]">
                           {item.label}
                         </span>
-                        <span className="block text-[11px] text-slate-500 font-medium">
+                        <span className="block text-[11px] text-[#6A7C85] tabular-nums">
                           {item.apps} CV
                         </span>
                       </div>
@@ -329,136 +303,118 @@ export const RecruiterAnalyticsPage = () => {
               </div>
             )}
           </div>
-        </div>
+        </SectionCard>
 
-        {/* Phễu tỷ lệ chuyển đổi tuyển dụng */}
-        <div className="lg:col-span-5 bg-base-100 rounded-md p-5 border border-base-300 space-y-4 flex flex-col justify-between">
-          <div className="space-y-1">
-            <h3 className="font-bold text-sm text-slate-900">
-              Phễu tuyển dụng & Tỷ lệ qua các vòng
-            </h3>
-            <p className="text-xs text-slate-500">
-              Tỷ lệ duy trì hồ sơ ứng viên qua từng bước tuyển dụng thực tế
-            </p>
-          </div>
-
-          <div className="space-y-3 pt-2">
+        {/* Phễu tỷ lệ chuyển đổi */}
+        <SectionCard
+          title="Phễu tuyển dụng & Tỷ lệ qua vòng"
+          subtitle="Tỷ lệ duy trì hồ sơ ứng viên qua từng bước"
+          size="sm"
+          className="lg:col-span-5"
+          bodyClassName="p-5 flex flex-col justify-between gap-4"
+        >
+          <div className="space-y-3">
             {funnelData.map((step) => (
               <div key={step.label} className="space-y-1">
-                <div className="flex justify-between items-center text-xs">
-                  <span className="font-medium text-slate-700">{step.label}</span>
-                  <span className="font-bold text-slate-900">
-                    {step.count} ({step.pct}%)
+                <div className="flex justify-between items-center text-[13px]">
+                  <span className="font-medium text-[#465860] truncate pr-2">{step.label}</span>
+                  <span className="font-semibold text-[#152329] tabular-nums shrink-0">
+                    {step.count}{" "}
+                    <span className="text-[12px] font-normal text-[#6A7C85]">({step.pct}%)</span>
                   </span>
                 </div>
-                <div className="h-2.5 w-full bg-slate-100 rounded-full overflow-hidden">
-                  <div
-                    style={{ width: `${step.pct}%` }}
-                    className={`h-full rounded-full transition-all duration-500 ${step.color}`}
+                <div className="h-2 w-full bg-[#EFF6F8] rounded-[4px] overflow-hidden">
+                  <motion.div
+                    initial={{ width: 0 }}
+                    animate={{ width: `${step.pct}%` }}
+                    transition={{ duration: 0.5 }}
+                    className={`h-full rounded-[4px] ${
+                      FUNNEL_COLORS[step.stage] || "bg-[#005F78]"
+                    }`}
                   />
                 </div>
               </div>
             ))}
           </div>
 
-          <div className="pt-3 border-t border-slate-100 text-xs text-slate-600">
-            {insightText}
+          <div className="p-3 rounded-[4px] bg-[#F7FAFB] border border-[#E5E9F0] border-l-[3px] border-l-[#005F78] flex items-start gap-2.5 text-[13px] text-[#152329]">
+            <Info className="w-4 h-4 text-[#005F78] shrink-0 mt-0.5" />
+            <p className="leading-relaxed">{insightText}</p>
           </div>
-        </div>
+        </SectionCard>
       </div>
 
-      {/* ── Bảng phân tích chi tiết hiệu quả từng tin tuyển dụng ─────────────── */}
-      <div className="bg-base-100 rounded-none border border-base-300 overflow-hidden">
-        <div className="p-5 border-b border-base-200 flex items-center justify-between flex-wrap gap-2">
-          <div>
-            <h3 className="font-bold text-base text-slate-900">
-              Hiệu quả theo từng tin tuyển dụng
-            </h3>
-            <p className="text-xs text-slate-500">
-              Chi tiết số lượt xem, hồ sơ nhận được và tỷ lệ chuyển đổi cho từng vị trí
-            </p>
-          </div>
+      {/* Bảng hiệu quả theo từng tin */}
+      <SectionCard
+        title="Hiệu quả theo từng tin tuyển dụng"
+        subtitle="Chi tiết lượt xem, hồ sơ nhận được và tỷ lệ chuyển đổi theo từng vị trí"
+        size="sm"
+        rightAction={
           <Link
             to="/recruiter/jobs"
-            className="text-xs font-semibold text-primary hover:underline flex items-center gap-1"
+            className="text-[13px] font-semibold text-[#005F78] hover:text-[#D98218] inline-flex items-center gap-1 transition-colors"
           >
             <span>Quản lý tin đăng</span>
             <ArrowRight className="w-3.5 h-3.5" />
           </Link>
-        </div>
-
+        }
+        bodyClassName="p-0"
+      >
         <div className="overflow-x-auto">
           {jobPerformances.length === 0 ? (
-            <div className="py-12 text-center text-xs text-slate-400">
+            <div className="py-12 text-center text-[13px] text-[#6A7C85]">
               Chưa có dữ liệu tin tuyển dụng nào được ghi nhận.
             </div>
           ) : (
-            <table className="table w-full">
+            <table className="w-full min-w-[820px] text-left border-collapse">
               <thead>
-                <tr className="bg-base-200/50 text-base-content/70 border-b border-base-200 text-xs font-semibold">
-                  <th className="py-3 px-4 text-left whitespace-nowrap">Vị trí tuyển dụng</th>
-                  <th className="py-3 px-4 text-center whitespace-nowrap">Ngành nghề</th>
-                  <th className="py-3 px-3 text-center whitespace-nowrap">Lượt xem</th>
-                  <th className="py-3 px-3 text-center whitespace-nowrap">Hồ sơ nộp</th>
-                  <th className="py-3 px-3 text-center whitespace-nowrap">Tỷ lệ chuyển đổi</th>
-                  <th className="py-3 px-3 text-center whitespace-nowrap">Trạng thái</th>
-                  <th className="py-3 px-4 text-center whitespace-nowrap">Đánh giá hiệu quả</th>
+                <tr className="bg-[#FAFBFD] text-[#6A7C85] border-b border-[#E5E9F0] text-[11px] uppercase tracking-wider">
+                  <th className="py-3 px-5 font-semibold">Vị trí tuyển dụng</th>
+                  <th className="py-3 px-4 font-semibold">Ngành nghề</th>
+                  <th className="py-3 px-4 font-semibold text-right">Lượt xem</th>
+                  <th className="py-3 px-4 font-semibold text-right">Hồ sơ nộp</th>
+                  <th className="py-3 px-4 font-semibold text-right">Chuyển đổi</th>
+                  <th className="py-3 px-4 font-semibold text-center">Trạng thái</th>
+                  <th className="py-3 px-5 font-semibold text-center">Đánh giá</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-base-200 text-xs">
-                {jobPerformances.map((job) => {
-                  const statusMeta = JOB_STATUS_META[job.status] || JOB_STATUS_META.DRAFT;
-                  return (
-                    <tr key={job.id} className="hover:bg-base-200/40 transition-colors">
-                      <td className="py-3 px-4 font-semibold text-sm text-slate-900">
-                        <Link
-                          to={`/recruiter/applications?jobId=${job.id}`}
-                          className="hover:text-primary transition-colors"
-                        >
-                          {job.title}
-                        </Link>
-                      </td>
-                      <td className="py-3 px-4 text-center text-slate-600 font-medium">
-                        {job.industry}
-                      </td>
-                      <td className="py-3 px-3 text-center font-semibold text-slate-700">
-                        {job.views.toLocaleString("vi-VN")}
-                      </td>
-                      <td className="py-3 px-3 text-center">
-                        <span className="font-semibold text-primary">
-                          {job.apps} hồ sơ
-                        </span>
-                      </td>
-                      <td className="py-3 px-3 text-center font-mono font-semibold text-slate-700">
-                        {job.convRate}%
-                      </td>
-                      <td className="py-3 px-3 text-center whitespace-nowrap">
-                        <span className="inline-flex items-center gap-1.5 font-medium text-xs text-slate-800">
-                          <span className={`w-2 h-2 rounded-full ${statusMeta.dotClass}`} />
-                          <span>{statusMeta.label}</span>
-                        </span>
-                      </td>
-                      <td className="py-3 px-4 text-center whitespace-nowrap">
-                        <span
-                          className={`font-semibold ${
-                            job.rating === "Rất tốt"
-                              ? "text-emerald-600"
-                              : job.rating === "Đạt yêu cầu"
-                              ? "text-blue-600"
-                              : "text-amber-600"
-                          }`}
-                        >
-                          {job.rating}
-                        </span>
-                      </td>
-                    </tr>
-                  );
-                })}
+              <tbody className="divide-y divide-[#E5E9F0] text-[13px]">
+                {jobPerformances.map((job) => (
+                  <tr key={job.id} className="hover:bg-[#FAFBFD] transition-colors">
+                    <td className="py-3.5 px-5 font-semibold text-[#152329]">
+                      <Link
+                        to={`/recruiter/applications?jobId=${job.id}`}
+                        className="hover:text-[#005F78] transition-colors"
+                      >
+                        {job.title}
+                      </Link>
+                    </td>
+                    <td className="py-3.5 px-4 text-[#465860]">{job.industry}</td>
+                    <td className="py-3.5 px-4 text-right font-medium text-[#152329] tabular-nums">
+                      {job.views.toLocaleString("vi-VN")}
+                    </td>
+                    <td className="py-3.5 px-4 text-right font-semibold text-[#005F78] tabular-nums">
+                      {job.apps} hồ sơ
+                    </td>
+                    <td className="py-3.5 px-4 text-right font-medium text-[#152329] tabular-nums">
+                      {job.convRate}%
+                    </td>
+                    <td className="py-3.5 px-4 text-center whitespace-nowrap">
+                      <StatusBadge status={job.status} size="sm" />
+                    </td>
+                    <td className="py-3.5 px-5 text-center whitespace-nowrap">
+                      <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-[4px] bg-[#F7FAFB] border border-[#D5E2E7] text-[12px] font-medium text-[#152329]">
+                        <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${getRatingDot(job.rating)}`} />
+                        <span>{job.rating}</span>
+                      </span>
+                    </td>
+                  </tr>
+                ))}
               </tbody>
             </table>
           )}
         </div>
-      </div>
+      </SectionCard>
     </div>
   );
 };

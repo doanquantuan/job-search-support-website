@@ -1,231 +1,163 @@
-import React, { useEffect, useState, useRef } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import React, { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { AppHeader } from '@/components/common/AppHeader';
 import { AppFooter } from '@/components/common/AppFooter';
+import { SelectDropdown } from '@/components/common/SelectDropdown';
 import { JobSearchBar } from '@/features/job/components/JobSearchBar';
 import { JobFilterBar } from '@/features/job/components/JobFilterBar';
-import { JobCard } from '@/features/job/components/JobCard';
 import { JobPagination } from '@/features/job/components/JobPagination';
+import { JobListItemCard } from '@/features/job/components/JobListItemCard';
+import { CompanyMiniList } from '@/features/company/components/CompanyMiniList';
 import { JobDetailModal } from '@/features/company/components/JobDetailModal';
+import { EmptyState } from '@/components/ui';
 import { useJobStore } from '@/store/useJobStore';
-import { ChevronDown, SearchX, Briefcase, Check, ArrowUpDown } from 'lucide-react';
+import { companyApi } from '@/features/company/services/companyApi';
 import { JOB_SORT_OPTIONS as SORT_OPTIONS } from '@/constants/jobFilters';
-import {
-  fadeIn,
-  fadeInUp,
-  slideInLeft,
-  scaleInBounce,
-  staggerContainer,
-} from '@/lib/motionVariants';
 
 export const JobListPage = () => {
   const {
     jobs,
     totalCount,
-    currentPage,
     loading,
     location,
     sortBy,
     setSortBy,
     fetchJobs,
     resetFilters,
+    savedJobIds,
+    toggleSaveJob,
     selectedJob,
     setSelectedJob,
   } = useJobStore();
 
+  const [topCompanies, setTopCompanies] = useState([]);
   const [toastMessage, setToastMessage] = useState('');
-  const [sortOpen, setSortOpen] = useState(false);
-  const sortMenuRef = useRef(null);
 
   useEffect(() => {
     fetchJobs();
+    companyApi
+      .getCompanies({ limit: 6 })
+      .then((res) => {
+        const list = Array.isArray(res) ? res : res?.companies || res?.data || [];
+        setTopCompanies(
+          [...list]
+            .sort((a, b) => (Number(b.activeJobsCount) || 0) - (Number(a.activeJobsCount) || 0))
+            .slice(0, 5),
+        );
+      })
+      .catch(() => {});
   }, []);
-
-  // Đóng popover sắp xếp khi click ra ngoài
-  useEffect(() => {
-    const handleClickOutside = (event) => {
-      if (sortMenuRef.current && !sortMenuRef.current.contains(event.target)) {
-        setSortOpen(false);
-      }
-    };
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, []);
-
-  const currentSortLabel =
-    SORT_OPTIONS.find((o) => o.value === sortBy)?.label || 'Mới nhất';
 
   const handleApplySuccess = (jobTitle) => {
-    setToastMessage(`Ứng tuyển thành công vị trí: ${jobTitle}!`);
+    setToastMessage(`Đã nộp đơn vị trí: ${jobTitle}. Theo dõi tại Đơn của tôi.`);
     setTimeout(() => {
       setToastMessage('');
     }, 4000);
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-base-200/30 text-base-content font-sans">
-      {/* 1. Header Navigation */}
+    <div className="min-h-screen flex flex-col bg-[#F4F7F9] text-[#152329] font-sans">
       <AppHeader />
 
-      {/* 2. Banner Tìm kiếm */}
       <JobSearchBar />
 
-      {/* 3. Nội dung chính: Bộ lọc, Kết quả tìm kiếm & Phân trang */}
-      <main className="flex-1 max-w-6xl w-full mx-auto px-4 py-8">
-        {/* Hàng bộ lọc */}
-        <motion.div
-          variants={slideInLeft}
-          custom={0.15}
-          initial="hidden"
-          animate="visible"
-        >
-          <JobFilterBar />
-        </motion.div>
+      {/* Khung rộng đồng bộ 1384px với Header */}
+      <main className="flex-1 max-w-[1384px] w-full mx-auto px-4 sm:px-6 py-7">
+        <JobFilterBar />
 
-        {/* Hàng đếm số lượng việc làm & Sắp xếp */}
-        <motion.div
-          variants={fadeIn}
-          custom={0.25}
-          initial="hidden"
-          animate="visible"
-          className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5"
-        >
-          <div className="text-sm font-semibold text-base-content/80 flex items-center gap-2">
-            <Briefcase className="w-4 h-4 text-primary" />
-            {loading ? (
-              <span className="inline-block w-48 h-4 bg-base-200 animate-pulse rounded" />
-            ) : (
-              <span>
-                Tìm thấy{' '}
-                <strong className="font-extrabold text-base-content text-base">
-                  {totalCount.toLocaleString('vi-VN')}
-                </strong>{' '}
-                việc làm {location ? `tại ${location}` : 'phù hợp'}
-              </span>
-            )}
-          </div>
-
-          {/* Dropdown Sắp xếp tùy chỉnh đồng bộ UI/UX */}
-          <div className="flex items-center gap-2 self-end sm:self-auto" ref={sortMenuRef}>
-            <div className="relative inline-flex items-center">
-              <button
-                type="button"
-                onClick={() => setSortOpen((prev) => !prev)}
-                className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border text-xs sm:text-sm font-medium transition cursor-pointer shadow-xs ${
-                  sortOpen
-                    ? 'border-primary bg-base-100 text-primary ring-2 ring-primary/10'
-                    : 'border-base-300 bg-base-100 text-base-content/80 hover:border-primary/50 hover:bg-base-200/50'
-                }`}
-              >
-                <ArrowUpDown className="w-3.5 h-3.5 text-base-content/50" />
-                <span>
-                  Sắp xếp: <strong className="font-bold text-base-content">{currentSortLabel}</strong>
-                </span>
-                <ChevronDown
-                  className={`w-3.5 h-3.5 transition-transform duration-200 ${
-                    sortOpen ? 'rotate-180' : ''
-                  }`}
-                />
-              </button>
-
-              {/* Popover Dropdown Menu Sắp xếp */}
-              {sortOpen && (
-                <div className="absolute right-0 top-full mt-2 w-52 bg-base-100 border border-base-200 rounded-xl shadow-xl py-1.5 z-30 animate-in fade-in zoom-in-95 duration-150">
-                  {SORT_OPTIONS.map((opt) => {
-                    const isOptionActive = sortBy === opt.value;
-                    return (
-                      <button
-                        key={opt.value}
-                        type="button"
-                        onClick={() => {
-                          setSortBy(opt.value);
-                          setSortOpen(false);
-                        }}
-                        className={`w-full text-left px-3.5 py-2 text-xs sm:text-sm flex items-center justify-between transition hover:bg-base-200/70 cursor-pointer ${
-                          isOptionActive
-                            ? 'font-bold text-primary bg-primary/10'
-                            : 'text-base-content/80'
-                        }`}
-                      >
-                        <span>{opt.label}</span>
-                        {isOptionActive && <Check className="w-4 h-4 text-primary shrink-0" />}
-                      </button>
-                    );
-                  })}
-                </div>
-              )}
-            </div>
-          </div>
-        </motion.div>
-
-        {/* Danh sách việc làm dạng lưới 2 cột: 10 việc làm / trang */}
-        {loading ? (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-            {Array.from({ length: 6 }).map((_, i) => (
-              <div
-                key={i}
-                className="card bg-base-100 border border-base-200/90 rounded-2xl p-5 animate-pulse flex flex-col justify-between h-48"
-              >
-                <div className="flex items-start gap-3.5">
-                  <div className="w-14 h-14 bg-base-200 rounded-xl flex-shrink-0" />
-                  <div className="flex-1 space-y-2.5 pt-1">
-                    <div className="h-4 bg-base-200 rounded w-3/4" />
-                    <div className="h-3 bg-base-200 rounded w-1/2" />
-                    <div className="h-3 bg-base-200 rounded w-1/3" />
-                  </div>
-                </div>
-                <div className="h-9 bg-base-200/60 rounded-xl w-full mt-4" />
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          {/* Cột trái 9/12: Danh sách việc làm */}
+          <div className="lg:col-span-9 space-y-3.5">
+            <div className="bg-white border border-[#D5E2E7] rounded-[4px] px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="text-[15px] text-[#465860]">
+                {loading ? (
+                  <span className="inline-block w-44 h-4 bg-slate-200 animate-pulse rounded" />
+                ) : (
+                  <>
+                    Tìm thấy{' '}
+                    <strong className="text-[#152329] font-semibold tabular-nums">
+                      {totalCount.toLocaleString('vi-VN')}
+                    </strong>{' '}
+                    việc làm CNTT{location ? ` tại ${location}` : ''}
+                  </>
+                )}
               </div>
-            ))}
-          </div>
-        ) : jobs.length === 0 ? (
-          <motion.div
-            variants={scaleInBounce}
-            initial="hidden"
-            animate="visible"
-            className="card bg-base-100 border border-base-200 rounded-2xl p-12 text-center my-6 shadow-xs"
-          >
-            <SearchX className="w-14 h-14 text-base-content/30 mx-auto mb-3" />
-            <h3 className="text-lg font-bold text-base-content mb-1">
-              Không tìm thấy việc làm phù hợp
-            </h3>
-            <p className="text-sm text-base-content/60 max-w-md mx-auto mb-5">
-              Hãy thử tìm kiếm với từ khóa khác hoặc điều chỉnh lại các tiêu chí trong bộ lọc.
-            </p>
-            <div>
-              <button
-                type="button"
-                onClick={resetFilters}
-                className="btn btn-primary btn-sm rounded-xl px-5 text-white font-medium"
-              >
-                Đặt lại tất cả bộ lọc
-              </button>
-            </div>
-          </motion.div>
-        ) : (
-          <AnimatePresence mode="wait">
-            <motion.div
-              key={`jobs-page-${currentPage}-${sortBy}`}
-              variants={staggerContainer(0.06, 0.04)}
-              initial="hidden"
-              animate="visible"
-              exit={{ opacity: 0, y: 12, transition: { duration: 0.18 } }}
-              className="grid grid-cols-1 md:grid-cols-2 gap-5"
-            >
-              {jobs.map((job) => (
-                <motion.div key={job.id} variants={fadeInUp}>
-                  <JobCard job={job} />
-                </motion.div>
-              ))}
-            </motion.div>
-          </AnimatePresence>
-        )}
 
-        {/* Phân trang (10 việc làm / trang) */}
-        {!loading && jobs.length > 0 && <JobPagination />}
+              <div className="self-end sm:self-auto">
+                <SelectDropdown
+                  value={sortBy}
+                  onChange={setSortBy}
+                  options={SORT_OPTIONS}
+                  prefixLabel="Sắp xếp:"
+                  align="right"
+                  menuWidthClass="w-48"
+                  ariaLabel="Sắp xếp việc làm"
+                />
+              </div>
+            </div>
+
+            {loading ? (
+              <div className="space-y-2.5">
+                {Array.from({ length: 6 }).map((_, i) => (
+                  <div
+                    key={i}
+                    className="bg-white border border-[#D5E2E7] rounded-[4px] p-4 h-[164px] animate-pulse"
+                  />
+                ))}
+              </div>
+            ) : jobs.length === 0 ? (
+              <EmptyState
+                title="Chưa có việc làm phù hợp với bộ lọc này"
+                description="Thử bỏ bớt điều kiện lọc hiện tại hoặc tìm kiếm bằng từ khóa khác."
+                actionLabel="Xóa tất cả bộ lọc"
+                onAction={resetFilters}
+              />
+            ) : (
+              <div className="space-y-2.5">
+                {jobs.map((job, idx) => {
+                  const jid = job.id || job.jobId;
+                  return (
+                    <JobListItemCard
+                      key={jid}
+                      job={job}
+                      variant="full"
+                      highlighted={idx < 3}
+                      isSaved={savedJobIds.includes(jid)}
+                      onToggleSave={toggleSaveJob}
+                      onQuickApply={setSelectedJob}
+                    />
+                  );
+                })}
+              </div>
+            )}
+
+            {!loading && jobs.length > 0 && <JobPagination />}
+          </div>
+
+          {/* Cột phải 3/12: Công ty đang tuyển (component dùng chung) + Theo dõi hồ sơ */}
+          <aside className="lg:col-span-3 space-y-4 lg:sticky lg:top-20">
+            <CompanyMiniList
+              title="Công ty đang tuyển"
+              companies={topCompanies}
+              viewAllTo="/companies"
+            />
+
+            <div className="bg-[#003B4C] text-white rounded-[4px] p-5 space-y-3">
+              <h3 className="text-[15px] font-semibold">Theo dõi hồ sơ ứng tuyển</h3>
+              <p className="text-[13px] text-[#9FC5D1] leading-relaxed">
+                Xem trạng thái nhà tuyển dụng đã mở CV, đang xét duyệt hay mời phỏng vấn ngay tại Đơn của tôi.
+              </p>
+              <Link
+                to="/my-applications"
+                className="w-full h-9 rounded-[4px] bg-[#D98218] hover:bg-[#BF6F0E] text-white text-[13px] font-medium inline-flex items-center justify-center transition-colors"
+              >
+                Mở Đơn của tôi
+              </Link>
+            </div>
+          </aside>
+        </div>
       </main>
 
-      {/* 4. Modal Chi tiết công việc / Ứng tuyển */}
       {selectedJob && (
         <JobDetailModal
           job={selectedJob}
@@ -236,15 +168,12 @@ export const JobListPage = () => {
         />
       )}
 
-      {/* Thông báo Toast khi nộp đơn thành công */}
       {toastMessage && (
-        <div className="fixed bottom-6 right-6 z-50 bg-primary text-white px-5 py-3 rounded-xl shadow-2xl text-sm font-semibold animate-in slide-in-from-bottom duration-200 flex items-center gap-2">
-          <span>✓</span>
-          <span>{toastMessage}</span>
+        <div className="fixed bottom-6 right-6 z-50 bg-[#003B4C] text-white px-4 py-3 rounded-[4px] shadow-float text-[13px] font-medium">
+          {toastMessage}
         </div>
       )}
 
-      {/* 5. Footer */}
       <AppFooter />
     </div>
   );

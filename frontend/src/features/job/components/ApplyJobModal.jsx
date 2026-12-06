@@ -2,11 +2,6 @@ import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import {
   X,
-  Briefcase,
-  MapPin,
-  Clock,
-  DollarSign,
-  Calendar,
   Building2,
   CheckCircle2,
   Send,
@@ -15,34 +10,37 @@ import {
   LogIn,
   UploadCloud,
   FileUp,
+  Loader2,
+  DollarSign,
+  MapPin,
+  Briefcase,
+  Calendar,
 } from 'lucide-react';
 import { useAuthStore } from '@/store/useAuthStore';
 import { applicationApi } from '@/features/job/services/applicationApi';
 import { cvService } from '@/features/profile/services/cv.service';
+import { SelectDropdown } from '@/components/common/SelectDropdown';
 
 /**
- * Modal nộp hồ sơ ứng tuyển (Apply Job Modal)
+ * Modal nộp hồ sơ ứng tuyển (Apply Job Modal) — đồng bộ hệ thống thiết kế Jobloria.
  */
 export const ApplyJobModal = ({ job, company, isOpen, onClose, onApplySuccess }) => {
   const { user, isAuthenticated } = useAuthStore();
 
   const [applied, setApplied] = useState(false);
   const [note, setNote] = useState('');
-  
-  // CV Selection mode: 'SAVED' (từ danh sách đã lưu) hoặc 'UPLOAD' (tải lên từ máy)
+
   const [cvMode, setCvMode] = useState('SAVED');
   const [selectedCvId, setSelectedCvId] = useState('');
   const [cvList, setCvList] = useState([]);
   const [loadingCvs, setLoadingCvs] = useState(false);
 
-  // File upload state
   const [selectedFile, setSelectedFile] = useState(null);
   const [uploadProgress, setUploadProgress] = useState(0);
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
 
-  // Tự động điền họ tên và tải danh sách CV khi mở modal
   useEffect(() => {
     if (!isOpen) return;
 
@@ -80,13 +78,11 @@ export const ApplyJobModal = ({ job, company, isOpen, onClose, onApplySuccess })
     const file = e.target.files?.[0];
     if (!file) return;
 
-    // Giới hạn dung lượng tối đa 5MB
     if (file.size > 5 * 1024 * 1024) {
       setErrorMessage('Kích thước tập tin CV không được vượt quá 5MB.');
       return;
     }
 
-    // Kiểm tra định dạng cho phép
     const ext = file.name.split('.').pop().toLowerCase();
     if (!['pdf', 'doc', 'docx'].includes(ext)) {
       setErrorMessage('Chỉ chấp nhận tập tin định dạng PDF, DOC hoặc DOCX.');
@@ -116,11 +112,10 @@ export const ApplyJobModal = ({ job, company, isOpen, onClose, onApplySuccess })
           return;
         }
 
-        // Tải CV lên Cloudflare R2 thông qua cvService
         const uploadRes = await cvService.uploadCv(
           selectedFile,
           selectedFile.name.replace(/\.[^/.]+$/, ''),
-          (percent) => setUploadProgress(percent)
+          (percent) => setUploadProgress(percent),
         );
 
         finalCvId = uploadRes?.cvId || uploadRes?.id;
@@ -139,7 +134,7 @@ export const ApplyJobModal = ({ job, company, isOpen, onClose, onApplySuccess })
       }
 
       await applicationApi.applyJob({
-        jobId: job.id,
+        jobId: job.id || job.jobId,
         cvId: finalCvId || undefined,
         cvUrl: finalCvUrl || undefined,
         cvTitle: finalCvTitle || undefined,
@@ -164,74 +159,92 @@ export const ApplyJobModal = ({ job, company, isOpen, onClose, onApplySuccess })
     }
   };
 
+  const cvOptions = cvList.map((cv) => ({
+    value: cv.id || cv.cvId,
+    label: `${cv.title || 'CV đã tải lên'}${cv.isDefault ? ' (Mặc định)' : ''}`,
+  }));
+
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-base-content/40 backdrop-blur-sm animate-in fade-in duration-200">
-      <div className="bg-base-100 rounded-2xl border border-base-200 shadow-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto flex flex-col">
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#00222C]/55 backdrop-blur-xs font-sans"
+      onClick={onClose}
+    >
+      <div
+        className="bg-white rounded-[4px] border border-[#D5E2E7] shadow-float max-w-2xl w-full max-h-[90vh] overflow-y-auto flex flex-col"
+        onClick={(e) => e.stopPropagation()}
+      >
         {/* Header */}
-        <div className="p-5 sm:p-6 border-b border-base-200 flex items-start justify-between gap-4 sticky top-0 bg-base-100 z-10">
-          <div className="space-y-1">
-            <span className="badge badge-primary text-white text-2xs font-bold">
-              Tuyển dụng trực tiếp
-            </span>
-            <h3 className="text-lg sm:text-xl font-bold text-base-content tracking-tight">
+        <div className="px-6 py-4 border-b border-[#D5E2E7] bg-[#EFF6F8] flex items-start justify-between gap-4 sticky top-0 z-10">
+          <div className="min-w-0">
+            <p className="text-[12px] font-medium text-[#6A7C85]">Ứng tuyển vị trí</p>
+            <h3 className="text-[18px] leading-[24px] font-semibold text-[#152329] tracking-tight mt-0.5">
               {job.title}
             </h3>
-            <p className="text-xs text-base-content/60 flex items-center gap-1.5">
-              <Building2 className="w-3.5 h-3.5 text-primary" />
-              <span>{company?.name || job.companyName || 'Doanh nghiệp tuyển dụng'}</span>
+            <p className="text-[13px] text-[#465860] flex items-center gap-1.5 mt-1">
+              <Building2 className="w-3.5 h-3.5 text-[#005F78] shrink-0" />
+              <span className="truncate">
+                {company?.name || job.companyName || 'Doanh nghiệp tuyển dụng'}
+              </span>
             </p>
           </div>
 
           <button
             type="button"
             onClick={onClose}
-            className="btn btn-ghost btn-sm btn-circle text-base-content/60 hover:text-base-content"
+            aria-label="Đóng"
+            className="p-1.5 rounded-[4px] text-[#6A7C85] hover:text-[#152329] hover:bg-white border border-transparent hover:border-[#D5E2E7] transition-colors cursor-pointer shrink-0"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
         {/* Content */}
-        <div className="p-5 sm:p-6 space-y-6 flex-1">
-          {/* Key Job Meta Grid */}
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-            <div className="p-3 rounded-xl bg-base-200/50 border border-base-200/80">
-              <span className="text-2xs text-base-content/50 uppercase font-semibold">Mức lương</span>
-              <p className="text-xs sm:text-sm font-bold text-primary mt-0.5">{job.salary || 'Thỏa thuận'}</p>
-            </div>
-            <div className="p-3 rounded-xl bg-base-200/50 border border-base-200/80">
-              <span className="text-2xs text-base-content/50 uppercase font-semibold">Địa điểm</span>
-              <p className="text-xs sm:text-sm font-bold text-base-content mt-0.5 truncate">{job.location || 'Toàn quốc'}</p>
-            </div>
-            <div className="p-3 rounded-xl bg-base-200/50 border border-base-200/80">
-              <span className="text-2xs text-base-content/50 uppercase font-semibold">Kinh nghiệm</span>
-              <p className="text-xs sm:text-sm font-bold text-base-content mt-0.5 truncate">{job.experience || 'Không yêu cầu'}</p>
-            </div>
-            <div className="p-3 rounded-xl bg-base-200/50 border border-base-200/80">
-              <span className="text-2xs text-base-content/50 uppercase font-semibold">Hạn nộp</span>
-              <p className="text-xs sm:text-sm font-bold text-base-content mt-0.5">{job.deadline || 'Đang tuyển'}</p>
-            </div>
+        <div className="p-6 space-y-5 flex-1">
+          {/* Thông tin tóm tắt tin tuyển dụng — dòng metadata nội tuyến đồng bộ JobDetailPage */}
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-2 pb-4 border-b border-[#E5E9F0] text-[13px] text-[#465860]">
+            <span className="inline-flex items-center gap-1.5 font-semibold text-[#D98218] tabular-nums">
+              <DollarSign className="w-4 h-4 text-[#D98218] shrink-0" />
+              <span>{job.salary || 'Thỏa thuận'}</span>
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <MapPin className="w-4 h-4 text-[#6A7C85] shrink-0" />
+              <span className="font-medium text-[#152329]">
+                {job.province || job.location || 'Toàn quốc'}
+              </span>
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <Briefcase className="w-4 h-4 text-[#6A7C85] shrink-0" />
+              <span>{job.experience || 'Không yêu cầu'}</span>
+            </span>
+            <span className="inline-flex items-center gap-1.5 tabular-nums">
+              <Calendar className="w-4 h-4 text-[#6A7C85] shrink-0" />
+              <span>
+                Hạn nộp:{' '}
+                <strong className="font-medium text-[#152329]">
+                  {job.deadline || 'Đang tuyển'}
+                </strong>
+              </span>
+            </span>
           </div>
 
-          {/* Form ứng tuyển hoặc Thông báo thành công */}
           {!applied ? (
             !isAuthenticated ? (
-              <div className="p-6 rounded-xl bg-base-200/40 border border-base-200 text-center space-y-4">
-                <div className="w-12 h-12 rounded-full bg-primary/10 text-primary flex items-center justify-center mx-auto">
+              <div className="p-6 rounded-[4px] bg-[#F7FAFB] border border-[#D5E2E7] text-center space-y-4">
+                <div className="w-12 h-12 rounded-[4px] bg-[#E5F2F6] text-[#005F78] flex items-center justify-center mx-auto">
                   <LogIn className="w-6 h-6" />
                 </div>
                 <div>
-                  <h4 className="font-bold text-base text-base-content">
+                  <h4 className="font-semibold text-[16px] text-[#152329]">
                     Vui lòng đăng nhập để ứng tuyển
                   </h4>
-                  <p className="text-xs text-base-content/60 mt-1 max-w-sm mx-auto">
+                  <p className="text-[13px] text-[#465860] mt-1 max-w-sm mx-auto">
                     Đăng nhập giúp nhà tuyển dụng dễ dàng xem hồ sơ, CV và liên hệ phỏng vấn trực tiếp với bạn.
                   </p>
                 </div>
-                <div className="pt-2">
+                <div className="pt-1">
                   <Link
                     to="/login"
-                    className="btn btn-primary btn-sm px-6 text-white font-semibold rounded-lg text-xs"
+                    className="h-10 px-6 rounded-[4px] bg-[#D98218] hover:bg-[#BF6F0E] text-white font-semibold text-[14px] inline-flex items-center justify-center transition-colors"
                   >
                     Đăng nhập ngay
                   </Link>
@@ -240,23 +253,23 @@ export const ApplyJobModal = ({ job, company, isOpen, onClose, onApplySuccess })
             ) : (
               <form onSubmit={handleSubmit} className="space-y-4">
                 {errorMessage && (
-                  <div className="alert alert-error text-xs py-2.5 px-3 rounded-xl flex items-center gap-2">
+                  <div className="p-3 rounded-[4px] bg-[#F7FAFB] border border-[#E5E9F0] border-l-[3px] border-l-[#C83E2B] text-[#C83E2B] text-[13px] flex items-center gap-2">
                     <AlertCircle className="w-4 h-4 shrink-0" />
                     <span>{errorMessage}</span>
                   </div>
                 )}
 
-                {/* CV Selection: Tabs chọn có sẵn hoặc tải lên */}
-                <div className="space-y-2">
+                {/* CV Selection */}
+                <div className="space-y-2.5">
                   <div className="flex items-center justify-between">
-                    <label className="label py-0 text-2xs font-bold text-base-content/70">
-                      CV ứng tuyển *
+                    <label className="text-[13px] font-semibold text-[#152329]">
+                      CV ứng tuyển <span className="text-[#C83E2B]">*</span>
                     </label>
                     {cvMode === 'SAVED' && (
                       <Link
                         to="/cvs"
                         target="_blank"
-                        className="text-2xs text-primary font-semibold hover:underline"
+                        className="text-[12px] text-[#005F78] hover:text-[#D98218] font-semibold hover:underline"
                       >
                         + Quản lý CV
                       </Link>
@@ -264,21 +277,21 @@ export const ApplyJobModal = ({ job, company, isOpen, onClose, onApplySuccess })
                   </div>
 
                   {/* Tab chuyển đổi phương thức CV */}
-                  <div className="grid grid-cols-2 gap-2 p-1 bg-base-200/60 rounded-xl border border-base-200">
+                  <div className="grid grid-cols-2 gap-2 p-1 bg-[#F7FAFB] rounded-[4px] border border-[#D5E2E7]">
                     <button
                       type="button"
                       onClick={() => {
                         setCvMode('SAVED');
                         setErrorMessage('');
                       }}
-                      className={`btn btn-xs rounded-lg font-semibold transition-all ${
+                      className={`h-9 rounded-[4px] text-[13px] font-semibold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
                         cvMode === 'SAVED'
-                          ? 'btn-primary text-white shadow-xs'
-                          : 'btn-ghost text-base-content/70 hover:bg-base-200'
+                          ? 'bg-[#005F78] text-white'
+                          : 'text-[#465860] hover:bg-white hover:text-[#152329]'
                       }`}
                     >
-                      <FileText className="w-3.5 h-3.5" />
-                      CV đã lưu ({cvList.length})
+                      <FileText className="w-4 h-4" />
+                      <span>CV đã lưu ({cvList.length})</span>
                     </button>
 
                     <button
@@ -287,43 +300,43 @@ export const ApplyJobModal = ({ job, company, isOpen, onClose, onApplySuccess })
                         setCvMode('UPLOAD');
                         setErrorMessage('');
                       }}
-                      className={`btn btn-xs rounded-lg font-semibold transition-all ${
+                      className={`h-9 rounded-[4px] text-[13px] font-semibold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
                         cvMode === 'UPLOAD'
-                          ? 'btn-primary text-white shadow-xs'
-                          : 'btn-ghost text-base-content/70 hover:bg-base-200'
+                          ? 'bg-[#005F78] text-white'
+                          : 'text-[#465860] hover:bg-white hover:text-[#152329]'
                       }`}
                     >
-                      <FileUp className="w-3.5 h-3.5" />
-                      Tải lên từ máy tính
+                      <FileUp className="w-4 h-4" />
+                      <span>Tải lên từ máy tính</span>
                     </button>
                   </div>
 
-                  {/* Phương thức 1: Chọn từ danh sách đã có */}
+                  {/* Phương thức 1: Chọn từ danh sách đã có bằng SelectDropdown */}
                   {cvMode === 'SAVED' && (
                     <div>
                       {loadingCvs ? (
-                        <div className="h-9 flex items-center justify-center bg-base-200/50 rounded-lg text-xs text-base-content/50">
-                          <span className="loading loading-spinner loading-xs mr-2" /> Đang tải danh sách CV...
+                        <div className="h-10 flex items-center justify-center bg-[#F7FAFB] border border-[#D5E2E7] rounded-[4px] text-[13px] text-[#6A7C85] gap-2">
+                          <Loader2 className="w-4 h-4 animate-spin text-[#005F78]" />
+                          <span>Đang tải danh sách CV...</span>
                         </div>
                       ) : cvList.length > 0 ? (
-                        <select
+                        <SelectDropdown
                           value={selectedCvId}
-                          onChange={(e) => setSelectedCvId(e.target.value)}
-                          className="select select-sm select-bordered rounded-lg text-xs w-full"
-                        >
-                          {cvList.map((cv) => (
-                            <option key={cv.id || cv.cvId} value={cv.id || cv.cvId}>
-                              {cv.title || 'CV đã tải lên'} {cv.isDefault ? '(Mặc định)' : ''}
-                            </option>
-                          ))}
-                        </select>
+                          onChange={setSelectedCvId}
+                          options={cvOptions}
+                          placeholder="Chọn CV đã lưu"
+                          icon={FileText}
+                          buttonClassName="w-full"
+                          menuWidthClass="w-full"
+                          ariaLabel="Chọn CV ứng tuyển"
+                        />
                       ) : (
-                        <div className="p-3 rounded-xl bg-warning/10 border border-warning/20 text-xs text-warning-content flex items-center justify-between">
-                          <span className="text-2xs">Bạn chưa có CV nào trong hồ sơ.</span>
+                        <div className="p-3.5 rounded-[4px] bg-[#F7FAFB] border border-[#E5E9F0] border-l-[3px] border-l-[#D98218] text-[13px] text-[#152329] flex flex-wrap items-center justify-between gap-2">
+                          <span>Bạn chưa có CV nào trong hồ sơ.</span>
                           <button
                             type="button"
                             onClick={() => setCvMode('UPLOAD')}
-                            className="btn btn-warning btn-2xs text-2xs font-semibold"
+                            className="h-8 px-3 rounded-[4px] bg-[#D98218] hover:bg-[#BF6F0E] text-white text-[12px] font-semibold transition-colors cursor-pointer"
                           >
                             Tải CV từ máy lên ngay
                           </button>
@@ -336,12 +349,12 @@ export const ApplyJobModal = ({ job, company, isOpen, onClose, onApplySuccess })
                   {cvMode === 'UPLOAD' && (
                     <div>
                       {!selectedFile ? (
-                        <label className="border-2 border-dashed border-base-300 hover:border-primary/50 bg-base-200/30 hover:bg-primary/5 rounded-xl p-5 flex flex-col items-center justify-center cursor-pointer transition-colors group">
-                          <UploadCloud className="w-8 h-8 text-base-content/40 group-hover:text-primary transition-colors mb-1.5" />
-                          <p className="text-xs font-semibold text-base-content/80 group-hover:text-primary">
+                        <label className="border-2 border-dashed border-[#D5E2E7] hover:border-[#005F78] bg-[#F7FAFB] hover:bg-[#EFF6F8]/60 rounded-[4px] p-6 flex flex-col items-center justify-center cursor-pointer transition-colors group">
+                          <UploadCloud className="w-8 h-8 text-[#6A7C85] group-hover:text-[#005F78] transition-colors mb-2" />
+                          <p className="text-[14px] font-semibold text-[#152329] group-hover:text-[#005F78]">
                             Bấm để chọn file CV từ máy tính
                           </p>
-                          <p className="text-2xs text-base-content/50 mt-0.5">
+                          <p className="text-[12px] text-[#6A7C85] mt-1">
                             Hỗ trợ PDF, DOC, DOCX (Dung lượng tối đa 5MB)
                           </p>
                           <input
@@ -352,24 +365,24 @@ export const ApplyJobModal = ({ job, company, isOpen, onClose, onApplySuccess })
                           />
                         </label>
                       ) : (
-                        <div className="flex items-center justify-between p-3 rounded-xl bg-primary/5 border border-primary/20">
-                          <div className="flex items-center gap-2.5 min-w-0">
-                            <div className="w-8 h-8 rounded-lg bg-primary/10 text-primary flex items-center justify-center shrink-0">
+                        <div className="flex items-center justify-between p-3.5 rounded-[4px] bg-[#EFF6F8] border border-[#B8D7E2]">
+                          <div className="flex items-center gap-3 min-w-0">
+                            <div className="w-9 h-9 rounded-[4px] bg-white border border-[#D5E2E7] text-[#005F78] flex items-center justify-center shrink-0">
                               <FileText className="w-4 h-4" />
                             </div>
                             <div className="min-w-0">
-                              <p className="text-xs font-semibold text-base-content truncate max-w-xs sm:max-w-md">
+                              <p className="text-[13px] font-semibold text-[#152329] truncate max-w-xs sm:max-w-md">
                                 {selectedFile.name}
                               </p>
-                              <p className="text-2xs text-base-content/50">
-                                {(selectedFile.size / (1024 * 1024)).toFixed(2)} MB • Sẵn sàng tải lên
+                              <p className="text-[12px] text-[#6A7C85]">
+                                {(selectedFile.size / (1024 * 1024)).toFixed(2)} MB · Sẵn sàng tải lên
                               </p>
                             </div>
                           </div>
                           <button
                             type="button"
                             onClick={() => setSelectedFile(null)}
-                            className="btn btn-ghost btn-xs btn-circle text-error hover:bg-error/10"
+                            className="p-1.5 rounded-[4px] text-[#6A7C85] hover:text-[#C83E2B] hover:bg-red-50 transition-colors cursor-pointer"
                             title="Chọn file khác"
                           >
                             <X className="w-4 h-4" />
@@ -381,8 +394,8 @@ export const ApplyJobModal = ({ job, company, isOpen, onClose, onApplySuccess })
                 </div>
 
                 {/* Cover Letter / Note */}
-                <div className="form-control">
-                  <label className="label py-1 text-2xs font-bold text-base-content/70">
+                <div className="space-y-1.5">
+                  <label className="block text-[13px] font-semibold text-[#152329]">
                     Thư giới thiệu bản thân (Cover letter)
                   </label>
                   <textarea
@@ -390,33 +403,35 @@ export const ApplyJobModal = ({ job, company, isOpen, onClose, onApplySuccess })
                     value={note}
                     onChange={(e) => setNote(e.target.value)}
                     placeholder="Giới thiệu ngắn gọn lý do bạn phù hợp với vị trí này..."
-                    className="textarea textarea-bordered rounded-lg text-xs leading-relaxed"
+                    className="w-full p-3 rounded-[4px] border border-[#D5E2E7] bg-white text-[14px] text-[#152329] placeholder:text-[#6A7C85] leading-relaxed focus:outline-none focus:border-[#005F78]"
                   />
                 </div>
 
                 {/* Actions */}
-                <div className="flex items-center justify-end gap-2.5 pt-2">
+                <div className="flex items-center justify-end gap-2.5 pt-2 border-t border-[#E5E9F0]">
                   <button
                     type="button"
                     onClick={onClose}
-                    className="btn btn-ghost btn-sm px-4 rounded-lg text-xs"
+                    className="h-10 px-4 rounded-[4px] border border-[#D5E2E7] bg-white hover:border-[#005F78] hover:text-[#005F78] text-[14px] font-medium text-[#465860] transition-colors cursor-pointer"
                   >
                     Hủy
                   </button>
                   <button
                     type="submit"
                     disabled={isSubmitting}
-                    className="btn btn-primary btn-sm px-6 text-white font-semibold rounded-lg text-xs gap-1.5 shadow-sm"
+                    className="h-10 px-6 rounded-[4px] bg-[#D98218] hover:bg-[#BF6F0E] disabled:opacity-50 text-white font-semibold text-[14px] inline-flex items-center gap-2 transition-colors cursor-pointer"
                   >
                     {isSubmitting ? (
                       <>
-                        <span className="loading loading-spinner loading-xs" />
-                        {uploadProgress > 0 ? `Đang tải CV (${uploadProgress}%)...` : 'Đang gửi...'}
+                        <Loader2 className="w-4 h-4 animate-spin" />
+                        <span>
+                          {uploadProgress > 0 ? `Đang tải CV (${uploadProgress}%)...` : 'Đang gửi...'}
+                        </span>
                       </>
                     ) : (
                       <>
-                        <Send className="w-3.5 h-3.5" />
-                        Nộp hồ sơ ứng tuyển
+                        <Send className="w-4 h-4" />
+                        <span>Nộp hồ sơ ứng tuyển</span>
                       </>
                     )}
                   </button>
@@ -425,15 +440,15 @@ export const ApplyJobModal = ({ job, company, isOpen, onClose, onApplySuccess })
             )
           ) : (
             <div className="text-center py-8 space-y-4">
-              <div className="w-14 h-14 rounded-full bg-success/15 text-success flex items-center justify-center mx-auto">
-                <CheckCircle2 className="w-8 h-8" />
+              <div className="w-12 h-12 rounded-[4px] bg-[#F7FAFB] border border-[#D5E2E7] text-[#1E7B44] flex items-center justify-center mx-auto">
+                <CheckCircle2 className="w-6 h-6" />
               </div>
               <div className="space-y-1">
-                <h4 className="text-base font-bold text-base-content">
+                <h4 className="text-[18px] font-semibold text-[#152329]">
                   Ứng tuyển thành công!
                 </h4>
-                <p className="text-xs text-base-content/60 max-w-sm mx-auto">
-                  Hồ sơ ứng tuyển của bạn đã được gửi trực tiếp đến nhà tuyển dụng. Bạn có thể theo dõi tiến độ xét duyệt tại mục Quản lý ứng tuyển.
+                <p className="text-[14px] text-[#465860] max-w-sm mx-auto">
+                  Hồ sơ ứng tuyển của bạn đã được gửi trực tiếp đến nhà tuyển dụng. Bạn có thể theo dõi tiến độ xét duyệt tại mục Đơn của tôi.
                 </p>
               </div>
 
@@ -441,14 +456,14 @@ export const ApplyJobModal = ({ job, company, isOpen, onClose, onApplySuccess })
                 <button
                   type="button"
                   onClick={onClose}
-                  className="btn btn-primary btn-sm px-5 text-white font-semibold rounded-lg text-xs"
+                  className="h-10 px-5 rounded-[4px] bg-[#005F78] hover:bg-[#004457] text-white font-semibold text-[14px] transition-colors cursor-pointer"
                 >
                   Hoàn tất
                 </button>
                 <Link
                   to="/my-applications"
                   onClick={onClose}
-                  className="btn btn-ghost btn-sm px-5 font-semibold rounded-lg text-xs border border-base-300"
+                  className="h-10 px-5 rounded-[4px] border border-[#D5E2E7] bg-white hover:border-[#005F78] text-[#152329] hover:text-[#005F78] font-semibold text-[14px] inline-flex items-center transition-colors"
                 >
                   Xem các đơn đã nộp
                 </Link>
@@ -461,6 +476,5 @@ export const ApplyJobModal = ({ job, company, isOpen, onClose, onApplySuccess })
   );
 };
 
-// Export alias để tương thích các component cũ
 export const JobDetailModal = ApplyJobModal;
 export default ApplyJobModal;

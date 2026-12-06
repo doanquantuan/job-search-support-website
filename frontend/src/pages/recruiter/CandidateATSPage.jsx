@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useState, useMemo } from "react";
 import { useSearchParams } from "react-router-dom";
 import {
   Users,
@@ -8,35 +8,64 @@ import {
   Calendar,
   FileText,
   Clock,
+  ChevronRight,
   Eye,
   Award,
   XCircle,
   ExternalLink,
+  Loader2,
 } from "lucide-react";
 import { useRecruiterApplicantStore } from "@/store/useRecruiterApplicantStore";
 import { jobApi } from "@/features/job/services/jobApi";
 import { StatusBadge } from "@/components/common/StatusBadge";
+import { SelectDropdown } from "@/components/common/SelectDropdown";
 import { CandidateDrawer } from "@/features/recruiter/components/CandidateDrawer";
 import { EmptyState } from "@/components/common/EmptyState";
-import { FilterTabs } from "@/components/common/FilterTabs";
 
-const ATS_STAGES = [
-  { id: "APPLIED", label: "Mới nộp", dotClass: "bg-sky-500", icon: FileText },
-  { id: "VIEWED", label: "Đã xem", dotClass: "bg-indigo-500", icon: Eye },
-  { id: "REVIEWING", label: "Đang đánh giá", dotClass: "bg-purple-500", icon: Clock },
-  { id: "INTERVIEW", label: "Mời phỏng vấn", dotClass: "bg-amber-500", icon: Calendar },
-  { id: "HIRED", label: "Trúng tuyển", dotClass: "bg-emerald-500", icon: Award },
-  { id: "REJECTED", label: "Chưa phù hợp", dotClass: "bg-rose-500", icon: XCircle },
+const KANBAN_COLUMNS = [
+  {
+    id: "APPLIED",
+    label: "Mới nộp",
+    borderTop: "border-t-[#005F78]",
+    dot: "bg-[#005F78]",
+    icon: FileText,
+  },
+  {
+    id: "VIEWED",
+    label: "Đã xem",
+    borderTop: "border-t-[#007694]",
+    dot: "bg-[#007694]",
+    icon: Eye,
+  },
+  {
+    id: "REVIEWING",
+    label: "Đang đánh giá",
+    borderTop: "border-t-[#465860]",
+    dot: "bg-[#465860]",
+    icon: Clock,
+  },
+  {
+    id: "INTERVIEW",
+    label: "Mời phỏng vấn",
+    borderTop: "border-t-[#D98218]",
+    dot: "bg-[#D98218]",
+    icon: Calendar,
+  },
+  {
+    id: "HIRED",
+    label: "Trúng tuyển",
+    borderTop: "border-t-[#1E7B44]",
+    dot: "bg-[#1E7B44]",
+    icon: Award,
+  },
+  {
+    id: "REJECTED",
+    label: "Chưa phù hợp",
+    borderTop: "border-t-[#C83E2B]",
+    dot: "bg-[#C83E2B]",
+    icon: XCircle,
+  },
 ];
-
-const formatShortDate = (dateValue) => {
-  if (!dateValue) return "Gần đây";
-  return new Date(dateValue).toLocaleDateString("vi-VN", {
-    day: "2-digit",
-    month: "2-digit",
-    year: "numeric",
-  });
-};
 
 export const CandidateATSPage = () => {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -62,21 +91,14 @@ export const CandidateATSPage = () => {
   } = useRecruiterApplicantStore();
 
   const [jobList, setJobList] = useState([]);
-  const [statusFilter, setStatusFilter] = useState("ALL");
 
   useEffect(() => {
     jobApi
-      .getMyJobs({ status: "PUBLISHED", limit: 100 })
+      .getMyJobs({ limit: 100 })
       .then((res) => {
-        const rawJobs = Array.isArray(res) ? res : res?.data || res?.jobs || [];
-        const publishedJobs = rawJobs.filter(
-          (j) => !j.status || j.status === "PUBLISHED"
-        );
-        setJobList(publishedJobs);
+        setJobList(res.data || []);
       })
-      .catch(() => {
-        setJobList([]);
-      });
+      .catch(() => {});
 
     fetchApplications(urlJobId);
   }, [urlJobId]);
@@ -86,404 +108,377 @@ export const CandidateATSPage = () => {
     setSelectedJobId(newJobId);
   };
 
-  const handleQuickStatusChange = (app, nextStatus) => {
-    if (!nextStatus || nextStatus === app.applicationStatus) return;
-    const appId = app.id || app.applicationId;
-    updateApplicantStatus(appId, nextStatus, app.lastNote || "");
-  };
-
-  const keywordFiltered = useMemo(() => {
-    if (!searchKeyword.trim()) return applications;
-    const q = searchKeyword.trim().toLowerCase();
-    return applications.filter(
-      (app) =>
-        app.candidateName?.toLowerCase().includes(q) ||
-        app.candidateEmail?.toLowerCase().includes(q) ||
-        app.candidatePhone?.toLowerCase().includes(q) ||
-        app.jobTitle?.toLowerCase().includes(q)
-    );
-  }, [applications, searchKeyword]);
-
-  const visibleApplications = useMemo(() => {
-    if (viewMode === "kanban" || statusFilter === "ALL") {
-      return keywordFiltered;
-    }
-    return keywordFiltered.filter((app) => app.applicationStatus === statusFilter);
-  }, [keywordFiltered, statusFilter, viewMode]);
-
-  const filterTabs = useMemo(
+  const jobOptions = useMemo(
     () => [
-      { id: "ALL", label: "Tất cả", count: metrics.total },
-      { id: "APPLIED", label: "Mới nộp", count: metrics.applied },
-      { id: "VIEWED", label: "Đã xem", count: metrics.viewed },
-      { id: "REVIEWING", label: "Đang đánh giá", count: metrics.reviewing },
-      { id: "INTERVIEW", label: "Phỏng vấn", count: metrics.interview },
-      { id: "HIRED", label: "Trúng tuyển", count: metrics.hired },
-      { id: "REJECTED", label: "Chưa phù hợp", count: metrics.rejected },
+      { value: "all", label: `Tất cả vị trí tuyển dụng (${jobList.length} tin)` },
+      ...jobList.map((j) => ({
+        value: String(j.id || j.jobId),
+        label: j.title,
+      })),
     ],
-    [metrics]
+    [jobList]
   );
 
+  const filteredApplications = applications.filter((app) => {
+    if (!searchKeyword.trim()) return true;
+    const q = searchKeyword.trim().toLowerCase();
+    return (
+      (app.candidateName || "").toLowerCase().includes(q) ||
+      (app.candidateEmail || "").toLowerCase().includes(q) ||
+      (app.jobTitle && app.jobTitle.toLowerCase().includes(q)) ||
+      (app.skills && app.skills.some((s) => s.toLowerCase().includes(q)))
+    );
+  });
+
   return (
-    <div className="space-y-4 pb-12">
-      {/* Header gọn trực tiếp trên nền trang */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div>
-          <h1 className="text-xl font-bold text-base-content">
-            Quản lý hồ sơ ứng viên
-          </h1>
-          <p className="text-xs sm:text-sm text-base-content/60 mt-0.5">
-            Hiện có <span className="font-semibold text-base-content">{metrics.total}</span> hồ sơ
-            {metrics.applied > 0 && (
-              <>
-                {" · "}
-                <span className="font-semibold text-primary">{metrics.applied} hồ sơ mới chưa xem</span>
-              </>
-            )}
+    <div className="space-y-6 pb-12">
+      {/* Header Bar */}
+      <div className="bg-white rounded-[4px] border border-[#D5E2E7] p-5 sm:p-6">
+        <h1 className="text-[22px] leading-[28px] font-bold text-[#152329] tracking-tight">
+          Hồ sơ ứng viên & Quy trình tuyển dụng (ATS)
+        </h1>
+        <p className="text-[13px] text-[#6A7C85] mt-1">
+          Theo dõi ứng viên theo luồng Kanban hoặc bảng danh sách, xem CV đính kèm và cập nhật vòng tuyển dụng.
+        </p>
+      </div>
+
+      {/* Editorial Horizontal Pipeline Metric Strip */}
+      <div className="bg-white border border-[#D5E2E7] rounded-[4px] grid grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-[#E5E9F0]">
+        <div className="p-4 sm:p-5">
+          <p className="text-[13px] font-medium text-[#6A7C85]">Tổng hồ sơ</p>
+          <p className="text-[26px] leading-[32px] font-bold text-[#152329] tabular-nums mt-1">
+            {metrics.total ?? 0}
           </p>
         </div>
+        <div className="p-4 sm:p-5">
+          <p className="text-[13px] font-medium text-[#6A7C85]">Đang đánh giá</p>
+          <p className="text-[26px] leading-[32px] font-bold text-[#005F78] tabular-nums mt-1">
+            {metrics.reviewing ?? 0}
+          </p>
+        </div>
+        <div className="p-4 sm:p-5">
+          <p className="text-[13px] font-medium text-[#6A7C85]">Mời phỏng vấn</p>
+          <p className="text-[26px] leading-[32px] font-bold text-[#D98218] tabular-nums mt-1">
+            {metrics.interview ?? 0}
+          </p>
+        </div>
+        <div className="p-4 sm:p-5">
+          <p className="text-[13px] font-medium text-[#6A7C85]">Trúng tuyển</p>
+          <p className="text-[26px] leading-[32px] font-bold text-[#1E7B44] tabular-nums mt-1">
+            {metrics.hired ?? 0}
+          </p>
+        </div>
+      </div>
 
-        <div className="inline-flex items-center gap-1 bg-base-200/80 p-1 rounded-none border border-base-300 self-start sm:self-auto">
+      {/* Controls & Filter Bar */}
+      <div className="bg-white p-4 rounded-[4px] border border-[#D5E2E7] flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3.5">
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 flex-1">
+          <div className="min-w-[240px] sm:max-w-xs">
+            <SelectDropdown
+              value={String(selectedJobId || "all")}
+              onChange={(val) => handleJobSelectChange(val)}
+              options={jobOptions}
+              placeholder="Lọc theo vị trí tuyển dụng"
+              active={selectedJobId && selectedJobId !== "all"}
+              buttonClassName="w-full"
+              menuWidthClass="w-full min-w-[260px]"
+              ariaLabel="Lọc theo vị trí tuyển dụng"
+            />
+          </div>
+
+          <div className="relative flex-1 max-w-md">
+            <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-[#6A7C85]" />
+            <input
+              type="text"
+              value={searchKeyword}
+              onChange={(e) => setSearchKeyword(e.target.value)}
+              placeholder="Tìm ứng viên theo tên, email, kỹ năng..."
+              className="w-full h-10 pl-9 pr-3 rounded-[4px] border border-[#D5E2E7] bg-white text-[14px] text-[#152329] placeholder:text-[#6A7C85] focus:outline-none focus:border-[#005F78]"
+            />
+          </div>
+        </div>
+
+        {/* View Mode Switch */}
+        <div className="inline-flex items-center gap-1 self-end lg:self-auto">
+          <button
+            type="button"
+            onClick={() => setViewMode("kanban")}
+            className={`h-9 px-3.5 rounded-[4px] border text-[13px] font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
+              viewMode === "kanban"
+                ? "bg-[#005F78] border-[#005F78] text-white"
+                : "bg-white border-[#D5E2E7] text-[#465860] hover:border-[#005F78] hover:text-[#152329]"
+            }`}
+          >
+            <LayoutGrid className="w-3.5 h-3.5" />
+            <span>Kanban</span>
+          </button>
           <button
             type="button"
             onClick={() => setViewMode("table")}
-            className={`btn btn-xs rounded-sm gap-1.5 ${
+            className={`h-9 px-3.5 rounded-[4px] border text-[13px] font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
               viewMode === "table"
-                ? "bg-base-100 text-base-content shadow-xs font-semibold border-base-300"
-                : "btn-ghost text-base-content/70"
+                ? "bg-[#005F78] border-[#005F78] text-white"
+                : "bg-white border-[#D5E2E7] text-[#465860] hover:border-[#005F78] hover:text-[#152329]"
             }`}
           >
             <List className="w-3.5 h-3.5" />
             <span>Danh sách</span>
           </button>
-          <button
-            type="button"
-            onClick={() => setViewMode("kanban")}
-            className={`btn btn-xs rounded-sm gap-1.5 ${
-              viewMode === "kanban"
-                ? "bg-base-100 text-base-content shadow-xs font-semibold border-base-300"
-                : "btn-ghost text-base-content/70"
-            }`}
-          >
-            <LayoutGrid className="w-3.5 h-3.5" />
-            <span>Bảng Kanban</span>
-          </button>
         </div>
       </div>
 
-      {/* Khối nội dung chính: gộp bộ lọc + bảng dữ liệu */}
-      <div className="bg-base-100 rounded-none border border-base-300 overflow-hidden">
-        {/* Thanh lọc vị trí + tìm kiếm + tab trạng thái */}
-        <div className="p-4 border-b border-base-200 space-y-3">
-          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
-            <div className="sm:w-72">
-              <select
-                value={selectedJobId}
-                onChange={(e) => handleJobSelectChange(e.target.value)}
-                className="select select-bordered select-sm w-full font-medium focus:select-primary"
-                aria-label="Lọc theo vị trí tuyển dụng"
-              >
-                <option value="all">Tất cả tin đang tuyển ({jobList.length})</option>
-                {jobList.map((j) => (
-                  <option key={j.id || j.jobId} value={j.id || j.jobId}>
-                    {j.title}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div className="relative flex-1 max-w-md">
-              <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-base-content/40" />
-              <input
-                type="text"
-                value={searchKeyword}
-                onChange={(e) => setSearchKeyword(e.target.value)}
-                placeholder="Tìm theo tên ứng viên, email, SĐT hoặc vị trí..."
-                className="input input-bordered input-sm w-full pl-9 focus:input-primary"
-              />
-            </div>
-          </div>
-
-          {viewMode === "table" && (
-            <FilterTabs
-              tabs={filterTabs}
-              activeTab={statusFilter}
-              onTabChange={setStatusFilter}
-              layoutId="atsStatusTab"
-              size="sm"
-            />
-          )}
+      {/* Main Content */}
+      {loading ? (
+        <div className="bg-white rounded-[4px] border border-[#D5E2E7] p-12 text-center flex flex-col items-center justify-center gap-3">
+          <Loader2 className="w-6 h-6 text-[#005F78] animate-spin" />
+          <p className="text-[13px] text-[#6A7C85]">Đang tải hồ sơ ứng viên...</p>
         </div>
+      ) : filteredApplications.length === 0 ? (
+        <EmptyState
+          icon={Users}
+          title={
+            searchKeyword
+              ? "Không tìm thấy ứng viên phù hợp"
+              : "Chưa có hồ sơ ứng tuyển nào"
+          }
+          description={
+            searchKeyword
+              ? "Hãy thử tìm với tên, email hoặc từ khóa kỹ năng khác."
+              : "Hồ sơ của ứng viên nộp cho vị trí này sẽ xuất hiện tại đây theo từng giai đoạn tuyển dụng."
+          }
+          actionText={searchKeyword ? "Xóa tìm kiếm" : "Xem tất cả vị trí"}
+          onAction={() => {
+            if (searchKeyword) setSearchKeyword("");
+            else handleJobSelectChange("all");
+          }}
+        />
+      ) : viewMode === "kanban" ? (
+        /* KANBAN BOARD (6 COLUMNS) */
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-3.5 items-start">
+          {KANBAN_COLUMNS.map((col) => {
+            const colApps = filteredApplications.filter(
+              (a) => a.applicationStatus === col.id
+            );
 
-        {/* Nội dung chính */}
-        {loading ? (
-          <div className="p-12 text-center flex flex-col items-center justify-center space-y-3">
-            <span className="loading loading-spinner loading-md text-primary" />
-            <p className="text-xs text-base-content/60">Đang tải danh sách hồ sơ...</p>
-          </div>
-        ) : visibleApplications.length === 0 ? (
-          <div className="p-6">
-            <EmptyState
-              icon={Users}
-              title={
-                searchKeyword || statusFilter !== "ALL"
-                  ? "Không có hồ sơ phù hợp bộ lọc"
-                  : "Chưa có hồ sơ ứng tuyển nào"
-              }
-              description={
-                searchKeyword || statusFilter !== "ALL"
-                  ? "Thử thay đổi từ khóa tìm kiếm hoặc chuyển sang trạng thái khác."
-                  : "Khi ứng viên nộp hồ sơ vào các tin tuyển dụng của bạn, thông tin sẽ xuất hiện tại đây."
-              }
-              actionText={
-                searchKeyword || statusFilter !== "ALL" ? "Đặt lại bộ lọc" : "Xem tất cả vị trí"
-              }
-              onAction={() => {
-                if (searchKeyword) setSearchKeyword("");
-                if (statusFilter !== "ALL") setStatusFilter("ALL");
-                if (!searchKeyword && statusFilter === "ALL") handleJobSelectChange("all");
-              }}
-            />
-          </div>
-        ) : viewMode === "table" ? (
-          /* ── TABLE VIEW ──────────────────────────────────────────────────── */
+            return (
+              <div
+                key={col.id}
+                className="bg-white rounded-[4px] border border-[#D5E2E7] flex flex-col max-h-[calc(100vh-14rem)] overflow-hidden"
+              >
+                {/* Column Header */}
+                <div
+                  className={`px-3 py-2.5 border-t-[3px] border-b border-[#E5E9F0] bg-[#FAFBFD] flex items-center justify-between gap-2 ${col.borderTop}`}
+                >
+                  <div className="flex items-center gap-1.5 min-w-0">
+                    <span className={`w-2 h-2 rounded-full shrink-0 ${col.dot}`} />
+                    <h3 className="font-semibold text-[13px] text-[#152329] truncate">
+                      {col.label}
+                    </h3>
+                  </div>
+                  <span className="px-1.5 py-0.5 rounded-[4px] bg-white border border-[#D5E2E7] text-[11px] font-semibold text-[#152329] tabular-nums shrink-0">
+                    {colApps.length}
+                  </span>
+                </div>
+
+                {/* Cards */}
+                <div className="p-2 space-y-2 overflow-y-auto flex-1 min-h-[140px] bg-[#F4F7F9]">
+                  {colApps.map((app) => (
+                    <div
+                      key={app.id || app.applicationId}
+                      onClick={() => openDrawer(app)}
+                      className="p-3 bg-white rounded-[4px] border border-[#D5E2E7] hover:border-[#005F78] cursor-pointer transition-colors space-y-2.5 group"
+                    >
+                      <div className="flex items-center gap-2.5">
+                        {app.avatar ? (
+                          <img
+                            src={app.avatar}
+                            alt={app.candidateName}
+                            className="w-8 h-8 rounded-full object-cover border border-[#D5E2E7] shrink-0"
+                          />
+                        ) : (
+                          <div className="w-8 h-8 rounded-full bg-[#005F78] text-white font-semibold text-[12px] flex items-center justify-center shrink-0">
+                            {(app.candidateName || "U").charAt(0).toUpperCase()}
+                          </div>
+                        )}
+
+                        <div className="min-w-0 flex-1">
+                          <h4 className="font-semibold text-[13px] text-[#152329] group-hover:text-[#005F78] transition-colors truncate">
+                            {app.candidateName}
+                          </h4>
+                          <p className="text-[11px] text-[#6A7C85] truncate">
+                            {app.jobTitle}
+                          </p>
+                        </div>
+                      </div>
+
+                      <div className="flex items-center justify-between gap-1 text-[11px] text-[#465860]">
+                        <span className="flex items-center gap-1 truncate max-w-[130px]">
+                          <FileText className="w-3 h-3 shrink-0 text-[#005F78]" />
+                          <span className="truncate">{app.cvTitle || "CV.pdf"}</span>
+                        </span>
+                        {app.matchScore && (
+                          <span className="text-[11px] font-semibold text-[#1E7B44] tabular-nums shrink-0">
+                            {app.matchScore}%
+                          </span>
+                        )}
+                      </div>
+
+                      {app.skills && app.skills.length > 0 && (
+                        <div className="flex flex-wrap gap-1">
+                          {app.skills.slice(0, 2).map((s) => (
+                            <span
+                              key={s}
+                              className="text-[11px] px-1.5 py-0.5 rounded-[4px] bg-[#F7FAFB] border border-[#E5E9F0] text-[#465860] font-medium"
+                            >
+                              {s}
+                            </span>
+                          ))}
+                          {app.skills.length > 2 && (
+                            <span className="text-[11px] px-1 py-0.5 text-[#6A7C85]">
+                              +{app.skills.length - 2}
+                            </span>
+                          )}
+                        </div>
+                      )}
+
+                      {col.id === "INTERVIEW" && app.interviewDetails?.date && (
+                        <div className="text-[11px] px-2 py-1 rounded-[4px] bg-[#F7FAFB] border border-[#E5E9F0] border-l-2 border-l-[#D98218] text-[#152329] font-medium flex items-center gap-1.5 tabular-nums">
+                          <Calendar className="w-3 h-3 text-[#D98218] shrink-0" />
+                          <span className="truncate">
+                            {new Date(app.interviewDetails.date).toLocaleString("vi-VN", {
+                              day: "2-digit",
+                              month: "2-digit",
+                              hour: "2-digit",
+                              minute: "2-digit",
+                            })}
+                          </span>
+                        </div>
+                      )}
+
+                      <div className="flex items-center justify-between text-[11px] text-[#6A7C85] pt-1.5 border-t border-[#E5E9F0] tabular-nums">
+                        <span>
+                          {app.appliedAt
+                            ? new Date(app.appliedAt).toLocaleDateString("vi-VN")
+                            : "Gần đây"}
+                        </span>
+                        <span className="text-[#005F78] font-semibold inline-flex items-center gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity">
+                          <span>Chi tiết</span>
+                          <ChevronRight className="w-3 h-3" />
+                        </span>
+                      </div>
+                    </div>
+                  ))}
+
+                  {colApps.length === 0 && (
+                    <div className="h-24 flex items-center justify-center text-[12px] text-[#94A3B8]">
+                      Trống
+                    </div>
+                  )}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      ) : (
+        /* TABLE VIEW */
+        <div className="bg-white rounded-[4px] border border-[#D5E2E7] overflow-hidden">
           <div className="overflow-x-auto">
-            <table className="table w-full">
+            <table className="w-full min-w-[980px] text-left border-collapse">
               <thead>
-                <tr className="bg-base-200/50 text-base-content/70 border-b border-base-200 text-xs font-semibold">
-                  <th className="py-3 px-4 text-left">Ứng viên</th>
-                  <th className="py-3 px-4 text-left">Vị trí ứng tuyển</th>
-                  <th className="py-3 px-4 text-left">CV đính kèm</th>
-                  <th className="py-3 px-4 text-left">Ghi chú / Thư giới thiệu</th>
-                  <th className="py-3 px-3 text-center whitespace-nowrap">Ngày nộp</th>
-                  <th className="py-3 px-3 text-center whitespace-nowrap">Trạng thái</th>
-                  <th className="py-3 px-4 text-center whitespace-nowrap">Thao tác</th>
+                <tr className="bg-[#FAFBFD] text-[#6A7C85] border-b border-[#E5E9F0] text-[11px] uppercase tracking-wider">
+                  <th className="py-3 px-5 font-semibold">Ứng viên</th>
+                  <th className="py-3 px-4 font-semibold">Vị trí ứng tuyển</th>
+                  <th className="py-3 px-4 font-semibold">Ngày nộp</th>
+                  <th className="py-3 px-4 font-semibold">CV đính kèm</th>
+                  <th className="py-3 px-4 font-semibold">Vòng tuyển dụng</th>
+                  <th className="py-3 px-4 font-semibold">Ghi chú gần nhất</th>
+                  <th className="py-3 px-5 font-semibold text-right">Thao tác</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-base-200 text-xs">
-                {visibleApplications.map((app) => {
-                  const appId = app.id || app.applicationId;
-                  const summaryText = app.coverLetter || app.lastNote;
-                  const stageMeta =
-                    ATS_STAGES.find((s) => s.id === app.applicationStatus) || ATS_STAGES[0];
-
-                  return (
-                    <tr
-                      key={appId}
-                      className="hover:bg-base-200/40 transition-colors cursor-pointer"
-                      onClick={() => openDrawer(app)}
-                    >
-                      <td className="py-3 px-4 text-left">
+              <tbody className="divide-y divide-[#E5E9F0] text-[13px]">
+                {filteredApplications.map((app) => (
+                  <tr
+                    key={app.id || app.applicationId}
+                    className="hover:bg-[#FAFBFD] transition-colors group cursor-pointer"
+                    onClick={() => openDrawer(app)}
+                  >
+                    <td className="py-3.5 px-5">
+                      <div className="flex items-center gap-3 max-w-[240px]">
+                        {app.avatar ? (
+                          <img
+                            src={app.avatar}
+                            alt={app.candidateName}
+                            className="w-8 h-8 rounded-full object-cover border border-[#D5E2E7] shrink-0"
+                          />
+                        ) : (
+                          <div className="w-8 h-8 rounded-full bg-[#005F78] text-white font-semibold text-[12px] flex items-center justify-center shrink-0">
+                            {(app.candidateName || "U").charAt(0).toUpperCase()}
+                          </div>
+                        )}
                         <div className="min-w-0">
-                          <p className="font-semibold text-sm text-base-content truncate max-w-[200px]">
+                          <p className="font-semibold text-[14px] text-[#152329] group-hover:text-[#005F78] transition-colors truncate">
                             {app.candidateName}
                           </p>
-                          <p className="text-2xs text-base-content/60 truncate max-w-[220px]">
-                            {app.candidateEmail || "Chưa cập nhật email"}
+                          <p className="text-[12px] text-[#6A7C85] truncate">
+                            {app.candidateEmail}
                             {app.candidatePhone ? ` · ${app.candidatePhone}` : ""}
                           </p>
                         </div>
-                      </td>
+                      </div>
+                    </td>
 
-                      <td className="py-3 px-4 text-left max-w-[190px]">
-                        <span className="font-medium text-base-content line-clamp-2">
-                          {app.jobTitle}
-                        </span>
-                      </td>
+                    <td className="py-3.5 px-4 font-medium text-[#465860] max-w-[220px]">
+                      <span className="truncate block">{app.jobTitle}</span>
+                    </td>
 
-                      <td
-                        className="py-3 px-4 text-left whitespace-nowrap"
-                        onClick={(e) => e.stopPropagation()}
+                    <td className="py-3.5 px-4 text-[#465860] whitespace-nowrap tabular-nums">
+                      {app.appliedAt
+                        ? new Date(app.appliedAt).toLocaleDateString("vi-VN")
+                        : "Gần đây"}
+                    </td>
+
+                    <td className="py-3.5 px-4 whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
+                      <a
+                        href={app.cvUrl || "#"}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-flex items-center gap-1.5 text-[#005F78] hover:text-[#D98218] hover:underline font-medium text-[13px]"
                       >
-                        {app.cvUrl ? (
-                          <a
-                            href={app.cvUrl}
-                            target="_blank"
-                            rel="noreferrer"
-                            className="inline-flex items-center gap-1.5 text-primary hover:underline font-medium"
-                          >
-                            <FileText className="w-3.5 h-3.5 shrink-0" />
-                            <span className="truncate max-w-[140px]">{app.cvTitle || "Xem CV"}</span>
-                            <ExternalLink className="w-3 h-3 shrink-0 opacity-70" />
-                          </a>
-                        ) : (
-                          <span className="text-base-content/40">Không có tệp</span>
+                        <FileText className="w-3.5 h-3.5 shrink-0" />
+                        <span className="truncate max-w-[150px]">{app.cvTitle || "CV.pdf"}</span>
+                        <ExternalLink className="w-3 h-3 shrink-0" />
+                      </a>
+                    </td>
+
+                    <td className="py-3.5 px-4 whitespace-nowrap">
+                      <StatusBadge status={app.applicationStatus} size="sm" />
+                    </td>
+
+                    <td className="py-3.5 px-4 text-[#465860] max-w-[220px]">
+                      <span className="truncate block">
+                        {app.lastNote || (
+                          <span className="text-[#94A3B8]">Chưa có ghi chú</span>
                         )}
-                      </td>
+                      </span>
+                    </td>
 
-                      <td className="py-3 px-4 text-left max-w-[200px]">
-                        {summaryText ? (
-                          <p className="text-base-content/75 line-clamp-2">{summaryText}</p>
-                        ) : (
-                          <span className="text-base-content/40 italic">Chưa có ghi chú</span>
-                        )}
-                      </td>
-
-                      <td className="py-3 px-3 text-center whitespace-nowrap text-base-content/70">
-                        {formatShortDate(app.appliedAt)}
-                      </td>
-
-                      <td className="py-3 px-3 text-center whitespace-nowrap">
-                        <span className="inline-flex items-center gap-1.5 font-medium text-xs text-base-content">
-                          <span className={`w-2 h-2 rounded-full shrink-0 ${stageMeta.dotClass}`} />
-                          <span>{stageMeta.label}</span>
-                        </span>
-                      </td>
-
-                      <td
-                        className="py-3 px-4 text-center whitespace-nowrap"
-                        onClick={(e) => e.stopPropagation()}
+                    <td className="py-3.5 px-5 text-right whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
+                      <button
+                        type="button"
+                        onClick={() => openDrawer(app)}
+                        className="h-8 px-3 rounded-[4px] border border-[#D5E2E7] bg-white hover:border-[#005F78] hover:text-[#005F78] text-[12px] font-semibold text-[#152329] transition-colors cursor-pointer"
                       >
-                        <div className="inline-flex items-center justify-center gap-2">
-                          <select
-                            value={app.applicationStatus}
-                            onChange={(e) => handleQuickStatusChange(app, e.target.value)}
-                            className="select select-bordered select-xs font-medium bg-base-100"
-                            aria-label="Chuyển trạng thái nhanh"
-                          >
-                            {ATS_STAGES.map((stage) => (
-                              <option key={stage.id} value={stage.id}>
-                                {stage.label}
-                              </option>
-                            ))}
-                          </select>
-                          <button
-                            type="button"
-                            onClick={() => openDrawer(app)}
-                            className="btn btn-xs btn-outline btn-primary"
-                          >
-                            Chi tiết
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })}
+                        Xem hồ sơ
+                      </button>
+                    </td>
+                  </tr>
+                ))}
               </tbody>
             </table>
           </div>
-        ) : (
-          /* ── KANBAN BOARD VIEW (HORIZONTAL SCROLL, FIXED 270PX COLUMNS) ──── */
-          <div className="p-4 flex gap-3 overflow-x-auto items-start bg-base-200/30">
-            {ATS_STAGES.map((col) => {
-              const colApps = visibleApplications.filter(
-                (a) => a.applicationStatus === col.id
-              );
+        </div>
+      )}
 
-              return (
-                <div
-                  key={col.id}
-                  className="w-[270px] shrink-0 bg-base-100 rounded-none border border-base-300 flex flex-col max-h-[calc(100vh-16rem)] overflow-hidden"
-                >
-                  <div className="px-3 py-2.5 border-b border-base-200 flex items-center justify-between">
-                    <div className="flex items-center gap-2 min-w-0">
-                      <span className={`w-2 h-2 rounded-full shrink-0 ${col.dotClass}`} />
-                      <h3 className="font-semibold text-xs text-base-content truncate">
-                        {col.label}
-                      </h3>
-                    </div>
-                    <span className="text-xs font-semibold text-base-content/60">
-                      {colApps.length}
-                    </span>
-                  </div>
-
-                  <div className="p-2 space-y-2 overflow-y-auto flex-1 min-h-[150px]">
-                    {colApps.map((app) => {
-                      const appId = app.id || app.applicationId;
-                      const noteOrLetter = app.coverLetter || app.lastNote;
-
-                      return (
-                        <div
-                          key={appId}
-                          onClick={() => openDrawer(app)}
-                          className="p-3 bg-base-100 rounded-md border border-base-200 hover:border-primary/50 cursor-pointer transition-colors space-y-2"
-                        >
-                          <div className="flex items-start justify-between gap-2">
-                            <div className="min-w-0">
-                              <h4 className="font-semibold text-xs text-base-content truncate">
-                                {app.candidateName}
-                              </h4>
-                              <p className="text-[11px] text-base-content/50">
-                                {formatShortDate(app.appliedAt)}
-                              </p>
-                            </div>
-
-                            {col.id === "APPLIED" && (
-                              <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-sky-500/10 text-sky-700 shrink-0">
-                                Mới
-                              </span>
-                            )}
-                          </div>
-
-                          <p className="text-xs font-medium text-base-content/85 line-clamp-2">
-                            {app.jobTitle}
-                          </p>
-
-                          {app.cvUrl && (
-                            <div
-                              className="text-[11px]"
-                              onClick={(e) => e.stopPropagation()}
-                            >
-                              <a
-                                href={app.cvUrl}
-                                target="_blank"
-                                rel="noreferrer"
-                                className="inline-flex items-center gap-1 text-primary hover:underline max-w-full"
-                              >
-                                <FileText className="w-3 h-3 shrink-0" />
-                                <span className="truncate">{app.cvTitle || "CV.pdf"}</span>
-                              </a>
-                            </div>
-                          )}
-
-                          {noteOrLetter && (
-                            <p className="text-[11px] text-base-content/60 line-clamp-2">
-                              {noteOrLetter}
-                            </p>
-                          )}
-
-                          <div
-                            className="pt-2 border-t border-base-200 flex items-center justify-between gap-2"
-                            onClick={(e) => e.stopPropagation()}
-                          >
-                            <select
-                              value={app.applicationStatus}
-                              onChange={(e) => handleQuickStatusChange(app, e.target.value)}
-                              className="select select-bordered select-xs text-[11px] h-7 min-h-7 flex-1 bg-base-100"
-                              aria-label="Đổi trạng thái"
-                            >
-                              {ATS_STAGES.map((stage) => (
-                                <option key={stage.id} value={stage.id}>
-                                  {stage.label}
-                                </option>
-                              ))}
-                            </select>
-                            <button
-                              type="button"
-                              onClick={() => openDrawer(app)}
-                              className="btn btn-xs btn-ghost text-primary px-2 h-7 min-h-7"
-                            >
-                              Xem
-                            </button>
-                          </div>
-                        </div>
-                      );
-                    })}
-
-                    {colApps.length === 0 && (
-                      <div className="h-24 flex items-center justify-center text-xs text-base-content/40">
-                        Không có hồ sơ
-                      </div>
-                    )}
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        )}
-      </div>
-
-      {/* Drawer xem chi tiết & cập nhật trạng thái */}
       <CandidateDrawer
         isOpen={isDrawerOpen}
         onClose={closeDrawer}

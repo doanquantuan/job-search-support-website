@@ -1,8 +1,6 @@
 import React, { useState, useEffect } from "react";
-import { motion, AnimatePresence } from "framer-motion";
 import {
   ShieldCheck,
-  Building2,
   FileText,
   UploadCloud,
   CheckCircle2,
@@ -12,9 +10,24 @@ import {
   Check,
   RefreshCw,
   Info,
+  Loader2,
 } from "lucide-react";
 import { companyApi } from "@/features/company/services/companyApi";
 import { useToastStore } from "@/store/useToastStore";
+import { SectionCard } from "@/components/common/SectionCard";
+import { SelectDropdown } from "@/components/common/SelectDropdown";
+import cvPdfIcon from "@/assets/cv-pdf-icon.svg";
+
+const COMPANY_SIZE_OPTIONS = [
+  { value: "SIZE_1_50", label: "1 - 50 nhân viên" },
+  { value: "SIZE_51_200", label: "51 - 200 nhân viên" },
+  { value: "SIZE_201_500", label: "201 - 500 nhân viên" },
+  { value: "SIZE_501_1000", label: "501 - 1.000 nhân viên" },
+  { value: "SIZE_1001_5000", label: "1.000+ nhân viên" },
+];
+
+const inputClass =
+  "w-full h-10 px-3 rounded-[4px] border border-[#D5E2E7] bg-white text-[14px] text-[#152329] placeholder:text-[#6A7C85] focus:outline-none focus:border-[#005F78]";
 
 export const CompanyVerificationPage = () => {
   const [loading, setLoading] = useState(true);
@@ -23,7 +36,6 @@ export const CompanyVerificationPage = () => {
   const [isResubmitting, setIsResubmitting] = useState(false);
   const [licenseUrl, setLicenseUrl] = useState(null);
 
-  // Form states
   const [formData, setFormData] = useState({
     companyName: "",
     taxCode: "",
@@ -53,7 +65,8 @@ export const CompanyVerificationPage = () => {
           ...prev,
           companyName: statusRes.companyName || prev.companyName,
           taxCode: statusRes.taxCode || prev.taxCode,
-          industry: statusRes.industry || prev.industry || "Công nghệ thông tin & Phần mềm",
+          industry:
+            statusRes.industry || prev.industry || "Công nghệ thông tin & Phần mềm",
           companySize: statusRes.companySize || prev.companySize,
           province: statusRes.province || prev.province,
           address: statusRes.address || prev.address,
@@ -62,10 +75,12 @@ export const CompanyVerificationPage = () => {
         }));
       }
 
-      // Lấy presigned link file giấy phép
-      companyApi.getLicenseUrl().then((res) => {
-        if (res?.url) setLicenseUrl(res.url);
-      }).catch(() => {});
+      companyApi
+        .getLicenseUrl()
+        .then((res) => {
+          if (res?.url) setLicenseUrl(res.url);
+        })
+        .catch(() => {});
     } catch (err) {
       console.warn("Không thể tải trạng thái xác thực:", err.message);
     } finally {
@@ -128,12 +143,17 @@ export const CompanyVerificationPage = () => {
     if (!formData.taxCode?.trim()) {
       errors.taxCode = "Mã số thuế là bắt buộc.";
     } else if (!/^[0-9]{10}(-[0-9]{3})?$/.test(formData.taxCode.trim())) {
-      errors.taxCode = "Mã số thuế gồm 10 số (hoặc 10 số kèm 3 số chi nhánh, vd: 0101234567).";
+      errors.taxCode =
+        "Mã số thuế gồm 10 số (hoặc 10 số kèm 3 số chi nhánh, vd: 0101234567).";
     }
     if (!formData.address?.trim()) errors.address = "Địa chỉ trụ sở là bắt buộc.";
     if (!formData.phone?.trim()) errors.phone = "Số điện thoại liên hệ là bắt buộc.";
     if (!formData.email?.trim()) errors.email = "Email doanh nghiệp là bắt buộc.";
-    if (!selectedFile && !verification?.businessLicenseUrl && verification?.verificationStatus !== "APPROVED") {
+    if (
+      !selectedFile &&
+      !verification?.businessLicenseUrl &&
+      verification?.verificationStatus !== "APPROVED"
+    ) {
       errors.file = "Vui lòng đính kèm tệp Giấy phép kinh doanh.";
     }
     setFormErrors(errors);
@@ -162,7 +182,8 @@ export const CompanyVerificationPage = () => {
 
       showToast?.({
         type: "success",
-        message: "Đã nộp hồ sơ xác thực doanh nghiệp thành công. Quản trị viên sẽ xét duyệt trong 24-48 giờ làm việc.",
+        message:
+          "Đã nộp hồ sơ xác thực doanh nghiệp thành công. Quản trị viên sẽ xét duyệt trong 24-48 giờ làm việc.",
       });
 
       setIsResubmitting(false);
@@ -176,7 +197,10 @@ export const CompanyVerificationPage = () => {
     } catch (err) {
       showToast?.({
         type: "error",
-        message: err.response?.data?.message || err.message || "Gửi hồ sơ thất bại. Vui lòng kiểm tra lại.",
+        message:
+          err.response?.data?.message ||
+          err.message ||
+          "Gửi hồ sơ thất bại. Vui lòng kiểm tra lại.",
       });
     } finally {
       setSubmitting(false);
@@ -188,27 +212,24 @@ export const CompanyVerificationPage = () => {
   const isPending = status === "PENDING";
   const isRejected = status === "REJECTED";
 
-  // Xác định bước của Stepper
-  const getActiveStep = () => {
-    if (isApproved) return 3;
-    if (isPending) return 2;
-    if (isRejected) return 1;
-    return 1;
-  };
+  const activeStep = isApproved ? 3 : isPending ? 2 : 1;
 
-  const activeStep = getActiveStep();
+  const steps = [
+    { id: 1, title: "Nộp hồ sơ pháp lý", desc: "Điền mã số thuế & giấy phép kinh doanh" },
+    { id: 2, title: "Quản trị viên thẩm định", desc: "Đối chiếu hồ sơ trong 24–48 giờ làm việc" },
+    { id: 3, title: "Hoàn tất xác thực", desc: "Cấp trạng thái xác thực doanh nghiệp" },
+  ];
 
   return (
     <div className="space-y-6 pb-12">
-      {/* ── Page Header ──────────────────────────────────────────────────────── */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      {/* Header Bar */}
+      <div className="bg-white rounded-[4px] border border-[#D5E2E7] p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-xl sm:text-2xl font-bold text-base-content flex items-center gap-2.5">
-            <ShieldCheck className="w-6 h-6 text-primary" />
-            <span>Xác thực công ty</span>
+          <h1 className="text-[22px] leading-[28px] font-bold text-[#152329] tracking-tight">
+            Xác thực doanh nghiệp
           </h1>
-          <p className="text-xs sm:text-sm text-base-content/60 mt-1">
-            Xác minh tư cách pháp nhân để đăng tin không giới hạn và gia tăng độ tin cậy với ứng viên
+          <p className="text-[13px] text-[#6A7C85] mt-1">
+            Xác minh tư cách pháp nhân để mở đầy đủ quyền đăng tin tuyển dụng và gia tăng độ tin cậy với ứng viên.
           </p>
         </div>
 
@@ -216,153 +237,84 @@ export const CompanyVerificationPage = () => {
           type="button"
           onClick={loadData}
           disabled={loading}
-          className="btn btn-outline btn-sm gap-1.5 self-start sm:self-auto text-xs"
+          className="h-9 px-3.5 rounded-[4px] border border-[#D5E2E7] bg-white hover:border-[#005F78] hover:text-[#005F78] text-[13px] font-semibold text-[#465860] inline-flex items-center gap-1.5 transition-colors cursor-pointer self-start sm:self-auto"
         >
           <RefreshCw className={`w-3.5 h-3.5 ${loading ? "animate-spin" : ""}`} />
           <span>Làm mới</span>
         </button>
       </div>
 
-      {loading && !verification ? (
-        <div className="space-y-4">
-          <div className="bg-base-100 rounded-none border border-base-300 p-4 sm:p-5 animate-pulse">
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              {[1, 2, 3].map((i) => (
-                <div key={i} className="flex items-center gap-3">
-                  <div className="w-8 h-8 rounded-full bg-base-300 shrink-0" />
-                  <div className="space-y-1.5 flex-1">
-                    <div className="h-3 w-28 bg-base-300" />
-                    <div className="h-2.5 w-24 bg-base-200" />
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-          <div className="bg-base-100 rounded-none border border-base-300 p-6 animate-pulse space-y-3">
-            <div className="h-4 w-48 bg-base-300" />
-            <div className="h-3 w-72 bg-base-200" />
-          </div>
-        </div>
-      ) : (
-        <>
-          {/* ── Stepper Timeline Animation ────────────────────────────────────────── */}
-      <div className="bg-base-100 rounded-none border border-base-300 p-4 sm:p-5 shadow-xs">
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 relative">
-          {/* Step 1 */}
-          <div className="flex items-center gap-3">
-            <div
-              className={`w-8 h-8 rounded-full flex items-center justify-center font-bold text-xs shrink-0 transition-colors ${
-                activeStep >= 1
-                  ? "bg-primary text-primary-content shadow-xs"
-                  : "bg-base-200 text-base-content/50"
-              }`}
-            >
-              {activeStep > 1 ? <Check className="w-4 h-4 stroke-[2.5]" /> : "1"}
-            </div>
-            <div>
-              <p className="font-semibold text-xs text-base-content">Nộp hồ sơ pháp lý</p>
-              <p className="text-[11px] text-base-content/60">Điền MST & Giấy phép KD</p>
-            </div>
-          </div>
+      {/* 3-Step Verification Progress Strip */}
+      <div className="bg-white rounded-[4px] border border-[#D5E2E7] grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-[#E5E9F0]">
+        {steps.map((step) => {
+          const isDone = activeStep > step.id || (step.id === 3 && isApproved);
+          const isCurrent = activeStep === step.id && !isDone;
 
-          {/* Step 2 */}
-          <div className="flex items-center gap-3">
-            <div
-              className={`w-8 h-8 rounded-full flex items-center justify-center font-bold text-xs shrink-0 transition-colors relative ${
-                activeStep >= 2
-                  ? "bg-primary text-primary-content shadow-xs"
-                  : "bg-base-200 text-base-content/50"
-              }`}
-            >
-              {isPending ? (
-                <motion.div
-                  animate={{ scale: [1, 1.25, 1], opacity: [0.8, 0.3, 0.8] }}
-                  transition={{ repeat: Infinity, duration: 1.5 }}
-                  className="absolute inset-0 rounded-full bg-primary/40 -z-10"
-                />
-              ) : null}
-              {activeStep > 2 ? <Check className="w-4 h-4 stroke-[2.5]" /> : "2"}
+          return (
+            <div key={step.id} className="p-5 flex items-center gap-3.5">
+              <div
+                className={`w-9 h-9 rounded-[4px] flex items-center justify-center font-bold text-[13px] tabular-nums shrink-0 ${
+                  isDone
+                    ? "bg-[#1E7B44] text-white"
+                    : isCurrent
+                    ? "bg-[#005F78] text-white"
+                    : "bg-[#F4F7F9] border border-[#D5E2E7] text-[#6A7C85]"
+                }`}
+              >
+                {isDone ? <Check className="w-4 h-4 stroke-[2.5]" /> : step.id}
+              </div>
+              <div className="min-w-0">
+                <p className="font-semibold text-[14px] text-[#152329]">{step.title}</p>
+                <p className="text-[12px] text-[#6A7C85] mt-0.5">{step.desc}</p>
+              </div>
             </div>
-            <div>
-              <p className="font-semibold text-xs text-base-content">Admin thẩm định</p>
-              <p className="text-[11px] text-base-content/60">Xử lý trong 24-48 giờ</p>
-            </div>
-          </div>
-
-          {/* Step 3 */}
-          <div className="flex items-center gap-3">
-            <div
-              className={`w-8 h-8 rounded-full flex items-center justify-center font-bold text-xs shrink-0 transition-colors ${
-                isApproved
-                  ? "bg-success text-white shadow-xs"
-                  : "bg-base-200 text-base-content/50"
-              }`}
-            >
-              {isApproved ? (
-                <motion.div
-                  initial={{ scale: 0 }}
-                  animate={{ scale: 1 }}
-                  transition={{ type: "spring", stiffness: 400, damping: 20 }}
-                >
-                  <CheckCircle2 className="w-4 h-4" />
-                </motion.div>
-              ) : (
-                "3"
-              )}
-            </div>
-            <div>
-              <p className="font-semibold text-xs text-base-content">Hoàn tất xác thực</p>
-              <p className="text-[11px] text-base-content/60">Cấp tích xanh doanh nghiệp</p>
-            </div>
-          </div>
-        </div>
+          );
+        })}
       </div>
 
-      {/* ── Status Banner Messages ────────────────────────────────────────────── */}
+      {/* Status Callouts (editorial left-accent bar, no pastel boxes) */}
       {isApproved && (
-        <motion.div
-          initial={{ opacity: 0, y: 8 }}
-          animate={{ opacity: 1, y: 0 }}
-          className="alert alert-success bg-success/15 border-success/30 border-l-4 border-l-success text-success-content rounded-none shadow-xs flex items-start gap-3.5"
-        >
-          <CheckCircle2 className="w-5 h-5 text-success shrink-0 mt-0.5" />
-          <div className="text-xs sm:text-sm">
-            <h4 className="font-bold text-success mb-0.5">Doanh nghiệp đã được xác thực chính thức!</h4>
-            <p className="opacity-90 leading-relaxed">
-              Hồ sơ pháp lý của bạn đã được kiểm duyệt bởi Quản trị viên. Tất cả tin tuyển dụng của công ty sẽ được hiển thị tích xanh và ưu tiên phân phối đến ứng viên.
+        <div className="p-4 rounded-[4px] bg-[#F7FAFB] border border-[#E5E9F0] border-l-[3px] border-l-[#1E7B44] flex items-start gap-3">
+          <CheckCircle2 className="w-5 h-5 text-[#1E7B44] shrink-0 mt-0.5" />
+          <div className="text-[13px]">
+            <h4 className="font-semibold text-[#152329]">
+              Doanh nghiệp đã được xác thực chính thức
+            </h4>
+            <p className="text-[#465860] mt-0.5 leading-relaxed">
+              Hồ sơ pháp lý của bạn đã được Quản trị viên phê duyệt. Tất cả tin tuyển dụng của công ty sẽ hiển thị trạng thái đã xác thực.
             </p>
           </div>
-        </motion.div>
+        </div>
       )}
 
       {isPending && (
-        <motion.div
-          initial={{ opacity: 0, y: 8 }}
-          animate={{ opacity: 1, y: 0 }}
-          className="alert alert-warning bg-warning/15 border-warning/30 border-l-4 border-l-warning text-warning-content rounded-none shadow-xs flex items-start gap-3.5"
-        >
-          <Clock className="w-5 h-5 text-warning shrink-0 mt-0.5" />
-          <div className="text-xs sm:text-sm">
-            <h4 className="font-bold mb-0.5">Hồ sơ xác thực đang trong hàng đợi phê duyệt</h4>
-            <p className="opacity-90 leading-relaxed">
-              Bạn đã nộp hồ sơ vào lúc <strong>{new Date(verification?.submittedAt || Date.now()).toLocaleDateString("vi-VN")}</strong>. Đội ngũ kiểm duyệt của hệ thống đang đối chiếu mã số thuế và giấy phép kinh doanh.
+        <div className="p-4 rounded-[4px] bg-[#F7FAFB] border border-[#E5E9F0] border-l-[3px] border-l-[#D98218] flex items-start gap-3">
+          <Clock className="w-5 h-5 text-[#D98218] shrink-0 mt-0.5" />
+          <div className="text-[13px]">
+            <h4 className="font-semibold text-[#152329]">
+              Hồ sơ xác thực đang trong hàng đợi phê duyệt
+            </h4>
+            <p className="text-[#465860] mt-0.5 leading-relaxed">
+              Bạn đã nộp hồ sơ ngày{" "}
+              <strong className="text-[#152329] tabular-nums">
+                {new Date(verification?.submittedAt || Date.now()).toLocaleDateString("vi-VN")}
+              </strong>
+              . Đội ngũ kiểm duyệt đang đối chiếu mã số thuế và giấy phép kinh doanh.
             </p>
           </div>
-        </motion.div>
+        </div>
       )}
 
       {isRejected && (
-        <motion.div
-          initial={{ opacity: 0, y: 8 }}
-          animate={{ opacity: 1, y: 0 }}
-          className="alert alert-error bg-error/15 border-error/30 border-l-4 border-l-error text-error-content rounded-none shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4"
-        >
-          <div className="flex items-start gap-3.5">
-            <AlertTriangle className="w-5 h-5 text-error shrink-0 mt-0.5" />
-            <div className="text-xs sm:text-sm">
-              <h4 className="font-bold text-error mb-0.5">Hồ sơ xác thực bị từ chối</h4>
-              <p className="opacity-90 leading-relaxed">
-                <strong>Lý do từ chối:</strong> {verification?.rejectReason || "Ảnh chụp giấy phép kinh doanh bị mờ hoặc mã số thuế chưa trùng khớp."}
+        <div className="p-4 rounded-[4px] bg-[#F7FAFB] border border-[#E5E9F0] border-l-[3px] border-l-[#C83E2B] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="flex items-start gap-3">
+            <AlertTriangle className="w-5 h-5 text-[#C83E2B] shrink-0 mt-0.5" />
+            <div className="text-[13px]">
+              <h4 className="font-semibold text-[#C83E2B]">Hồ sơ xác thực bị từ chối</h4>
+              <p className="text-[#465860] mt-0.5 leading-relaxed">
+                <strong className="text-[#152329]">Lý do:</strong>{" "}
+                {verification?.rejectReason ||
+                  "Ảnh chụp giấy phép kinh doanh bị mờ hoặc mã số thuế chưa trùng khớp."}
               </p>
             </div>
           </div>
@@ -370,164 +322,162 @@ export const CompanyVerificationPage = () => {
             <button
               type="button"
               onClick={() => setIsResubmitting(true)}
-              className="btn btn-error btn-sm text-white shrink-0 font-semibold"
+              className="h-9 px-4 rounded-[4px] bg-[#C83E2B] hover:bg-[#A63222] text-white text-[13px] font-semibold shrink-0 transition-colors cursor-pointer"
             >
               Nộp bổ sung hồ sơ
             </button>
           )}
-        </motion.div>
+        </div>
       )}
 
-      {/* ── Main Form (Disabled if Approved, or editable if Rejected/Not Submitted) ──── */}
+      {/* Main Verification Form */}
       {(!isApproved || isResubmitting) && (
-        <div className="bg-base-100 rounded-none border border-base-300 p-5 sm:p-6 space-y-4">
-          <div className="border-b border-base-200 pb-2.5">
-            <h2 className="text-sm font-bold text-base-content flex items-center gap-2">
-              <Building2 className="w-4 h-4 text-secondary" />
-              <span>Thông tin pháp lý doanh nghiệp</span>
-            </h2>
-            <p className="text-xs text-base-content/60 mt-0.5">
-              Vui lòng cung cấp chính xác các thông tin trùng khớp với Giấy chứng nhận đăng ký kinh doanh
-            </p>
-          </div>
-
-          <form onSubmit={handleSubmit} className="space-y-4">
+        <SectionCard
+          title="Thông tin pháp lý doanh nghiệp"
+          subtitle="Vui lòng cung cấp thông tin trùng khớp với Giấy chứng nhận đăng ký kinh doanh."
+          size="sm"
+          bodyClassName="p-6"
+        >
+          <form onSubmit={handleSubmit} className="space-y-5">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              {/* Tên công ty */}
-              <div className="form-control sm:col-span-2 space-y-1">
-                <label className="label py-0">
-                  <span className="label-text text-xs font-semibold text-base-content/80">
-                    Tên doanh nghiệp chính thức <span className="text-error">*</span>
-                  </span>
+              <div className="sm:col-span-2 space-y-1.5">
+                <label className="text-[13px] font-semibold text-[#152329] block">
+                  Tên doanh nghiệp chính thức <span className="text-[#C83E2B]">*</span>
                 </label>
                 <input
                   type="text"
                   value={formData.companyName}
                   onChange={(e) => setFormData({ ...formData, companyName: e.target.value })}
                   placeholder="Ví dụ: CÔNG TY TNHH CÔNG NGHỆ TECHFLOW"
-                  className={`input input-bordered input-sm w-full text-xs sm:text-sm ${formErrors.companyName ? "input-error" : ""}`}
+                  className={`${inputClass} ${
+                    formErrors.companyName ? "border-[#C83E2B]" : ""
+                  }`}
                 />
-                {formErrors.companyName && <span className="text-error text-2xs">{formErrors.companyName}</span>}
+                {formErrors.companyName && (
+                  <p className="text-[12px] text-[#C83E2B]">{formErrors.companyName}</p>
+                )}
               </div>
 
-              {/* Mã số thuế */}
-              <div className="form-control space-y-1">
-                <label className="label py-0">
-                  <span className="label-text text-xs font-semibold text-base-content/80">
-                    Mã số thuế (Tax Code) <span className="text-error">*</span>
-                  </span>
+              <div className="space-y-1.5">
+                <label className="text-[13px] font-semibold text-[#152329] block">
+                  Mã số thuế (Tax Code) <span className="text-[#C83E2B]">*</span>
                 </label>
                 <input
                   type="text"
                   value={formData.taxCode}
                   onChange={(e) => setFormData({ ...formData, taxCode: e.target.value })}
                   placeholder="Ví dụ: 0316892345"
-                  className={`input input-bordered input-sm w-full font-mono text-xs sm:text-sm ${formErrors.taxCode ? "input-error" : ""}`}
+                  className={`${inputClass} tabular-nums ${
+                    formErrors.taxCode ? "border-[#C83E2B]" : ""
+                  }`}
                 />
-                {formErrors.taxCode && <span className="text-error text-2xs">{formErrors.taxCode}</span>}
+                {formErrors.taxCode && (
+                  <p className="text-[12px] text-[#C83E2B]">{formErrors.taxCode}</p>
+                )}
               </div>
 
-              {/* Lĩnh vực hoạt động */}
-              <div className="form-control space-y-1">
-                <label className="label py-0">
-                  <span className="label-text text-xs font-semibold text-base-content/80">
-                    Lĩnh vực kinh doanh <span className="text-error">*</span>
-                  </span>
+              <div className="space-y-1.5">
+                <label className="text-[13px] font-semibold text-[#152329] block">
+                  Lĩnh vực kinh doanh <span className="text-[#C83E2B]">*</span>
                 </label>
                 <input
                   type="text"
                   value={formData.industry}
                   onChange={(e) => setFormData({ ...formData, industry: e.target.value })}
                   placeholder="Ví dụ: Công nghệ thông tin & Phần mềm"
-                  className="input input-bordered input-sm w-full text-xs sm:text-sm"
+                  className={inputClass}
                 />
               </div>
 
-              {/* Quy mô công ty */}
-              <div className="form-control space-y-1">
-                <label className="label py-0">
-                  <span className="label-text text-xs font-semibold text-base-content/80">Quy mô nhân sự</span>
+              <div className="space-y-1.5">
+                <label className="text-[13px] font-semibold text-[#152329] block">
+                  Quy mô nhân sự
                 </label>
-                <select
+                <SelectDropdown
                   value={formData.companySize}
-                  onChange={(e) => setFormData({ ...formData, companySize: e.target.value })}
-                  className="select select-bordered select-sm w-full text-xs sm:text-sm"
-                >
-                  <option value="SIZE_1_50">1 - 50 nhân viên</option>
-                  <option value="SIZE_51_200">51 - 200 nhân viên</option>
-                  <option value="SIZE_201_500">201 - 500 nhân viên</option>
-                  <option value="SIZE_501_1000">501 - 1.000 nhân viên</option>
-                  <option value="SIZE_1001_5000">1.000+ nhân viên</option>
-                </select>
+                  onChange={(val) => setFormData({ ...formData, companySize: val })}
+                  options={COMPANY_SIZE_OPTIONS}
+                  placeholder="Chọn quy mô nhân sự"
+                  buttonClassName="w-full"
+                  menuWidthClass="w-full"
+                  ariaLabel="Quy mô nhân sự"
+                />
               </div>
 
-              {/* Tỉnh thành */}
-              <div className="form-control space-y-1">
-                <label className="label py-0">
-                  <span className="label-text text-xs font-semibold text-base-content/80">Tỉnh/Thành phố</span>
+              <div className="space-y-1.5">
+                <label className="text-[13px] font-semibold text-[#152329] block">
+                  Tỉnh / Thành phố
                 </label>
                 <input
                   type="text"
                   value={formData.province}
                   onChange={(e) => setFormData({ ...formData, province: e.target.value })}
                   placeholder="TP. Hồ Chí Minh"
-                  className="input input-bordered input-sm w-full text-xs sm:text-sm"
+                  className={inputClass}
                 />
               </div>
 
-              {/* Địa chỉ trụ sở */}
-              <div className="form-control sm:col-span-2 space-y-1">
-                <label className="label py-0">
-                  <span className="label-text text-xs font-semibold text-base-content/80">
-                    Địa chỉ trụ sở chính <span className="text-error">*</span>
-                  </span>
+              <div className="sm:col-span-2 space-y-1.5">
+                <label className="text-[13px] font-semibold text-[#152329] block">
+                  Địa chỉ trụ sở chính <span className="text-[#C83E2B]">*</span>
                 </label>
                 <input
                   type="text"
                   value={formData.address}
                   onChange={(e) => setFormData({ ...formData, address: e.target.value })}
                   placeholder="Tòa nhà, Số nhà, Đường, Phường/Xã, Quận/Huyện"
-                  className={`input input-bordered input-sm w-full text-xs sm:text-sm ${formErrors.address ? "input-error" : ""}`}
+                  className={`${inputClass} ${
+                    formErrors.address ? "border-[#C83E2B]" : ""
+                  }`}
                 />
-                {formErrors.address && <span className="text-error text-2xs">{formErrors.address}</span>}
+                {formErrors.address && (
+                  <p className="text-[12px] text-[#C83E2B]">{formErrors.address}</p>
+                )}
               </div>
 
-              {/* Điện thoại & Email */}
-              <div className="form-control space-y-1">
-                <label className="label py-0">
-                  <span className="label-text text-xs font-semibold text-base-content/80">Số điện thoại liên hệ</span>
+              <div className="space-y-1.5">
+                <label className="text-[13px] font-semibold text-[#152329] block">
+                  Số điện thoại liên hệ <span className="text-[#C83E2B]">*</span>
                 </label>
                 <input
                   type="text"
                   value={formData.phone}
                   onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
                   placeholder="028 3822 9999"
-                  className="input input-bordered input-sm w-full text-xs sm:text-sm"
+                  className={`${inputClass} tabular-nums ${
+                    formErrors.phone ? "border-[#C83E2B]" : ""
+                  }`}
                 />
+                {formErrors.phone && (
+                  <p className="text-[12px] text-[#C83E2B]">{formErrors.phone}</p>
+                )}
               </div>
 
-              <div className="form-control space-y-1">
-                <label className="label py-0">
-                  <span className="label-text text-xs font-semibold text-base-content/80">Email nhận thông báo</span>
+              <div className="space-y-1.5">
+                <label className="text-[13px] font-semibold text-[#152329] block">
+                  Email nhận thông báo <span className="text-[#C83E2B]">*</span>
                 </label>
                 <input
                   type="email"
                   value={formData.email}
                   onChange={(e) => setFormData({ ...formData, email: e.target.value })}
                   placeholder="contact@company.example"
-                  className="input input-bordered input-sm w-full text-xs sm:text-sm"
+                  className={`${inputClass} ${
+                    formErrors.email ? "border-[#C83E2B]" : ""
+                  }`}
                 />
+                {formErrors.email && (
+                  <p className="text-[12px] text-[#C83E2B]">{formErrors.email}</p>
+                )}
               </div>
             </div>
 
-            {/* ── Drag & Drop File Upload ─────────────────────────────────────── */}
+            {/* File Upload */}
             <div className="pt-2 space-y-2">
-              <label className="label py-0">
-                <span className="label-text text-xs font-bold text-base-content/80 flex items-center gap-1.5">
-                  <FileText className="w-4 h-4 text-primary" />
-                  <span>Tệp Giấy phép đăng ký kinh doanh (GPKD)</span>
-                  <span className="text-error">*</span>
-                </span>
+              <label className="text-[13px] font-semibold text-[#152329] flex items-center gap-1.5">
+                <FileText className="w-4 h-4 text-[#005F78]" />
+                <span>Tệp Giấy phép đăng ký kinh doanh (GPKD)</span>
+                <span className="text-[#C83E2B]">*</span>
               </label>
 
               <div
@@ -535,10 +485,10 @@ export const CompanyVerificationPage = () => {
                 onDragLeave={handleDrag}
                 onDragOver={handleDrag}
                 onDrop={handleDrop}
-                className={`relative border-2 border-dashed rounded-none p-6 sm:p-8 text-center transition-all duration-150 ${
+                className={`relative border-2 border-dashed rounded-[4px] p-6 sm:p-8 text-center transition-colors ${
                   dragActive
-                    ? "border-primary bg-primary/10 scale-[1.01]"
-                    : "border-base-300 hover:border-primary/50 bg-base-200/40"
+                    ? "border-[#005F78] bg-[#EFF6F8]"
+                    : "border-[#D5E2E7] hover:border-[#005F78] bg-[#FAFBFD]"
                 }`}
               >
                 <input
@@ -550,70 +500,75 @@ export const CompanyVerificationPage = () => {
                 />
 
                 <div className="flex flex-col items-center justify-center space-y-2.5">
-                  <div className="w-12 h-12 rounded-md bg-primary/10 text-primary flex items-center justify-center">
-                    <UploadCloud className="w-6 h-6" />
-                  </div>
-
                   {selectedFile ? (
-                    <div className="space-y-1">
-                      <p className="font-bold text-sm text-primary">{selectedFile.name}</p>
-                      <p className="text-2xs text-base-content/60">
-                        Dung lượng: {(selectedFile.size / 1024 / 1024).toFixed(2)} MB
-                      </p>
-                      <button
-                        type="button"
-                        onClick={() => setSelectedFile(null)}
-                        className="text-xs text-error hover:underline pt-1 inline-block"
-                      >
-                        Chọn tệp khác
-                      </button>
-                    </div>
-                  ) : (
-                    <div className="space-y-1">
-                      <p className="font-semibold text-xs sm:text-sm text-base-content">
-                        Kéo thả tệp vào đây, hoặc{" "}
-                        <label
-                          htmlFor="license-file-input"
-                          className="text-primary hover:underline font-bold cursor-pointer"
+                    <>
+                      <img src={cvPdfIcon} alt="" className="w-11 h-14 object-contain" />
+                      <div className="space-y-1">
+                        <p className="font-semibold text-[14px] text-[#152329]">
+                          {selectedFile.name}
+                        </p>
+                        <p className="text-[12px] text-[#6A7C85] tabular-nums">
+                          Dung lượng: {(selectedFile.size / 1024 / 1024).toFixed(2)} MB
+                        </p>
+                        <button
+                          type="button"
+                          onClick={() => setSelectedFile(null)}
+                          className="text-[12px] font-semibold text-[#C83E2B] hover:underline pt-1 inline-block cursor-pointer"
                         >
-                          Duyệt tìm tệp
-                        </label>
-                      </p>
-                      <p className="text-2xs text-base-content/50">
-                        Định dạng hỗ trợ: PDF, JPG, PNG, WEBP (Tối đa 10 MB)
-                      </p>
-                    </div>
+                          Chọn tệp khác
+                        </button>
+                      </div>
+                    </>
+                  ) : (
+                    <>
+                      <UploadCloud className="w-8 h-8 text-[#005F78]" />
+                      <div className="space-y-1">
+                        <p className="font-medium text-[14px] text-[#152329]">
+                          Kéo thả tệp vào đây, hoặc{" "}
+                          <label
+                            htmlFor="license-file-input"
+                            className="text-[#005F78] hover:text-[#D98218] hover:underline font-semibold cursor-pointer"
+                          >
+                            duyệt tìm tệp
+                          </label>
+                        </p>
+                        <p className="text-[12px] text-[#6A7C85]">
+                          Hỗ trợ PDF, JPG, PNG, WEBP (tối đa 10 MB)
+                        </p>
+                      </div>
+                    </>
                   )}
                 </div>
               </div>
 
-              {formErrors.file && <span className="text-error text-2xs block">{formErrors.file}</span>}
+              {formErrors.file && (
+                <p className="text-[12px] text-[#C83E2B]">{formErrors.file}</p>
+              )}
 
-              {/* View current license file link if existing */}
               {licenseUrl && (
-                <div className="flex items-center gap-2 text-xs text-base-content/70 pt-1">
-                  <Info className="w-3.5 h-3.5 text-info" />
+                <div className="flex items-center gap-2 text-[13px] text-[#465860] pt-1">
+                  <Info className="w-4 h-4 text-[#005F78] shrink-0" />
                   <span>Hồ sơ hiện tại đã có tệp GPKD:</span>
                   <a
                     href={licenseUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="link link-primary inline-flex items-center gap-1 font-semibold"
+                    className="text-[#005F78] hover:text-[#D98218] hover:underline inline-flex items-center gap-1 font-semibold"
                   >
                     <span>Xem tệp đã tải lên</span>
-                    <ExternalLink className="w-3 h-3" />
+                    <ExternalLink className="w-3.5 h-3.5" />
                   </a>
                 </div>
               )}
             </div>
 
-            {/* Submit Button */}
-            <div className="pt-4 flex items-center justify-end gap-3 border-t border-base-200">
+            {/* Submit Actions */}
+            <div className="pt-4 flex items-center justify-end gap-2.5 border-t border-[#E5E9F0]">
               {isResubmitting && (
                 <button
                   type="button"
                   onClick={() => setIsResubmitting(false)}
-                  className="btn btn-ghost btn-sm"
+                  className="h-10 px-4 rounded-[4px] border border-[#D5E2E7] bg-white hover:border-[#005F78] text-[13px] font-semibold text-[#465860] transition-colors cursor-pointer"
                 >
                   Hủy bỏ
                 </button>
@@ -622,25 +577,25 @@ export const CompanyVerificationPage = () => {
               <button
                 type="submit"
                 disabled={submitting || isPending}
-                className="btn btn-primary btn-sm px-5 text-white font-semibold gap-2 shadow-xs"
+                className="h-10 px-5 rounded-[4px] bg-[#005F78] hover:bg-[#004457] disabled:opacity-50 text-white text-[14px] font-semibold inline-flex items-center gap-2 transition-colors cursor-pointer"
               >
                 {submitting ? (
                   <>
-                    <span className="loading loading-spinner loading-xs" />
+                    <Loader2 className="w-4 h-4 animate-spin" />
                     <span>Đang gửi hồ sơ...</span>
                   </>
                 ) : (
                   <>
                     <ShieldCheck className="w-4 h-4" />
-                    <span>{isResubmitting ? "Cập nhật hồ sơ xác thực" : "Gửi hồ sơ thẩm định"}</span>
+                    <span>
+                      {isResubmitting ? "Cập nhật hồ sơ xác thực" : "Gửi hồ sơ thẩm định"}
+                    </span>
                   </>
                 )}
               </button>
             </div>
           </form>
-        </div>
-      )}
-        </>
+        </SectionCard>
       )}
     </div>
   );

@@ -1,18 +1,14 @@
 import React from 'react';
-import { Filter, RotateCcw, Star, Check } from 'lucide-react';
+import { RotateCcw } from 'lucide-react';
+import { SectionCard } from '@/components/common/SectionCard';
 import { COMPANY_SIDEBAR_INDUSTRIES as INDUSTRIES } from '@/constants/categories';
-import {
-  COMPANY_SIZES as SIZES,
-  RATING_FILTER_OPTIONS as RATINGS,
-} from '@/constants/jobFilters';
+import { COMPANY_SIZES as SIZES } from '@/constants/jobFilters';
 
 export const CompanyFilterSidebar = ({
   selectedIndustries = [],
   onIndustryChange,
   selectedSizes = [],
   onSizeChange,
-  selectedMinRating = 0,
-  onRatingChange,
   onResetFilters,
 }) => {
   const handleToggleIndustry = (ind) => {
@@ -31,64 +27,48 @@ export const CompanyFilterSidebar = ({
     }
   };
 
-  const handleToggleRating = (ratingVal) => {
-    if (selectedMinRating === ratingVal) {
-      onRatingChange(0);
-    } else {
-      onRatingChange(ratingVal);
-    }
-  };
-
   const hasActiveFilters =
-    selectedIndustries.length > 0 || selectedSizes.length > 0 || selectedMinRating > 0;
+    selectedIndustries.length > 0 || selectedSizes.length > 0;
 
   return (
-    <aside className="card bg-base-100 p-5 border border-base-200 shadow-2xs rounded-xl space-y-5 sticky top-20">
-      {/* Header Panel */}
-      <div className="flex items-center justify-between pb-3 border-b border-base-200">
-        <h3 className="font-bold text-sm text-base-content flex items-center gap-2">
-          <Filter className="w-4 h-4 text-primary" />
-          <span>Bộ lọc</span>
-        </h3>
-
-        {hasActiveFilters && (
+    <SectionCard
+      title="Bộ lọc công ty"
+      size="sm"
+      className="sticky top-20"
+      bodyClassName="p-4 space-y-5"
+      rightAction={
+        hasActiveFilters ? (
           <button
             type="button"
             onClick={onResetFilters}
-            className="text-xs text-primary hover:text-primary-700 font-semibold flex items-center gap-1 cursor-pointer transition-colors"
+            className="text-[12px] text-[#D98218] hover:underline font-semibold inline-flex items-center gap-1 cursor-pointer"
           >
             <RotateCcw className="w-3 h-3" />
-            <span>Xóa</span>
+            <span>Xóa lọc</span>
           </button>
-        )}
-      </div>
-
-      {/* 1. Ngành nghề */}
+        ) : null
+      }
+    >
       <div className="space-y-3">
-        <h4 className="text-xs font-bold text-base-content/90 uppercase tracking-wider">
-          Ngành nghề
+        <h4 className="text-[12px] font-semibold text-[#6A7C85] uppercase tracking-wide">
+          Lĩnh vực hoạt động
         </h4>
-        <div className="space-y-2">
-          {INDUSTRIES.map(({ label, count }) => {
+        <div className="space-y-2.5">
+          {INDUSTRIES.map(({ label }) => {
             const isChecked = selectedIndustries.includes(label);
             return (
               <label
                 key={label}
-                className="flex items-center justify-between text-xs text-base-content/80 hover:text-base-content cursor-pointer select-none group"
+                className="flex items-center gap-2.5 text-[14px] text-[#465860] hover:text-[#005F78] cursor-pointer select-none"
               >
-                <div className="flex items-center gap-2.5">
-                  <input
-                    type="checkbox"
-                    checked={isChecked}
-                    onChange={() => handleToggleIndustry(label)}
-                    className="checkbox checkbox-primary checkbox-xs rounded"
-                  />
-                  <span className={`transition-colors ${isChecked ? 'font-semibold text-primary' : ''}`}>
-                    {label}
-                  </span>
-                </div>
-                <span className="text-2xs text-base-content/40 group-hover:text-base-content/60">
-                  {count}
+                <input
+                  type="checkbox"
+                  checked={isChecked}
+                  onChange={() => handleToggleIndustry(label)}
+                  className="w-4 h-4 accent-[#005F78] rounded-[2px] cursor-pointer"
+                />
+                <span className={isChecked ? 'font-semibold text-[#005F78]' : ''}>
+                  {label}
                 </span>
               </label>
             );
@@ -96,85 +76,33 @@ export const CompanyFilterSidebar = ({
         </div>
       </div>
 
-      {/* 2. Quy mô doanh nghiệp */}
-      <div className="space-y-3 pt-3.5 border-t border-base-200">
-        <h4 className="text-xs font-bold text-base-content/90 uppercase tracking-wider">
-          Quy mô công ty
+      <div className="space-y-3 pt-4 border-t border-[#E5E9F0]">
+        <h4 className="text-[12px] font-semibold text-[#6A7C85] uppercase tracking-wide">
+          Quy mô nhân sự
         </h4>
-        <div className="space-y-2">
-          {SIZES.map(({ value, label, count }) => {
+        <div className="space-y-2.5">
+          {SIZES.map(({ value, label }) => {
             const isChecked = selectedSizes.includes(value);
             return (
               <label
                 key={value}
-                className="flex items-center justify-between text-xs text-base-content/80 hover:text-base-content cursor-pointer select-none group"
+                className="flex items-center gap-2.5 text-[14px] text-[#465860] hover:text-[#005F78] cursor-pointer select-none"
               >
-                <div className="flex items-center gap-2.5">
-                  <input
-                    type="checkbox"
-                    checked={isChecked}
-                    onChange={() => handleToggleSize(value)}
-                    className="checkbox checkbox-primary checkbox-xs rounded"
-                  />
-                  <span className={`transition-colors ${isChecked ? 'font-semibold text-primary' : ''}`}>
-                    {label}
-                  </span>
-                </div>
-                <span className="text-2xs text-base-content/40 group-hover:text-base-content/60">
-                  {count}
+                <input
+                  type="checkbox"
+                  checked={isChecked}
+                  onChange={() => handleToggleSize(value)}
+                  className="w-4 h-4 accent-[#005F78] rounded-[2px] cursor-pointer"
+                />
+                <span className={isChecked ? 'font-semibold text-[#005F78]' : ''}>
+                  {label}
                 </span>
               </label>
             );
           })}
         </div>
       </div>
-
-      {/* 3. Đánh giá chất lượng */}
-      <div className="space-y-3 pt-3.5 border-t border-base-200">
-        <h4 className="text-xs font-bold text-base-content/90 uppercase tracking-wider">
-          Đánh giá
-        </h4>
-        <div className="space-y-2">
-          {RATINGS.map(({ value, label, count }) => {
-            const isChecked = selectedMinRating === value;
-            return (
-              <label
-                key={value}
-                className="flex items-center justify-between text-xs text-base-content/80 hover:text-base-content cursor-pointer select-none group"
-              >
-                <div className="flex items-center gap-2.5">
-                  <input
-                    type="checkbox"
-                    checked={isChecked}
-                    onChange={() => handleToggleRating(value)}
-                    className="checkbox checkbox-primary checkbox-xs rounded"
-                  />
-                  <span className={`inline-flex items-center gap-1 transition-colors ${isChecked ? 'font-semibold text-primary' : ''}`}>
-                    <span>{label}</span>
-                    <Star className="w-3 h-3 fill-warning stroke-warning" />
-                  </span>
-                </div>
-                <span className="text-2xs text-base-content/40 group-hover:text-base-content/60">
-                  {count}
-                </span>
-              </label>
-            );
-          })}
-        </div>
-      </div>
-
-      {/* Nút Xóa bộ lọc */}
-      <div className="pt-2 border-t border-base-200">
-        <button
-          type="button"
-          onClick={onResetFilters}
-          disabled={!hasActiveFilters}
-          className="btn btn-outline btn-sm w-full h-8 min-h-8 border-base-300 text-xs font-semibold text-base-content/70 hover:bg-base-200 hover:text-base-content disabled:opacity-40 rounded-lg"
-        >
-          Xóa bộ lọc
-        </button>
-      </div>
-    </aside>
+    </SectionCard>
   );
 };
 
