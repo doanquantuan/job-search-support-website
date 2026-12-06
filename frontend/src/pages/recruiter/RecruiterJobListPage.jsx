@@ -1,6 +1,5 @@
 import React, { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { motion, AnimatePresence } from "framer-motion";
 import {
   FilePlus2,
   Search,
@@ -11,21 +10,22 @@ import {
   Edit,
   Trash2,
   ExternalLink,
-  Clock,
   CheckCircle2,
-  AlertTriangle,
-  RefreshCw,
-  Power,
   ChevronRight,
-  Archive,
 } from "lucide-react";
 import { useRecruiterJobStore } from "@/store/useRecruiterJobStore";
-import { StatusBadge } from "@/components/common/StatusBadge";
 import { FilterTabs } from "@/components/common/FilterTabs";
 import { MetricCard } from "@/components/common/MetricCard";
 import { ConfirmModal } from "@/components/common/ConfirmModal";
 import { EmptyState } from "@/components/common/EmptyState";
 import { Pagination } from "@/components/common/Pagination";
+
+const JOB_STATUS_META = {
+  PUBLISHED: { label: "Đang tuyển", dotClass: "bg-emerald-500" },
+  DRAFT: { label: "Bản nháp", dotClass: "bg-amber-500" },
+  CLOSED: { label: "Đã đóng", dotClass: "bg-slate-400" },
+  EXPIRED: { label: "Hết hạn", dotClass: "bg-rose-500" },
+};
 
 export const RecruiterJobListPage = () => {
   const navigate = useNavigate();
@@ -81,28 +81,25 @@ export const RecruiterJobListPage = () => {
   ];
 
   return (
-    <div className="space-y-6 pb-16">
-      {/* ── Top Header ───────────────────────────────────────────────────────── */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-base-100 p-6 rounded-2xl border border-base-300 shadow-2xs">
+    <div className="space-y-4 pb-12">
+      {/* ── Top Header trực tiếp trên nền trang ─────────────────────────────── */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold text-base-content flex items-center gap-2">
-            <Briefcase className="w-6 h-6 text-primary" />
-            Quản Lý Tin Tuyển Dụng
+          <h1 className="text-xl font-bold text-base-content">
+            Quản lý tin tuyển dụng
           </h1>
           <p className="text-xs sm:text-sm text-base-content/60 mt-0.5">
-            Theo dõi, đóng/mở nhận hồ sơ và quản lý toàn bộ các vị trí tuyển dụng của doanh nghiệp.
+            Theo dõi, đóng/mở nhận hồ sơ và quản lý các vị trí tuyển dụng của doanh nghiệp.
           </p>
         </div>
 
-        <div className="flex items-center gap-2">
-          <Link
-            to="/recruiter/jobs/create"
-            className="btn btn-primary btn-sm text-white shadow-xs gap-1.5"
-          >
-            <FilePlus2 className="w-4 h-4" />
-            <span>Đăng tin mới</span>
-          </Link>
-        </div>
+        <Link
+          to="/recruiter/jobs/create"
+          className="btn btn-primary btn-sm text-white gap-1.5 self-start sm:self-auto"
+        >
+          <FilePlus2 className="w-4 h-4" />
+          <span>Đăng tin mới</span>
+        </Link>
       </div>
 
       {/* ── KPI Metrics Grid ─────────────────────────────────────────────────── */}
@@ -140,106 +137,100 @@ export const RecruiterJobListPage = () => {
         />
       </div>
 
-      {/* ── Filter Bar & Search ──────────────────────────────────────────────── */}
-      <div className="bg-base-100 p-4 rounded-2xl border border-base-300 shadow-2xs flex flex-col md:flex-row items-stretch md:items-center justify-between gap-4">
-        {/* Reusable FilterTabs */}
-        <FilterTabs
-          tabs={tabs}
-          activeTab={filterStatus}
-          onTabChange={(tabId) => setFilterStatus(tabId)}
-          layoutId="activeRecruiterJobTab"
-        />
-
-        {/* Search input */}
-        <div className="relative min-w-[240px] max-w-md">
-          <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-base-content/40" />
-          <input
-            type="text"
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-            placeholder="Tìm kiếm theo tiêu đề vị trí hoặc kỹ năng..."
-            className="input input-bordered input-sm w-full pl-9 focus:input-primary"
+      {/* ── Khối nội dung chính: gộp bộ lọc + bảng dữ liệu ─────────────────── */}
+      <div className="bg-base-100 rounded-none border border-base-300 overflow-hidden">
+        <div className="p-4 border-b border-base-200 flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">
+          <FilterTabs
+            tabs={tabs}
+            activeTab={filterStatus}
+            onTabChange={(tabId) => setFilterStatus(tabId)}
+            layoutId="activeRecruiterJobTab"
+            size="sm"
           />
-        </div>
-      </div>
 
-      {/* ── Jobs Table View ──────────────────────────────────────────────────── */}
-      {loading ? (
-        <div className="bg-base-100 rounded-2xl border border-base-300 p-12 text-center flex flex-col items-center justify-center space-y-3">
-          <span className="loading loading-spinner loading-md text-primary" />
-          <p className="text-xs text-base-content/60">Đang tải danh sách tin tuyển dụng...</p>
+          <div className="relative min-w-[240px] max-w-md">
+            <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-base-content/40" />
+            <input
+              type="text"
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              placeholder="Tìm kiếm theo tiêu đề vị trí hoặc kỹ năng..."
+              className="input input-bordered input-sm w-full pl-9 focus:input-primary"
+            />
+          </div>
         </div>
-      ) : jobs.length === 0 ? (
-        <EmptyState
-          icon={Briefcase}
-          title={
-            searchTerm
-              ? "Không tìm thấy tin tuyển dụng phù hợp"
-              : filterStatus === "DRAFT"
-              ? "Chưa có bản nháp nào"
-              : filterStatus === "CLOSED"
-              ? "Chưa có tin tuyển dụng nào đã đóng"
-              : "Doanh nghiệp chưa có tin tuyển dụng nào"
-          }
-          description={
-            searchTerm
-              ? "Hãy thử tìm kiếm với từ khóa khác hoặc xóa bộ lọc hiện tại."
-              : "Bắt đầu đăng tin tuyển dụng ngay để tìm kiếm nhân tài phù hợp cho công ty."
-          }
-          actionText={searchTerm ? "Xóa tìm kiếm" : "Đăng tin tuyển dụng ngay"}
-          onAction={() => {
-            if (searchTerm) {
-              setSearchTerm("");
-            } else {
-              navigate("/recruiter/jobs/create");
-            }
-          }}
-          actionIcon={FilePlus2}
-        />
-      ) : (
-        <div className="bg-base-100 rounded-2xl border border-base-300 shadow-2xs overflow-hidden">
-          <div className="overflow-x-auto">
-            <table className="table w-full">
-              {/* Table Head */}
-              <thead>
-                <tr className="bg-base-200/60 text-base-content/70 border-b border-base-200 text-xs uppercase tracking-wider">
-                  <th className="py-3.5 px-4 font-bold">Vị trí tuyển dụng</th>
-                  <th className="py-3.5 px-4 font-bold">Lương & Hình thức</th>
-                  <th className="py-3.5 px-4 font-bold">Thời hạn</th>
-                  <th className="py-3.5 px-4 font-bold text-center">Lượt xem</th>
-                  <th className="py-3.5 px-4 font-bold text-center">Ứng viên (ATS)</th>
-                  <th className="py-3.5 px-4 font-bold">Trạng thái</th>
-                  <th className="py-3.5 px-4 font-bold text-center">Nhận hồ sơ</th>
-                  <th className="py-3.5 px-4 font-bold text-right">Thao tác</th>
-                </tr>
-              </thead>
 
-              {/* Table Body with Staggered Entrance */}
-              <tbody className="divide-y divide-base-200">
-                <AnimatePresence>
-                  {jobs.map((job, idx) => {
+        {loading ? (
+          <div className="p-12 text-center flex flex-col items-center justify-center space-y-3">
+            <span className="loading loading-spinner loading-md text-primary" />
+            <p className="text-xs text-base-content/60">Đang tải danh sách tin tuyển dụng...</p>
+          </div>
+        ) : jobs.length === 0 ? (
+          <div className="p-6">
+            <EmptyState
+              icon={Briefcase}
+              title={
+                searchTerm
+                  ? "Không tìm thấy tin tuyển dụng phù hợp"
+                  : filterStatus === "DRAFT"
+                  ? "Chưa có bản nháp nào"
+                  : filterStatus === "CLOSED"
+                  ? "Chưa có tin tuyển dụng nào đã đóng"
+                  : "Doanh nghiệp chưa có tin tuyển dụng nào"
+              }
+              description={
+                searchTerm
+                  ? "Hãy thử tìm kiếm với từ khóa khác hoặc xóa bộ lọc hiện tại."
+                  : "Bắt đầu đăng tin tuyển dụng ngay để tìm kiếm nhân tài phù hợp cho công ty."
+              }
+              actionText={searchTerm ? "Xóa tìm kiếm" : "Đăng tin tuyển dụng ngay"}
+              onAction={() => {
+                if (searchTerm) {
+                  setSearchTerm("");
+                } else {
+                  navigate("/recruiter/jobs/create");
+                }
+              }}
+              actionIcon={FilePlus2}
+            />
+          </div>
+        ) : (
+          <>
+            <div className="overflow-x-auto">
+              <table className="table w-full">
+                <thead>
+                  <tr className="bg-base-200/50 text-base-content/70 border-b border-base-200 text-xs font-semibold">
+                    <th className="py-3 px-4 text-left">Vị trí tuyển dụng</th>
+                    <th className="py-3 px-4 text-left">Lương & Hình thức</th>
+                    <th className="py-3 px-4 text-left">Thời hạn</th>
+                    <th className="py-3 px-3 text-center whitespace-nowrap">Lượt xem</th>
+                    <th className="py-3 px-3 text-center whitespace-nowrap">Ứng viên (ATS)</th>
+                    <th className="py-3 px-3 text-center whitespace-nowrap">Trạng thái</th>
+                    <th className="py-3 px-3 text-center whitespace-nowrap">Nhận hồ sơ</th>
+                    <th className="py-3 px-4 text-center whitespace-nowrap">Thao tác</th>
+                  </tr>
+                </thead>
+
+                <tbody className="divide-y divide-base-200 text-xs">
+                  {jobs.map((job) => {
                     const isPublished = job.status === "PUBLISHED";
-                    const isClosed = job.status === "CLOSED";
+                    const statusMeta = JOB_STATUS_META[job.status] || JOB_STATUS_META.DRAFT;
 
                     return (
-                      <motion.tr
+                      <tr
                         key={job.id || job.jobId}
-                        initial={{ opacity: 0, y: 8 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        exit={{ opacity: 0 }}
-                        transition={{ duration: 0.18, delay: idx * 0.03 }}
                         className="hover:bg-base-200/40 transition-colors group"
                       >
                         {/* Tiêu đề & Ngành */}
-                        <td className="py-3.5 px-4 max-w-[280px]">
+                        <td className="py-3 px-4 max-w-[260px]">
                           <div className="space-y-0.5">
                             <Link
                               to={`/jobs/${job.id || job.jobId}`}
                               target="_blank"
-                              className="font-bold text-sm text-base-content hover:text-primary transition-colors line-clamp-1 flex items-center gap-1.5"
+                              className="font-semibold text-sm text-base-content hover:text-primary transition-colors line-clamp-1 flex items-center gap-1.5"
                               title={job.title}
                             >
-                              <span>{job.title}</span>
+                              <span className="truncate">{job.title}</span>
                               <ExternalLink className="w-3.5 h-3.5 opacity-0 group-hover:opacity-60 transition-opacity shrink-0" />
                             </Link>
                             <div className="flex items-center gap-1.5 text-2xs text-base-content/50">
@@ -251,9 +242,9 @@ export const RecruiterJobListPage = () => {
                         </td>
 
                         {/* Mức lương & Hình thức */}
-                        <td className="py-3.5 px-4">
+                        <td className="py-3 px-4">
                           <div className="space-y-0.5">
-                            <p className="text-xs font-semibold text-emerald-600 dark:text-emerald-400">
+                            <p className="text-xs font-semibold text-emerald-600">
                               {job.salary || "Thỏa thuận"}
                             </p>
                             <p className="text-2xs text-base-content/50">
@@ -263,7 +254,7 @@ export const RecruiterJobListPage = () => {
                         </td>
 
                         {/* Ngày đăng & Hạn chót */}
-                        <td className="py-3.5 px-4 text-xs text-base-content/70">
+                        <td className="py-3 px-4 text-xs text-base-content/70">
                           <div className="space-y-0.5">
                             <p className="flex items-center gap-1">
                               <Calendar className="w-3.5 h-3.5 text-base-content/40" />
@@ -276,33 +267,35 @@ export const RecruiterJobListPage = () => {
                         </td>
 
                         {/* Lượt xem */}
-                        <td className="py-3.5 px-4 text-center">
-                          <span className="text-xs font-semibold text-base-content/70 inline-flex items-center gap-1">
+                        <td className="py-3 px-3 text-center">
+                          <span className="text-xs font-medium text-base-content/70 inline-flex items-center gap-1">
                             <Eye className="w-3.5 h-3.5 text-base-content/40" />
                             {job.viewCount || 0}
                           </span>
                         </td>
 
                         {/* Ứng viên (ATS) */}
-                        <td className="py-3.5 px-4 text-center">
+                        <td className="py-3 px-3 text-center whitespace-nowrap">
                           <Link
                             to={`/recruiter/applications?jobId=${job.id || job.jobId}`}
-                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-primary/10 hover:bg-primary/20 text-primary font-bold text-xs transition-colors shadow-2xs group/btn"
+                            className="inline-flex items-center gap-1 text-primary font-semibold hover:underline"
                             title="Xem danh sách ứng viên đã nộp đơn"
                           >
-                            <Users className="w-3.5 h-3.5" />
                             <span>{job.applicationsCount || 0} hồ sơ</span>
-                            <ChevronRight className="w-3 h-3 group-hover/btn:translate-x-0.5 transition-transform" />
+                            <ChevronRight className="w-3 h-3" />
                           </Link>
                         </td>
 
-                        {/* Status Badge */}
-                        <td className="py-3.5 px-4">
-                          <StatusBadge status={job.status} size="sm" />
+                        {/* Trạng thái không viền */}
+                        <td className="py-3 px-3 text-center whitespace-nowrap">
+                          <span className="inline-flex items-center gap-1.5 font-medium text-xs text-base-content">
+                            <span className={`w-2 h-2 rounded-full shrink-0 ${statusMeta.dotClass}`} />
+                            <span>{statusMeta.label}</span>
+                          </span>
                         </td>
 
-                        {/* Optimistic Toggle Switch */}
-                        <td className="py-3.5 px-4 text-center">
+                        {/* Toggle Nhận hồ sơ */}
+                        <td className="py-3 px-3 text-center">
                           <input
                             type="checkbox"
                             checked={isPublished}
@@ -320,8 +313,8 @@ export const RecruiterJobListPage = () => {
                         </td>
 
                         {/* Action buttons */}
-                        <td className="py-3.5 px-4 text-right">
-                          <div className="flex items-center justify-end gap-1">
+                        <td className="py-3 px-4 text-center whitespace-nowrap">
+                          <div className="inline-flex items-center justify-center gap-1">
                             <Link
                               to={`/recruiter/jobs/${job.id || job.jobId}/edit`}
                               className="btn btn-ghost btn-xs btn-square text-base-content/70 hover:text-primary"
@@ -340,26 +333,25 @@ export const RecruiterJobListPage = () => {
                             </button>
                           </div>
                         </td>
-                      </motion.tr>
+                      </tr>
                     );
                   })}
-                </AnimatePresence>
-              </tbody>
-            </table>
-          </div>
-
-          {/* Pagination */}
-          {totalPages > 1 && (
-            <div className="p-4 border-t border-base-200 flex justify-center">
-              <Pagination
-                currentPage={currentPage}
-                totalPages={totalPages}
-                onPageChange={(p) => setCurrentPage(p)}
-              />
+                </tbody>
+              </table>
             </div>
-          )}
-        </div>
-      )}
+
+            {totalPages > 1 && (
+              <div className="p-4 border-t border-base-200 flex justify-center">
+                <Pagination
+                  currentPage={currentPage}
+                  totalPages={totalPages}
+                  onPageChange={(p) => setCurrentPage(p)}
+                />
+              </div>
+            )}
+          </>
+        )}
+      </div>
 
       {/* ── Reusable ConfirmModal for Deleting Jobs ────────────────────────── */}
       <ConfirmModal

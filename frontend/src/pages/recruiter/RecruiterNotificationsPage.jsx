@@ -217,53 +217,45 @@ export const RecruiterNotificationsPage = () => {
       initial="hidden"
       animate="visible"
       variants={fadeInUp}
-      className="space-y-5 max-w-5xl mx-auto"
+      className="space-y-5"
     >
-      {/* Header Banner */}
-      <div className="bg-base-100 rounded-2xl border border-base-300 p-5 sm:p-6 shadow-2xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div className="flex items-start gap-3.5">
-          <div className="w-11 h-11 rounded-2xl bg-primary/10 text-primary border border-primary/20 flex items-center justify-center shrink-0">
-            <Bell className="w-5 h-5" />
-          </div>
-          <div>
-            <div className="flex flex-wrap items-center gap-2">
-              <h1 className="text-lg sm:text-xl font-extrabold text-base-content">
-                Trung tâm thông báo
-              </h1>
-              {unreadCount > 0 && (
-                <span className="badge badge-primary badge-sm font-bold text-white">
-                  {unreadCount} chưa đọc
-                </span>
-              )}
-              <span
-                className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium border ${
-                  isSocketConnected
-                    ? "bg-success/10 text-success border-success/25"
-                    : "bg-base-200 text-base-content/50 border-base-300"
-                }`}
-                title={
-                  isSocketConnected
-                    ? "Đang kết nối nhận thông báo trực tiếp"
-                    : "Đang kết nối lại máy chủ realtime"
-                }
-              >
-                {isSocketConnected ? (
-                  <>
-                    <Wifi className="w-3 h-3" />
-                    <span>Trực tuyến</span>
-                  </>
-                ) : (
-                  <>
-                    <WifiOff className="w-3 h-3" />
-                    <span>Ngoại tuyến</span>
-                  </>
-                )}
+      {/* Header (không bọc thẻ/viền thừa) */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <div className="flex flex-wrap items-center gap-2.5">
+            <h1 className="text-xl sm:text-2xl font-bold text-base-content">
+              Trung tâm thông báo
+            </h1>
+            {unreadCount > 0 && (
+              <span className="text-xs font-semibold text-primary">
+                · {unreadCount} chưa đọc
               </span>
-            </div>
-            <p className="text-xs sm:text-sm text-base-content/60 mt-1">
-              Theo dõi realtime kết quả xác thực công ty, hồ sơ ứng viên mới nộp và cảnh báo tin tuyển dụng.
-            </p>
+            )}
+            <span
+              className={`inline-flex items-center gap-1.5 text-xs font-medium ${
+                isSocketConnected ? "text-success" : "text-base-content/50"
+              }`}
+              title={
+                isSocketConnected
+                  ? "Đang kết nối nhận thông báo trực tiếp"
+                  : "Đang kết nối lại máy chủ realtime"
+              }
+            >
+              <span
+                className={`w-2 h-2 rounded-full ${
+                  isSocketConnected ? "bg-success" : "bg-base-content/30"
+                }`}
+              />
+              {isSocketConnected ? (
+                <span>Trực tuyến</span>
+              ) : (
+                <span>Ngoại tuyến</span>
+              )}
+            </span>
           </div>
+          <p className="text-xs sm:text-sm text-base-content/60 mt-1">
+            Theo dõi realtime kết quả xác thực công ty, hồ sơ ứng viên mới nộp và cảnh báo tin tuyển dụng.
+          </p>
         </div>
 
         <div className="flex items-center gap-2 shrink-0">
@@ -271,7 +263,7 @@ export const RecruiterNotificationsPage = () => {
             type="button"
             onClick={handleRefresh}
             disabled={refreshing}
-            className="btn btn-outline btn-sm border-base-300 hover:border-primary hover:bg-primary/5 hover:text-primary gap-1.5 text-xs font-semibold rounded-xl"
+            className="btn btn-outline btn-sm border-base-300 hover:border-primary hover:bg-primary/5 hover:text-primary gap-1.5 text-xs font-semibold rounded-md"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? "animate-spin" : ""}`} />
             <span>Làm mới</span>
@@ -281,7 +273,7 @@ export const RecruiterNotificationsPage = () => {
             type="button"
             onClick={handleMarkAllAsRead}
             disabled={unreadCount === 0 || markingAll}
-            className="btn btn-primary btn-sm text-white gap-1.5 text-xs font-semibold rounded-xl"
+            className="btn btn-primary btn-sm text-white gap-1.5 text-xs font-semibold rounded-md"
           >
             <CheckCheck className="w-4 h-4" />
             <span>Đánh dấu tất cả đã đọc</span>
@@ -289,48 +281,47 @@ export const RecruiterNotificationsPage = () => {
         </div>
       </div>
 
-      {/* Filter Tabs */}
-      <div className="bg-base-100 rounded-2xl border border-base-300 p-2 shadow-2xs flex items-center gap-1.5 overflow-x-auto">
-        {FILTER_TABS.map((tab) => {
-          const isActive = activeTab === tab.key;
-          return (
-            <button
-              key={tab.key}
-              type="button"
-              onClick={() => handleTabChange(tab.key)}
-              className={`px-3.5 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition-all cursor-pointer ${
-                isActive
-                  ? "bg-primary text-white shadow-xs"
-                  : "text-base-content/70 hover:text-base-content hover:bg-base-200/70"
-              }`}
-            >
-              {tab.label}
-              {tab.key === "UNREAD" && unreadCount > 0 && (
-                <span
-                  className={`ml-1.5 px-1.5 py-0.5 rounded-full text-[10px] font-bold ${
-                    isActive
-                      ? "bg-white/20 text-white"
-                      : "bg-error/15 text-error"
-                  }`}
-                >
-                  {unreadCount}
-                </span>
-              )}
-            </button>
-          );
-        })}
-      </div>
-
-      {/* Notification List Container */}
-      <div className="bg-base-100 rounded-2xl border border-base-300 shadow-2xs overflow-hidden">
+      {/* Khối nội dung chính: gộp bộ lọc + danh sách thông báo */}
+      <div className="bg-base-100 rounded-none border border-base-300 overflow-hidden">
+        {/* Filter Tabs */}
+        <div className="px-4 py-2.5 border-b border-base-200 flex items-center gap-1.5 overflow-x-auto bg-base-200/20">
+          {FILTER_TABS.map((tab) => {
+            const isActive = activeTab === tab.key;
+            return (
+              <button
+                key={tab.key}
+                type="button"
+                onClick={() => handleTabChange(tab.key)}
+                className={`px-3 py-1.5 rounded-md text-xs font-semibold whitespace-nowrap transition-all cursor-pointer ${
+                  isActive
+                    ? "bg-primary text-white"
+                    : "text-base-content/70 hover:text-base-content hover:bg-base-200/70"
+                }`}
+              >
+                {tab.label}
+                {tab.key === "UNREAD" && unreadCount > 0 && (
+                  <span
+                    className={`ml-1.5 px-1.5 py-0.5 rounded-full text-[10px] font-bold ${
+                      isActive
+                        ? "bg-white/20 text-white"
+                        : "bg-error/15 text-error"
+                    }`}
+                  >
+                    {unreadCount}
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </div>
         {loading ? (
           <div className="p-5 space-y-3">
             {[1, 2, 3, 4].map((idx) => (
               <div
                 key={idx}
-                className="flex items-start gap-3.5 p-3 rounded-xl bg-base-200/40 animate-pulse"
+                className="flex items-start gap-3.5 p-3 rounded-none bg-base-200/40 animate-pulse"
               >
-                <div className="w-10 h-10 rounded-xl bg-base-300 shrink-0" />
+                <div className="w-10 h-10 rounded-md bg-base-300 shrink-0" />
                 <div className="flex-1 space-y-2">
                   <div className="h-3.5 bg-base-300 rounded w-1/3" />
                   <div className="h-3 bg-base-300 rounded w-3/4" />
@@ -341,7 +332,7 @@ export const RecruiterNotificationsPage = () => {
           </div>
         ) : items.length === 0 ? (
           <div className="py-16 px-6 flex flex-col items-center justify-center text-center">
-            <div className="w-14 h-14 rounded-2xl bg-base-200 flex items-center justify-center text-base-content/40 mb-3">
+            <div className="w-14 h-14 rounded-md bg-base-200 flex items-center justify-center text-base-content/40 mb-3">
               <Inbox className="w-7 h-7" />
             </div>
             <h3 className="text-base font-bold text-base-content">
@@ -391,7 +382,7 @@ export const RecruiterNotificationsPage = () => {
                   >
                     {/* Icon */}
                     <div
-                      className={`w-10 h-10 sm:w-11 sm:h-11 rounded-xl flex items-center justify-center shrink-0 mt-0.5 ${iconWrapClass}`}
+                      className={`w-10 h-10 sm:w-11 sm:h-11 rounded-md flex items-center justify-center shrink-0 mt-0.5 ${iconWrapClass}`}
                     >
                       <Icon className="w-5 h-5" />
                     </div>
@@ -399,9 +390,7 @@ export const RecruiterNotificationsPage = () => {
                     {/* Content */}
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-2">
-                        <span
-                          className={`badge badge-xs font-semibold px-2 py-2 ${badgeClass}`}
-                        >
+                        <span className="text-[11px] font-semibold text-base-content/70">
                           {label}
                         </span>
                         {!notif.isRead && (

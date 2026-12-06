@@ -1,653 +1,749 @@
-import React, { useState, useEffect } from 'react';
-import { Link, useLocation } from 'react-router-dom';
-import { motion, AnimatePresence } from 'framer-motion';
-import {
-  fadeInDown,
-  fadeInUp,
-  scaleInBounce,
-  staggerContainer,
-  slideCrossfade,
-} from '@/lib/motionVariants';
-import { useScrollAnimation } from '@/hooks/useScrollAnimation';
+import React, { useState, useEffect } from "react";
+import { Link, useLocation } from "react-router-dom";
 import {
   Building2,
-  Users,
-  Search,
-  CheckCircle2,
-  TrendingUp,
-  Award,
-  Zap,
-  ArrowRight,
   ShieldCheck,
-  Headphones,
-  HelpCircle,
-  ChevronDown,
-  ChevronLeft,
-  ChevronRight,
+  Briefcase,
+  Kanban,
+  ArrowRight,
+  ArrowDown,
+  Bell,
+  FileCheck2,
+  LayoutDashboard,
+  PlusCircle,
+  CheckCircle2,
+  MapPin,
+  Clock,
+  Users,
   Sparkles,
-  Phone,
-  Mail,
-  Send,
-} from 'lucide-react';
-import { RecruiterHeader } from '@/features/recruiter/components/RecruiterHeader';
-import { RecruiterFooter } from '@/features/recruiter/components/RecruiterFooter';
-import { useAuthStore } from '@/store/useAuthStore';
-import { toast } from '@/store/useToastStore';
+  ExternalLink,
+} from "lucide-react";
+import { RecruiterHeader } from "@/features/recruiter/components/RecruiterHeader";
+import { RecruiterFooter } from "@/features/recruiter/components/RecruiterFooter";
+import { useAuthStore } from "@/store/useAuthStore";
+import { jobApi } from "@/features/job/services/jobApi";
+import { companyApi } from "@/features/company/services/companyApi";
+import { applicationApi } from "@/features/job/services/applicationApi";
 
-// Danh sách các slide banner tuyển dụng dành riêng cho Nhà tuyển dụng
-const RECRUITER_BANNERS = [
+const CORE_CAPABILITIES = [
   {
-    id: 1,
-    title: 'Tuyển Dụng Nhân Tài Nhanh Chóng & Chuẩn Xác Cùng Jobloria',
-    imageUrl: '/banners/banner-recruiter-1.svg',
-    target: '#contact',
+    icon: ShieldCheck,
+    tag: "KYC Doanh nghiệp",
+    title: "Xác thực hồ sơ doanh nghiệp",
+    desc: "Cập nhật thông tin công ty, tải lên giấy phép kinh doanh và theo dõi trạng thái xét duyệt từ quản trị viên để tăng độ tin cậy với ứng viên.",
+    actionLabel: "Thiết lập hồ sơ công ty",
+    actionTo: "/recruiter/company",
+    accentBorder: "border-t-blue-600",
+    hoverRing: "hover:border-blue-300 hover:shadow-blue-100/70",
+    iconBox: "bg-blue-50 text-blue-600 ring-1 ring-blue-200/80",
+    tagClass: "bg-blue-50 text-blue-700 border-blue-200",
+    linkClass: "text-blue-600 hover:text-blue-700",
   },
   {
-    id: 2,
-    title: 'Xây Dựng Thương Hiệu Tuyển Dụng & Thu Hút Nhân Tài Đẳng Cấp',
-    imageUrl: '/banners/banner-recruiter-2.svg',
-    target: '#contact',
+    icon: Briefcase,
+    tag: "Quản lý tin đăng",
+    title: "Đăng tin & Quản lý vị trí",
+    desc: "Khởi tạo tin tuyển dụng theo chuẩn mẫu, thiết lập mức lương, kỹ năng, hình thức làm việc và đóng/mở vị trí ngay khi đủ số lượng.",
+    actionLabel: "Tạo tin tuyển dụng",
+    actionTo: "/recruiter/jobs/create",
+    accentBorder: "border-t-emerald-600",
+    hoverRing: "hover:border-emerald-300 hover:shadow-emerald-100/70",
+    iconBox: "bg-emerald-50 text-emerald-600 ring-1 ring-emerald-200/80",
+    tagClass: "bg-emerald-50 text-emerald-700 border-emerald-200",
+    linkClass: "text-emerald-600 hover:text-emerald-700",
+  },
+  {
+    icon: Kanban,
+    tag: "ATS & Thông báo",
+    title: "Sàng lọc hồ sơ & Đặt lịch",
+    desc: "Xem nhanh CV đính kèm, lọc theo từng giai đoạn (Mới nộp, Đang xét, Phỏng vấn, Trúng tuyển) và gửi thông báo cập nhật tức thì cho ứng viên.",
+    actionLabel: "Mở quản lý ứng viên",
+    actionTo: "/recruiter/applications",
+    accentBorder: "border-t-amber-500",
+    hoverRing: "hover:border-amber-300 hover:shadow-amber-100/70",
+    iconBox: "bg-amber-50 text-amber-600 ring-1 ring-amber-200/80",
+    tagClass: "bg-amber-50 text-amber-700 border-amber-200",
+    linkClass: "text-amber-600 hover:text-amber-700",
   },
 ];
 
-// Câu hỏi thường gặp
-const FAQS = [
+const ONBOARDING_STEPS = [
   {
-    question: 'Đăng tin tuyển dụng trên Jobloria có được hỗ trợ như thế nào?',
-    answer:
-      'Jobloria cung cấp các giải pháp tuyển dụng linh hoạt và hiệu quả cho mọi doanh nghiệp. Để nhận tư vấn chi tiết theo đúng quy mô và nhu cầu nhân sự của công ty, bạn có thể để lại thông tin trong mục Liên hệ để chuyên viên hỗ trợ trực tiếp.',
+    step: "01",
+    title: "Đăng ký tài khoản",
+    desc: "Tạo tài khoản nhà tuyển dụng bằng email doanh nghiệp chỉ trong vài phút.",
+    badgeClass: "bg-blue-600 text-white shadow-sm shadow-blue-600/30",
+    cardAccent: "border-blue-200/80 hover:border-blue-400",
+    stepLine: "bg-blue-600",
   },
   {
-    question: 'Sau bao lâu thì tin tuyển dụng được duyệt và hiển thị?',
-    answer:
-      'Hệ thống duyệt tin thông minh tự động kiểm duyệt trong vòng 5 - 15 phút đối với các doanh nghiệp đã xác minh. Với tài khoản mới, chuyên viên kiểm duyệt của Jobloria sẽ hỗ trợ xác thực tối đa trong 2 giờ làm việc.',
+    step: "02",
+    title: "Xác thực công ty",
+    desc: "Hoàn thiện hồ sơ giới thiệu và giấy phép kinh doanh để nhận huy hiệu xác thực.",
+    badgeClass: "bg-indigo-600 text-white shadow-sm shadow-indigo-600/30",
+    cardAccent: "border-indigo-200/80 hover:border-indigo-400",
+    stepLine: "bg-indigo-600",
   },
   {
-    question: 'Làm thế nào để xác thực tài khoản Nhà tuyển dụng?',
-    answer:
-      'Bạn chỉ cần đăng ký tài khoản Nhà tuyển dụng, sau đó tải lên Giấy phép Đăng ký Kinh doanh (GPKD) hoặc giấy giới thiệu của công ty trong mục Hồ sơ. Đội ngũ kiểm duyệt sẽ xác minh và cấp huy hiệu Đã xác minh (Verified Badge) nhanh chóng.',
+    step: "03",
+    title: "Đăng tin tuyển dụng",
+    desc: "Công bố vị trí kèm mức lương, mô tả yêu cầu và phúc lợi rõ ràng.",
+    badgeClass: "bg-emerald-600 text-white shadow-sm shadow-emerald-600/30",
+    cardAccent: "border-emerald-200/80 hover:border-emerald-400",
+    stepLine: "bg-emerald-600",
   },
   {
-    question: 'Jobloria hỗ trợ tìm kiếm ứng viên chủ động như thế nào?',
-    answer:
-      'Nhà tuyển dụng có thể sử dụng tính năng "Tìm kiếm ứng viên" với bộ lọc chi tiết theo ngành nghề, kỹ năng công nghệ, mức lương kỳ vọng và địa điểm để tiếp cận trực tiếp những nhân tài phù hợp mà không cần chờ nộp đơn.',
+    step: "04",
+    title: "Tiếp nhận & Sàng lọc",
+    desc: "Theo dõi hồ sơ ứng tuyển theo trạng thái bảng/Kanban và mời phỏng vấn.",
+    badgeClass: "bg-amber-500 text-white shadow-sm shadow-amber-500/30",
+    cardAccent: "border-amber-200/80 hover:border-amber-400",
+    stepLine: "bg-amber-500",
   },
 ];
 
-export const RecruiterLandingPage = () => {
+const STATUS_META = {
+  APPLIED: { label: "Mới nộp", cls: "bg-sky-50 text-sky-700 border-sky-200" },
+  VIEWED: { label: "Đã xem", cls: "bg-slate-100 text-slate-700 border-slate-200" },
+  REVIEWING: { label: "Đang xét", cls: "bg-amber-50 text-amber-700 border-amber-200" },
+  INTERVIEW: { label: "Phỏng vấn", cls: "bg-violet-50 text-violet-700 border-violet-200" },
+  HIRED: { label: "Trúng tuyển", cls: "bg-emerald-50 text-emerald-700 border-emerald-200" },
+  REJECTED: { label: "Từ chối", cls: "bg-rose-50 text-rose-700 border-rose-200" },
+};
+
+export function RecruiterLandingPage() {
   const { user, logout } = useAuthStore();
   const location = useLocation();
-  const [openFaq, setOpenFaq] = useState(0);
-  const [currentBannerIdx, setCurrentBannerIdx] = useState(0);
+  const isRecruiterLoggedIn = Boolean(user && user.role === "RECRUITER");
 
-  // Nếu người dùng đang đăng nhập bằng tài khoản Ứng viên (JOB_SEEKER), tự động đăng xuất khi vào cổng Doanh nghiệp
+  const [liveData, setLiveData] = useState({
+    loading: true,
+    jobsTotal: 0,
+    companiesTotal: 0,
+    appsTotal: 0,
+    recentJobs: [],
+    recentApps: [],
+  });
+
+  // Tự động đăng xuất nếu tài khoản ứng viên truy cập cổng nhà tuyển dụng
   useEffect(() => {
-    if (user && user.role === 'JOB_SEEKER') {
+    if (user && user.role === "JOB_SEEKER") {
       logout();
     }
   }, [user, logout]);
 
-  // Scroll animation hooks cho các section
-  const solutionsScroll = useScrollAnimation(0.1);
-  const stepsScroll = useScrollAnimation(0.1);
-  const contactScroll = useScrollAnimation(0.15);
-  const faqScroll = useScrollAnimation(0.1);
-
-  // Tự động chuyển slide banner sau 6s
-  useEffect(() => {
-    const timer = setInterval(() => {
-      setCurrentBannerIdx((prev) => (prev + 1) % RECRUITER_BANNERS.length);
-    }, 6000);
-    return () => clearInterval(timer);
-  }, []);
-
-  const handlePrevBanner = () => {
-    setCurrentBannerIdx((prev) => (prev - 1 + RECRUITER_BANNERS.length) % RECRUITER_BANNERS.length);
-  };
-
-  const handleNextBanner = () => {
-    setCurrentBannerIdx((prev) => (prev + 1) % RECRUITER_BANNERS.length);
-  };
-
-  // Tự động cuộn đến section khi có hash trên URL
+  // Hỗ trợ cuộn tới section theo hash URL (#solutions, #process, #contact)
   useEffect(() => {
     if (location.hash) {
-      const id = location.hash.replace('#', '');
-      const element = document.getElementById(id);
-      if (element) {
+      const targetId = location.hash.replace("#", "");
+      const el = document.getElementById(targetId);
+      if (el) {
         setTimeout(() => {
-          element.scrollIntoView({ behavior: 'smooth' });
-        }, 80);
+          el.scrollIntoView({ behavior: "smooth" });
+        }, 100);
       }
     }
   }, [location.hash]);
 
-  // Form liên hệ tư vấn
-  const [contactForm, setContactForm] = useState({
-    companyName: '',
-    contactName: user?.fullName || '',
-    phone: user?.phone || '',
-    email: user?.email || '',
-    hiringNeeds: '1 - 5 vị trí',
-    note: '',
-  });
-  const [isSubmitting, setIsSubmitting] = useState(false);
+  // Lấy dữ liệu thật từ Backend API (không dùng dữ liệu mock)
+  useEffect(() => {
+    let active = true;
 
-  const handleContactSubmit = (e) => {
-    e.preventDefault();
-    if (!contactForm.companyName || !contactForm.phone || !contactForm.email) {
-      toast.error('Thiếu thông tin', 'Vui lòng điền đầy đủ Tên công ty, Số điện thoại và Email liên hệ.');
-      return;
-    }
+    const loadLiveData = async () => {
+      setLiveData((prev) => ({ ...prev, loading: true }));
 
-    setIsSubmitting(true);
-    setTimeout(() => {
-      setIsSubmitting(false);
-      toast.success(
-        'Gửi yêu cầu thành công!',
-        'Chuyên viên tư vấn tuyển dụng của Jobloria sẽ liên hệ với bạn trong vòng 30 phút.'
-      );
-      setContactForm({
-        companyName: '',
-        contactName: user?.fullName || '',
-        phone: user?.phone || '',
-        email: user?.email || '',
-        hiringNeeds: '1 - 5 vị trí',
-        note: '',
-      });
-    }, 700);
-  };
+      try {
+        if (isRecruiterLoggedIn) {
+          const [appsRes, myJobsRes] = await Promise.allSettled([
+            applicationApi.getJobApplications("all", { limit: 3 }),
+            jobApi.getMyJobs({ status: "PUBLISHED", limit: 100 }),
+          ]);
+
+          if (!active) return;
+
+          const appsPayload = appsRes.status === "fulfilled" ? appsRes.value : null;
+          const rawApps = Array.isArray(appsPayload)
+            ? appsPayload
+            : appsPayload?.data || [];
+
+          const normalizedApps = rawApps.slice(0, 3).map((a, idx) => {
+            const c = a.candidate || a.applicant || a.user || {};
+            const j = a.job || {};
+            const status = a.applicationStatus || a.status || "APPLIED";
+            return {
+              id: a.id || a.applicationId || `app-${idx}`,
+              candidateName: a.candidateName || c.fullName || c.name || "Ứng viên",
+              jobTitle: a.jobTitle || j.title || "Vị trí tuyển dụng",
+              cvTitle: a.cvTitle || a.cv?.title || "Hồ sơ CV",
+              status,
+            };
+          });
+
+          const myJobsPayload = myJobsRes.status === "fulfilled" ? myJobsRes.value : null;
+          const rawMyJobs = Array.isArray(myJobsPayload)
+            ? myJobsPayload
+            : myJobsPayload?.data || [];
+          const myJobsList = rawMyJobs.filter(
+            (j) => !j.status || j.status === "PUBLISHED"
+          );
+          const myJobsTotal =
+            myJobsPayload?.pagination?.total ?? myJobsList.length ?? 0;
+
+          const appsTotal =
+            appsPayload?.pagination?.total ?? rawApps.length ?? 0;
+
+          setLiveData({
+            loading: false,
+            jobsTotal: myJobsTotal,
+            companiesTotal: 0,
+            appsTotal,
+            recentJobs: myJobsList.slice(0, 3),
+            recentApps: normalizedApps,
+          });
+        } else {
+          const [jobsRes, companiesRes] = await Promise.allSettled([
+            jobApi.getJobs({ page: 1, limit: 3, sortBy: "newest" }),
+            companyApi.getCompanies({ page: 1, limit: 3 }),
+          ]);
+
+          if (!active) return;
+
+          const jobsPayload = jobsRes.status === "fulfilled" ? jobsRes.value : null;
+          const companiesPayload =
+            companiesRes.status === "fulfilled" ? companiesRes.value : null;
+
+          const recentJobs = jobsPayload?.data || [];
+          const jobsTotal = jobsPayload?.pagination?.total ?? recentJobs.length ?? 0;
+          const companiesTotal =
+            companiesPayload?.pagination?.total ?? companiesPayload?.data?.length ?? 0;
+
+          setLiveData({
+            loading: false,
+            jobsTotal,
+            companiesTotal,
+            appsTotal: 0,
+            recentJobs,
+            recentApps: [],
+          });
+        }
+      } catch {
+        if (active) {
+          setLiveData((prev) => ({ ...prev, loading: false }));
+        }
+      }
+    };
+
+    loadLiveData();
+    return () => {
+      active = false;
+    };
+  }, [isRecruiterLoggedIn]);
 
   return (
-    <div className="min-h-screen bg-base-200 flex flex-col font-sans text-base-content">
-      {/* 1. RecruiterHeader chuyên nghiệp dành cho Doanh nghiệp */}
+    <div className="min-h-screen flex flex-col bg-base-100 text-base-content">
       <RecruiterHeader />
 
-      <main className="flex-1">
-        {/* 2. Hero Section: Hình Banner Tuyển Dụng Tràn Viền Trên và 2 Bên */}
-        <section className="w-full pt-0 px-0 pb-6 sm:pb-10">
-          <div className="w-full relative overflow-hidden bg-slate-900 group">
-            {/* Banner Image Container */}
-            <div className="relative w-full aspect-[21/9] sm:aspect-[24/9] md:aspect-[28/9] min-h-[220px] sm:min-h-[360px] md:min-h-[420px] max-h-[500px]">
-              <AnimatePresence mode="wait">
-                <motion.img
-                  key={currentBannerIdx}
-                  src={RECRUITER_BANNERS[currentBannerIdx].imageUrl}
-                  alt={RECRUITER_BANNERS[currentBannerIdx].title}
-                  variants={slideCrossfade}
-                  initial="initial"
-                  animate="animate"
-                  exit="exit"
-                  className="absolute inset-0 w-full h-full object-cover object-center"
-                />
-              </AnimatePresence>
+      {/* ── 1. HERO SECTION (Rich Navy-to-Blue Gradient + Live Data Panel) ── */}
+      <section className="relative overflow-hidden bg-gradient-to-br from-slate-900 via-blue-950 to-indigo-950 text-white border-b border-blue-900/50">
+        {/* Ambient glows */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -top-24 -left-24 w-96 h-96 rounded-full bg-blue-500/20 blur-3xl"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -bottom-24 right-0 w-[440px] h-[440px] rounded-full bg-cyan-400/15 blur-3xl"
+        />
 
-              {/* Nút điều hướng Slide trước */}
-              <button
-                type="button"
-                onClick={handlePrevBanner}
-                className="absolute left-3 sm:left-6 top-1/2 -translate-y-1/2 w-9 h-9 sm:w-11 sm:h-11 rounded-full bg-black/40 hover:bg-black/70 text-white flex items-center justify-center transition-all cursor-pointer backdrop-blur-sm opacity-80 group-hover:opacity-100 z-10"
-                aria-label="Slide trước"
-              >
-                <ChevronLeft className="w-5 h-5 sm:w-6 sm:h-6" />
-              </button>
+        <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 lg:py-20">
+          <div className="grid lg:grid-cols-12 gap-10 lg:gap-12 items-center">
+            {/* Left Copy & CTAs */}
+            <div className="lg:col-span-6 space-y-6">
+              <p className="text-xs font-semibold uppercase tracking-wider text-cyan-300">
+                Cổng Tuyển Dụng Doanh Nghiệp Jobloria
+              </p>
 
-              {/* Nút điều hướng Slide tiếp theo */}
-              <button
-                type="button"
-                onClick={handleNextBanner}
-                className="absolute right-3 sm:right-6 top-1/2 -translate-y-1/2 w-9 h-9 sm:w-11 sm:h-11 rounded-full bg-black/40 hover:bg-black/70 text-white flex items-center justify-center transition-all cursor-pointer backdrop-blur-sm opacity-80 group-hover:opacity-100 z-10"
-                aria-label="Slide tiếp theo"
-              >
-                <ChevronRight className="w-5 h-5 sm:w-6 sm:h-6" />
-              </button>
+              <h1 className="text-3xl sm:text-4xl lg:text-[42px] font-bold tracking-tight text-white leading-snug">
+                <span className="block">Quản lý tuyển dụng tập trung,</span>
+                <span className="block mt-2.5 pb-1 text-transparent bg-clip-text bg-gradient-to-r from-cyan-300 to-blue-300">
+                  kết nối đúng nhân tài
+                </span>
+              </h1>
 
-              {/* Chấm chỉ báo Slide (Indicators) */}
-              <div className="absolute bottom-3 sm:bottom-5 left-1/2 -translate-x-1/2 flex items-center gap-2 z-10">
-                {RECRUITER_BANNERS.map((_, idx) => (
-                  <button
-                    key={idx}
-                    type="button"
-                    onClick={() => setCurrentBannerIdx(idx)}
-                    className={`h-2 sm:h-2.5 rounded-full transition-all cursor-pointer ${
-                      currentBannerIdx === idx
-                        ? 'w-7 sm:w-8 bg-white'
-                        : 'w-2 sm:w-2.5 bg-white/40 hover:bg-white/70'
-                    }`}
-                    aria-label={`Slide ${idx + 1}`}
-                  />
-                ))}
+              <p className="text-base sm:text-lg text-slate-300 leading-relaxed max-w-xl">
+                Đăng tin tuyển dụng nhanh chóng, xác thực uy tín doanh nghiệp và theo dõi
+                toàn bộ tiến trình ứng viên trên một bảng điều khiển thống nhất.
+              </p>
+
+              {/* CTA Buttons */}
+              <div className="flex flex-wrap items-center gap-3 pt-1">
+                {isRecruiterLoggedIn ? (
+                  <>
+                    <Link
+                      to="/recruiter/jobs/create"
+                      className="btn bg-gradient-to-r from-blue-500 to-cyan-500 hover:from-blue-600 hover:to-cyan-600 text-white border-0 shadow-lg shadow-blue-600/30 gap-2 px-6"
+                    >
+                      <PlusCircle className="w-4 h-4" />
+                      Đăng tin tuyển dụng
+                    </Link>
+                    <Link
+                      to="/recruiter/dashboard"
+                      className="btn bg-white/10 hover:bg-white/20 text-white border border-white/25 backdrop-blur-sm gap-2 px-5"
+                    >
+                      <LayoutDashboard className="w-4 h-4" />
+                      Bảng điều khiển
+                    </Link>
+                  </>
+                ) : (
+                  <>
+                    <Link
+                      to="/recruiter/register"
+                      className="btn bg-gradient-to-r from-blue-500 to-cyan-500 hover:from-blue-600 hover:to-cyan-600 text-white border-0 shadow-lg shadow-blue-600/30 gap-2 px-6"
+                    >
+                      Đăng ký nhà tuyển dụng
+                      <ArrowRight className="w-4 h-4" />
+                    </Link>
+                    <Link
+                      to="/recruiter/login"
+                      className="btn bg-white/10 hover:bg-white/20 text-white border border-white/25 backdrop-blur-sm px-5"
+                    >
+                      Đăng nhập
+                    </Link>
+                  </>
+                )}
+              </div>
+
+              {/* Real Platform / Workspace Summary Strip */}
+              <div className="pt-4 border-t border-white/15 flex flex-wrap items-center gap-6 text-xs sm:text-sm text-slate-300">
+                <span className="inline-flex items-center gap-2">
+                  <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+                  Miễn phí đăng tin tiêu chuẩn
+                </span>
+                <span className="inline-flex items-center gap-2">
+                  <Bell className="w-4 h-4 text-amber-300 shrink-0" />
+                  Cập nhật hồ sơ tức thì
+                </span>
+                <span className="inline-flex items-center gap-2">
+                  <ShieldCheck className="w-4 h-4 text-cyan-300 shrink-0" />
+                  Hồ sơ doanh nghiệp xác thực
+                </span>
               </div>
             </div>
-          </div>
-        </section>
 
-        {/* 3. Trụ cột giải pháp tuyển dụng (Features & Capabilities) */}
-        <section id="solutions" ref={solutionsScroll.ref} className="max-w-7xl mx-auto px-4 sm:px-6 py-10 sm:py-14 scroll-mt-16">
-          <div className="text-center max-w-2xl mx-auto mb-10 space-y-2">
-            <motion.span
-              variants={fadeInDown}
-              initial="hidden"
-              animate={solutionsScroll.isInView ? 'visible' : 'hidden'}
-              className="badge badge-primary badge-outline font-bold text-2xs uppercase tracking-wide py-1 px-3 inline-flex"
-            >
-              Tính năng vượt trội
-            </motion.span>
-            <motion.div
-              variants={fadeInUp}
-              initial="hidden"
-              animate={solutionsScroll.isInView ? 'visible' : 'hidden'}
-              className="space-y-2"
-            >
-              <h2 className="text-2xl sm:text-3xl font-bold text-base-content tracking-tight">
-                Giải Pháp Tuyển Dụng Đột Phá Cho Mọi Doanh Nghiệp
-              </h2>
-              <p className="text-xs sm:text-sm text-base-content/60">
-                Jobloria mang đến bộ công cụ toàn diện giúp doanh nghiệp tiếp cận đúng người, đúng thời điểm và tối ưu chi phí.
-              </p>
-            </motion.div>
-          </div>
-
-          <motion.div
-            variants={staggerContainer(0.1, 0.1)}
-            initial="hidden"
-            animate={solutionsScroll.isInView ? 'visible' : 'hidden'}
-            className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6"
-          >
-            {/* Feature 1 */}
-            <motion.div
-              variants={fadeInUp}
-              whileHover={{ y: -6, boxShadow: '0 14px 28px rgba(0, 90, 156, 0.12)' }}
-              whileTap={{ scale: 0.98 }}
-              className="card bg-base-100 border border-base-200 shadow-2xs hover:border-primary/40 transition-colors duration-200 p-6 rounded-2xl flex flex-col justify-between"
-            >
-              <div className="space-y-4">
-                <div className="w-12 h-12 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center">
-                  <Zap className="w-6 h-6" />
-                </div>
-                <h3 className="font-bold text-base text-base-content">
-                  Đăng Tin Thần Tốc & Tiếp Cận Chuẩn
-                </h3>
-                <p className="text-xs sm:text-sm text-base-content/70 leading-relaxed">
-                  Đăng tin nhanh chóng, hệ thống tự động gợi ý từ khóa tuyển dụng giúp hiển thị nổi bật trước các ứng viên phù hợp.
-                </p>
-              </div>
-              <div className="pt-4 mt-4 border-t border-base-200 flex items-center text-xs font-bold text-primary">
-                <span>Tiết kiệm 70% thời gian</span>
-              </div>
-            </motion.div>
-
-            {/* Feature 2 */}
-            <motion.div
-              variants={fadeInUp}
-              whileHover={{ y: -6, boxShadow: '0 14px 28px rgba(0, 90, 156, 0.12)' }}
-              whileTap={{ scale: 0.98 }}
-              className="card bg-base-100 border border-base-200 shadow-2xs hover:border-primary/40 transition-colors duration-200 p-6 rounded-2xl flex flex-col justify-between"
-            >
-              <div className="space-y-4">
-                <div className="w-12 h-12 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
-                  <Search className="w-6 h-6" />
-                </div>
-                <h3 className="font-bold text-base text-base-content">
-                  Sàng Lọc Hồ Sơ CV Đa Chiều
-                </h3>
-                <p className="text-xs sm:text-sm text-base-content/70 leading-relaxed">
-                  Chủ động tìm kiếm và tiếp cận hồ sơ ứng viên với bộ lọc chuyên sâu theo kỹ năng, kinh nghiệm, mức lương và khu vực.
-                </p>
-              </div>
-              <div className="pt-4 mt-4 border-t border-base-200 flex items-center text-xs font-bold text-emerald-600">
-                <span>Chủ động săn nhân tài</span>
-              </div>
-            </motion.div>
-
-            {/* Feature 3 */}
-            <motion.div
-              variants={fadeInUp}
-              whileHover={{ y: -6, boxShadow: '0 14px 28px rgba(0, 90, 156, 0.12)' }}
-              whileTap={{ scale: 0.98 }}
-              className="card bg-base-100 border border-base-200 shadow-2xs hover:border-primary/40 transition-colors duration-200 p-6 rounded-2xl flex flex-col justify-between"
-            >
-              <div className="space-y-4">
-                <div className="w-12 h-12 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center">
-                  <Users className="w-6 h-6" />
-                </div>
-                <h3 className="font-bold text-base text-base-content">
-                  Quản Lý Ứng Tuyển ATS Tinh Gọn
-                </h3>
-                <p className="text-xs sm:text-sm text-base-content/70 leading-relaxed">
-                  Theo dõi trạng thái từng ứng viên (Đã nhận, Đang duyệt, Phỏng vấn, Tuyển dụng) tập trung, gửi thông báo phản hồi nhanh chóng.
-                </p>
-              </div>
-              <div className="pt-4 mt-4 border-t border-base-200 flex items-center text-xs font-bold text-amber-600">
-                <span>Quy trình chuyên nghiệp</span>
-              </div>
-            </motion.div>
-
-            {/* Feature 4 */}
-            <motion.div
-              variants={fadeInUp}
-              whileHover={{ y: -6, boxShadow: '0 14px 28px rgba(0, 90, 156, 0.12)' }}
-              whileTap={{ scale: 0.98 }}
-              className="card bg-base-100 border border-base-200 shadow-2xs hover:border-primary/40 transition-colors duration-200 p-6 rounded-2xl flex flex-col justify-between"
-            >
-              <div className="space-y-4">
-                <div className="w-12 h-12 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center">
-                  <Award className="w-6 h-6" />
-                </div>
-                <h3 className="font-bold text-base text-base-content">
-                  Định Vị Thương Hiệu Tuyển Dụng
-                </h3>
-                <p className="text-xs sm:text-sm text-base-content/70 leading-relaxed">
-                  Trang hồ sơ công ty độc quyền với huy hiệu Doanh nghiệp Uy tín, quảng bá hình ảnh văn hóa, chế độ phúc lợi để thu hút ứng viên giỏi.
-                </p>
-              </div>
-              <div className="pt-4 mt-4 border-t border-base-200 flex items-center text-xs font-bold text-purple-600">
-                <span>Gia tăng 85% uy tín</span>
-              </div>
-            </motion.div>
-          </motion.div>
-        </section>
-
-        {/* 4. Quy trình 4 bước bắt đầu tuyển dụng */}
-        <section ref={stepsScroll.ref} className="bg-base-100 border-y border-base-200/80 py-12 sm:py-14">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6">
-            <motion.div
-              variants={fadeInUp}
-              initial="hidden"
-              animate={stepsScroll.isInView ? 'visible' : 'hidden'}
-              className="text-center max-w-2xl mx-auto mb-10 space-y-2"
-            >
-              <h2 className="text-2xl sm:text-3xl font-bold text-base-content tracking-tight">
-                Quy Trình Bắt Đầu Đơn Giản Trong 4 Bước
-              </h2>
-              <p className="text-xs sm:text-sm text-base-content/60">
-                Chỉ mất chưa đầy 5 phút để kích hoạt chiến dịch tuyển dụng đầu tiên của bạn
-              </p>
-            </motion.div>
-
-            <div className="relative">
-              {/* Đường kẻ nối các bước (SVG line draw trên desktop) */}
-              <svg
-                className="hidden md:block absolute top-9 left-[12.5%] w-[75%] h-1 pointer-events-none z-0 overflow-visible"
-                preserveAspectRatio="none"
-                viewBox="0 0 100 2"
-              >
-                <line x1="0" y1="1" x2="100" y2="1" stroke="currentColor" strokeWidth="1" className="text-base-300" strokeDasharray="3 3" />
-                <motion.line
-                  x1="0"
-                  y1="1"
-                  x2="100"
-                  y2="1"
-                  stroke="currentColor"
-                  strokeWidth="1.5"
-                  className="text-primary/50"
-                  initial={{ pathLength: 0 }}
-                  animate={stepsScroll.isInView ? { pathLength: 1 } : { pathLength: 0 }}
-                  transition={{ duration: 0.9, delay: 0.2, ease: 'easeInOut' }}
-                />
-              </svg>
-
-              <motion.div
-                variants={staggerContainer(0.12, 0.1)}
-                initial="hidden"
-                animate={stepsScroll.isInView ? 'visible' : 'hidden'}
-                className="grid grid-cols-1 md:grid-cols-4 gap-6 relative z-10"
-              >
-                {/* Step 1 */}
-                <motion.div variants={fadeInUp} className="p-5 rounded-2xl bg-base-200/50 border border-base-200 space-y-3 relative">
-                  <motion.div
-                    variants={scaleInBounce}
-                    className="w-9 h-9 rounded-xl bg-primary text-white font-bold text-sm flex items-center justify-center shadow-xs"
-                  >
-                    01
-                  </motion.div>
-                  <h3 className="font-bold text-sm text-base-content">Đăng ký tài khoản</h3>
-                  <p className="text-xs text-base-content/70 leading-relaxed">
-                    Đăng ký tài khoản Nhà tuyển dụng và điền các thông tin doanh nghiệp cơ bản hoàn toàn miễn phí.
-                  </p>
-                </motion.div>
-
-                {/* Step 2 */}
-                <motion.div variants={fadeInUp} className="p-5 rounded-2xl bg-base-200/50 border border-base-200 space-y-3 relative">
-                  <motion.div
-                    variants={scaleInBounce}
-                    className="w-9 h-9 rounded-xl bg-primary text-white font-bold text-sm flex items-center justify-center shadow-xs"
-                  >
-                    02
-                  </motion.div>
-                  <h3 className="font-bold text-sm text-base-content">Xác thực doanh nghiệp</h3>
-                  <p className="text-xs text-base-content/70 leading-relaxed">
-                    Tải giấy phép kinh doanh hoặc giấy giới thiệu để nhận huy hiệu Doanh nghiệp Đã xác minh.
-                  </p>
-                </motion.div>
-
-                {/* Step 3 */}
-                <motion.div variants={fadeInUp} className="p-5 rounded-2xl bg-base-200/50 border border-base-200 space-y-3 relative">
-                  <motion.div
-                    variants={scaleInBounce}
-                    className="w-9 h-9 rounded-xl bg-primary text-white font-bold text-sm flex items-center justify-center shadow-xs"
-                  >
-                    03
-                  </motion.div>
-                  <h3 className="font-bold text-sm text-base-content">Đăng tin & Lọc CV</h3>
-                  <p className="text-xs text-base-content/70 leading-relaxed">
-                    Tạo tin tuyển dụng theo biểu mẫu chuẩn hoặc chủ động lọc hồ sơ ứng viên từ cơ sở dữ liệu.
-                  </p>
-                </motion.div>
-
-                {/* Step 4 */}
-                <motion.div variants={fadeInUp} className="p-5 rounded-2xl bg-base-200/50 border border-base-200 space-y-3 relative">
-                  <motion.div
-                    variants={scaleInBounce}
-                    className="w-9 h-9 rounded-xl bg-primary text-white font-bold text-sm flex items-center justify-center shadow-xs"
-                  >
-                    04
-                  </motion.div>
-                  <h3 className="font-bold text-sm text-base-content">Tuyển chọn nhân sự</h3>
-                  <p className="text-xs text-base-content/70 leading-relaxed">
-                    Tiến hành phỏng vấn, cập nhật trạng thái hồ sơ và đón nhân sự mới về đồng hành cùng công ty.
-                  </p>
-                </motion.div>
-              </motion.div>
-            </div>
-          </div>
-        </section>
-
-        {/* 5. Form Nhận Tư Vấn Tuyển Dụng Nhanh (Lead Form) */}
-        <section id="contact" ref={contactScroll.ref} className="bg-base-100 border-b border-base-200/80 py-12 sm:py-16 scroll-mt-16">
-          <div className="max-w-4xl mx-auto px-4 sm:px-6">
-            <motion.div
-              variants={fadeInUp}
-              initial="hidden"
-              animate={contactScroll.isInView ? 'visible' : 'hidden'}
-              className="bg-gradient-to-br from-brand-navy via-primary-700 to-primary text-white rounded-3xl p-6 sm:p-10 shadow-xl relative overflow-hidden"
-            >
-              <div className="relative z-10 grid grid-cols-1 md:grid-cols-12 gap-8 items-center">
-                {/* Cột trái: Thông tin mời liên hệ */}
-                <div className="md:col-span-5 space-y-4">
-                  <span className="badge bg-white/20 text-white border border-white/30 text-2xs font-bold py-1 px-3 uppercase">
-                    Tư vấn miễn phí 1-1
-                  </span>
-                  <h3 className="text-2xl sm:text-3xl font-bold leading-tight">
-                    Cần giải pháp tuyển dụng chuyên biệt?
-                  </h3>
-                  <p className="text-xs sm:text-sm text-white/90 leading-relaxed font-normal">
-                    Để lại thông tin doanh nghiệp, đội ngũ chuyên viên tư vấn của Jobloria sẽ liên hệ phân tích nhu cầu và gửi giải pháp tối ưu trong 30 phút.
-                  </p>
-
-                  <div className="space-y-2 pt-2 text-xs">
-                    <div className="flex items-center gap-2">
-                      <Phone className="w-4 h-4 text-accent" />
-                      <span>Hotline tuyển dụng: <strong>1900 6868 (Ext: 2)</strong></span>
+            {/* Right Live Workspace / Marketplace Snapshot Card (100% Real API Data) */}
+            <div className="lg:col-span-6">
+              <div className="rounded-lg bg-white text-slate-900 shadow-2xl shadow-slate-950/40 overflow-hidden">
+                {/* Colorful Panel Header */}
+                <div className="px-5 py-4 bg-gradient-to-r from-blue-600 via-blue-700 to-indigo-700 text-white flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <div className="w-8 h-8 rounded-md bg-white/15 flex items-center justify-center shrink-0">
+                      {isRecruiterLoggedIn ? (
+                        <Users className="w-4 h-4 text-white" />
+                      ) : (
+                        <Briefcase className="w-4 h-4 text-white" />
+                      )}
                     </div>
-                    <div className="flex items-center gap-2">
-                      <Mail className="w-4 h-4 text-accent" />
-                      <span>Email: <strong>recruiter@jobloria.vn</strong></span>
+                    <div className="min-w-0">
+                      <p className="text-sm font-semibold truncate">
+                        {isRecruiterLoggedIn
+                          ? "Hồ sơ ứng tuyển gần đây"
+                          : "Tin tuyển dụng mới trên hệ thống"}
+                      </p>
+                      <p className="text-[11px] text-blue-100">
+                        {isRecruiterLoggedIn
+                          ? "Dữ liệu trực tiếp từ doanh nghiệp của bạn"
+                          : "Dữ liệu trực tiếp từ sàn tuyển dụng Jobloria"}
+                      </p>
                     </div>
                   </div>
+                  <span className="inline-flex items-center gap-1.5 text-xs font-medium text-emerald-200 shrink-0">
+                    <span className="w-2 h-2 rounded-full bg-emerald-300 animate-pulse" />
+                    Trực tuyến
+                  </span>
                 </div>
 
-                {/* Cột phải: Form nhập thông tin */}
-                <div className="md:col-span-7 bg-base-100 text-base-content rounded-2xl p-5 sm:p-6 shadow-lg">
-                  <form onSubmit={handleContactSubmit} className="space-y-3.5">
-                    <div>
-                      <label className="text-xs font-bold text-base-content/80 block mb-1">
-                        Tên doanh nghiệp / Công ty <span className="text-error">*</span>
-                      </label>
-                      <input
-                        type="text"
-                        value={contactForm.companyName}
-                        onChange={(e) => setContactForm({ ...contactForm, companyName: e.target.value })}
-                        placeholder="Ví dụ: Công ty Cổ phần Công nghệ XYZ"
-                        className="input input-bordered w-full h-10 text-xs sm:text-sm focus:input-primary"
-                        required
-                      />
-                    </div>
-
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                      <div>
-                        <label className="text-xs font-bold text-base-content/80 block mb-1">
-                          Số điện thoại <span className="text-error">*</span>
-                        </label>
-                        <input
-                          type="tel"
-                          value={contactForm.phone}
-                          onChange={(e) => setContactForm({ ...contactForm, phone: e.target.value })}
-                          placeholder="Ví dụ: 0912 345 678"
-                          className="input input-bordered w-full h-10 text-xs sm:text-sm focus:input-primary"
-                          required
-                        />
+                {/* Live KPI Row */}
+                <div className="grid grid-cols-2 divide-x divide-slate-200 bg-slate-50 border-b border-slate-200">
+                  {isRecruiterLoggedIn ? (
+                    <>
+                      <div className="px-5 py-3.5">
+                        <p className="text-[11px] font-medium text-slate-500 uppercase tracking-wide">
+                          Tin đang mở tuyển
+                        </p>
+                        <p className="text-xl font-bold text-blue-700 tabular-nums mt-0.5">
+                          {liveData.loading ? "—" : liveData.jobsTotal}
+                        </p>
                       </div>
-                      <div>
-                        <label className="text-xs font-bold text-base-content/80 block mb-1">
-                          Email công việc <span className="text-error">*</span>
-                        </label>
-                        <input
-                          type="email"
-                          value={contactForm.email}
-                          onChange={(e) => setContactForm({ ...contactForm, email: e.target.value })}
-                          placeholder="hr@company.com"
-                          className="input input-bordered w-full h-10 text-xs sm:text-sm focus:input-primary"
-                          required
-                        />
+                      <div className="px-5 py-3.5">
+                        <p className="text-[11px] font-medium text-slate-500 uppercase tracking-wide">
+                          Hồ sơ đã tiếp nhận
+                        </p>
+                        <p className="text-xl font-bold text-emerald-600 tabular-nums mt-0.5">
+                          {liveData.loading ? "—" : liveData.appsTotal}
+                        </p>
                       </div>
-                    </div>
+                    </>
+                  ) : (
+                    <>
+                      <div className="px-5 py-3.5">
+                        <p className="text-[11px] font-medium text-slate-500 uppercase tracking-wide">
+                          Việc làm đang tuyển
+                        </p>
+                        <p className="text-xl font-bold text-blue-700 tabular-nums mt-0.5">
+                          {liveData.loading ? "—" : liveData.jobsTotal}
+                        </p>
+                      </div>
+                      <div className="px-5 py-3.5">
+                        <p className="text-[11px] font-medium text-slate-500 uppercase tracking-wide">
+                          Doanh nghiệp tham gia
+                        </p>
+                        <p className="text-xl font-bold text-indigo-700 tabular-nums mt-0.5">
+                          {liveData.loading ? "—" : liveData.companiesTotal}
+                        </p>
+                      </div>
+                    </>
+                  )}
+                </div>
 
-                    <div>
-                      <label className="text-xs font-bold text-base-content/80 block mb-1">
-                        Quy mô vị trí cần tuyển
-                      </label>
-                      <select
-                        value={contactForm.hiringNeeds}
-                        onChange={(e) => setContactForm({ ...contactForm, hiringNeeds: e.target.value })}
-                        className="select select-bordered w-full h-10 min-h-10 text-xs sm:text-sm focus:select-primary"
+                {/* Live Rows */}
+                <div className="divide-y divide-slate-100">
+                  {liveData.loading ? (
+                    <div className="p-5 space-y-3">
+                      {[1, 2, 3].map((item) => (
+                        <div
+                          key={item}
+                          className="h-12 rounded-lg bg-slate-100 animate-pulse"
+                        />
+                      ))}
+                    </div>
+                  ) : isRecruiterLoggedIn ? (
+                    liveData.recentApps.length > 0 ? (
+                      liveData.recentApps.map((app) => {
+                        const meta =
+                          STATUS_META[app.status] || STATUS_META.APPLIED;
+                        return (
+                          <div
+                            key={app.id}
+                            className="px-5 py-3.5 flex items-center justify-between gap-3 hover:bg-blue-50/40 transition-colors"
+                          >
+                            <div className="min-w-0">
+                              <p className="text-sm font-semibold text-slate-900 truncate">
+                                {app.candidateName}
+                              </p>
+                              <p className="text-xs text-slate-500 truncate mt-0.5">
+                                {app.jobTitle} · {app.cvTitle}
+                              </p>
+                            </div>
+                            <span className="text-xs font-semibold text-blue-700 shrink-0">
+                              {meta.label}
+                            </span>
+                          </div>
+                        );
+                      })
+                    ) : (
+                      <div className="px-5 py-8 text-center">
+                        <p className="text-sm font-medium text-slate-700">
+                          Chưa có hồ sơ ứng tuyển mới
+                        </p>
+                        <p className="text-xs text-slate-500 mt-1">
+                          Đăng tin tuyển dụng để bắt đầu tiếp nhận hồ sơ từ ứng viên.
+                        </p>
+                        <Link
+                          to="/recruiter/jobs/create"
+                          className="btn btn-sm bg-blue-600 hover:bg-blue-700 text-white border-0 mt-3 gap-1.5"
+                        >
+                          <PlusCircle className="w-3.5 h-3.5" />
+                          Tạo tin đầu tiên
+                        </Link>
+                      </div>
+                    )
+                  ) : liveData.recentJobs.length > 0 ? (
+                    liveData.recentJobs.map((job) => (
+                      <Link
+                        key={job.id}
+                        to={`/jobs/${job.id}`}
+                        className="px-5 py-3.5 flex items-center justify-between gap-3 hover:bg-blue-50/50 transition-colors group"
                       >
-                        <option value="1 - 5 vị trí">1 - 5 vị trí tuyển dụng</option>
-                        <option value="5 - 15 vị trí">5 - 15 vị trí tuyển dụng</option>
-                        <option value="Trên 15 vị trí">Trên 15 vị trí (Tuyển dụng số lượng lớn)</option>
-                        <option value="Cần tư vấn gói giải pháp">Cần tư vấn giải pháp toàn diện</option>
-                      </select>
+                        <div className="min-w-0">
+                          <p className="text-sm font-semibold text-slate-900 group-hover:text-blue-700 truncate transition-colors">
+                            {job.title}
+                          </p>
+                          <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-slate-500 mt-0.5">
+                            <span className="truncate font-medium text-slate-600">
+                              {job.companyName || job.company?.name || "Doanh nghiệp"}
+                            </span>
+                            {job.location && (
+                              <span className="inline-flex items-center gap-1 shrink-0">
+                                <MapPin className="w-3 h-3 text-slate-400" />
+                                {job.location}
+                              </span>
+                            )}
+                          </div>
+                        </div>
+                        <span className="inline-flex items-center gap-1 text-xs font-semibold text-blue-700 shrink-0">
+                          {job.salary || "Thỏa thuận"}
+                          <ExternalLink className="w-3 h-3 opacity-70" />
+                        </span>
+                      </Link>
+                    ))
+                  ) : (
+                    <div className="px-5 py-8 text-center">
+                      <p className="text-sm font-medium text-slate-700">
+                        Chưa có tin tuyển dụng công khai nào
+                      </p>
+                      <p className="text-xs text-slate-500 mt-1">
+                        Hãy trở thành doanh nghiệp đầu tiên đăng tin tuyển dụng ngay hôm nay.
+                      </p>
                     </div>
+                  )}
+                </div>
 
-                    <motion.button
-                      type="submit"
-                      disabled={isSubmitting}
-                      whileTap={{ scale: 0.97 }}
-                      animate={isSubmitting ? { opacity: [1, 0.72, 1] } : { opacity: 1 }}
-                      transition={isSubmitting ? { duration: 0.9, repeat: Infinity, ease: 'easeInOut' } : { duration: 0.2 }}
-                      className="btn btn-primary w-full text-white font-bold text-xs sm:text-sm h-11 rounded-xl shadow-xs hover:shadow-md cursor-pointer mt-2 flex items-center justify-center gap-2"
-                    >
-                      {isSubmitting ? (
-                        <span>Đang gửi thông tin...</span>
-                      ) : (
-                        <>
-                          <Send className="w-4 h-4" />
-                          <span>Gửi yêu cầu tư vấn ngay</span>
-                        </>
-                      )}
-                    </motion.button>
-                  </form>
+                {/* Footer Action Link */}
+                <div className="px-5 py-3 bg-slate-50 border-t border-slate-200 flex items-center justify-between text-xs">
+                  <span className="text-slate-500 inline-flex items-center gap-1.5">
+                    <Clock className="w-3.5 h-3.5 text-slate-400" />
+                    Đồng bộ thời gian thực
+                  </span>
+                  <Link
+                    to={
+                      isRecruiterLoggedIn
+                        ? "/recruiter/applications"
+                        : "/recruiter/register"
+                    }
+                    className="font-semibold text-blue-600 hover:text-blue-700 inline-flex items-center gap-1"
+                  >
+                    {isRecruiterLoggedIn ? "Mở bảng ứng viên" : "Bắt đầu tuyển dụng"}
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </Link>
                 </div>
               </div>
-            </motion.div>
+            </div>
           </div>
-        </section>
+        </div>
+      </section>
 
-        {/* 6. Câu hỏi thường gặp (FAQs) */}
-        <section ref={faqScroll.ref} className="max-w-4xl mx-auto px-4 sm:px-6 py-12 sm:py-16">
-          <motion.div
-            variants={fadeInUp}
-            initial="hidden"
-            animate={faqScroll.isInView ? 'visible' : 'hidden'}
-            className="text-center max-w-2xl mx-auto mb-10 space-y-2"
-          >
-            <span className="badge badge-ghost font-bold text-2xs uppercase tracking-wide py-1 px-3">
-              Giải đáp thắc mắc
-            </span>
-            <h2 className="text-2xl sm:text-3xl font-bold text-base-content tracking-tight">
-              Những Câu Hỏi Thường Gặp
+      {/* ── 2. CORE CAPABILITIES SECTION (3 Distinct Colored Pillars) ── */}
+      <section id="solutions" className="py-16 lg:py-20 bg-white">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="max-w-2xl mb-10">
+            <p className="text-xs font-semibold uppercase tracking-wider text-blue-600 mb-2">
+              Giải pháp tuyển dụng
+            </p>
+            <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900">
+              Bộ công cụ đồng bộ cho đội ngũ nhân sự
             </h2>
-          </motion.div>
+            <p className="text-slate-600 mt-2 leading-relaxed">
+              Từ khâu xác thực thương hiệu tuyển dụng đến sàng lọc hồ sơ ứng viên, mọi
+              thao tác đều được liên kết chặt chẽ trên cùng một nền tảng.
+            </p>
+          </div>
 
-          <motion.div
-            variants={staggerContainer(0.08, 0.05)}
-            initial="hidden"
-            animate={faqScroll.isInView ? 'visible' : 'hidden'}
-            className="space-y-3"
-          >
-            {FAQS.map((faq, index) => {
-              const isOpen = openFaq === index;
+          <div className="grid md:grid-cols-3 gap-6">
+            {CORE_CAPABILITIES.map((cap) => {
+              const Icon = cap.icon;
               return (
-                <motion.div
-                  key={index}
-                  variants={fadeInUp}
-                  className="card bg-base-100 border border-base-200/90 rounded-2xl overflow-hidden transition-all shadow-2xs"
+                <div
+                  key={cap.title}
+                  className={`bg-slate-50/70 border-t-4 ${cap.accentBorder} rounded-lg p-6 flex flex-col justify-between transition-colors hover:bg-slate-50`}
                 >
-                  <button
-                    type="button"
-                    onClick={() => setOpenFaq(isOpen ? null : index)}
-                    className="w-full p-4 sm:p-5 flex items-center justify-between text-left font-bold text-sm text-base-content hover:text-primary transition-colors cursor-pointer"
-                  >
-                    <span>{faq.question}</span>
-                    <motion.span
-                      animate={{ rotate: isOpen ? 180 : 0 }}
-                      transition={{ duration: 0.22, ease: 'easeOut' }}
-                      className="shrink-0 flex items-center"
-                    >
-                      <ChevronDown
-                        className={`w-4 h-4 transition-colors duration-200 ${
-                          isOpen ? 'text-primary' : 'text-base-content/50'
-                        }`}
-                      />
-                    </motion.span>
-                  </button>
-                  <AnimatePresence initial={false}>
-                    {isOpen && (
-                      <motion.div
-                        key="faq-content"
-                        initial={{ height: 0, opacity: 0 }}
-                        animate={{ height: 'auto', opacity: 1 }}
-                        exit={{ height: 0, opacity: 0 }}
-                        transition={{ duration: 0.26, ease: 'easeInOut' }}
-                        className="overflow-hidden"
+                  <div>
+                    <div className="flex items-center gap-3 mb-4">
+                      <div
+                        className={`w-10 h-10 rounded-lg flex items-center justify-center ${cap.iconBox}`}
                       >
-                        <div className="px-4 sm:px-5 pb-5 text-xs sm:text-sm text-base-content/70 leading-relaxed border-t border-base-100 pt-3">
-                          {faq.answer}
-                        </div>
-                      </motion.div>
-                    )}
-                  </AnimatePresence>
-                </motion.div>
+                        <Icon className="w-5 h-5" />
+                      </div>
+                      <span className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+                        {cap.tag}
+                      </span>
+                    </div>
+                    <h3 className="text-lg font-bold text-slate-900 mb-2">
+                      {cap.title}
+                    </h3>
+                    <p className="text-sm text-slate-600 leading-relaxed">
+                      {cap.desc}
+                    </p>
+                  </div>
+
+                  <div className="pt-4 mt-5 border-t border-slate-200/80">
+                    <Link
+                      to={isRecruiterLoggedIn ? cap.actionTo : "/recruiter/login"}
+                      className={`inline-flex items-center gap-1.5 text-sm font-semibold transition-colors ${cap.linkClass}`}
+                    >
+                      {cap.actionLabel}
+                      <ArrowRight className="w-4 h-4" />
+                    </Link>
+                  </div>
+                </div>
               );
             })}
-          </motion.div>
-        </section>
-      </main>
+          </div>
+        </div>
+      </section>
 
-      {/* 7. RecruiterFooter chuẩn dành cho Doanh nghiệp */}
+      {/* ── 3. 4-STEP ONBOARDING WORKFLOW WITH DIRECTIONAL ARROWS ── */}
+      <section
+        id="process"
+        className="py-16 lg:py-20 bg-gradient-to-b from-slate-50 via-blue-50/40 to-slate-50 border-y border-slate-200/80"
+      >
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="max-w-2xl mb-10">
+            <p className="text-xs font-semibold uppercase tracking-wider text-indigo-600 mb-2">
+              Quy trình 4 bước
+            </p>
+            <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900">
+              Bắt đầu tuyển dụng nhanh chóng theo từng bước
+            </h2>
+            <p className="text-slate-600 mt-2">
+              Lộ trình thiết lập rõ ràng giúp doanh nghiệp sớm đưa tin tuyển dụng lên hệ
+              thống và tiếp nhận ứng viên chất lượng.
+            </p>
+          </div>
+
+          <div className="flex flex-col lg:flex-row lg:items-stretch gap-3 lg:gap-2">
+            {ONBOARDING_STEPS.map((item, idx) => (
+              <React.Fragment key={item.step}>
+                {/* Step Card */}
+                <div className="flex-1 bg-white rounded-lg p-5 shadow-xs relative overflow-hidden">
+                  <div className={`h-1 w-full absolute top-0 left-0 ${item.stepLine}`} />
+                  <div className="flex items-center justify-between mb-3 pt-1">
+                    <span
+                      className={`inline-flex items-center justify-center w-8 h-8 rounded-md text-xs font-bold ${item.badgeClass}`}
+                    >
+                      {item.step}
+                    </span>
+                    <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                      Bước {idx + 1}/4
+                    </span>
+                  </div>
+                  <h3 className="text-base font-bold text-slate-900 mb-1.5">
+                    {item.title}
+                  </h3>
+                  <p className="text-sm text-slate-600 leading-relaxed">
+                    {item.desc}
+                  </p>
+                </div>
+
+                {/* Directional Arrow Connector between steps */}
+                {idx < ONBOARDING_STEPS.length - 1 && (
+                  <>
+                    {/* Desktop Right Arrow */}
+                    <div
+                      aria-hidden="true"
+                      className="hidden lg:flex items-center justify-center shrink-0 px-1 text-blue-600"
+                    >
+                      <ArrowRight className="w-5 h-5" />
+                    </div>
+
+                    {/* Mobile / Tablet Down Arrow */}
+                    <div
+                      aria-hidden="true"
+                      className="flex lg:hidden items-center justify-center py-0.5 text-blue-600"
+                    >
+                      <ArrowDown className="w-5 h-5" />
+                    </div>
+                  </>
+                )}
+              </React.Fragment>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* ── 4. WORKSPACE SHORTCUTS / CALL-TO-ACTION BANNER ── */}
+      <section id="contact" className="py-16 lg:py-20 bg-white">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="rounded-xl bg-gradient-to-r from-blue-700 via-blue-600 to-indigo-700 text-white p-8 sm:p-12 shadow-lg shadow-blue-900/15 relative overflow-hidden">
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute right-0 top-0 w-72 h-72 rounded-full bg-cyan-400/20 blur-2xl -translate-y-1/2 translate-x-1/4"
+            />
+            <div className="relative flex flex-col lg:flex-row lg:items-center justify-between gap-8">
+              <div className="max-w-xl space-y-3">
+                <div className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-cyan-200">
+                  <Building2 className="w-4 h-4" />
+                  <span>Không gian làm việc Nhà tuyển dụng</span>
+                </div>
+                <h2 className="text-2xl sm:text-3xl font-bold tracking-tight">
+                  {isRecruiterLoggedIn
+                    ? "Sẵn sàng quản lý chiến dịch tuyển dụng của bạn?"
+                    : "Sẵn sàng xây dựng đội ngũ nhân sự cùng Jobloria?"}
+                </h2>
+                <p className="text-sm sm:text-base text-blue-100 leading-relaxed">
+                  {isRecruiterLoggedIn
+                    ? "Truy cập nhanh các khu vực quản lý tin đăng, hồ sơ ứng viên và thông tin công ty."
+                    : "Khởi tạo tài khoản doanh nghiệp miễn phí để đăng tin và quản lý hồ sơ ứng viên bài bản ngay hôm nay."}
+                </p>
+              </div>
+
+              {isRecruiterLoggedIn ? (
+                <div className="grid sm:grid-cols-2 gap-3 shrink-0">
+                  <Link
+                    to="/recruiter/jobs/create"
+                    className="btn bg-white hover:bg-blue-50 text-blue-700 border-0 shadow-md gap-2 justify-between"
+                  >
+                    <span className="inline-flex items-center gap-2">
+                      <PlusCircle className="w-4 h-4" />
+                      Đăng tin mới
+                    </span>
+                    <ArrowRight className="w-4 h-4" />
+                  </Link>
+                  <Link
+                    to="/recruiter/applications"
+                    className="btn bg-white/15 hover:bg-white/25 text-white border border-white/25 gap-2 justify-between"
+                  >
+                    <span className="inline-flex items-center gap-2">
+                      <FileCheck2 className="w-4 h-4" />
+                      Hồ sơ ứng viên
+                    </span>
+                    <ArrowRight className="w-4 h-4" />
+                  </Link>
+                  <Link
+                    to="/recruiter/company"
+                    className="btn bg-white/15 hover:bg-white/25 text-white border border-white/25 gap-2 justify-between"
+                  >
+                    <span className="inline-flex items-center gap-2">
+                      <Building2 className="w-4 h-4" />
+                      Hồ sơ công ty
+                    </span>
+                    <ArrowRight className="w-4 h-4" />
+                  </Link>
+                  <Link
+                    to="/recruiter/dashboard"
+                    className="btn bg-white/15 hover:bg-white/25 text-white border border-white/25 gap-2 justify-between"
+                  >
+                    <span className="inline-flex items-center gap-2">
+                      <LayoutDashboard className="w-4 h-4" />
+                      Bảng điều khiển
+                    </span>
+                    <ArrowRight className="w-4 h-4" />
+                  </Link>
+                </div>
+              ) : (
+                <div className="flex flex-wrap items-center gap-3 shrink-0">
+                  <Link
+                    to="/recruiter/register"
+                    className="btn bg-white hover:bg-blue-50 text-blue-700 border-0 shadow-md gap-2 px-6"
+                  >
+                    Tạo tài khoản ngay
+                    <ArrowRight className="w-4 h-4" />
+                  </Link>
+                  <Link
+                    to="/recruiter/login"
+                    className="btn bg-white/15 hover:bg-white/25 text-white border border-white/30 px-5"
+                  >
+                    Đăng nhập
+                  </Link>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      </section>
+
       <RecruiterFooter />
     </div>
   );
-};
+}
 
 export default RecruiterLandingPage;

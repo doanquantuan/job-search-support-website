@@ -199,7 +199,7 @@ export const CompanyVerificationPage = () => {
   const activeStep = getActiveStep();
 
   return (
-    <div className="space-y-6 max-w-5xl">
+    <div className="space-y-6 pb-12">
       {/* ── Page Header ──────────────────────────────────────────────────────── */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
@@ -223,30 +223,52 @@ export const CompanyVerificationPage = () => {
         </button>
       </div>
 
-      {/* ── Stepper Timeline Animation ────────────────────────────────────────── */}
-      <div className="card bg-base-100 border border-base-200 p-6 shadow-xs">
+      {loading && !verification ? (
+        <div className="space-y-4">
+          <div className="bg-base-100 rounded-none border border-base-300 p-4 sm:p-5 animate-pulse">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              {[1, 2, 3].map((i) => (
+                <div key={i} className="flex items-center gap-3">
+                  <div className="w-8 h-8 rounded-full bg-base-300 shrink-0" />
+                  <div className="space-y-1.5 flex-1">
+                    <div className="h-3 w-28 bg-base-300" />
+                    <div className="h-2.5 w-24 bg-base-200" />
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+          <div className="bg-base-100 rounded-none border border-base-300 p-6 animate-pulse space-y-3">
+            <div className="h-4 w-48 bg-base-300" />
+            <div className="h-3 w-72 bg-base-200" />
+          </div>
+        </div>
+      ) : (
+        <>
+          {/* ── Stepper Timeline Animation ────────────────────────────────────────── */}
+      <div className="bg-base-100 rounded-none border border-base-300 p-4 sm:p-5 shadow-xs">
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4 relative">
           {/* Step 1 */}
-          <div className="flex items-center gap-3.5">
+          <div className="flex items-center gap-3">
             <div
-              className={`w-10 h-10 rounded-full flex items-center justify-center font-bold text-sm shrink-0 transition-colors ${
+              className={`w-8 h-8 rounded-full flex items-center justify-center font-bold text-xs shrink-0 transition-colors ${
                 activeStep >= 1
                   ? "bg-primary text-primary-content shadow-xs"
                   : "bg-base-200 text-base-content/50"
               }`}
             >
-              {activeStep > 1 ? <Check className="w-5 h-5 stroke-[2.5]" /> : "1"}
+              {activeStep > 1 ? <Check className="w-4 h-4 stroke-[2.5]" /> : "1"}
             </div>
             <div>
-              <p className="font-bold text-xs sm:text-sm text-base-content">Nộp hồ sơ pháp lý</p>
+              <p className="font-semibold text-xs text-base-content">Nộp hồ sơ pháp lý</p>
               <p className="text-[11px] text-base-content/60">Điền MST & Giấy phép KD</p>
             </div>
           </div>
 
           {/* Step 2 */}
-          <div className="flex items-center gap-3.5">
+          <div className="flex items-center gap-3">
             <div
-              className={`w-10 h-10 rounded-full flex items-center justify-center font-bold text-sm shrink-0 transition-colors relative ${
+              className={`w-8 h-8 rounded-full flex items-center justify-center font-bold text-xs shrink-0 transition-colors relative ${
                 activeStep >= 2
                   ? "bg-primary text-primary-content shadow-xs"
                   : "bg-base-200 text-base-content/50"
@@ -259,18 +281,18 @@ export const CompanyVerificationPage = () => {
                   className="absolute inset-0 rounded-full bg-primary/40 -z-10"
                 />
               ) : null}
-              {activeStep > 2 ? <Check className="w-5 h-5 stroke-[2.5]" /> : "2"}
+              {activeStep > 2 ? <Check className="w-4 h-4 stroke-[2.5]" /> : "2"}
             </div>
             <div>
-              <p className="font-bold text-xs sm:text-sm text-base-content">Admin thẩm định</p>
+              <p className="font-semibold text-xs text-base-content">Admin thẩm định</p>
               <p className="text-[11px] text-base-content/60">Xử lý trong 24-48 giờ</p>
             </div>
           </div>
 
           {/* Step 3 */}
-          <div className="flex items-center gap-3.5">
+          <div className="flex items-center gap-3">
             <div
-              className={`w-10 h-10 rounded-full flex items-center justify-center font-bold text-sm shrink-0 transition-colors ${
+              className={`w-8 h-8 rounded-full flex items-center justify-center font-bold text-xs shrink-0 transition-colors ${
                 isApproved
                   ? "bg-success text-white shadow-xs"
                   : "bg-base-200 text-base-content/50"
@@ -282,14 +304,14 @@ export const CompanyVerificationPage = () => {
                   animate={{ scale: 1 }}
                   transition={{ type: "spring", stiffness: 400, damping: 20 }}
                 >
-                  <CheckCircle2 className="w-6 h-6" />
+                  <CheckCircle2 className="w-4 h-4" />
                 </motion.div>
               ) : (
                 "3"
               )}
             </div>
             <div>
-              <p className="font-bold text-xs sm:text-sm text-base-content">Hoàn tất xác thực</p>
+              <p className="font-semibold text-xs text-base-content">Hoàn tất xác thực</p>
               <p className="text-[11px] text-base-content/60">Cấp tích xanh doanh nghiệp</p>
             </div>
           </div>
@@ -301,7 +323,7 @@ export const CompanyVerificationPage = () => {
         <motion.div
           initial={{ opacity: 0, y: 8 }}
           animate={{ opacity: 1, y: 0 }}
-          className="alert alert-success bg-success/15 border-success/30 text-success-content rounded-box shadow-xs flex items-start gap-3.5"
+          className="alert alert-success bg-success/15 border-success/30 border-l-4 border-l-success text-success-content rounded-none shadow-xs flex items-start gap-3.5"
         >
           <CheckCircle2 className="w-5 h-5 text-success shrink-0 mt-0.5" />
           <div className="text-xs sm:text-sm">
@@ -317,7 +339,7 @@ export const CompanyVerificationPage = () => {
         <motion.div
           initial={{ opacity: 0, y: 8 }}
           animate={{ opacity: 1, y: 0 }}
-          className="alert alert-warning bg-warning/15 border-warning/30 text-warning-content rounded-box shadow-xs flex items-start gap-3.5"
+          className="alert alert-warning bg-warning/15 border-warning/30 border-l-4 border-l-warning text-warning-content rounded-none shadow-xs flex items-start gap-3.5"
         >
           <Clock className="w-5 h-5 text-warning shrink-0 mt-0.5" />
           <div className="text-xs sm:text-sm">
@@ -333,7 +355,7 @@ export const CompanyVerificationPage = () => {
         <motion.div
           initial={{ opacity: 0, y: 8 }}
           animate={{ opacity: 1, y: 0 }}
-          className="alert alert-error bg-error/15 border-error/30 text-error-content rounded-box shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+          className="alert alert-error bg-error/15 border-error/30 border-l-4 border-l-error text-error-content rounded-none shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4"
         >
           <div className="flex items-start gap-3.5">
             <AlertTriangle className="w-5 h-5 text-error shrink-0 mt-0.5" />
@@ -358,10 +380,10 @@ export const CompanyVerificationPage = () => {
 
       {/* ── Main Form (Disabled if Approved, or editable if Rejected/Not Submitted) ──── */}
       {(!isApproved || isResubmitting) && (
-        <div className="card bg-base-100 border border-base-200 shadow-xs p-6 sm:p-8 space-y-6">
-          <div className="border-b border-base-200 pb-3">
-            <h2 className="text-base sm:text-lg font-bold text-base-content flex items-center gap-2">
-              <Building2 className="w-5 h-5 text-secondary" />
+        <div className="bg-base-100 rounded-none border border-base-300 p-5 sm:p-6 space-y-4">
+          <div className="border-b border-base-200 pb-2.5">
+            <h2 className="text-sm font-bold text-base-content flex items-center gap-2">
+              <Building2 className="w-4 h-4 text-secondary" />
               <span>Thông tin pháp lý doanh nghiệp</span>
             </h2>
             <p className="text-xs text-base-content/60 mt-0.5">
@@ -369,12 +391,12 @@ export const CompanyVerificationPage = () => {
             </p>
           </div>
 
-          <form onSubmit={handleSubmit} className="space-y-5">
+          <form onSubmit={handleSubmit} className="space-y-4">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               {/* Tên công ty */}
               <div className="form-control sm:col-span-2 space-y-1">
                 <label className="label py-0">
-                  <span className="label-text text-xs font-bold text-base-content/80">
+                  <span className="label-text text-xs font-semibold text-base-content/80">
                     Tên doanh nghiệp chính thức <span className="text-error">*</span>
                   </span>
                 </label>
@@ -383,7 +405,7 @@ export const CompanyVerificationPage = () => {
                   value={formData.companyName}
                   onChange={(e) => setFormData({ ...formData, companyName: e.target.value })}
                   placeholder="Ví dụ: CÔNG TY TNHH CÔNG NGHỆ TECHFLOW"
-                  className={`input input-bordered input-sm sm:input-md w-full ${formErrors.companyName ? "input-error" : ""}`}
+                  className={`input input-bordered input-sm w-full text-xs sm:text-sm ${formErrors.companyName ? "input-error" : ""}`}
                 />
                 {formErrors.companyName && <span className="text-error text-2xs">{formErrors.companyName}</span>}
               </div>
@@ -391,7 +413,7 @@ export const CompanyVerificationPage = () => {
               {/* Mã số thuế */}
               <div className="form-control space-y-1">
                 <label className="label py-0">
-                  <span className="label-text text-xs font-bold text-base-content/80">
+                  <span className="label-text text-xs font-semibold text-base-content/80">
                     Mã số thuế (Tax Code) <span className="text-error">*</span>
                   </span>
                 </label>
@@ -400,7 +422,7 @@ export const CompanyVerificationPage = () => {
                   value={formData.taxCode}
                   onChange={(e) => setFormData({ ...formData, taxCode: e.target.value })}
                   placeholder="Ví dụ: 0316892345"
-                  className={`input input-bordered input-sm sm:input-md w-full font-mono ${formErrors.taxCode ? "input-error" : ""}`}
+                  className={`input input-bordered input-sm w-full font-mono text-xs sm:text-sm ${formErrors.taxCode ? "input-error" : ""}`}
                 />
                 {formErrors.taxCode && <span className="text-error text-2xs">{formErrors.taxCode}</span>}
               </div>
@@ -408,7 +430,7 @@ export const CompanyVerificationPage = () => {
               {/* Lĩnh vực hoạt động */}
               <div className="form-control space-y-1">
                 <label className="label py-0">
-                  <span className="label-text text-xs font-bold text-base-content/80">
+                  <span className="label-text text-xs font-semibold text-base-content/80">
                     Lĩnh vực kinh doanh <span className="text-error">*</span>
                   </span>
                 </label>
@@ -417,19 +439,19 @@ export const CompanyVerificationPage = () => {
                   value={formData.industry}
                   onChange={(e) => setFormData({ ...formData, industry: e.target.value })}
                   placeholder="Ví dụ: Công nghệ thông tin & Phần mềm"
-                  className="input input-bordered input-sm sm:input-md w-full"
+                  className="input input-bordered input-sm w-full text-xs sm:text-sm"
                 />
               </div>
 
               {/* Quy mô công ty */}
               <div className="form-control space-y-1">
                 <label className="label py-0">
-                  <span className="label-text text-xs font-bold text-base-content/80">Quy mô nhân sự</span>
+                  <span className="label-text text-xs font-semibold text-base-content/80">Quy mô nhân sự</span>
                 </label>
                 <select
                   value={formData.companySize}
                   onChange={(e) => setFormData({ ...formData, companySize: e.target.value })}
-                  className="select select-bordered select-sm sm:select-md w-full text-xs sm:text-sm"
+                  className="select select-bordered select-sm w-full text-xs sm:text-sm"
                 >
                   <option value="SIZE_1_50">1 - 50 nhân viên</option>
                   <option value="SIZE_51_200">51 - 200 nhân viên</option>
@@ -442,21 +464,21 @@ export const CompanyVerificationPage = () => {
               {/* Tỉnh thành */}
               <div className="form-control space-y-1">
                 <label className="label py-0">
-                  <span className="label-text text-xs font-bold text-base-content/80">Tỉnh/Thành phố</span>
+                  <span className="label-text text-xs font-semibold text-base-content/80">Tỉnh/Thành phố</span>
                 </label>
                 <input
                   type="text"
                   value={formData.province}
                   onChange={(e) => setFormData({ ...formData, province: e.target.value })}
                   placeholder="TP. Hồ Chí Minh"
-                  className="input input-bordered input-sm sm:input-md w-full"
+                  className="input input-bordered input-sm w-full text-xs sm:text-sm"
                 />
               </div>
 
               {/* Địa chỉ trụ sở */}
               <div className="form-control sm:col-span-2 space-y-1">
                 <label className="label py-0">
-                  <span className="label-text text-xs font-bold text-base-content/80">
+                  <span className="label-text text-xs font-semibold text-base-content/80">
                     Địa chỉ trụ sở chính <span className="text-error">*</span>
                   </span>
                 </label>
@@ -465,7 +487,7 @@ export const CompanyVerificationPage = () => {
                   value={formData.address}
                   onChange={(e) => setFormData({ ...formData, address: e.target.value })}
                   placeholder="Tòa nhà, Số nhà, Đường, Phường/Xã, Quận/Huyện"
-                  className={`input input-bordered input-sm sm:input-md w-full ${formErrors.address ? "input-error" : ""}`}
+                  className={`input input-bordered input-sm w-full text-xs sm:text-sm ${formErrors.address ? "input-error" : ""}`}
                 />
                 {formErrors.address && <span className="text-error text-2xs">{formErrors.address}</span>}
               </div>
@@ -473,27 +495,27 @@ export const CompanyVerificationPage = () => {
               {/* Điện thoại & Email */}
               <div className="form-control space-y-1">
                 <label className="label py-0">
-                  <span className="label-text text-xs font-bold text-base-content/80">Số điện thoại liên hệ</span>
+                  <span className="label-text text-xs font-semibold text-base-content/80">Số điện thoại liên hệ</span>
                 </label>
                 <input
                   type="text"
                   value={formData.phone}
                   onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
                   placeholder="028 3822 9999"
-                  className="input input-bordered input-sm sm:input-md w-full"
+                  className="input input-bordered input-sm w-full text-xs sm:text-sm"
                 />
               </div>
 
               <div className="form-control space-y-1">
                 <label className="label py-0">
-                  <span className="label-text text-xs font-bold text-base-content/80">Email nhận thông báo</span>
+                  <span className="label-text text-xs font-semibold text-base-content/80">Email nhận thông báo</span>
                 </label>
                 <input
                   type="email"
                   value={formData.email}
                   onChange={(e) => setFormData({ ...formData, email: e.target.value })}
                   placeholder="contact@company.example"
-                  className="input input-bordered input-sm sm:input-md w-full"
+                  className="input input-bordered input-sm w-full text-xs sm:text-sm"
                 />
               </div>
             </div>
@@ -513,7 +535,7 @@ export const CompanyVerificationPage = () => {
                 onDragLeave={handleDrag}
                 onDragOver={handleDrag}
                 onDrop={handleDrop}
-                className={`relative border-2 border-dashed rounded-box p-6 sm:p-8 text-center transition-all duration-150 ${
+                className={`relative border-2 border-dashed rounded-none p-6 sm:p-8 text-center transition-all duration-150 ${
                   dragActive
                     ? "border-primary bg-primary/10 scale-[1.01]"
                     : "border-base-300 hover:border-primary/50 bg-base-200/40"
@@ -528,7 +550,7 @@ export const CompanyVerificationPage = () => {
                 />
 
                 <div className="flex flex-col items-center justify-center space-y-2.5">
-                  <div className="w-12 h-12 rounded-full bg-primary/10 text-primary flex items-center justify-center">
+                  <div className="w-12 h-12 rounded-md bg-primary/10 text-primary flex items-center justify-center">
                     <UploadCloud className="w-6 h-6" />
                   </div>
 
@@ -600,7 +622,7 @@ export const CompanyVerificationPage = () => {
               <button
                 type="submit"
                 disabled={submitting || isPending}
-                className="btn btn-primary btn-sm sm:btn-md px-6 text-white font-bold gap-2 shadow-xs"
+                className="btn btn-primary btn-sm px-5 text-white font-semibold gap-2 shadow-xs"
               >
                 {submitting ? (
                   <>
@@ -617,6 +639,8 @@ export const CompanyVerificationPage = () => {
             </div>
           </form>
         </div>
+      )}
+        </>
       )}
     </div>
   );

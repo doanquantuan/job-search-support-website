@@ -513,7 +513,7 @@ export const MyCompanyManagementPage = () => {
       />
 
       {/* ── Top Header Banner & Brand Identity ─────────────────────────────── */}
-      <div className="relative rounded-2xl overflow-hidden bg-base-100 border border-base-300 shadow-sm">
+      <div className="relative rounded-none overflow-hidden bg-base-100 border border-base-300">
         {/* Banner Ảnh Môi trường công ty (Environments) */}
         <div
           className="relative h-48 sm:h-64 bg-gradient-to-r from-blue-700 via-indigo-600 to-blue-900 group"
@@ -547,14 +547,14 @@ export const MyCompanyManagementPage = () => {
             }`}
           />
 
-          {/* Top-left badge số lượng ảnh môi trường */}
+          {/* Top-left nhãn số lượng ảnh môi trường */}
           <div className="absolute top-3 left-4 flex items-center gap-2 z-10">
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-black/55 backdrop-blur-sm text-white text-xs font-semibold border border-white/15">
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-black/60 text-white text-xs font-medium">
               <ImageIcon className="w-3.5 h-3.5" />
               <span>Ảnh môi trường ({totalEnvCount}/{MAX_ENV_IMAGES})</span>
             </span>
             {newEnvItems.length > 0 && (
-              <span className="px-2 py-0.5 rounded-full bg-primary text-white text-[11px] font-bold shadow">
+              <span className="px-2 py-0.5 rounded-md bg-primary text-white text-[11px] font-semibold">
                 +{newEnvItems.length} chờ lưu
               </span>
             )}
@@ -626,15 +626,15 @@ export const MyCompanyManagementPage = () => {
           <div className="flex flex-col sm:flex-row items-center sm:items-end gap-5 -mt-16 sm:-mt-14">
             {/* Logo Avatar with Overlay */}
             <div className="relative group shrink-0">
-              <div className="w-28 h-28 sm:w-32 sm:h-32 rounded-2xl bg-base-100 p-1.5 shadow-xl border-2 border-base-100 ring-2 ring-primary/20 overflow-hidden">
+              <div className="w-28 h-28 sm:w-32 sm:h-32 rounded-xl bg-base-100 p-1.5 shadow-md border border-base-200 overflow-hidden">
                 {logoPreview ? (
                   <img
                     src={logoPreview}
                     alt={companyData.companyName}
-                    className="w-full h-full object-cover rounded-xl"
+                    className="w-full h-full object-cover rounded-lg"
                   />
                 ) : (
-                  <div className="w-full h-full bg-primary/10 rounded-xl flex items-center justify-center text-primary font-bold text-3xl">
+                  <div className="w-full h-full bg-primary/10 rounded-lg flex items-center justify-center text-primary font-bold text-3xl">
                     {companyData.companyName.charAt(0) || "C"}
                   </div>
                 )}
@@ -642,7 +642,7 @@ export const MyCompanyManagementPage = () => {
               <button
                 type="button"
                 onClick={() => logoInputRef.current?.click()}
-                className="absolute inset-0 rounded-2xl bg-black/50 text-white flex flex-col items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer m-1"
+                className="absolute inset-0 rounded-xl bg-black/50 text-white flex flex-col items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer m-1"
                 title="Tải logo mới"
               >
                 <Camera className="w-6 h-6 mb-1" />
@@ -664,29 +664,29 @@ export const MyCompanyManagementPage = () => {
                   {companyData.companyName || "Chưa đặt tên công ty"}
                 </h1>
                 {isVerified ? (
-                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800 border border-emerald-300">
-                    <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
+                  <span className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700">
+                    <ShieldCheck className="w-4 h-4 text-emerald-600" />
                     Đã xác thực
                   </span>
                 ) : isPending ? (
-                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-blue-100 text-blue-800 border border-blue-300">
-                    <Clock className="w-3.5 h-3.5 text-blue-600" />
+                  <span className="inline-flex items-center gap-1 text-xs font-semibold text-blue-700">
+                    <Clock className="w-4 h-4 text-blue-600" />
                     Đang chờ duyệt GPKD
                   </span>
                 ) : isRejected ? (
                   <Link
                     to="/recruiter/verification"
-                    className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-red-100 text-red-800 border border-red-300 hover:bg-red-200 transition-colors"
+                    className="inline-flex items-center gap-1 text-xs font-semibold text-rose-700 hover:underline"
                   >
-                    <AlertCircle className="w-3.5 h-3.5 text-red-600" />
+                    <AlertCircle className="w-4 h-4 text-rose-600" />
                     GPKD bị từ chối (Gửi lại)
                   </Link>
                 ) : (
                   <Link
                     to="/recruiter/verification"
-                    className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-800 border border-amber-300 hover:bg-amber-200 transition-colors"
+                    className="inline-flex items-center gap-1 text-xs font-semibold text-amber-700 hover:underline"
                   >
-                    <AlertCircle className="w-3.5 h-3.5 text-amber-600" />
+                    <AlertCircle className="w-4 h-4 text-amber-600" />
                     Chưa xác thực GPKD
                   </Link>
                 )}
@@ -768,9 +768,9 @@ export const MyCompanyManagementPage = () => {
 
       {/* ── Banner thông báo trạng thái xác thực pháp lý ─────────────────── */}
       {!isVerified && (
-        <div className="p-4 sm:p-5 rounded-2xl bg-amber-50 border border-amber-200 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-amber-900 shadow-2xs">
-          <div className="flex items-start gap-3.5">
-            <div className="w-10 h-10 rounded-xl bg-amber-100 text-amber-600 flex items-center justify-center shrink-0 mt-0.5">
+        <div className="p-4 rounded-lg bg-amber-50 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-amber-900">
+          <div className="flex items-start gap-3">
+            <div className="w-9 h-9 rounded-lg bg-amber-100 text-amber-600 flex items-center justify-center shrink-0 mt-0.5">
               <AlertCircle className="w-5 h-5" />
             </div>
             <div className="text-xs sm:text-sm">
@@ -809,7 +809,7 @@ export const MyCompanyManagementPage = () => {
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -10 }}
               transition={{ duration: 0.2 }}
-              className="bg-base-100 rounded-2xl border border-base-300 p-6 sm:p-8 space-y-6 shadow-xs"
+              className="bg-base-100 rounded-lg border border-base-300 p-6 sm:p-8 space-y-6"
             >
               <div>
                 <h3 className="text-lg font-bold text-base-content flex items-center gap-2">
@@ -951,7 +951,7 @@ export const MyCompanyManagementPage = () => {
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -10 }}
               transition={{ duration: 0.2 }}
-              className="bg-base-100 rounded-2xl border border-base-300 p-6 sm:p-8 space-y-6 shadow-xs"
+              className="bg-base-100 rounded-lg border border-base-300 p-6 sm:p-8 space-y-6"
             >
               <div>
                 <h3 className="text-lg font-bold text-base-content flex items-center gap-2">
@@ -1059,7 +1059,7 @@ export const MyCompanyManagementPage = () => {
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -10 }}
               transition={{ duration: 0.2 }}
-              className="bg-base-100 rounded-2xl border border-base-300 p-6 sm:p-8 space-y-6 shadow-xs"
+              className="bg-base-100 rounded-lg border border-base-300 p-6 sm:p-8 space-y-6"
             >
               <div>
                 <h3 className="text-lg font-bold text-base-content flex items-center gap-2">
@@ -1202,7 +1202,7 @@ export const MyCompanyManagementPage = () => {
                     <button
                       type="button"
                       onClick={() => envInputRef.current?.click()}
-                      className="btn btn-outline btn-primary btn-xs sm:btn-sm gap-1.5 rounded-xl font-semibold"
+                      className="btn btn-outline btn-primary btn-xs sm:btn-sm gap-1.5 rounded-md font-semibold"
                     >
                       <Upload className="w-3.5 h-3.5" />
                       <span>Thêm ảnh ({MAX_ENV_IMAGES - totalEnvCount} còn trống)</span>
@@ -1228,13 +1228,13 @@ export const MyCompanyManagementPage = () => {
                         envInputRef.current?.click();
                       }
                     }}
-                    className={`rounded-2xl border-2 border-dashed p-6 text-center transition-all cursor-pointer ${
+                    className={`rounded-none border-2 border-dashed p-6 text-center transition-all cursor-pointer ${
                       isDraggingEnv
                         ? "border-primary bg-primary/10 scale-[1.01]"
                         : "border-base-300 bg-base-200/35 hover:border-primary/60 hover:bg-primary/[0.03]"
                     }`}
                   >
-                    <div className="w-11 h-11 rounded-2xl bg-primary/10 text-primary flex items-center justify-center mx-auto mb-2">
+                    <div className="w-11 h-11 rounded-md bg-primary/10 text-primary flex items-center justify-center mx-auto mb-2">
                       <Upload className="w-5 h-5" />
                     </div>
                     <p className="text-sm font-semibold text-base-content">
@@ -1259,7 +1259,7 @@ export const MyCompanyManagementPage = () => {
                             animate={{ opacity: 1, scale: 1 }}
                             exit={{ opacity: 0, scale: 0.88 }}
                             transition={{ duration: 0.2 }}
-                            className="relative aspect-4/3 rounded-xl overflow-hidden bg-base-200 border border-base-300 group shadow-2xs"
+                            className="relative aspect-4/3 rounded-md overflow-hidden bg-base-200 border border-base-300 group shadow-2xs"
                           >
                             <img
                               src={item.url}
@@ -1314,11 +1314,10 @@ export const MyCompanyManagementPage = () => {
         </AnimatePresence>
 
         {/* ── Sticky Save Footer ─────────────────────────────────────────── */}
-        <div className="bg-base-100 rounded-2xl border border-base-300 p-4 shadow-sm flex flex-col sm:flex-row items-center justify-between gap-3 sticky bottom-4 z-20">
-          <div className="flex items-center gap-2 text-xs text-base-content/70">
-            <Sparkles className="w-4 h-4 text-primary shrink-0" />
-            <span>Mẹo: Cập nhật hồ sơ đầy đủ giúp tỷ lệ phản hồi của ứng viên tăng thêm 65%.</span>
-          </div>
+        <div className="bg-base-100 rounded-lg border border-base-300 p-4 flex flex-col sm:flex-row items-center justify-between gap-3 sticky bottom-4 z-20">
+          <p className="text-xs text-base-content/60">
+            Nhấn Lưu thay đổi để cập nhật hồ sơ doanh nghiệp lên hệ thống.
+          </p>
 
           <div className="flex items-center gap-2 w-full sm:w-auto justify-end">
             <button
