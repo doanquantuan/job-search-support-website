@@ -16,7 +16,7 @@ export const useRecruiterApplicantStore = create((set, get) => ({
   // ── State ──
   applications: [],
   selectedJobId: "all",
-  viewMode: "table", // "table" | "kanban"
+  viewMode: "kanban", // "kanban" | "table"
   searchKeyword: "",
   selectedApplicant: null,
   isDrawerOpen: false,

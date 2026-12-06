@@ -433,8 +433,7 @@ export const CandidateDrawer = ({
                   <div className="pt-1">
                     <button
                       type="submit"
-                      disabled={updating}
-                      className="w-full h-10 px-5 rounded-[4px] bg-[#005F78] hover:bg-[#004457] disabled:opacity-60 text-white text-[14px] font-semibold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
+                      className="w-full h-10 px-5 rounded-[4px] bg-[#005F78] hover:bg-[#004457] text-white text-[14px] font-semibold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
                     >
                       {updating ? (
                         <Loader2 className="w-4 h-4 animate-spin" />

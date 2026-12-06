@@ -94,9 +94,10 @@ export const CandidateATSPage = () => {
 
   useEffect(() => {
     jobApi
-      .getMyJobs({ limit: 100 })
+      .getMyJobs({ status: "PUBLISHED", limit: 100 })
       .then((res) => {
-        setJobList(res.data || []);
+        const raw = res.data || [];
+        setJobList(raw.filter((j) => !j?.status || j.status === "PUBLISHED"));
       })
       .catch(() => {});
 
@@ -110,7 +111,7 @@ export const CandidateATSPage = () => {
 
   const jobOptions = useMemo(
     () => [
-      { value: "all", label: `Tất cả vị trí tuyển dụng (${jobList.length} tin)` },
+      { value: "all", label: `Tất cả tin đang tuyển (${jobList.length} tin)` },
       ...jobList.map((j) => ({
         value: String(j.id || j.jobId),
         label: j.title,
@@ -456,8 +457,8 @@ export const CandidateATSPage = () => {
 
                     <td className="py-3.5 px-4 text-[#465860] max-w-[220px]">
                       <span className="truncate block">
-                        {app.lastNote || (
-                          <span className="text-[#94A3B8]">Chưa có ghi chú</span>
+                        {app.coverLetter || app.lastNote || (
+                          <span className="text-[#6A7C85]">Chưa có ghi chú</span>
                         )}
                       </span>
                     </td>
