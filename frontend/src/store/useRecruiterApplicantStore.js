@@ -2,16 +2,28 @@ import { create } from "zustand";
 import { applicationApi } from "@/features/job/services/applicationApi";
 import { toast } from "@/store/useToastStore";
 
+const computeMetrics = (list) => ({
+  total: list.length,
+  applied: list.filter((a) => a.applicationStatus === "APPLIED").length,
+  viewed: list.filter((a) => a.applicationStatus === "VIEWED").length,
+  reviewing: list.filter((a) => a.applicationStatus === "REVIEWING").length,
+  interview: list.filter((a) => a.applicationStatus === "INTERVIEW").length,
+  hired: list.filter((a) => a.applicationStatus === "HIRED").length,
+  rejected: list.filter((a) => a.applicationStatus === "REJECTED").length,
+});
+
 export const useRecruiterApplicantStore = create((set, get) => ({
   // ── State ──
   applications: [],
   selectedJobId: "all",
-  viewMode: "kanban", // "kanban" | "table"
+  viewMode: "table", // "table" | "kanban"
   searchKeyword: "",
   selectedApplicant: null,
   isDrawerOpen: false,
   loading: false,
   updatingStatus: false,
+  _pendingUpdateCount: 0,
+  _latestUpdateSeq: {},
 
   metrics: {
     total: 0,
@@ -59,15 +71,7 @@ export const useRecruiterApplicantStore = create((set, get) => ({
       });
 
       // Tính toán metrics theo trạng thái
-      const metrics = {
-        total: list.length,
-        applied: list.filter((a) => a.applicationStatus === "APPLIED").length,
-        viewed: list.filter((a) => a.applicationStatus === "VIEWED").length,
-        reviewing: list.filter((a) => a.applicationStatus === "REVIEWING").length,
-        interview: list.filter((a) => a.applicationStatus === "INTERVIEW").length,
-        hired: list.filter((a) => a.applicationStatus === "HIRED").length,
-        rejected: list.filter((a) => a.applicationStatus === "REJECTED").length,
-      };
+      const metrics = computeMetrics(list);
 
       set({
         applications: list,
@@ -103,7 +107,7 @@ export const useRecruiterApplicantStore = create((set, get) => ({
         await get().updateApplicantStatus(
           appId,
           "VIEWED",
-          "Nhà tuyển dụng đã mở xem chi tiết hồ sơ",
+          "",
           null,
           false // silent mode (không hiện toast pop-up cho việc xem)
         );
@@ -124,17 +128,24 @@ export const useRecruiterApplicantStore = create((set, get) => ({
     interviewDetails = null,
     showToastFeedback = true
   ) => {
-    set({ updatingStatus: true });
-
     const prevList = get().applications;
     const target = prevList.find(
       (a) => a.id === applicationId || a.applicationId === applicationId
     );
 
     if (!target) {
-      set({ updatingStatus: false });
       return;
     }
+
+    const seq = (get()._latestUpdateSeq[applicationId] || 0) + 1;
+    set((state) => ({
+      _pendingUpdateCount: state._pendingUpdateCount + 1,
+      updatingStatus: true,
+      _latestUpdateSeq: {
+        ...state._latestUpdateSeq,
+        [applicationId]: seq,
+      },
+    }));
 
     // Optimistic UI update
     const updatedItem = {
@@ -159,19 +170,9 @@ export const useRecruiterApplicantStore = create((set, get) => ({
       a.id === applicationId || a.applicationId === applicationId ? updatedItem : a
     );
 
-    const nextMetrics = {
-      total: nextList.length,
-      applied: nextList.filter((a) => a.applicationStatus === "APPLIED").length,
-      viewed: nextList.filter((a) => a.applicationStatus === "VIEWED").length,
-      reviewing: nextList.filter((a) => a.applicationStatus === "REVIEWING").length,
-      interview: nextList.filter((a) => a.applicationStatus === "INTERVIEW").length,
-      hired: nextList.filter((a) => a.applicationStatus === "HIRED").length,
-      rejected: nextList.filter((a) => a.applicationStatus === "REJECTED").length,
-    };
-
     set({
       applications: nextList,
-      metrics: nextMetrics,
+      metrics: computeMetrics(nextList),
       selectedApplicant:
         get().selectedApplicant?.id === applicationId ||
         get().selectedApplicant?.applicationId === applicationId
@@ -186,7 +187,8 @@ export const useRecruiterApplicantStore = create((set, get) => ({
         interviewDetails,
       });
 
-      if (serverResponse) {
+      const isLatestForApp = get()._latestUpdateSeq[applicationId] === seq;
+      if (serverResponse && isLatestForApp) {
         set((state) => {
           const syncedList = state.applications.map((a) =>
             a.id === applicationId || a.applicationId === applicationId
@@ -199,6 +201,7 @@ export const useRecruiterApplicantStore = create((set, get) => ({
           );
           return {
             applications: syncedList,
+            metrics: computeMetrics(syncedList),
             selectedApplicant:
               state.selectedApplicant?.id === applicationId ||
               state.selectedApplicant?.applicationId === applicationId
@@ -213,18 +216,42 @@ export const useRecruiterApplicantStore = create((set, get) => ({
         });
       }
 
-      if (showToastFeedback) {
+      if (showToastFeedback && isLatestForApp) {
         toast.success(
           "Cập nhật thành công",
           `Hồ sơ của ${target.candidateName} đã được chuyển sang vòng: ${newStatus}`
         );
       }
     } catch (err) {
-      // Rollback on failure
-      set({ applications: prevList, selectedApplicant: target });
-      toast.error("Không thể cập nhật trạng thái", err.message);
+      // Chỉ rollback nếu không có lần cập nhật mới hơn đang chạy cho hồ sơ này
+      if (get()._latestUpdateSeq[applicationId] === seq) {
+        set((state) => {
+          const rolledBackList = state.applications.map((a) =>
+            a.id === applicationId || a.applicationId === applicationId ? target : a
+          );
+          return {
+            applications: rolledBackList,
+            metrics: computeMetrics(rolledBackList),
+            selectedApplicant:
+              state.selectedApplicant?.id === applicationId ||
+              state.selectedApplicant?.applicationId === applicationId
+                ? target
+                : state.selectedApplicant,
+          };
+        });
+      }
+      toast.error(
+        "Không thể cập nhật trạng thái",
+        err?.response?.data?.message || err.message || "Vui lòng thử lại"
+      );
     } finally {
-      set({ updatingStatus: false });
+      set((state) => {
+        const nextCount = Math.max(0, state._pendingUpdateCount - 1);
+        return {
+          _pendingUpdateCount: nextCount,
+          updatingStatus: nextCount > 0,
+        };
+      });
     }
   },
 }));

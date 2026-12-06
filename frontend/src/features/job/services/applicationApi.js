@@ -114,7 +114,9 @@ export const applicationApi = {
    * @param {{ status: string, note?: string, interviewDetails?: object }} data
    */
   async updateApplicationStatus(applicationId, data) {
-    const response = await apiClient.patch(`/applications/${applicationId}/status`, data);
+    const response = await apiClient.patch(`/applications/${applicationId}/status`, data, {
+      timeout: 15000,
+    });
     return response.data?.data || response.data;
   },
 };

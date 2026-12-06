@@ -470,7 +470,6 @@ export const CandidateDrawer = ({
                   <div className="pt-2">
                     <button
                       type="submit"
-                      disabled={updating}
                       className="btn btn-primary btn-sm w-full text-white shadow-xs gap-2"
                     >
                       {updating ? (
@@ -478,7 +477,7 @@ export const CandidateDrawer = ({
                       ) : (
                         <CheckCircle2 className="w-4 h-4" />
                       )}
-                      <span>{updating ? "Đang lưu..." : "Cập nhật vòng tuyển dụng"}</span>
+                      <span>Cập nhật vòng tuyển dụng</span>
                     </button>
                   </div>
                 </form>
