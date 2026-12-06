@@ -1,5 +1,5 @@
-import React, { Suspense, lazy } from "react";
-import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
+import React, { Suspense, lazy, useEffect } from "react";
+import { BrowserRouter, Routes, Route, Navigate, useLocation, matchPath } from "react-router-dom";
 import { GoogleOAuthProvider } from "@react-oauth/google";
 import { MotionConfig } from "framer-motion";
 import { ProtectedRoute } from "./components/common/ProtectedRoute";
@@ -44,6 +44,53 @@ const JobAlertsPage = lazy(() => import("./pages/JobAlertsPage"));
 
 const GOOGLE_CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID || "";
 
+const ROUTE_TITLES = [
+  { path: "/", title: "Jobloria - Việc làm IT Việt Nam" },
+  { path: "/login", title: "Đăng nhập - Jobloria" },
+  { path: "/register", title: "Đăng ký tài khoản - Jobloria" },
+  { path: "/verify-otp", title: "Xác thực OTP - Jobloria" },
+  { path: "/forgot-password", title: "Quên mật khẩu - Jobloria" },
+  { path: "/reset-password", title: "Đặt lại mật khẩu - Jobloria" },
+  { path: "/jobs", title: "Tìm việc làm - Jobloria" },
+  { path: "/jobs/:id", title: "Chi tiết việc làm - Jobloria" },
+  { path: "/companies/following", title: "Công ty đang theo dõi - Jobloria" },
+  { path: "/companies", title: "Danh sách công ty - Jobloria" },
+  { path: "/companies/:id", title: "Thông tin công ty - Jobloria" },
+  { path: "/profile", title: "Hồ sơ cá nhân - Jobloria" },
+  { path: "/cvs", title: "Quản lý CV - Jobloria" },
+  { path: "/my-applications", title: "Việc làm đã ứng tuyển - Jobloria" },
+  { path: "/saved", title: "Việc làm đã lưu - Jobloria" },
+  { path: "/jobs/alerts", title: "Thông báo việc làm - Jobloria" },
+  { path: "/privacy", title: "Chính sách bảo mật - Jobloria" },
+  { path: "/terms", title: "Điều khoản dịch vụ - Jobloria" },
+  { path: "/recruiter", title: "Cổng Nhà tuyển dụng - Jobloria" },
+  { path: "/recruiter/login", title: "Đăng nhập Nhà tuyển dụng - Jobloria" },
+  { path: "/recruiter/register", title: "Đăng ký Nhà tuyển dụng - Jobloria" },
+  { path: "/recruiter/dashboard", title: "Tổng quan tuyển dụng - Jobloria" },
+  { path: "/recruiter/jobs/create", title: "Đăng tin tuyển dụng - Jobloria" },
+  { path: "/recruiter/jobs/:jobId/edit", title: "Chỉnh sửa tin tuyển dụng - Jobloria" },
+  { path: "/recruiter/jobs/:jobId/candidates", title: "Hồ sơ ứng viên (ATS) - Jobloria" },
+  { path: "/recruiter/jobs", title: "Quản lý tin tuyển dụng - Jobloria" },
+  { path: "/recruiter/applications", title: "Hồ sơ ứng viên (ATS) - Jobloria" },
+  { path: "/recruiter/analytics", title: "Báo cáo & Thống kê - Jobloria" },
+  { path: "/recruiter/verification", title: "Xác thực doanh nghiệp - Jobloria" },
+  { path: "/recruiter/company", title: "Thông tin công ty - Jobloria" },
+  { path: "/recruiter/notifications", title: "Trung tâm thông báo - Jobloria" },
+];
+
+const DocumentTitleManager = () => {
+  const { pathname } = useLocation();
+
+  useEffect(() => {
+    const matched = ROUTE_TITLES.find((route) =>
+      matchPath({ path: route.path, end: true }, pathname)
+    );
+    document.title = matched ? matched.title : "Jobloria - Việc làm IT Việt Nam";
+  }, [pathname]);
+
+  return null;
+};
+
 const NotificationSocketBridge = () => {
   useNotificationSocket();
   return null;
@@ -54,6 +101,7 @@ export const App = () => {
     <MotionConfig reducedMotion="user">
       <GoogleOAuthProvider clientId={GOOGLE_CLIENT_ID}>
       <BrowserRouter>
+        <DocumentTitleManager />
         <NotificationSocketBridge />
         <Suspense fallback={<PageLoader />}>
           <Routes>

@@ -91,6 +91,7 @@ export const RecruiterDashboardLayout = () => {
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
   const [userMenuOpen, setUserMenuOpen] = useState(false);
   const [companyInfo, setCompanyInfo] = useState(null);
+  const [isLoadingCompany, setIsLoadingCompany] = useState(true);
   const [verificationInfo, setVerificationInfo] = useState(null);
   const [isCheckingVerification, setIsCheckingVerification] = useState(true);
   const userMenuRef = useRef(null);
@@ -118,6 +119,9 @@ export const RecruiterDashboardLayout = () => {
       })
       .catch(() => {
         if (isMounted) setCompanyInfo(null);
+      })
+      .finally(() => {
+        if (isMounted) setIsLoadingCompany(false);
       });
 
     companyApi
@@ -210,6 +214,8 @@ export const RecruiterDashboardLayout = () => {
               >
                 {companyName}
               </span>
+            ) : isLoadingCompany || isCheckingVerification ? (
+              <span className="inline-block h-4 w-32 bg-white/20 animate-pulse rounded-[4px]" />
             ) : (
               <Link
                 to="/recruiter/company"
