@@ -161,14 +161,14 @@ export const CareerPreferenceModal = ({
             <span className="text-[13px] font-semibold text-[#152329]">
               Mục tiêu phát triển nghề nghiệp
             </span>
-            <span className="text-[12px] text-[#6A7C85] tabular-nums">{goalChars}/1000</span>
+            <span className="text-[12px] text-[#4F616A] tabular-nums">{goalChars}/1000</span>
           </div>
           <textarea
             rows={4}
             maxLength={1000}
             placeholder="Chia sẻ định hướng ngắn hạn, dài hạn và các giá trị bạn muốn mang lại..."
             {...register("careerGoal")}
-            className="w-full p-3 rounded-[4px] border border-[#D5E2E7] bg-white text-[14px] text-[#152329] placeholder:text-[#6A7C85] focus:outline-none focus:border-[#005F78] resize-none"
+            className="w-full p-3 rounded-[4px] border border-[#D5E2E7] bg-white text-[14px] text-[#152329] placeholder:text-[#4F616A] focus:outline-none focus:border-[#005F78] resize-none"
           />
           {errors.careerGoal && (
             <p className="text-[12px] text-[#C83E2B] mt-1">{errors.careerGoal.message}</p>

@@ -90,7 +90,7 @@ export const STATUS_CONFIG = {
     calloutAccent: "border-l-[#1E7B44]",
     dotClass: "bg-[#1E7B44]",
     icon: CheckCircle2,
-    description: "Chúc mừng bạn đã trúng tuyển vị trí này!",
+    description: "Bạn đã trúng tuyển vị trí này.",
   },
   REJECTED: {
     label: "Chưa phù hợp",
@@ -594,32 +594,32 @@ export const MyApplicationsPage = () => {
               {/* Thanh chỉ số ngang dạng editorial — căn trái, phân tách bằng đường kẻ mảnh, không ô màu pastel */}
               <div className="grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-[#E5E9F0]">
                 <div className="py-2 sm:py-1 sm:pr-6">
-                  <p className="text-[13px] font-medium text-[#6A7C85]">Tổng đơn đã nộp</p>
+                  <p className="text-[13px] font-medium text-[#4F616A]">Tổng đơn đã nộp</p>
                   <div className="flex items-baseline gap-2 mt-1">
-                    <span className="text-[28px] leading-[34px] font-bold text-[#152329] tabular-nums">
+                    <span className="text-[28px] leading-[34px] font-semibold text-[#152329] tabular-nums">
                       {totalCount}
                     </span>
-                    <span className="text-[12px] text-[#6A7C85]">hồ sơ ứng tuyển</span>
+                    <span className="text-[12px] text-[#4F616A]">hồ sơ ứng tuyển</span>
                   </div>
                 </div>
 
                 <div className="py-2 sm:py-1 sm:px-6">
-                  <p className="text-[13px] font-medium text-[#6A7C85]">Đang được xử lý</p>
+                  <p className="text-[13px] font-medium text-[#4F616A]">Đang được xử lý</p>
                   <div className="flex items-baseline gap-2 mt-1">
-                    <span className="text-[28px] leading-[34px] font-bold text-[#005F78] tabular-nums">
+                    <span className="text-[28px] leading-[34px] font-semibold text-[#005F78] tabular-nums">
                       {reviewingCount}
                     </span>
-                    <span className="text-[12px] text-[#6A7C85]">chờ phản hồi từ NTD</span>
+                    <span className="text-[12px] text-[#4F616A]">chờ phản hồi từ NTD</span>
                   </div>
                 </div>
 
                 <div className="py-2 sm:py-1 sm:pl-6">
-                  <p className="text-[13px] font-medium text-[#6A7C85]">Mời phỏng vấn</p>
+                  <p className="text-[13px] font-medium text-[#4F616A]">Mời phỏng vấn</p>
                   <div className="flex items-baseline gap-2 mt-1">
-                    <span className="text-[28px] leading-[34px] font-bold text-[#D98218] tabular-nums">
+                    <span className="text-[28px] leading-[34px] font-semibold text-[#9A5506] tabular-nums">
                       {interviewingCount}
                     </span>
-                    <span className="text-[12px] text-[#6A7C85]">vòng phỏng vấn</span>
+                    <span className="text-[12px] text-[#4F616A]">vòng phỏng vấn</span>
                   </div>
                 </div>
               </div>
@@ -629,19 +629,19 @@ export const MyApplicationsPage = () => {
             <div className="bg-white border border-[#D5E2E7] rounded-[4px] p-4 space-y-3.5">
               {/* Search input */}
               <div className="relative">
-                <Search className="w-4 h-4 text-[#6A7C85] absolute left-3.5 top-1/2 -translate-y-1/2" />
+                <Search className="w-4 h-4 text-[#4F616A] absolute left-3.5 top-1/2 -translate-y-1/2" />
                 <input
                   type="text"
                   placeholder="Tìm kiếm theo chức danh công việc, tên công ty..."
                   value={searchKeyword}
                   onChange={(e) => setSearchKeyword(e.target.value)}
-                  className="w-full h-9 pl-9 pr-4 rounded-[4px] border border-[#D5E2E7] bg-white text-[13px] text-[#152329] placeholder:text-[#6A7C85] focus:outline-none focus:border-[#005F78]"
+                  className="w-full h-9 pl-9 pr-4 rounded-[4px] border border-[#D5E2E7] bg-white text-[13px] text-[#152329] placeholder:text-[#4F616A] focus:outline-none focus:border-[#005F78]"
                 />
               </div>
 
               {/* Filter Tabs */}
               <div className="flex items-center gap-1.5 overflow-x-auto pb-1 scrollbar-none">
-                <Filter className="w-3.5 h-3.5 text-[#6A7C85] shrink-0 mr-1" />
+                <Filter className="w-3.5 h-3.5 text-[#4F616A] shrink-0 mr-1" />
                 {FILTER_TABS.map((tab) => {
                   const isActive = selectedStatus === tab.key;
                   return (
@@ -668,7 +668,7 @@ export const MyApplicationsPage = () => {
                 {[1, 2, 3].map((i) => (
                   <div
                     key={i}
-                    className="bg-white border border-[#D5E2E7] rounded-[4px] p-5 space-y-4 animate-pulse"
+                    className="bg-white border border-[#D5E2E7] rounded-[4px] p-5 space-y-4"
                   >
                     <div className="flex items-center gap-4">
                       <div className="w-16 h-16 bg-slate-200 rounded-[4px]" />
@@ -708,14 +708,14 @@ export const MyApplicationsPage = () => {
                 <h3 className="text-[16px] font-semibold text-[#152329]">
                   Chưa có đơn ứng tuyển nào phù hợp
                 </h3>
-                <p className="text-[14px] text-[#6A7C85] max-w-sm mt-1 mb-5">
+                <p className="text-[14px] text-[#4F616A] max-w-sm mt-1 mb-5">
                   {selectedStatus !== "ALL" || searchKeyword.trim()
                     ? "Không tìm thấy hồ sơ với bộ lọc hiện tại. Vui lòng thử chọn trạng thái khác."
-                    : "Bạn chưa nộp hồ sơ vào vị trí tuyển dụng nào. Hãy khám phá các công việc phù hợp ngay!"}
+                    : "Bạn chưa nộp hồ sơ vào vị trí tuyển dụng nào. Hãy khám phá các công việc phù hợp."}
                 </p>
                 <Link
                   to="/jobs"
-                  className="h-10 px-5 rounded-[4px] bg-[#D98218] hover:bg-[#BF6F0E] text-white text-[14px] font-semibold inline-flex items-center gap-2 transition-colors"
+                  className="h-10 px-5 rounded-[4px] bg-[#D98218] hover:bg-[#BF6F0E] text-[#152329] text-[14px] font-semibold inline-flex items-center gap-2 transition-colors"
                 >
                   <Search className="w-4 h-4" />
                   <span>Tìm kiếm việc làm ngay</span>
@@ -819,9 +819,9 @@ export const MyApplicationsPage = () => {
                                   )}
                                 </div>
 
-                                <div className="flex flex-wrap items-center gap-x-4 gap-y-1 mt-1.5 text-[12px] text-[#6A7C85]">
+                                <div className="flex flex-wrap items-center gap-x-4 gap-y-1 mt-1.5 text-[12px] text-[#4F616A]">
                                   <span className="inline-flex items-center gap-1 tabular-nums">
-                                    <Calendar className="w-3.5 h-3.5 text-[#6A7C85]" />
+                                    <Calendar className="w-3.5 h-3.5 text-[#4F616A]" />
                                     Ứng tuyển: {formatDate(app.appliedAt)}
                                   </span>
 
@@ -830,7 +830,7 @@ export const MyApplicationsPage = () => {
                                       href={app.cvUrl || "#"}
                                       target={app.cvUrl ? "_blank" : undefined}
                                       rel="noopener noreferrer"
-                                      className="inline-flex items-center gap-1 text-[#005F78] hover:text-[#D98218] hover:underline font-medium"
+                                      className="inline-flex items-center gap-1 text-[#005F78] hover:text-[#9A5506] hover:underline font-medium"
                                       onClick={(e) => {
                                         if (!app.cvUrl) {
                                           e.preventDefault();
@@ -860,7 +860,7 @@ export const MyApplicationsPage = () => {
                                   disabled={isCooldown || remindingId === appKey}
                                   className={`h-8 px-3 rounded-[4px] border text-[12px] font-semibold inline-flex items-center gap-1.5 transition-colors ${
                                     isCooldown
-                                      ? "border-[#D5E2E7] bg-[#F7FAFB] text-[#6A7C85] cursor-not-allowed"
+                                      ? "border-[#D5E2E7] bg-[#F7FAFB] text-[#4F616A] cursor-not-allowed"
                                       : "border-[#005F78] bg-white text-[#005F78] hover:bg-[#005F78] hover:text-white cursor-pointer"
                                   }`}
                                   title={
@@ -893,9 +893,9 @@ export const MyApplicationsPage = () => {
                             </div>
                           </div>
 
-                          {/* ── Khối 2: Ghi chú trạng thái dạng vạch nhấn trái (không dùng hộp màu pastel) ── */}
+                          {/* ── Khối 2: Ghi chú trạng thái ── */}
                           {app.lastRemindedAt ? (
-                            <div className="flex items-center gap-2.5 px-3.5 py-2.5 rounded-[4px] bg-[#F7FAFB] border border-[#E5E9F0] border-l-[3px] border-l-[#005F78] text-[#152329] text-[13px]">
+                            <div className="flex items-center gap-2.5 px-3.5 py-2.5 rounded-[4px] bg-[#F7FAFB] border border-[#D5E2E7] text-[#152329] text-[13px]">
                               <BellRing className="w-4 h-4 text-[#005F78] shrink-0" />
                               <span>
                                 Bạn đã gửi lời nhắc NTD xem và phản hồi CV của bạn (
@@ -903,11 +903,7 @@ export const MyApplicationsPage = () => {
                               </span>
                             </div>
                           ) : (
-                            <div
-                              className={`flex items-center gap-2.5 px-3.5 py-2.5 rounded-[4px] bg-[#F7FAFB] border border-[#E5E9F0] border-l-[3px] text-[#152329] text-[13px] ${
-                                statusInfo.calloutAccent || "border-l-[#005F78]"
-                              }`}
-                            >
+                            <div className="flex items-center gap-2.5 px-3.5 py-2.5 rounded-[4px] bg-[#F7FAFB] border border-[#D5E2E7] text-[#152329] text-[13px]">
                               <StatusIcon className="w-4 h-4 text-[#465860] shrink-0" />
                               <span>{statusInfo.description}</span>
                             </div>
@@ -923,7 +919,7 @@ export const MyApplicationsPage = () => {
                                 const isHiredStep = step.status === "HIRED";
 
                                 let circleClass =
-                                  "bg-white border-2 border-[#D5E2E7] text-[#6A7C85]";
+                                  "bg-white border-2 border-[#D5E2E7] text-[#4F616A]";
                                 let iconNode = (
                                   <span className="w-1.5 h-1.5 rounded-full bg-[#B8D7E2]" />
                                 );
@@ -973,7 +969,7 @@ export const MyApplicationsPage = () => {
                                     )}
 
                                     <div
-                                      className={`w-6 h-6 rounded-full flex items-center justify-center transition-all duration-300 relative z-10 ${circleClass}`}
+                                      className={`w-6 h-6 rounded-full flex items-center justify-center transition-colors duration-150 relative z-10 ${circleClass}`}
                                     >
                                       {iconNode}
                                     </div>
@@ -983,11 +979,11 @@ export const MyApplicationsPage = () => {
                                           ? isTerminalRejected
                                             ? "text-[#C83E2B] font-semibold"
                                             : isTerminalWithdrawn
-                                            ? "text-[#6A7C85] font-semibold"
+                                            ? "text-[#4F616A] font-semibold"
                                             : isHiredStep
                                             ? "text-[#1E7B44] font-semibold"
                                             : "text-[#005F78] font-semibold"
-                                          : "text-[#6A7C85] font-normal"
+                                          : "text-[#4F616A] font-normal"
                                       }`}
                                     >
                                       {step.label}
@@ -1008,7 +1004,7 @@ export const MyApplicationsPage = () => {
                               <span className="flex items-center gap-1.5">
                                 Chi tiết tiến trình ứng tuyển
                               </span>
-                              <span className="flex items-center gap-1 text-[12px] font-medium text-[#6A7C85] group-hover:text-[#005F78]">
+                              <span className="flex items-center gap-1 text-[12px] font-medium text-[#4F616A] group-hover:text-[#005F78]">
                                 {isExpanded ? "Thu gọn" : "Xem chi tiết"}
                                 {isExpanded ? (
                                   <ChevronUp className="w-4 h-4" />
@@ -1051,12 +1047,12 @@ export const MyApplicationsPage = () => {
                                             <span className="font-semibold text-[#152329]">
                                               {getStatusTimelineLabel(h.applicationStatus)}
                                             </span>
-                                            <span className="text-[12px] text-[#6A7C85] tabular-nums">
+                                            <span className="text-[12px] text-[#4F616A] tabular-nums">
                                               {formatDetailDate(h.changedAt)}
                                             </span>
                                           </div>
                                           {h.note && (
-                                            <p className="mt-1.5 text-[12px] text-[#465860] italic bg-[#F7FAFB] p-2.5 rounded-[4px] border border-[#E5E9F0]">
+                                            <p className="mt-1.5 text-[12px] text-[#465860] bg-[#F7FAFB] p-2.5 rounded-[4px] border border-[#E5E9F0]">
                                               "{h.note}"
                                             </p>
                                           )}
@@ -1082,7 +1078,7 @@ export const MyApplicationsPage = () => {
                               <button
                                 type="button"
                                 onClick={() => handleOpenDetail(app)}
-                                className="inline-flex items-center gap-1 text-[13px] font-semibold text-[#005F78] hover:text-[#D98218] transition-colors cursor-pointer"
+                                className="inline-flex items-center gap-1 text-[13px] font-semibold text-[#005F78] hover:text-[#9A5506] transition-colors cursor-pointer"
                               >
                                 <span>Xem chi tiết đơn</span>
                                 <ChevronRight className="w-3.5 h-3.5" />
@@ -1133,7 +1129,7 @@ export const MyApplicationsPage = () => {
               {withdrawApp?.jobPost?.title || "Công việc"}
             </span>
           </p>
-          <p className="text-[12px] text-[#6A7C85] max-w-xs mb-6 leading-relaxed">
+          <p className="text-[12px] text-[#4F616A] max-w-xs mb-6 leading-relaxed">
             Lưu ý: Sau khi rút hồ sơ, nhà tuyển dụng sẽ không thể xử lý đơn ứng tuyển này nữa. Thao tác này không thể hoàn tác.
           </p>
 
@@ -1169,7 +1165,7 @@ export const MyApplicationsPage = () => {
         {detailApp && (
           <div className="space-y-4 text-[14px]">
             <div>
-              <p className="text-[12px] text-[#6A7C85]">Vị trí ứng tuyển</p>
+              <p className="text-[12px] text-[#4F616A]">Vị trí ứng tuyển</p>
               <h3 className="text-[16px] font-semibold text-[#152329] mt-0.5">
                 {detailApp.jobPost?.title || detailApp.jobTitle || "Tin tuyển dụng"}
               </h3>
@@ -1180,7 +1176,7 @@ export const MyApplicationsPage = () => {
 
             <div className="grid grid-cols-1 sm:grid-cols-2 divide-y sm:divide-y-0 sm:divide-x divide-[#E5E9F0] border-y border-[#E5E9F0] py-3">
               <div className="pb-2.5 sm:pb-0 sm:pr-4">
-                <p className="text-[12px] text-[#6A7C85]">Trạng thái hiện tại</p>
+                <p className="text-[12px] text-[#4F616A]">Trạng thái hiện tại</p>
                 <p className="inline-flex items-center gap-1.5 font-semibold text-[#152329] mt-0.5 text-[13px]">
                   <span
                     className={`w-2 h-2 rounded-full shrink-0 ${
@@ -1196,7 +1192,7 @@ export const MyApplicationsPage = () => {
                 </p>
               </div>
               <div className="pt-2.5 sm:pt-0 sm:pl-4">
-                <p className="text-[12px] text-[#6A7C85]">Thời gian nộp</p>
+                <p className="text-[12px] text-[#4F616A]">Thời gian nộp</p>
                 <p className="font-medium text-[#152329] tabular-nums mt-0.5 text-[13px]">
                   {formatDate(detailApp.appliedAt)}
                 </p>
@@ -1205,7 +1201,7 @@ export const MyApplicationsPage = () => {
 
             {(detailApp.cvTitle || detailApp.cvUrl || detailApp.cvName) && (
               <div>
-                <p className="text-[12px] font-semibold text-[#6A7C85] mb-1.5">CV đính kèm</p>
+                <p className="text-[12px] font-semibold text-[#4F616A] mb-1.5">CV đính kèm</p>
                 <div className="flex items-center gap-2.5 p-3 bg-[#F7FAFB] rounded-[4px] border border-[#D5E2E7]">
                   <FileText className="w-4 h-4 text-[#005F78] shrink-0" />
                   <span className="font-medium text-[#152329] text-[13px] truncate flex-1">
@@ -1216,7 +1212,7 @@ export const MyApplicationsPage = () => {
                       href={detailApp.cvUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="text-[12px] font-semibold text-[#005F78] hover:text-[#D98218] hover:underline inline-flex items-center gap-1 shrink-0"
+                      className="text-[12px] font-semibold text-[#005F78] hover:text-[#9A5506] hover:underline inline-flex items-center gap-1 shrink-0"
                     >
                       <span>Xem file</span>
                       <ExternalLink className="w-3 h-3" />
@@ -1228,7 +1224,7 @@ export const MyApplicationsPage = () => {
 
             {detailApp.coverLetter && (
               <div>
-                <p className="text-[12px] font-semibold text-[#6A7C85] mb-1.5">
+                <p className="text-[12px] font-semibold text-[#4F616A] mb-1.5">
                   Thư giới thiệu (Cover Letter)
                 </p>
                 <div className="p-3 bg-[#F7FAFB] rounded-[4px] border border-[#D5E2E7] whitespace-pre-line text-[#465860] text-[13px] leading-relaxed">
@@ -1239,7 +1235,7 @@ export const MyApplicationsPage = () => {
 
             {detailApp.statusHistories && detailApp.statusHistories.length > 0 && (
               <div>
-                <p className="text-[12px] font-semibold text-[#6A7C85] mb-2.5">
+                <p className="text-[12px] font-semibold text-[#4F616A] mb-2.5">
                   Lịch sử trạng thái
                 </p>
                 <div className="space-y-3 relative pl-6 before:absolute before:left-2 before:top-2 before:bottom-2 before:w-0.5 before:bg-[#D5E2E7]">
@@ -1258,14 +1254,14 @@ export const MyApplicationsPage = () => {
                           >
                             {stCfg.label}
                           </span>
-                          <span className="text-[12px] text-[#6A7C85] tabular-nums">
+                          <span className="text-[12px] text-[#4F616A] tabular-nums">
                             {formatDate(hist.changedAt)}
                           </span>
                         </div>
                         {hist.note && (
                           <p className="text-[13px] text-[#465860] font-medium">{hist.note}</p>
                         )}
-                        <p className="text-[12px] text-[#6A7C85]">
+                        <p className="text-[12px] text-[#4F616A]">
                           Bởi: {isApplicant ? "Bạn (Ứng viên)" : "Nhà tuyển dụng"}
                         </p>
                       </div>

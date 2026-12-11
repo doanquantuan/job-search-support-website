@@ -62,15 +62,15 @@ export const ProfilePage = () => {
         {/* Loading State: Skeleton */}
         {loading && (
           <div className="space-y-5">
-            <div className="bg-white border border-[#D5E2E7] rounded-[4px] p-6 flex flex-col sm:flex-row items-center gap-5 animate-pulse">
-              <div className="w-20 h-20 rounded-full bg-slate-200" />
+            <div className="bg-white border border-[#D5E2E7] rounded-[4px] p-6 flex flex-col sm:flex-row items-center gap-5">
+              <div className="w-20 h-20 rounded-full bg-[#EFF6F8]" />
               <div className="space-y-2.5 flex-1 w-full">
-                <div className="h-5 w-48 bg-slate-200 rounded-[4px]" />
-                <div className="h-4 w-32 bg-slate-100 rounded-[4px]" />
+                <div className="h-5 w-48 bg-[#EFF6F8] rounded-[4px]" />
+                <div className="h-4 w-32 bg-[#F4F7F9] rounded-[4px]" />
               </div>
             </div>
 
-            <div className="h-80 w-full bg-white border border-[#D5E2E7] rounded-[4px] animate-pulse" />
+            <div className="h-80 w-full bg-white border border-[#D5E2E7] rounded-[4px]" />
           </div>
         )}
 
@@ -86,7 +86,7 @@ export const ProfilePage = () => {
               <AlertCircle className="w-6 h-6" />
             </div>
             <h3 className="font-semibold text-[#152329] text-[16px] mb-1">Không thể tải hồ sơ</h3>
-            <p className="text-[13px] text-[#6A7C85] mb-5">{error}</p>
+            <p className="text-[13px] text-[#4F616A] mb-5">{error}</p>
             <button
               type="button"
               onClick={refetch}

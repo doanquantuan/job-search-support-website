@@ -127,7 +127,7 @@ export const NotificationBell = ({ viewAllPath, variant = "light" }) => {
             initial={{ scale: 0.6 }}
             animate={{ scale: 1 }}
             transition={{ type: "spring", stiffness: 450, damping: 20 }}
-            className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 text-[10px] font-bold text-white bg-[#D98218] rounded-full flex items-center justify-center ring-2 ring-[#003B4C] shadow-xs pointer-events-none z-10 leading-none"
+            className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 text-[11px] font-semibold text-[#152329] bg-[#D98218] rounded-full flex items-center justify-center ring-2 ring-[#003B4C] shadow-xs pointer-events-none z-10 leading-none"
           >
             {badgeLabel}
           </motion.span>
@@ -200,13 +200,13 @@ export const NotificationBell = ({ viewAllPath, variant = "light" }) => {
             {/* List */}
             <div className="max-h-[380px] overflow-y-auto divide-y divide-[#E5E9F0]">
               {loading && displayedList.length === 0 ? (
-                <div className="py-10 flex flex-col items-center justify-center gap-2 text-[#6A7C85]">
+                <div className="py-10 flex flex-col items-center justify-center gap-2 text-[#4F616A]">
                   <Loader2 className="w-5 h-5 animate-spin text-[#005F78]" />
                   <span className="text-[13px]">Đang tải thông báo...</span>
                 </div>
               ) : displayedList.length === 0 ? (
                 <div className="py-10 px-6 flex flex-col items-center justify-center text-center gap-2">
-                  <div className="w-11 h-11 rounded-[4px] bg-[#EFF6F8] flex items-center justify-center text-[#6A7C85]">
+                  <div className="w-11 h-11 rounded-[4px] bg-[#EFF6F8] flex items-center justify-center text-[#4F616A]">
                     <Inbox className="w-5 h-5" />
                   </div>
                   <p className="text-[14px] font-semibold text-[#152329]">
@@ -214,7 +214,7 @@ export const NotificationBell = ({ viewAllPath, variant = "light" }) => {
                       ? "Không có thông báo chưa đọc"
                       : "Chưa có thông báo nào"}
                   </p>
-                  <p className="text-[12px] text-[#6A7C85]">
+                  <p className="text-[12px] text-[#4F616A]">
                     Các cập nhật về hồ sơ ứng tuyển và xác thực công ty sẽ xuất hiện tại đây.
                   </p>
                 </div>
@@ -267,13 +267,13 @@ export const NotificationBell = ({ viewAllPath, variant = "light" }) => {
                           {notif.content}
                         </p>
                         <div className="flex items-center justify-between mt-1.5">
-                          <span className="text-[11px] text-[#6A7C85] font-medium">
+                          <span className="text-[11px] text-[#4F616A] font-medium">
                             {formatRelativeTime(notif.createdAt)}
                           </span>
                           <button
                             type="button"
                             onClick={(e) => handleDeleteItem(e, notif.notificationId)}
-                            className="opacity-0 group-hover:opacity-100 p-1 rounded-[4px] text-[#6A7C85] hover:text-[#C83E2B] hover:bg-red-50 transition-opacity cursor-pointer"
+                            className="opacity-0 group-hover:opacity-100 p-1 rounded-[4px] text-[#4F616A] hover:text-[#C83E2B] hover:bg-red-50 transition-opacity cursor-pointer"
                             title="Xóa thông báo"
                             aria-label="Xóa thông báo"
                           >

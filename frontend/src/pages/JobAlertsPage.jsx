@@ -305,10 +305,10 @@ export const JobAlertsPage = () => {
                       {tab.label}
                       {tab.key === "UNREAD" && unreadCount > 0 && (
                         <span
-                          className={`ml-1.5 px-1.5 py-0.5 rounded-[4px] text-[10px] font-bold ${
+                          className={`ml-1.5 px-1.5 py-0.5 rounded-[4px] text-[10px] font-semibold ${
                             isActive
                               ? "bg-white/20 text-white"
-                              : "bg-[#FEF5E7] text-[#D98218]"
+                              : "bg-[#FEF5E7] text-[#9A5506]"
                           }`}
                         >
                           {unreadCount}
@@ -319,7 +319,7 @@ export const JobAlertsPage = () => {
                 })}
               </div>
 
-              <span className="inline-flex items-center gap-1.5 text-[12px] font-medium text-[#6A7C85]">
+              <span className="inline-flex items-center gap-1.5 text-[12px] font-medium text-[#4F616A]">
                 <span
                   className={`w-2 h-2 rounded-full shrink-0 ${
                     isSocketConnected ? "bg-[#1E7B44]" : "bg-slate-400"
@@ -336,13 +336,13 @@ export const JobAlertsPage = () => {
                   {[1, 2, 3, 4].map((idx) => (
                     <div
                       key={idx}
-                      className="flex items-start gap-3.5 p-3 rounded-[4px] bg-[#F7FAFB] border border-[#E5E9F0] animate-pulse"
+                      className="flex items-start gap-3.5 p-3 rounded-[4px] bg-[#F7FAFB] border border-[#E5E9F0]"
                     >
-                      <div className="w-10 h-10 rounded-[4px] bg-slate-200 shrink-0" />
+                      <div className="w-10 h-10 rounded-[4px] bg-[#EFF6F8] shrink-0" />
                       <div className="flex-1 space-y-2">
-                        <div className="h-3.5 bg-slate-200 rounded-[4px] w-1/3" />
-                        <div className="h-3 bg-slate-100 rounded-[4px] w-3/4" />
-                        <div className="h-2.5 bg-slate-100 rounded-[4px] w-1/5" />
+                        <div className="h-3.5 bg-[#EFF6F8] rounded-[4px] w-1/3" />
+                        <div className="h-3 bg-[#F4F7F9] rounded-[4px] w-3/4" />
+                        <div className="h-2.5 bg-[#F4F7F9] rounded-[4px] w-1/5" />
                       </div>
                     </div>
                   ))}
@@ -354,10 +354,10 @@ export const JobAlertsPage = () => {
                   </div>
                   <h3 className="text-[16px] font-semibold text-[#152329]">
                     {activeTab === "UNREAD"
-                      ? "Tuyệt vời! Bạn đã đọc hết tất cả thông báo"
+                      ? "Bạn đã đọc hết tất cả thông báo"
                       : "Chưa có thông báo nào trong mục này"}
                   </h3>
-                  <p className="text-[13px] text-[#6A7C85] max-w-sm mt-1">
+                  <p className="text-[13px] text-[#4F616A] max-w-sm mt-1">
                     {activeTab === "UNREAD"
                       ? "Khi có cập nhật tuyển dụng hoặc gợi ý việc làm mới, hệ thống sẽ gửi thông báo đến bạn ngay."
                       : "Mọi thông báo về đơn ứng tuyển và việc làm phù hợp sẽ xuất hiện ở đây."}
@@ -405,7 +405,7 @@ export const JobAlertsPage = () => {
                               >
                                 {visual.label}
                               </span>
-                              <span className="text-[12px] text-[#6A7C85]">
+                              <span className="text-[12px] text-[#4F616A]">
                                 {formatRelativeTime(notif.createdAt)}
                               </span>
                               {isUnread && (
@@ -440,14 +440,14 @@ export const JobAlertsPage = () => {
 
                           {/* Action Buttons */}
                           <div
-                            className="flex items-center gap-1 shrink-0 opacity-0 group-hover:opacity-100 transition-opacity"
+                            className="flex items-center gap-1 shrink-0 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity"
                             onClick={(e) => e.stopPropagation()}
                           >
                             {isUnread && (
                               <button
                                 type="button"
                                 onClick={(e) => handleMarkAsRead(e, notif)}
-                                className="p-1.5 rounded-[4px] text-[#6A7C85] hover:text-[#005F78] hover:bg-[#EFF6F8] cursor-pointer"
+                                className="p-1.5 rounded-[4px] text-[#4F616A] hover:text-[#005F78] hover:bg-[#EFF6F8] cursor-pointer"
                                 title="Đánh dấu đã đọc"
                                 aria-label="Đánh dấu đã đọc"
                               >
@@ -458,7 +458,7 @@ export const JobAlertsPage = () => {
                             <button
                               type="button"
                               onClick={(e) => handleDelete(e, notif.notificationId)}
-                              className="p-1.5 rounded-[4px] text-[#6A7C85] hover:text-[#C83E2B] hover:bg-red-50 cursor-pointer"
+                              className="p-1.5 rounded-[4px] text-[#4F616A] hover:text-[#C83E2B] hover:bg-red-50 cursor-pointer"
                               title="Xóa thông báo"
                               aria-label="Xóa thông báo"
                             >
@@ -475,7 +475,7 @@ export const JobAlertsPage = () => {
               {/* Pagination Controls */}
               {pagination.totalPages > 1 && (
                 <div className="p-4 border-t border-[#E5E9F0] bg-[#FAFBFD] flex items-center justify-between gap-4">
-                  <span className="text-[13px] text-[#6A7C85] tabular-nums">
+                  <span className="text-[13px] text-[#4F616A] tabular-nums">
                     Trang {pagination.currentPage} / {pagination.totalPages} (Tổng{" "}
                     {pagination.totalCount} thông báo)
                   </span>
@@ -501,7 +501,7 @@ export const JobAlertsPage = () => {
                         return (
                           <React.Fragment key={p}>
                             {prev && p - prev > 1 && (
-                              <span className="px-1 text-[12px] text-[#6A7C85]">...</span>
+                              <span className="px-1 text-[12px] text-[#4F616A]">...</span>
                             )}
                             <button
                               type="button"

@@ -109,7 +109,7 @@ export const AvatarModal = ({
           <p className="text-[14px] font-medium text-[#152329] text-center truncate max-w-full">
             {selectedFile ? selectedFile.name : "Nhấn để chọn ảnh mới"}
           </p>
-          <p className="text-[12px] text-[#6A7C85] mt-1">PNG, JPG, WEBP tối đa 5MB</p>
+          <p className="text-[12px] text-[#4F616A] mt-1">PNG, JPG, WEBP tối đa 5MB</p>
           <input
             ref={fileInputRef}
             type="file"

@@ -24,7 +24,7 @@ export const ConfirmDeleteModal = ({
         <h4 className="text-[16px] font-semibold text-[#152329] mb-1.5">
           Bạn có chắc muốn xóa {itemTitle ? `"${itemTitle}"` : "mục này"}?
         </h4>
-        <p className="text-[13px] text-[#6A7C85] max-w-xs mb-6 leading-relaxed">
+        <p className="text-[13px] text-[#4F616A] max-w-xs mb-6 leading-relaxed">
           Mục này sẽ bị gỡ khỏi hồ sơ của bạn và hành động này không thể hoàn tác.
         </p>
 

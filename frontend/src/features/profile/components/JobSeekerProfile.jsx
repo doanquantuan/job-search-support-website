@@ -92,7 +92,7 @@ export const JobSeekerProfile = ({
 
     return (
       <span className="inline-flex items-center gap-2 text-[13px] text-[#465860]">
-        <span className="text-[#6A7C85]">Trạng thái:</span>
+        <span className="text-[#4F616A]">Trạng thái:</span>
         <span className="inline-flex items-center gap-1.5 font-medium text-[#152329]">
           <span className={`w-2 h-2 rounded-full shrink-0 ${meta.dot}`} />
           <span>{meta.label}</span>
@@ -206,7 +206,7 @@ export const JobSeekerProfile = ({
               <div className="flex items-start gap-3">
                 <Mail className="w-4 h-4 text-[#005F78] mt-0.5 shrink-0" />
                 <div className="min-w-0 flex-1">
-                  <p className="text-[11px] text-[#6A7C85] uppercase font-semibold tracking-wide">
+                  <p className="text-[11px] text-[#4F616A] font-semibold">
                     Email
                   </p>
                   <p className="font-medium text-[#152329] break-all mt-0.5">
@@ -218,7 +218,7 @@ export const JobSeekerProfile = ({
               <div className="flex items-start gap-3">
                 <Phone className="w-4 h-4 text-[#005F78] mt-0.5 shrink-0" />
                 <div className="min-w-0 flex-1">
-                  <p className="text-[11px] text-[#6A7C85] uppercase font-semibold tracking-wide">
+                  <p className="text-[11px] text-[#4F616A] font-semibold">
                     Điện thoại
                   </p>
                   <p className="font-medium text-[#152329] tabular-nums mt-0.5">
@@ -230,7 +230,7 @@ export const JobSeekerProfile = ({
               <div className="flex items-start gap-3">
                 <Calendar className="w-4 h-4 text-[#005F78] mt-0.5 shrink-0" />
                 <div className="min-w-0 flex-1">
-                  <p className="text-[11px] text-[#6A7C85] uppercase font-semibold tracking-wide">
+                  <p className="text-[11px] text-[#4F616A] font-semibold">
                     Ngày sinh
                   </p>
                   <p className="font-medium text-[#152329] tabular-nums mt-0.5">
@@ -242,7 +242,7 @@ export const JobSeekerProfile = ({
               <div className="flex items-start gap-3">
                 <UserIcon className="w-4 h-4 text-[#005F78] mt-0.5 shrink-0" />
                 <div className="min-w-0 flex-1">
-                  <p className="text-[11px] text-[#6A7C85] uppercase font-semibold tracking-wide">
+                  <p className="text-[11px] text-[#4F616A] font-semibold">
                     Giới tính
                   </p>
                   <p className="font-medium text-[#152329] mt-0.5">
@@ -254,7 +254,7 @@ export const JobSeekerProfile = ({
               <div className="flex items-start gap-3">
                 <MapPin className="w-4 h-4 text-[#005F78] mt-0.5 shrink-0" />
                 <div className="min-w-0 flex-1">
-                  <p className="text-[11px] text-[#6A7C85] uppercase font-semibold tracking-wide">
+                  <p className="text-[11px] text-[#4F616A] font-semibold">
                     Địa chỉ
                   </p>
                   <p className="font-medium text-[#152329] mt-0.5">
@@ -271,7 +271,7 @@ export const JobSeekerProfile = ({
                   <path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0024 12c0-6.63-5.37-12-12-12z" />
                 </svg>
                 <div className="min-w-0 flex-1">
-                  <p className="text-[11px] text-[#6A7C85] uppercase font-semibold tracking-wide">
+                  <p className="text-[11px] text-[#4F616A] font-semibold">
                     GitHub
                   </p>
                   {basicInfo?.githubUrl ? (
@@ -279,13 +279,13 @@ export const JobSeekerProfile = ({
                       href={basicInfo.githubUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="font-medium text-[#005F78] hover:text-[#D98218] hover:underline inline-flex items-center gap-1 break-all mt-0.5 transition-colors"
+                      className="font-medium text-[#005F78] hover:text-[#9A5506] hover:underline inline-flex items-center gap-1 break-all mt-0.5 transition-colors"
                     >
                       {basicInfo.githubUrl.replace(/^https?:\/\//, "")}
                       <ExternalLink className="w-3 h-3 shrink-0" />
                     </a>
                   ) : (
-                    <p className="font-medium text-[#6A7C85] italic mt-0.5">Chưa liên kết</p>
+                    <p className="font-medium text-[#4F616A] mt-0.5">Chưa liên kết</p>
                   )}
                 </div>
               </div>
@@ -317,7 +317,7 @@ export const JobSeekerProfile = ({
                 })}
               </div>
             ) : (
-              <p className="text-[13px] text-[#6A7C85]">Chưa có thông tin kỹ năng.</p>
+              <p className="text-[13px] text-[#4F616A]">Chưa có thông tin kỹ năng.</p>
             )}
           </SectionCard>
 
@@ -339,10 +339,10 @@ export const JobSeekerProfile = ({
             {careerPreference ? (
               <div className="space-y-3.5 text-[13px]">
                 <div>
-                  <p className="text-[11px] text-[#6A7C85] uppercase font-semibold tracking-wide">
+                  <p className="text-[11px] text-[#4F616A] font-semibold">
                     Lương kỳ vọng
                   </p>
-                  <p className="font-semibold text-[#D98218] tabular-nums mt-0.5">
+                  <p className="font-semibold text-[#9A5506] tabular-nums mt-0.5">
                     {formatSalary(
                       careerPreference.expectedSalaryMin,
                       careerPreference.expectedSalaryMax,
@@ -351,7 +351,7 @@ export const JobSeekerProfile = ({
                 </div>
 
                 <div>
-                  <p className="text-[11px] text-[#6A7C85] uppercase font-semibold tracking-wide">
+                  <p className="text-[11px] text-[#4F616A] font-semibold">
                     Địa điểm
                   </p>
                   <p className="font-medium text-[#152329] mt-0.5">
@@ -360,7 +360,7 @@ export const JobSeekerProfile = ({
                 </div>
 
                 <div>
-                  <p className="text-[11px] text-[#6A7C85] uppercase font-semibold tracking-wide">
+                  <p className="text-[11px] text-[#4F616A] font-semibold">
                     Mục tiêu
                   </p>
                   <p className="text-[#465860] mt-0.5 leading-relaxed">
@@ -369,7 +369,7 @@ export const JobSeekerProfile = ({
                 </div>
               </div>
             ) : (
-              <p className="text-[13px] text-[#6A7C85]">Chưa có thông tin mục tiêu cá nhân.</p>
+              <p className="text-[13px] text-[#4F616A]">Chưa có thông tin mục tiêu cá nhân.</p>
             )}
           </SectionCard>
         </div>
@@ -401,7 +401,7 @@ export const JobSeekerProfile = ({
                 <p className="text-[#005F78] font-medium mt-0.5 text-[14px]">
                   {edu.major}
                 </p>
-                <p className="text-[12px] text-[#6A7C85] tabular-nums mt-1">
+                <p className="text-[12px] text-[#4F616A] tabular-nums mt-1">
                   {formatDate(edu.startDate)} - {edu.endDate ? formatDate(edu.endDate) : "Hiện tại"}
                 </p>
                 {edu.description && (
@@ -416,7 +416,7 @@ export const JobSeekerProfile = ({
                     <button
                       type="button"
                       onClick={toggleExpand}
-                      className="text-[13px] font-semibold text-[#005F78] hover:text-[#D98218] hover:underline mt-1 cursor-pointer"
+                      className="text-[13px] font-semibold text-[#005F78] hover:text-[#9A5506] hover:underline mt-1 cursor-pointer"
                     >
                       {isExpanded ? "Ẩn bớt" : "Xem thêm"}
                     </button>
@@ -451,7 +451,7 @@ export const JobSeekerProfile = ({
                 <p className="text-[#005F78] font-medium mt-0.5 text-[14px]">
                   {exp.position}
                 </p>
-                <p className="text-[12px] text-[#6A7C85] tabular-nums mt-1">
+                <p className="text-[12px] text-[#4F616A] tabular-nums mt-1">
                   {formatDate(exp.startDate)} - {exp.endDate ? formatDate(exp.endDate) : "Hiện tại"}
                 </p>
                 {exp.description && (
@@ -466,7 +466,7 @@ export const JobSeekerProfile = ({
                     <button
                       type="button"
                       onClick={toggleExpand}
-                      className="text-[13px] font-semibold text-[#005F78] hover:text-[#D98218] hover:underline mt-1 cursor-pointer"
+                      className="text-[13px] font-semibold text-[#005F78] hover:text-[#9A5506] hover:underline mt-1 cursor-pointer"
                     >
                       {isExpanded ? "Ẩn bớt" : "Xem thêm"}
                     </button>
@@ -501,7 +501,7 @@ export const JobSeekerProfile = ({
                 <p className="text-[#005F78] font-medium mt-0.5 text-[14px]">
                   {proj.position}
                 </p>
-                <p className="text-[12px] text-[#6A7C85] tabular-nums mt-1">
+                <p className="text-[12px] text-[#4F616A] tabular-nums mt-1">
                   {formatDate(proj.startDate)} - {proj.endDate ? formatDate(proj.endDate) : "Hiện tại"}
                 </p>
                 {proj.description && (
@@ -516,7 +516,7 @@ export const JobSeekerProfile = ({
                     <button
                       type="button"
                       onClick={toggleExpand}
-                      className="text-[13px] font-semibold text-[#005F78] hover:text-[#D98218] hover:underline mt-1 cursor-pointer"
+                      className="text-[13px] font-semibold text-[#005F78] hover:text-[#9A5506] hover:underline mt-1 cursor-pointer"
                     >
                       {isExpanded ? "Ẩn bớt" : "Xem thêm"}
                     </button>
@@ -551,7 +551,7 @@ export const JobSeekerProfile = ({
                 <p className="text-[#005F78] font-medium mt-0.5 text-[14px]">
                   Nơi cấp: {cert.issuer}
                 </p>
-                <p className="text-[12px] text-[#6A7C85] tabular-nums mt-1">
+                <p className="text-[12px] text-[#4F616A] tabular-nums mt-1">
                   Ngày cấp: {formatDate(cert.issueDate)}
                   {cert.expiryDate ? ` · Hết hạn: ${formatDate(cert.expiryDate)}` : " · Không thời hạn"}
                 </p>
@@ -584,7 +584,7 @@ export const JobSeekerProfile = ({
                 <p className="text-[#005F78] font-medium mt-0.5 text-[14px]">
                   Đơn vị trao: {aw.issuer || "Chưa cập nhật"}
                 </p>
-                <p className="text-[12px] text-[#6A7C85] tabular-nums mt-1">
+                <p className="text-[12px] text-[#4F616A] tabular-nums mt-1">
                   Ngày nhận: {formatDate(aw.awardDate)}
                 </p>
                 {aw.description && (
@@ -599,7 +599,7 @@ export const JobSeekerProfile = ({
                     <button
                       type="button"
                       onClick={toggleExpand}
-                      className="text-[13px] font-semibold text-[#005F78] hover:text-[#D98218] hover:underline mt-1 cursor-pointer"
+                      className="text-[13px] font-semibold text-[#005F78] hover:text-[#9A5506] hover:underline mt-1 cursor-pointer"
                     >
                       {isExpanded ? "Ẩn bớt" : "Xem thêm"}
                     </button>

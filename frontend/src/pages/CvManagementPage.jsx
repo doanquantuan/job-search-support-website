@@ -152,7 +152,7 @@ export const CvManagementPage = () => {
               >
                 <div className="bg-[#EFF6F8] p-4 rounded-[4px] border border-[#B8D7E2] flex items-center gap-3">
                   <div className="p-2 bg-white text-[#005F78] rounded-[4px] border border-[#D5E2E7]">
-                    <UploadCloud className="w-5 h-5 animate-pulse" />
+                    <UploadCloud className="w-5 h-5" />
                   </div>
 
                   <div className="min-w-0 flex-1 space-y-1.5">
@@ -175,7 +175,7 @@ export const CvManagementPage = () => {
                   <button
                     type="button"
                     onClick={cancelUpload}
-                    className="p-1.5 rounded-[4px] text-[#6A7C85] hover:text-[#152329] hover:bg-white transition-colors cursor-pointer"
+                    className="p-1.5 rounded-[4px] text-[#4F616A] hover:text-[#152329] hover:bg-white transition-colors cursor-pointer"
                     title="Hủy"
                   >
                     <X className="w-4 h-4" />
@@ -205,8 +205,8 @@ export const CvManagementPage = () => {
           {/* Loading Skeleton */}
           {loading && (
             <div className="space-y-3">
-              <div className="h-24 w-full rounded-[4px] bg-slate-100 animate-pulse" />
-              <div className="h-24 w-full rounded-[4px] bg-slate-100 animate-pulse" />
+              <div className="h-24 w-full rounded-[4px] bg-[#F4F7F9]" />
+              <div className="h-24 w-full rounded-[4px] bg-[#F4F7F9]" />
             </div>
           )}
 
@@ -214,7 +214,7 @@ export const CvManagementPage = () => {
           {!loading && (
             <>
               {cvs.length > 0 ? (
-                <div className="space-y-3">
+                <div className="divide-y divide-[#E5E9F0]">
                   <AnimatePresence mode="popLayout">
                     {cvs.map((cv) => {
                       const id = cv.cvId || cv.id;
@@ -226,7 +226,7 @@ export const CvManagementPage = () => {
                           layout
                           variants={listItemEnter}
                           exit="exit"
-                          className="bg-[#FAFBFD] p-5 rounded-[4px] border border-[#D5E2E7] hover:border-[#005F78] flex flex-col sm:flex-row sm:items-center justify-between gap-4 transition-colors"
+                          className="py-4 first:pt-1 last:pb-1 px-2 -mx-2 rounded-[4px] hover:bg-[#FAFBFD] flex flex-col sm:flex-row sm:items-center justify-between gap-4 transition-colors"
                         >
                           <div className="flex items-center gap-4 min-w-0 flex-1">
                             <img src={cvPdfIcon} alt="" className="w-11 h-14 object-contain shrink-0" />
@@ -294,11 +294,11 @@ export const CvManagementPage = () => {
                                 )}
                               </AnimatePresence>
 
-                              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mt-1.5 text-[12px] text-[#6A7C85]">
+                              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mt-1.5 text-[12px] text-[#4F616A]">
                                 <span>Định dạng: <strong className="font-medium text-[#465860]">PDF</strong></span>
-                                <span className="text-slate-300">·</span>
+                                <span className="text-[#4F616A]" aria-hidden="true">·</span>
                                 <span>Dung lượng: <strong className="font-medium text-[#465860]">{formatFileSize(cv.fileSize)}</strong></span>
-                                <span className="text-slate-300">·</span>
+                                <span className="text-[#4F616A]" aria-hidden="true">·</span>
                                 <span>Ngày tải: <strong className="font-medium text-[#465860]">{formatDate(cv.createdAt)}</strong></span>
                               </div>
                             </div>
@@ -348,7 +348,7 @@ export const CvManagementPage = () => {
                   <h3 className="font-semibold text-[#152329] text-[16px] mb-1">
                     Bạn chưa có CV nào
                   </h3>
-                  <p className="text-[13px] text-[#6A7C85] max-w-sm mb-4">
+                  <p className="text-[13px] text-[#4F616A] max-w-sm mb-4">
                     Tải CV đầu tiên để hồ sơ của bạn được hoàn thiện hơn khi ứng tuyển.
                   </p>
                   <Button

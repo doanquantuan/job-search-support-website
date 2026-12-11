@@ -89,7 +89,7 @@ export const SkillsModal = ({
             }}
             onKeyDown={handleKeyDown}
             placeholder="Nhập tên kỹ năng và nhấn Enter..."
-            className="flex-1 h-10 px-3 rounded-[4px] border border-[#D5E2E7] bg-white text-[14px] text-[#152329] placeholder:text-[#6A7C85] focus:outline-none focus:border-[#005F78]"
+            className="flex-1 h-10 px-3 rounded-[4px] border border-[#D5E2E7] bg-white text-[14px] text-[#152329] placeholder:text-[#4F616A] focus:outline-none focus:border-[#005F78]"
           />
           <button
             type="button"
@@ -109,7 +109,7 @@ export const SkillsModal = ({
           </label>
           <div className="flex flex-wrap gap-2 p-3 bg-[#F7FAFB] rounded-[4px] min-h-[90px] max-h-40 overflow-y-auto border border-[#D5E2E7]">
             {skills.length === 0 ? (
-              <span className="text-[13px] text-[#6A7C85] italic m-auto">
+              <span className="text-[13px] text-[#4F616A] italic m-auto">
                 Chưa có kỹ năng nào. Nhập phía trên để thêm.
               </span>
             ) : (
@@ -134,7 +134,7 @@ export const SkillsModal = ({
         </div>
 
         <div>
-          <label className="block text-[12px] font-semibold text-[#6A7C85] uppercase tracking-wide mb-2">
+          <label className="block text-[12px] font-semibold text-[#4F616A] mb-2">
             Gợi ý phổ biến
           </label>
           <div className="flex flex-wrap gap-1.5">

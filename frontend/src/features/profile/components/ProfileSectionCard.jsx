@@ -70,7 +70,7 @@ export const ProfileSectionCard = ({
                         <button
                           type="button"
                           onClick={() => onEdit(item)}
-                          className="p-1.5 rounded-[4px] text-[#6A7C85] hover:text-[#005F78] hover:bg-[#EFF6F8] transition-colors cursor-pointer"
+                          className="p-1.5 rounded-[4px] text-[#4F616A] hover:text-[#005F78] hover:bg-[#EFF6F8] transition-colors cursor-pointer"
                           title="Sửa"
                           aria-label="Sửa"
                         >
@@ -81,7 +81,7 @@ export const ProfileSectionCard = ({
                         <button
                           type="button"
                           onClick={() => onDelete(item)}
-                          className="p-1.5 rounded-[4px] text-[#6A7C85] hover:text-[#C83E2B] hover:bg-red-50 transition-colors cursor-pointer"
+                          className="p-1.5 rounded-[4px] text-[#4F616A] hover:text-[#C83E2B] hover:bg-red-50 transition-colors cursor-pointer"
                           title="Xóa"
                           aria-label="Xóa"
                         >
@@ -96,7 +96,7 @@ export const ProfileSectionCard = ({
           </AnimatePresence>
         </div>
       ) : (
-        <p className="text-[14px] text-[#6A7C85]">
+        <p className="text-[14px] text-[#4F616A]">
           {emptyText || `Chưa có thông tin ${title.toLowerCase()}.`}
         </p>
       )}
