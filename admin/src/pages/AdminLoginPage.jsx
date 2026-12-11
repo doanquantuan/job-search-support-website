@@ -191,7 +191,7 @@ export function AdminLoginPage() {
               className="inline-flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground transition-colors font-medium"
             >
               <ArrowLeft className="h-3 w-3" />
-              <span>Quay lại cổng người dùng (Port 3000)</span>
+              <span>Quay lại cổng người dùng</span>
             </a>
           </div>
         </div>

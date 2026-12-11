@@ -149,9 +149,9 @@ export function DashboardPage() {
       {/* Page Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight">Tổng quan quản trị</h1>
+          <h1 className="text-2xl font-semibold tracking-tight">Tổng quan quản trị</h1>
           <p className="text-xs text-muted-foreground mt-0.5">
-            Dữ liệu thống kê thời gian thực từ API Gateway và các dịch vụ vi mô
+            Theo dõi hoạt động người dùng, hồ sơ doanh nghiệp, việc làm và báo cáo vi phạm
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -176,8 +176,8 @@ export function DashboardPage() {
 
       {/* Success Notification */}
       {actionSuccess && (
-        <div className="flex items-center gap-2 p-3 rounded-lg bg-emerald-500/10 border border-emerald-500/20 text-emerald-600 dark:text-emerald-400 text-xs font-medium">
-          <CheckCircle2 className="h-4 w-4 shrink-0" />
+        <div className="flex items-center gap-2 p-3 rounded-lg bg-[#F0F9F3] border border-[#B7E1C4] text-[#166534] dark:bg-emerald-950/40 dark:border-emerald-800 dark:text-emerald-300 text-xs font-medium">
+          <CheckCircle2 className="h-4 w-4 text-[#1E7B44] dark:text-emerald-400 shrink-0" />
           <span>{actionSuccess}</span>
         </div>
       )}
@@ -187,7 +187,7 @@ export function DashboardPage() {
         {/* Total Users */}
         <Card className="shadow-xs border-border/80">
           <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+            <CardTitle className="text-[13px] font-medium text-muted-foreground">
               Tổng người dùng
             </CardTitle>
             <div className="p-2 rounded-lg bg-primary/10 text-primary">
@@ -195,15 +195,15 @@ export function DashboardPage() {
             </div>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold tracking-tight">
+            <div className="text-2xl font-semibold tracking-tight tabular-nums">
               {loading ? "..." : formatNumber(stats.totalUsers)}
             </div>
-            <p className="text-[11px] text-muted-foreground mt-1 flex items-center gap-1 font-medium">
-              <span className="text-emerald-600 dark:text-emerald-400 inline-flex items-center">
-                <ArrowUpRight className="h-3 w-3" />
-                Thời gian thực
+            <p className="text-[12px] text-muted-foreground mt-1 flex items-center gap-1 font-medium">
+              <span className="text-[#1E7B44] dark:text-emerald-400 inline-flex items-center gap-0.5">
+                <ArrowUpRight className="h-3.5 w-3.5" />
+                Đang hoạt động
               </span>
-              <span>từ User Service</span>
+              <span>trên hệ thống</span>
             </p>
           </CardContent>
         </Card>
@@ -211,19 +211,19 @@ export function DashboardPage() {
         {/* Pending Verification */}
         <Card className="shadow-xs border-border/80">
           <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+            <CardTitle className="text-[13px] font-medium text-muted-foreground">
               Công ty chờ xác thực
             </CardTitle>
-            <div className="p-2 rounded-lg bg-amber-500/10 text-amber-600 dark:text-amber-400">
+            <div className="p-2 rounded-lg bg-[#FEF5E7] dark:bg-amber-500/10 text-[#9A5506] dark:text-amber-400">
               <Building2 className="h-4 w-4" />
             </div>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold tracking-tight text-amber-600 dark:text-amber-400">
+            <div className="text-2xl font-semibold tracking-tight tabular-nums text-[#9A5506] dark:text-amber-400">
               {loading ? "..." : formatNumber(stats.pendingCompanies)}
             </div>
-            <p className="text-[11px] text-muted-foreground mt-1 flex items-center gap-1 font-medium">
-              <Clock className="h-3 w-3 text-amber-500" />
+            <p className="text-[12px] text-muted-foreground mt-1 flex items-center gap-1 font-medium">
+              <Clock className="h-3.5 w-3.5 text-[#9A5506] dark:text-amber-400" />
               <span>Hồ sơ GPKD đang chờ xác thực</span>
             </p>
           </CardContent>
@@ -232,22 +232,23 @@ export function DashboardPage() {
         {/* Total Jobs */}
         <Card className="shadow-xs border-border/80">
           <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+            <CardTitle className="text-[13px] font-medium text-muted-foreground">
               Tin tuyển dụng
             </CardTitle>
-            <div className="p-2 rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
+            <div className="p-2 rounded-lg bg-[#F0F9F3] dark:bg-emerald-500/10 text-[#1E7B44] dark:text-emerald-400">
               <Briefcase className="h-4 w-4" />
             </div>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold tracking-tight">
+            <div className="text-2xl font-semibold tracking-tight tabular-nums">
               {loading ? "..." : formatNumber(stats.totalJobs)}
             </div>
-            <p className="text-[11px] text-muted-foreground mt-1 flex items-center gap-1 font-medium">
-              <span className="text-emerald-600 dark:text-emerald-400 inline-flex items-center">
-                <ArrowUpRight className="h-3 w-3" />
-                Từ Job Service
+            <p className="text-[12px] text-muted-foreground mt-1 flex items-center gap-1 font-medium">
+              <span className="text-[#1E7B44] dark:text-emerald-400 inline-flex items-center gap-0.5">
+                <ArrowUpRight className="h-3.5 w-3.5" />
+                Đang hiển thị
               </span>
+              <span>trên toàn hệ thống</span>
             </p>
           </CardContent>
         </Card>
@@ -255,7 +256,7 @@ export function DashboardPage() {
         {/* Violations / Reports */}
         <Card className="shadow-xs border-border/80">
           <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+            <CardTitle className="text-[13px] font-medium text-muted-foreground">
               Báo cáo vi phạm
             </CardTitle>
             <div className="p-2 rounded-lg bg-destructive/10 text-destructive">
@@ -263,10 +264,10 @@ export function DashboardPage() {
             </div>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold tracking-tight text-destructive">
+            <div className="text-2xl font-semibold tracking-tight tabular-nums text-destructive">
               {loading ? "..." : formatNumber(stats.totalReports)}
             </div>
-            <p className="text-[11px] text-muted-foreground mt-1 flex items-center gap-1 font-medium">
+            <p className="text-[12px] text-muted-foreground mt-1 flex items-center gap-1 font-medium">
               <span>Tin tuyển dụng bị người dùng báo cáo</span>
             </p>
           </CardContent>
@@ -285,7 +286,7 @@ export function DashboardPage() {
                   Thống kê số lượt nộp CV và số việc làm mới trong 6 tháng gần nhất
                 </CardDescription>
               </div>
-              <Badge variant="outline" className="text-[11px] font-mono">
+              <Badge variant="outline" className="text-[12px]">
                 6 Tháng
               </Badge>
             </div>
@@ -300,13 +301,13 @@ export function DashboardPage() {
                       <stop offset="95%" stopColor="hsl(var(--primary))" stopOpacity={0} />
                     </linearGradient>
                     <linearGradient id="colorJobs" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="5%" stopColor="#10b981" stopOpacity={0.3} />
-                      <stop offset="95%" stopColor="#10b981" stopOpacity={0} />
+                      <stop offset="5%" stopColor="#1E7B44" stopOpacity={0.3} />
+                      <stop offset="95%" stopColor="#1E7B44" stopOpacity={0} />
                     </linearGradient>
                   </defs>
                   <CartesianGrid strokeDasharray="3 3" className="stroke-border/50" />
-                  <XAxis dataKey="month" tickLine={false} axisLine={false} tick={{ fontSize: 11 }} />
-                  <YAxis tickLine={false} axisLine={false} tick={{ fontSize: 11 }} />
+                  <XAxis dataKey="month" tickLine={false} axisLine={false} tick={{ fontSize: 12 }} />
+                  <YAxis tickLine={false} axisLine={false} tick={{ fontSize: 12 }} />
                   <Tooltip
                     contentStyle={{
                       backgroundColor: "hsl(var(--card))",
@@ -329,7 +330,7 @@ export function DashboardPage() {
                     type="monotone"
                     dataKey="jobs"
                     name="Việc làm mới"
-                    stroke="#10b981"
+                    stroke="#1E7B44"
                     strokeWidth={2}
                     fillOpacity={1}
                     fill="url(#colorJobs)"
@@ -372,7 +373,7 @@ export function DashboardPage() {
                 ) : pendingCompanies.length === 0 ? (
                   <TableRow>
                     <TableCell colSpan={2} className="h-32 text-center text-xs text-muted-foreground">
-                      <CheckCircle2 className="h-6 w-6 mx-auto mb-1 text-emerald-500" />
+                      <CheckCircle2 className="h-6 w-6 mx-auto mb-1 text-[#1E7B44] dark:text-emerald-400" />
                       Hiện tại không có hồ sơ nào chờ xác thực!
                     </TableCell>
                   </TableRow>
@@ -386,8 +387,8 @@ export function DashboardPage() {
                           <div className="font-semibold text-xs text-foreground max-w-[200px] truncate">
                             {compName}
                           </div>
-                          <div className="text-[11px] text-muted-foreground flex items-center gap-2 mt-0.5">
-                            <span className="font-mono">MST: {c.taxCode || "---"}</span>
+                          <div className="text-[12px] text-muted-foreground flex items-center gap-2 mt-0.5">
+                            <span className="tabular-nums">MST: {c.taxCode || "---"}</span>
                             <span>•</span>
                             <span>{c.province || c.location || "Việt Nam"}</span>
                           </div>
@@ -397,7 +398,7 @@ export function DashboardPage() {
                             size="sm"
                             variant="outline"
                             onClick={() => handleQuickApprove(compId, compName)}
-                            className="h-7 text-xs border-emerald-500/40 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/10 font-semibold gap-1"
+                            className="h-7 text-xs border-[#B7E1C4] bg-white text-[#1E7B44] hover:bg-[#F0F9F3] dark:bg-transparent dark:border-emerald-700 dark:text-emerald-400 dark:hover:bg-emerald-950/50 font-semibold gap-1"
                           >
                             <CheckCircle2 className="h-3.5 w-3.5" />
                             <span>Xác thực</span>

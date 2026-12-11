@@ -12,6 +12,7 @@ import {
   ChevronLeft,
   ChevronRight,
   ShieldAlert,
+  X,
 } from "lucide-react";
 import {
   Card,
@@ -90,7 +91,7 @@ export function ReportsManagementPage() {
       console.error("Lỗi khi tải danh sách báo cáo vi phạm:", err);
       setError(
         err.response?.data?.message ||
-        "Không thể kết nối đến Job Report Service qua API Gateway. Vui lòng kiểm tra backend."
+        "Không thể kết nối đến máy chủ. Vui lòng kiểm tra lại kết nối và thử lại."
       );
     } finally {
       setLoading(false);
@@ -155,9 +156,9 @@ export function ReportsManagementPage() {
       {/* Title */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight">Xử lý báo cáo vi phạm</h1>
+          <h1 className="text-2xl font-semibold tracking-tight">Xử lý báo cáo vi phạm</h1>
           <p className="text-xs text-muted-foreground mt-0.5">
-            Xem xét và giải quyết các khiếu nại, tin tuyển dụng lừa đảo do ứng viên phản ánh
+            Xem xét và giải quyết các khiếu nại, tin tuyển dụng có dấu hiệu lừa đảo do ứng viên phản ánh
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -166,7 +167,7 @@ export function ReportsManagementPage() {
             size="sm"
             onClick={fetchReports}
             disabled={loading}
-            className="h-9 gap-1.5 text-xs shadow-xs"
+            className="h-9 gap-1.5 text-xs"
           >
             <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
             <span>Làm mới</span>
@@ -176,8 +177,8 @@ export function ReportsManagementPage() {
 
       {/* Success Notification */}
       {actionSuccess && (
-        <div className="flex items-center gap-2 p-3 rounded-lg bg-emerald-500/10 border border-emerald-500/20 text-emerald-600 dark:text-emerald-400 text-xs font-medium">
-          <CheckCircle2 className="h-4 w-4 shrink-0" />
+        <div className="flex items-center gap-2 p-3 rounded-lg bg-[#F0F9F3] border border-[#B7E1C4] text-[#166534] dark:bg-emerald-950/40 dark:border-emerald-800 dark:text-emerald-300 text-xs font-medium">
+          <CheckCircle2 className="h-4 w-4 shrink-0 text-[#1E7B44] dark:text-emerald-400" />
           <span>{actionSuccess}</span>
         </div>
       )}
@@ -196,11 +197,11 @@ export function ReportsManagementPage() {
       )}
 
       {/* Filter Tabs */}
-      <Card className="shadow-xs border-border/80">
+      <Card className="border-border/80">
         <CardContent className="p-3.5 sm:p-4">
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 flex-wrap">
             <span className="text-xs text-muted-foreground font-medium shrink-0">Trạng thái:</span>
-            <div className="flex items-center gap-1 bg-muted/60 p-1 rounded-lg border border-border text-xs">
+            <div className="flex items-center gap-1 bg-card p-1 rounded-lg border border-border text-xs flex-wrap">
               {[
                 { key: "PENDING", label: "Chờ xử lý" },
                 { key: "INVESTIGATING", label: "Đang kiểm tra" },
@@ -215,10 +216,10 @@ export function ReportsManagementPage() {
                     setStatusFilter(item.key);
                     setPagination((p) => ({ ...p, page: 1 }));
                   }}
-                  className={`px-2.5 py-1 rounded-md text-xs font-medium transition-all ${
+                  className={`px-2.5 py-1 rounded-md text-xs transition-colors cursor-pointer ${
                     statusFilter === item.key
-                      ? "bg-background text-foreground shadow-xs font-semibold"
-                      : "text-muted-foreground hover:text-foreground"
+                      ? "bg-primary text-primary-foreground font-semibold"
+                      : "font-medium text-foreground/80 hover:bg-muted/50 hover:text-foreground"
                   }`}
                 >
                   {item.label}
@@ -230,13 +231,13 @@ export function ReportsManagementPage() {
       </Card>
 
       {/* Reports Table */}
-      <Card className="shadow-xs border-border/80 overflow-hidden">
+      <Card className="border-border/80 overflow-hidden">
         <CardHeader className="p-4 border-b border-border/60 flex flex-row items-center justify-between">
           <div>
             <CardTitle className="text-sm font-semibold">
               Danh sách khiếu nại ({pagination.total})
             </CardTitle>
-            <CardDescription className="text-xs mt-0.5">
+            <CardDescription className="text-xs mt-0.5 tabular-nums">
               Trang {pagination.page} / {pagination.totalPages}
             </CardDescription>
           </div>
@@ -250,7 +251,7 @@ export function ReportsManagementPage() {
                 <TableHead className="text-xs font-semibold">Mô tả chi tiết</TableHead>
                 <TableHead className="text-xs font-semibold">Trạng thái</TableHead>
                 <TableHead className="text-xs font-semibold">Thời gian</TableHead>
-                <TableHead className="text-xs font-semibold text-right">Xử lý</TableHead>
+                <TableHead className="text-xs font-semibold text-center w-[140px]">Thao tác</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -259,7 +260,7 @@ export function ReportsManagementPage() {
                   <TableCell colSpan={6} className="h-40 text-center">
                     <div className="flex flex-col items-center justify-center gap-2 text-xs text-muted-foreground">
                       <RefreshCw className="h-5 w-5 animate-spin text-primary" />
-                      <span>Đang nạp dữ liệu báo cáo từ Job Service...</span>
+                      <span>Đang tải danh sách báo cáo vi phạm...</span>
                     </div>
                   </TableCell>
                 </TableRow>
@@ -273,19 +274,21 @@ export function ReportsManagementPage() {
                 reports.map((r) => {
                   const reportId = r.reportId || r.id;
                   const isPending = r.status === "PENDING";
+                  const isInvestigating = r.status === "INVESTIGATING";
                   const isResolved = r.status === "RESOLVED";
+                  const isRejected = r.status === "REJECTED";
 
                   return (
                     <TableRow key={reportId} className="hover:bg-muted/30">
                       <TableCell>
                         <div className="font-semibold text-xs text-foreground max-w-xs line-clamp-1">
-                          {r.jobPost?.title || `Tin ID: ${r.jobId?.slice(0, 8)}...`}
+                          {r.jobPost?.title || `Tin tuyển dụng #${r.jobId?.slice(0, 8)}`}
                         </div>
                         <a
                           href={`http://localhost:3000/jobs/${r.jobId}`}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1 text-[11px] text-primary hover:underline mt-0.5"
+                          className="inline-flex items-center gap-1 text-[12px] text-primary hover:underline mt-0.5"
                         >
                           <span>Mở bài đăng</span>
                           <ExternalLink className="h-3 w-3" />
@@ -293,7 +296,7 @@ export function ReportsManagementPage() {
                       </TableCell>
 
                       <TableCell>
-                        <Badge variant="destructive" className="text-[10px]">
+                        <Badge variant="destructive" className="text-[12px]">
                           {r.reason}
                         </Badge>
                       </TableCell>
@@ -301,35 +304,43 @@ export function ReportsManagementPage() {
                       <TableCell className="text-xs text-muted-foreground max-w-sm">
                         <p className="line-clamp-2">{r.description || "Không có mô tả kèm theo."}</p>
                         {r.adminNote && (
-                          <p className="text-[11px] text-foreground font-medium mt-1">
-                            Ghi chú Admin: {r.adminNote}
+                          <p className="text-[12px] text-foreground font-medium mt-1">
+                            Ghi chú quản trị viên: {r.adminNote}
                           </p>
                         )}
                       </TableCell>
 
                       <TableCell>
                         {isPending ? (
-                          <Badge variant="warning" className="text-[10px] gap-1">
+                          <Badge variant="warning" className="text-[12px] gap-1">
                             <Clock className="h-3 w-3" />
                             Chờ giải quyết
                           </Badge>
+                        ) : isInvestigating ? (
+                          <Badge variant="info" className="text-[12px]">
+                            Đang kiểm tra
+                          </Badge>
                         ) : isResolved ? (
-                          <Badge variant="success" className="text-[10px] gap-1">
+                          <Badge variant="success" className="text-[12px] gap-1">
                             <CheckCircle2 className="h-3 w-3" />
                             Đã xử lý
                           </Badge>
+                        ) : isRejected ? (
+                          <Badge variant="outline" className="text-[12px] text-foreground/80">
+                            Đã bác bỏ
+                          </Badge>
                         ) : (
-                          <Badge variant="secondary" className="text-[10px]">
+                          <Badge variant="secondary" className="text-[12px]">
                             {r.status}
                           </Badge>
                         )}
                       </TableCell>
 
-                      <TableCell className="text-xs text-muted-foreground font-mono">
+                      <TableCell className="text-xs text-muted-foreground tabular-nums whitespace-nowrap">
                         {formatDate(r.reportedAt || r.createdAt)}
                       </TableCell>
 
-                      <TableCell className="text-right">
+                      <TableCell className="text-center whitespace-nowrap">
                         {isPending ? (
                           <Button
                             size="sm"
@@ -339,7 +350,7 @@ export function ReportsManagementPage() {
                               setActionStatus("RESOLVED");
                               setAdminNote("");
                             }}
-                            className="h-7 text-xs border-primary/30 text-primary hover:bg-primary/10 font-semibold"
+                            className="h-7 text-xs border-primary/40 text-primary hover:bg-primary/10 font-semibold"
                           >
                             Xử lý
                           </Button>
@@ -352,7 +363,7 @@ export function ReportsManagementPage() {
                               setActionStatus("REJECTED");
                               setAdminNote(r.adminNote || "");
                             }}
-                            className="h-7 text-xs text-muted-foreground"
+                            className="h-7 text-xs text-foreground/80 hover:text-foreground"
                           >
                             Cập nhật lại
                           </Button>
@@ -398,49 +409,59 @@ export function ReportsManagementPage() {
 
       {/* Action Dialog */}
       {selectedReport && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-background/80 backdrop-blur-xs">
-          <Card className="w-full max-w-md shadow-2xl border-border">
-            <CardHeader className="pb-3">
-              <div className="flex items-center gap-2">
-                <div className="p-2 rounded-lg bg-primary/10 text-primary">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#152329]/50">
+          <Card className="w-full max-w-md shadow-lg border-border overflow-hidden">
+            <CardHeader className="pb-3 flex flex-row items-start justify-between gap-2">
+              <div className="flex items-center gap-2.5">
+                <div className="p-2 rounded-lg bg-primary/10 text-primary shrink-0">
                   <ShieldAlert className="h-5 w-5" />
                 </div>
                 <div>
                   <CardTitle className="text-sm font-semibold">
                     Cập nhật kết quả xử lý báo cáo
                   </CardTitle>
-                  <CardDescription className="text-xs">
+                  <CardDescription className="text-xs mt-0.5">
                     Lý do: <span className="font-semibold text-foreground">{selectedReport.reason}</span>
                   </CardDescription>
                 </div>
               </div>
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={() => setSelectedReport(null)}
+                className="h-7 w-7 p-0 rounded-md text-foreground/70 hover:text-foreground shrink-0"
+                aria-label="Đóng"
+              >
+                <X className="h-4 w-4" />
+              </Button>
             </CardHeader>
             <form onSubmit={handleConfirmReportAction}>
               <CardContent className="space-y-3 pt-0">
                 <div className="space-y-1.5">
-                  <label className="text-xs font-semibold block">Quyết định xử lý:</label>
+                  <label className="text-xs font-semibold block">Quyết định xử lý</label>
                   <div className="grid grid-cols-2 gap-2">
                     <button
                       type="button"
                       onClick={() => setActionStatus("RESOLVED")}
-                      className={`p-2 rounded-lg border text-xs font-semibold transition-all ${
+                      className={`p-2 rounded-lg border text-xs font-semibold transition-colors cursor-pointer ${
                         actionStatus === "RESOLVED"
-                          ? "border-emerald-500 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
-                          : "border-border text-muted-foreground hover:bg-muted"
+                          ? "border-[#B7E1C4] bg-[#F0F9F3] text-[#166534] dark:border-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300"
+                          : "border-border text-foreground/80 hover:bg-muted"
                       }`}
                     >
-                      Xác nhận vi phạm (RESOLVED)
+                      Xác nhận vi phạm
                     </button>
                     <button
                       type="button"
                       onClick={() => setActionStatus("REJECTED")}
-                      className={`p-2 rounded-lg border text-xs font-semibold transition-all ${
+                      className={`p-2 rounded-lg border text-xs font-semibold transition-colors cursor-pointer ${
                         actionStatus === "REJECTED"
                           ? "border-primary bg-primary/10 text-primary"
-                          : "border-border text-muted-foreground hover:bg-muted"
+                          : "border-border text-foreground/80 hover:bg-muted"
                       }`}
                     >
-                      Bác bỏ khiếu nại (REJECTED)
+                      Bác bỏ khiếu nại
                     </button>
                   </div>
                 </div>
@@ -455,18 +476,18 @@ export function ReportsManagementPage() {
                       className="mt-0.5 h-4 w-4 rounded-sm text-destructive focus:ring-destructive accent-destructive"
                     />
                     <label htmlFor="alsoDeleteJob" className="text-xs font-medium cursor-pointer">
-                      Đồng thời gỡ bỏ tin tuyển dụng này khỏi hệ thống (Xóa bài đăng vi phạm)
+                      Đồng thời gỡ bỏ tin tuyển dụng này khỏi hệ thống
                     </label>
                   </div>
                 )}
 
-                <div className="space-y-1">
-                  <label className="text-xs font-semibold block">Ghi chú của Admin:</label>
+                <div className="space-y-1.5">
+                  <label className="text-xs font-semibold block">Ghi chú của quản trị viên</label>
                   <textarea
                     placeholder="VD: Đã xác minh bài đăng vi phạm và gỡ bỏ / Bài đăng hợp lệ..."
                     value={adminNote}
                     onChange={(e) => setAdminNote(e.target.value)}
-                    className="w-full min-h-[70px] p-2.5 text-xs rounded-md bg-muted/40 border border-border focus:ring-1 focus:ring-primary outline-hidden"
+                    className="w-full min-h-[70px] p-2.5 text-[13px] rounded-md bg-card border border-border focus:outline-none focus:border-primary"
                   />
                 </div>
               </CardContent>
