@@ -14,7 +14,7 @@ export const EmptyState = ({
     >
       {title && <p className="text-[16px] font-semibold text-[#152329]">{title}</p>}
       {description && (
-        <p className="text-[14px] text-[#6A7C85] max-w-md mx-auto leading-relaxed">
+        <p className="text-[14px] text-[#4F616A] max-w-md mx-auto leading-relaxed">
           {description}
         </p>
       )}
@@ -34,7 +34,7 @@ export const JobRowSkeleton = ({ count = 5 }) => {
     <div className="divide-y divide-slate-200 bg-white">
       {Array.from({ length: count }).map((_, i) => (
         <div key={i} className="flex items-start gap-3.5 px-4 py-3.5 animate-pulse">
-          <div className="w-11 h-11 rounded-lg bg-slate-200/80 shrink-0" />
+          <div className="w-11 h-11 rounded-[4px] bg-slate-200/80 shrink-0" />
           <div className="flex-1 space-y-2">
             <div className="h-4 bg-slate-200 rounded w-2/3" />
             <div className="h-3 bg-slate-100 rounded w-1/2" />

@@ -67,14 +67,14 @@ export const SelectDropdown = ({
           {Icon && (
             <Icon
               className={`w-4 h-4 shrink-0 ${
-                isPillInline ? 'text-[#005F78]' : active ? 'text-[#005F78]' : 'text-[#6A7C85]'
+                isPillInline ? 'text-[#005F78]' : active ? 'text-[#005F78]' : 'text-[#4F616A]'
               }`}
             />
           )}
           <span className="truncate">
             {prefixLabel ? (
               <>
-                <span className="font-normal text-[#6A7C85]">{prefixLabel} </span>
+                <span className="font-normal text-[#4F616A]">{prefixLabel} </span>
                 <strong className="font-semibold text-[#152329]">{displayLabel}</strong>
               </>
             ) : (
@@ -83,7 +83,7 @@ export const SelectDropdown = ({
           </span>
         </span>
         <ChevronDown
-          className={`w-3.5 h-3.5 shrink-0 text-[#6A7C85] transition-transform duration-150 ${
+          className={`w-3.5 h-3.5 shrink-0 text-[#4F616A] transition-transform duration-150 ${
             open ? 'rotate-180 text-[#005F78]' : ''
           }`}
         />
@@ -115,7 +115,7 @@ export const SelectDropdown = ({
                 }`}
               >
                 <span className="truncate">{opt.label}</span>
-                {isSelected && <Check className="w-3.5 h-3.5 text-[#D98218] shrink-0" />}
+                {isSelected && <Check className="w-3.5 h-3.5 text-[#9A5506] shrink-0" />}
               </button>
             );
           })}

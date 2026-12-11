@@ -117,7 +117,7 @@ export const ProfileSidebar = ({
         <nav className="space-y-4">
           {navSections.map((section) => (
             <div key={section.title} className="space-y-1">
-              <h3 className="text-[12px] font-semibold text-[#6A7C85] px-3 uppercase tracking-wider mb-1.5">
+              <h3 className="text-[12px] font-semibold text-[#4F616A] px-3 mb-1.5">
                 {section.title}
               </h3>
 
@@ -142,7 +142,7 @@ export const ProfileSidebar = ({
                         <div className="flex items-center gap-2.5 min-w-0">
                           <Icon
                             className={`w-[18px] h-[18px] flex-shrink-0 ${
-                              isActive ? "text-[#005F78]" : "text-[#6A7C85]"
+                              isActive ? "text-[#005F78]" : "text-[#4F616A]"
                             }`}
                           />
                           <span className="truncate">{item.label}</span>
@@ -181,7 +181,7 @@ export const ProfileSidebar = ({
               className="toggle toggle-primary toggle-sm"
             />
           </div>
-          <p className="text-[12px] text-[#6A7C85] leading-relaxed">
+          <p className="text-[12px] text-[#4F616A] leading-relaxed">
             {allowSearch
               ? "Hồ sơ đang bật trạng thái sẵn sàng nhận lời mời."
               : "Đang tắt hiển thị với nhà tuyển dụng."}

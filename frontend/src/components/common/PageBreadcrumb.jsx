@@ -12,13 +12,13 @@ export const PageBreadcrumb = ({ items = [], className = '' }) => {
   return (
     <nav
       aria-label="Breadcrumb"
-      className={`flex items-center gap-1.5 text-[13px] text-[#6A7C85] overflow-hidden ${className}`}
+      className={`flex items-center gap-1.5 text-[13px] text-[#4F616A] overflow-hidden ${className}`}
     >
       {items.map((item, idx) => {
         const isLast = idx === items.length - 1;
         return (
           <React.Fragment key={`${item.label}-${idx}`}>
-            {idx > 0 && <ChevronRight className="w-3.5 h-3.5 shrink-0 text-slate-300" />}
+            {idx > 0 && <ChevronRight className="w-3.5 h-3.5 shrink-0 text-[#4F616A]" />}
             {isLast || !item.to ? (
               <span className="font-semibold text-[#152329] truncate">{item.label}</span>
             ) : (

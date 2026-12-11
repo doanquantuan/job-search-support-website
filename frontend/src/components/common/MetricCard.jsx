@@ -5,7 +5,7 @@ import { ArrowUpRight, TrendingUp, TrendingDown, Minus } from "lucide-react";
 const VALUE_ACCENT = {
   blue: "text-[#005F78]",
   emerald: "text-[#1E7B44]",
-  amber: "text-[#D98218]",
+  amber: "text-[#9A5506]",
   rose: "text-[#C83E2B]",
   purple: "text-[#152329]",
   neutral: "text-[#152329]",
@@ -33,7 +33,7 @@ export const MetricCard = ({
       onClick={onClick}
     >
       <div className="flex items-center justify-between gap-2">
-        <span className="text-[13px] font-medium text-[#6A7C85] line-clamp-1">
+        <span className="text-[13px] font-medium text-[#4F616A] line-clamp-1">
           {title}
         </span>
         {Icon && <Icon className="w-4 h-4 text-[#005F78] shrink-0" />}
@@ -41,16 +41,16 @@ export const MetricCard = ({
 
       <div className="mt-2.5">
         <div className="flex items-baseline gap-2">
-          <p className={`text-[26px] leading-[32px] font-bold tabular-nums tracking-tight ${valueAccent}`}>
+          <p className={`text-[26px] leading-[32px] font-semibold tabular-nums tracking-tight ${valueAccent}`}>
             {value}
           </p>
           {link && (
-            <ArrowUpRight className="w-4 h-4 text-[#6A7C85] group-hover:text-[#005F78] transition-colors" />
+            <ArrowUpRight className="w-4 h-4 text-[#4F616A] group-hover:text-[#005F78] transition-colors" />
           )}
         </div>
 
         {(change || subtext) && (
-          <div className="text-[12px] text-[#6A7C85] mt-1.5 flex items-center gap-1.5">
+          <div className="text-[12px] text-[#4F616A] mt-1.5 flex items-center gap-1.5">
             {change && (
               <span
                 className={`font-semibold inline-flex items-center gap-0.5 tabular-nums ${
@@ -58,7 +58,7 @@ export const MetricCard = ({
                     ? "text-[#1E7B44]"
                     : changeType === "negative"
                     ? "text-[#C83E2B]"
-                    : "text-[#6A7C85]"
+                    : "text-[#4F616A]"
                 }`}
               >
                 {changeType === "positive" && <TrendingUp className="w-3.5 h-3.5" />}

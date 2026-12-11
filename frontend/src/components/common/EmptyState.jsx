@@ -14,12 +14,12 @@ export const EmptyState = ({
     <div
       className={`bg-white rounded-[4px] border border-[#D5E2E7] p-8 sm:p-12 text-center flex flex-col items-center justify-center space-y-3 ${className}`}
     >
-      <Icon className="w-8 h-8 text-[#94A3B8]" />
+      <Icon className="w-8 h-8 text-[#4F616A]" />
 
       <div className="max-w-md space-y-1">
-        <h4 className="font-semibold text-[16px] text-[#152329]">{title}</h4>
+        <h3 className="font-semibold text-[16px] text-[#152329]">{title}</h3>
         {description && (
-          <p className="text-[13px] text-[#6A7C85] leading-relaxed">
+          <p className="text-[13px] text-[#4F616A] leading-relaxed">
             {description}
           </p>
         )}

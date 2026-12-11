@@ -98,13 +98,13 @@ export const StatusTrack = ({
                       ? "font-semibold text-[#152329]"
                       : isCompleted
                         ? "font-medium text-[#465860]"
-                        : "text-[#9CA3AF]"
+                        : "text-[#4F616A]"
                   }`}
                 >
                   {stepLabel}
                 </p>
                 {histEntry?.timestamp && (
-                  <p className="text-[11px] text-[#6A7C85] mt-0.5 tabular-nums">
+                  <p className="text-[11px] text-[#4F616A] mt-0.5 tabular-nums">
                     {histEntry.timestamp}
                   </p>
                 )}

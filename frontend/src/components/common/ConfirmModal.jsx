@@ -24,7 +24,7 @@ export const ConfirmModal = ({
     <Modal isOpen={isOpen} onClose={onClose} title={title} maxWidth="max-w-md">
       <div className="space-y-4">
         <div className="flex items-start gap-3.5">
-          <div className="p-3 rounded-[4px] bg-red-50 border border-red-200 text-[#C83E2B] shrink-0">
+          <div className="p-3 rounded-[4px] bg-[#FEF2F2] border border-[#FECACA] text-[#C83E2B] shrink-0">
             <Icon className="w-5 h-5" />
           </div>
           <div className="space-y-1">

@@ -34,7 +34,7 @@ export const PillSearchBar = ({
           onChange={(e) => onKeywordChange?.(e.target.value)}
           onFocus={onKeywordFocus}
           placeholder={placeholder}
-          className="w-full h-9 pr-8 text-[14px] sm:text-[15px] leading-[22px] text-[#152329] placeholder:text-[#6A7C85] bg-transparent focus:outline-none"
+          className="w-full h-9 pr-8 text-[14px] sm:text-[15px] leading-[22px] text-[#152329] placeholder:text-[#4F616A] bg-transparent focus:outline-none"
         />
         {keyword && (
           <button
@@ -73,7 +73,7 @@ export const PillSearchBar = ({
               onChange={(e) => onLocationChange?.(e.target.value)}
               placeholder={locationPlaceholder}
               aria-label="Địa điểm"
-              className="w-full h-9 bg-transparent text-[#152329] placeholder:text-[#6A7C85] text-[14px] focus:outline-none"
+              className="w-full h-9 bg-transparent text-[#152329] placeholder:text-[#4F616A] text-[14px] focus:outline-none"
             />
           </div>
         )}
@@ -81,7 +81,7 @@ export const PillSearchBar = ({
 
       <button
         type="submit"
-        className="h-9 px-6 rounded-[48px] bg-[#D98218] hover:bg-[#BF6F0E] text-white font-medium text-[14px] leading-[20px] transition-colors shrink-0 cursor-pointer"
+        className="h-9 px-6 rounded-[48px] bg-[#D98218] hover:bg-[#BF6F0E] text-[#152329] font-semibold text-[14px] leading-[20px] transition-colors shrink-0 cursor-pointer"
       >
         {submitLabel}
       </button>

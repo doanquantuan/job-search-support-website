@@ -43,10 +43,10 @@ export const FilterTabs = ({
             <span>{tab.label}</span>
             {typeof tab.count === "number" && (
               <span
-                className={`text-[11px] font-semibold tabular-nums px-1.5 py-0.5 rounded-[4px] leading-none ${
+                className={`text-[12px] font-semibold tabular-nums px-1.5 py-0.5 rounded-[4px] leading-none ${
                   isActive
-                    ? "bg-white/20 text-white"
-                    : "bg-[#F4F7F9] text-[#6A7C85]"
+                    ? "bg-[#004659] text-white"
+                    : "bg-[#EFF6F8] text-[#4F616A]"
                 }`}
               >
                 {tab.count}

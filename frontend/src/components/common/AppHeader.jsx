@@ -164,7 +164,7 @@ export const AppHeader = () => {
                       onError={() => setAvatarError(true)}
                     />
                   ) : (
-                    <span className="w-7 h-7 rounded-full bg-[#D98218] text-white text-[11px] font-bold flex items-center justify-center select-none">
+                    <span className="w-7 h-7 rounded-full bg-[#D98218] text-[#152329] text-[11px] font-bold flex items-center justify-center select-none">
                       {initials}
                     </span>
                   )}
@@ -295,7 +295,7 @@ export const AppHeader = () => {
               </Link>
               <Link
                 to="/register"
-                className="h-9 px-4 rounded-full inline-flex items-center text-[14px] font-semibold bg-[#D98218] hover:bg-[#BF6F0E] text-white transition-colors"
+                className="h-9 px-4 rounded-full inline-flex items-center text-[14px] font-semibold bg-[#D98218] hover:bg-[#BF6F0E] text-[#152329] transition-colors"
               >
                 Đăng ký
               </Link>

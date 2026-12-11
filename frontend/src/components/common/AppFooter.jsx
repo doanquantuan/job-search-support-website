@@ -15,7 +15,7 @@ export const AppFooter = () => {
                 className="h-9 sm:h-10 w-auto object-contain"
               />
             </Link>
-            <p className="text-[14px] leading-[21px] text-[#94A3B8]">
+            <p className="text-[14px] leading-[21px] text-[#CBE0E7]">
               Nền tảng tìm kiếm việc làm CNTT và theo dõi tiến độ hồ sơ ứng tuyển tại Việt Nam.
             </p>
           </div>
@@ -122,7 +122,7 @@ export const AppFooter = () => {
           </div>
         </div>
 
-        <div className="pt-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-[13px] text-[#64748B]">
+        <div className="pt-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-[13px] text-[#9FC5D1]">
           <p>© 2026 Jobloria.click · Bản quyền thuộc về Jobloria.</p>
           <p>Kết nối kỹ sư CNTT với doanh nghiệp công nghệ tại Việt Nam.</p>
         </div>

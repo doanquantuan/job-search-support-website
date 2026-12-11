@@ -39,7 +39,7 @@ export const SectionCard = ({
               {title}
             </h2>
             {subtitle && (
-              <p className="text-[13px] text-[#6A7C85] mt-0.5 truncate">{subtitle}</p>
+              <p className="text-[13px] text-[#4F616A] mt-0.5 truncate">{subtitle}</p>
             )}
           </div>
 

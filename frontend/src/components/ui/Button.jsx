@@ -2,8 +2,8 @@ import React from "react";
 
 const VARIANT_STYLES = {
   primary: "bg-[#005F78] text-white hover:bg-[#003B4C] border border-[#005F78]",
-  cta: "bg-[#D98218] text-white hover:bg-[#BF6F0E] border border-[#D98218] font-medium",
-  marker: "bg-[#D98218] text-white hover:bg-[#BF6F0E] border border-[#D98218] font-medium",
+  cta: "bg-[#D98218] text-[#152329] hover:bg-[#BF6F0E] border border-[#D98218] font-semibold",
+  marker: "bg-[#D98218] text-[#152329] hover:bg-[#BF6F0E] border border-[#D98218] font-semibold",
   secondary:
     "bg-white text-[#152329] border border-[#CBD5E1] hover:border-[#005F78] hover:text-[#005F78]",
   ghost:

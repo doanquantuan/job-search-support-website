@@ -51,7 +51,7 @@ export const TagInput = ({
       {label && (
         <label className="text-[13px] font-semibold text-[#152329] flex items-center justify-between">
           <span>{label}</span>
-          <span className="text-[12px] text-[#6A7C85] font-normal tabular-nums">
+          <span className="text-[12px] text-[#4F616A] font-normal tabular-nums">
             {tags.length}/{maxTags} thẻ
           </span>
         </label>
@@ -75,7 +75,7 @@ export const TagInput = ({
               <button
                 type="button"
                 onClick={() => handleRemoveTag(idx)}
-                className="rounded-[2px] p-0.5 text-[#005F78]/70 hover:text-[#005F78] hover:bg-white/60 transition-colors cursor-pointer"
+                className="rounded-[2px] p-0.5 text-[#005F78] hover:bg-white/60 transition-colors cursor-pointer"
                 title="Xóa thẻ"
               >
                 <X className="w-3 h-3" />
@@ -95,7 +95,7 @@ export const TagInput = ({
                 if (inputValue.trim()) handleAddTag();
               }}
               placeholder={tags.length === 0 ? placeholder : "Thêm kỹ năng..."}
-              className="w-full bg-transparent border-none outline-none text-[14px] text-[#152329] placeholder:text-[#6A7C85] px-1.5 py-0.5"
+              className="w-full bg-transparent border-none outline-none text-[14px] text-[#152329] placeholder:text-[#4F616A] px-1.5 py-0.5"
             />
           </div>
         )}
@@ -103,12 +103,12 @@ export const TagInput = ({
 
       {error && <p className="text-[12px] text-[#C83E2B]">{error}</p>}
       {helperText && !error && (
-        <p className="text-[12px] text-[#6A7C85]">{helperText}</p>
+        <p className="text-[12px] text-[#4F616A]">{helperText}</p>
       )}
 
       {suggestions.length > 0 && !disabled && (
         <div className="space-y-1.5 pt-1">
-          <p className="text-[12px] font-medium text-[#6A7C85] flex items-center gap-1.5">
+          <p className="text-[12px] font-medium text-[#4F616A] flex items-center gap-1.5">
             <Tag className="w-3.5 h-3.5 text-[#005F78]" />
             <span>Gợi ý chọn nhanh:</span>
           </p>
@@ -123,7 +123,7 @@ export const TagInput = ({
                   onClick={() => handleAddTag(item)}
                   className={`h-7 px-2.5 rounded-[4px] border text-[12px] font-medium transition-colors ${
                     isSelected
-                      ? "border-[#E5E9F0] bg-[#F7FAFB] text-[#94A3B8] line-through cursor-not-allowed"
+                      ? "border-[#D5E2E7] bg-[#F4F7F9] text-[#4F616A] line-through cursor-not-allowed"
                       : "border-[#D5E2E7] bg-white text-[#465860] hover:border-[#005F78] hover:text-[#005F78] cursor-pointer"
                   }`}
                 >

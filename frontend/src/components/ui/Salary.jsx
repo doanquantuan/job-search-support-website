@@ -24,7 +24,7 @@ export const Salary = ({ value, size = "md", className = "" }) => {
   }
 
   return (
-    <span className={`tabular-nums text-[#D98218] ${sizeClass} ${className}`}>
+    <span className={`tabular-nums text-[#9A5506] ${sizeClass} ${className}`}>
       {text}
     </span>
   );

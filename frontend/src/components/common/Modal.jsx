@@ -45,7 +45,7 @@ export const Modal = ({
             exit={{ opacity: 0 }}
             transition={{ duration: 0.16 }}
             onClick={onClose}
-            className="fixed inset-0 bg-[#00222C]/55 backdrop-blur-xs"
+            className="fixed inset-0 bg-[#00222C]/55"
           />
 
           <motion.div
@@ -62,7 +62,7 @@ export const Modal = ({
                   {title}
                 </h3>
                 {subtitle && (
-                  <p className="text-[12px] text-[#6A7C85] mt-0.5 truncate">{subtitle}</p>
+                  <p className="text-[12px] text-[#4F616A] mt-0.5 truncate">{subtitle}</p>
                 )}
               </div>
 
@@ -70,7 +70,7 @@ export const Modal = ({
                 type="button"
                 onClick={onClose}
                 aria-label="Đóng"
-                className="p-1.5 rounded-[4px] text-[#6A7C85] hover:text-[#152329] hover:bg-white border border-transparent hover:border-[#D5E2E7] transition-colors cursor-pointer shrink-0"
+                className="p-1.5 rounded-[4px] text-[#4F616A] hover:text-[#152329] hover:bg-white border border-transparent hover:border-[#D5E2E7] transition-colors cursor-pointer shrink-0"
               >
                 <X className="w-4 h-4" />
               </button>

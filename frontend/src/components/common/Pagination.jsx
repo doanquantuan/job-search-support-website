@@ -75,7 +75,7 @@ export const Pagination = ({
               return (
                 <span
                   key={`ellipsis-${idx}`}
-                  className="w-8 h-8 flex items-center justify-center text-[12px] text-[#6A7C85] select-none"
+                  className="w-8 h-8 flex items-center justify-center text-[12px] text-[#4F616A] select-none"
                 >
                   ...
                 </span>

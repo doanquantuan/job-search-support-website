@@ -4,25 +4,25 @@ const STATUS_CONFIGS = {
   // Job Post Statuses
   PUBLISHED: { label: "Đang tuyển", dotColor: "bg-[#1E7B44]" },
   OPEN: { label: "Đang tuyển", dotColor: "bg-[#1E7B44]" },
-  DRAFT: { label: "Bản nháp", dotColor: "bg-[#D98218]" },
-  CLOSED: { label: "Đã đóng nhận đơn", dotColor: "bg-[#6A7C85]" },
+  DRAFT: { label: "Bản nháp", dotColor: "bg-[#9A5506]" },
+  CLOSED: { label: "Đã đóng nhận đơn", dotColor: "bg-[#4F616A]" },
   EXPIRED: { label: "Hết hạn tuyển", dotColor: "bg-[#C83E2B]" },
-  AUTO_HIDDEN: { label: "Tạm ẩn", dotColor: "bg-[#6A7C85]" },
+  AUTO_HIDDEN: { label: "Tạm ẩn", dotColor: "bg-[#4F616A]" },
   BANNED: { label: "Đã khóa", dotColor: "bg-[#C83E2B]" },
 
   // Verification Statuses
   APPROVED: { label: "Đã xác thực", dotColor: "bg-[#1E7B44]" },
-  PENDING: { label: "Đang chờ duyệt", dotColor: "bg-[#D98218]" },
+  PENDING: { label: "Đang chờ duyệt", dotColor: "bg-[#9A5506]" },
   REJECTED: { label: "Bị từ chối", dotColor: "bg-[#C83E2B]" },
-  ADDITIONAL_INFO_REQUIRED: { label: "Cần bổ sung", dotColor: "bg-[#D98218]" },
+  ADDITIONAL_INFO_REQUIRED: { label: "Cần bổ sung", dotColor: "bg-[#9A5506]" },
 
   // ATS Application Statuses
   APPLIED: { label: "Mới nộp", dotColor: "bg-[#005F78]" },
   VIEWED: { label: "Đã xem", dotColor: "bg-[#007694]" },
   REVIEWING: { label: "Đang đánh giá", dotColor: "bg-[#465860]" },
-  INTERVIEW: { label: "Mời phỏng vấn", dotColor: "bg-[#D98218]" },
+  INTERVIEW: { label: "Mời phỏng vấn", dotColor: "bg-[#9A5506]" },
   HIRED: { label: "Trúng tuyển", dotColor: "bg-[#1E7B44]" },
-  WITHDRAWN: { label: "Đã rút đơn", dotColor: "bg-[#6A7C85]" },
+  WITHDRAWN: { label: "Đã rút đơn", dotColor: "bg-[#4F616A]" },
 };
 
 export const StatusBadge = ({
@@ -35,7 +35,7 @@ export const StatusBadge = ({
   const normKey = (status || "").toUpperCase();
   const config = STATUS_CONFIGS[normKey] || {
     label: status || "Không rõ",
-    dotColor: "bg-[#6A7C85]",
+    dotColor: "bg-[#4F616A]",
   };
 
   const label = customLabel || config.label;
