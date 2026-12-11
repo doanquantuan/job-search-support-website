@@ -94,7 +94,7 @@ export const JobFilterBar = () => {
           <button
             type="button"
             onClick={resetFilters}
-            className="inline-flex items-center gap-1.5 h-9 px-3 rounded-[4px] text-[13px] font-medium text-[#D98218] hover:bg-[#F4F7F9] transition-colors cursor-pointer"
+            className="inline-flex items-center gap-1.5 h-9 px-3 rounded-[4px] text-[13px] font-medium text-[#9A5506] hover:bg-[#F4F7F9] transition-colors cursor-pointer"
           >
             <RotateCcw className="w-3.5 h-3.5" />
             <span>Xóa bộ lọc</span>

@@ -70,21 +70,21 @@ export const JobListItemCard = ({
               {job.title}
             </Link>
             {isUrgent && (
-              <span className="px-1.5 py-0.5 rounded-[4px] bg-[#D98218] text-white text-[11px] leading-none font-semibold shrink-0">
+              <span className="px-1.5 py-0.5 rounded-[4px] bg-[#D98218] text-[#152329] text-[11px] leading-none font-semibold shrink-0">
                 Gấp
               </span>
             )}
           </div>
           <div className="text-[13px] text-[#465860] flex flex-wrap items-center gap-x-2 gap-y-1">
             <Salary value={job.salary} size="sm" />
-            <span className="text-slate-300">·</span>
+            <span className="text-[#4F616A]" aria-hidden="true">·</span>
             <span className="inline-flex items-center gap-1">
-              <MapPin className="w-3.5 h-3.5 text-[#6A7C85]" />
+              <MapPin className="w-3.5 h-3.5 text-[#4F616A]" />
               {loc}
             </span>
             {wm && (
               <>
-                <span className="text-slate-300">·</span>
+                <span className="text-[#4F616A]" aria-hidden="true">·</span>
                 <span>{wm}</span>
               </>
             )}
@@ -136,7 +136,7 @@ export const JobListItemCard = ({
           navigate(`/jobs/${jid}`);
         }
       }}
-      className={`group rounded-[4px] border p-5 min-h-[168px] flex flex-col sm:flex-row sm:items-stretch gap-5 transition-all cursor-pointer ${
+      className={`group rounded-[4px] border p-5 min-h-[168px] flex flex-col sm:flex-row sm:items-stretch gap-5 transition-colors cursor-pointer ${
         isHighlighted
           ? 'bg-[#F2F8FA] border-[#B5D4DE] hover:border-[#005F78]'
           : 'bg-white border-[#E5E9F0] hover:border-[#005F78] hover:bg-[#FAFBFD]'
@@ -161,7 +161,7 @@ export const JobListItemCard = ({
                 {job.title}
               </h2>
               {isUrgent ? (
-                <span className="px-2 py-0.5 rounded-[4px] bg-[#D98218] text-white text-[11px] font-semibold shrink-0 mt-0.5">
+                <span className="px-2 py-0.5 rounded-[4px] bg-[#D98218] text-[#152329] text-[11px] font-semibold shrink-0 mt-0.5">
                   Gấp
                 </span>
               ) : (
@@ -173,7 +173,7 @@ export const JobListItemCard = ({
               )}
             </div>
 
-            <span className="text-[15px] leading-[20px] font-semibold text-[#D98218] tabular-nums whitespace-nowrap shrink-0">
+            <span className="text-[15px] leading-[20px] font-semibold text-[#9A5506] tabular-nums whitespace-nowrap shrink-0">
               {job.salary || 'Thỏa thuận'}
             </span>
           </div>
@@ -194,18 +194,18 @@ export const JobListItemCard = ({
 
           <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[14px] leading-[18px] text-[#465860] mt-2">
             <span className="inline-flex items-center gap-1">
-              <MapPin className="w-3.5 h-3.5 text-[#6A7C85]" />
+              <MapPin className="w-3.5 h-3.5 text-[#4F616A]" />
               {loc}
             </span>
             {wm && (
               <>
-                <span className="text-slate-300">·</span>
+                <span className="text-[#4F616A]" aria-hidden="true">·</span>
                 <span>{wm}</span>
               </>
             )}
             {job.experience && (
               <>
-                <span className="text-slate-300">·</span>
+                <span className="text-[#4F616A]" aria-hidden="true">·</span>
                 <span>{job.experience}</span>
               </>
             )}
@@ -223,7 +223,7 @@ export const JobListItemCard = ({
               </span>
             ))}
             {posted && (
-              <span className="inline-flex items-center gap-1 text-[12px] text-[#6A7C85] ml-1">
+              <span className="inline-flex items-center gap-1 text-[12px] text-[#4F616A] ml-1">
                 <Clock className="w-3.5 h-3.5" />
                 {posted}
               </span>
@@ -249,7 +249,7 @@ export const JobListItemCard = ({
                     e.stopPropagation();
                     onQuickApply(job);
                   }}
-                  className="text-[13px] font-semibold text-[#005F78] hover:text-[#D98218] hover:underline cursor-pointer"
+                  className="text-[13px] font-semibold text-[#005F78] hover:text-[#9A5506] hover:underline cursor-pointer"
                 >
                   Ứng tuyển
                 </button>
@@ -265,8 +265,8 @@ export const JobListItemCard = ({
                 aria-label={isSaved ? 'Bỏ lưu việc làm' : 'Lưu việc làm'}
                 className={`p-1.5 rounded-[4px] transition-colors cursor-pointer ${
                   isSaved
-                    ? 'text-[#D98218] bg-transparent hover:bg-[#F4F7F9]'
-                    : 'text-slate-400 hover:text-[#D98218] hover:bg-[#F4F7F9]'
+                    ? 'text-[#9A5506] bg-transparent hover:bg-[#F4F7F9]'
+                    : 'text-[#4F616A] hover:text-[#9A5506] hover:bg-[#F4F7F9]'
                 }`}
               >
                 <Heart className={`w-4 h-4 ${isSaved ? 'fill-current' : ''}`} />

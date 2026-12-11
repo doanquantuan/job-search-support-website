@@ -31,27 +31,22 @@ export const CompanyCard = ({ company }) => {
   return (
     <Link
       to={`/companies/${cid}`}
-      className="group bg-white border border-[#D5E2E7] hover:border-[#005F78] hover:shadow-md rounded-[4px] overflow-hidden flex flex-col justify-between h-full transition-all duration-150"
+      className="group bg-white border border-[#D5E2E7] hover:border-[#005F78] rounded-[4px] overflow-hidden flex flex-col justify-between h-full transition-colors duration-150"
     >
       <div>
-        {/* Ảnh bìa công ty (đồng bộ phong cách banner thực tế trên HomePage) */}
-        <div
-          className="h-[126px] w-full relative overflow-hidden"
-          style={{
-            backgroundImage: 'linear-gradient(270deg, #006D87 0%, #002F3D 74%)',
-          }}
-        >
+        {/* Ảnh bìa công ty */}
+        <div className="h-[126px] w-full relative overflow-hidden bg-[#003B4C]">
           {hasRealBanner && (
             <img
               src={rawBanner}
               alt={`${displayName} banner`}
               loading="lazy"
-              className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+              className="w-full h-full object-cover"
             />
           )}
-          <div className="absolute inset-0 bg-gradient-to-t from-[#00222C]/45 via-transparent to-transparent" />
+          <div className="absolute inset-0 bg-gradient-to-t from-black/45 via-transparent to-transparent" />
           {isFeatured && (
-            <span className="absolute top-3 right-3 text-[11px] font-semibold px-2.5 py-0.5 rounded-[4px] bg-[#D98218] text-white shadow-xs">
+            <span className="absolute top-3 right-3 text-[11px] font-semibold px-2.5 py-0.5 rounded-[4px] bg-[#D98218] text-[#152329] shadow-xs">
               Nổi bật
             </span>
           )}
@@ -76,14 +71,14 @@ export const CompanyCard = ({ company }) => {
 
             <p className="text-[13px] text-[#465860] mt-1 line-clamp-1">{industry}</p>
 
-            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[13px] text-[#6A7C85] mt-1.5">
+            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[13px] text-[#4F616A] mt-1.5">
               <span className="inline-flex items-center gap-1 truncate">
-                <MapPin className="w-3.5 h-3.5 text-[#6A7C85] shrink-0" />
+                <MapPin className="w-3.5 h-3.5 text-[#4F616A] shrink-0" />
                 <span className="truncate">{displayLocation}</span>
               </span>
               {size && (
                 <span className="inline-flex items-center gap-1 truncate">
-                  <Users className="w-3.5 h-3.5 text-[#6A7C85] shrink-0" />
+                  <Users className="w-3.5 h-3.5 text-[#4F616A] shrink-0" />
                   <span className="truncate">{size}</span>
                 </span>
               )}
@@ -98,12 +93,12 @@ export const CompanyCard = ({ company }) => {
           className={
             jobsCount > 0
               ? 'px-2.5 py-0.5 rounded-[4px] bg-[#E5F2F6] text-[#005F78] font-semibold'
-              : 'text-[#6A7C85]'
+              : 'text-[#4F616A]'
           }
         >
           {jobsCount > 0 ? `${jobsCount} việc làm đang mở` : 'Đang cập nhật'}
         </span>
-        <span className="inline-flex items-center gap-0.5 font-medium text-[#465860] group-hover:text-[#D98218] transition-colors">
+        <span className="inline-flex items-center gap-0.5 font-medium text-[#465860] group-hover:text-[#9A5506] transition-colors">
           Xem hồ sơ
           <ArrowUpRight className="w-3.5 h-3.5" />
         </span>

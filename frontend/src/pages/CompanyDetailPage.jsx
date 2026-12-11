@@ -117,15 +117,15 @@ export const CompanyDetailPage = () => {
       <div className="min-h-screen bg-[#F4F7F9] text-[#152329] flex flex-col font-sans">
         <AppHeader />
         <main className="flex-1 max-w-[1384px] w-full mx-auto px-4 sm:px-6 py-7 space-y-6">
-          <div className="h-5 w-48 bg-slate-200 rounded animate-pulse" />
-          <div className="h-64 w-full bg-white border border-[#D5E2E7] rounded-[4px] animate-pulse" />
+          <div className="h-5 w-48 bg-[#EFF6F8] rounded-[4px]" />
+          <div className="h-64 w-full bg-white border border-[#D5E2E7] rounded-[4px]" />
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
             <div className="lg:col-span-8 space-y-4">
-              <div className="h-44 w-full bg-white border border-[#D5E2E7] rounded-[4px] animate-pulse" />
-              <div className="h-56 w-full bg-white border border-[#D5E2E7] rounded-[4px] animate-pulse" />
+              <div className="h-44 w-full bg-white border border-[#D5E2E7] rounded-[4px]" />
+              <div className="h-56 w-full bg-white border border-[#D5E2E7] rounded-[4px]" />
             </div>
             <div className="lg:col-span-4 space-y-4">
-              <div className="h-44 w-full bg-white border border-[#D5E2E7] rounded-[4px] animate-pulse" />
+              <div className="h-44 w-full bg-white border border-[#D5E2E7] rounded-[4px]" />
             </div>
           </div>
         </main>
@@ -214,14 +214,8 @@ export const CompanyDetailPage = () => {
           ]}
         />
 
-        {/* Top Banner Card đồng bộ phong cách Hero HomePage */}
         <div className="bg-white border border-[#D5E2E7] rounded-[4px] overflow-hidden">
-          <div
-            className="h-44 sm:h-60 w-full relative overflow-hidden"
-            style={{
-              backgroundImage: 'linear-gradient(270deg, #006D87 0%, #002F3D 74%)',
-            }}
-          >
+          <div className="h-44 sm:h-60 w-full relative overflow-hidden bg-[#003B4C]">
             {isRealCover && (
               <img
                 src={coverImage || cultureGallery[0]}
@@ -229,7 +223,7 @@ export const CompanyDetailPage = () => {
                 className="w-full h-full object-cover"
               />
             )}
-            <div className="absolute inset-0 bg-gradient-to-t from-[#00222C]/45 via-transparent to-transparent" />
+            <div className="absolute inset-0 bg-gradient-to-t from-black/45 via-transparent to-transparent" />
           </div>
 
           <div className="p-5 sm:p-6 sm:pb-4 space-y-4">
@@ -244,7 +238,7 @@ export const CompanyDetailPage = () => {
 
                 <div className="space-y-1 min-w-0">
                   <div className="flex items-center gap-2">
-                    <h1 className="text-[20px] sm:text-[24px] font-bold text-[#152329] tracking-tight">
+                    <h1 className="text-[20px] sm:text-[24px] font-semibold text-[#152329] tracking-tight">
                       {name}
                     </h1>
                     <CheckCircle2
@@ -254,9 +248,9 @@ export const CompanyDetailPage = () => {
                   </div>
                   <p className="text-[13px] text-[#465860] flex flex-wrap items-center gap-x-2 gap-y-1">
                     <span>{industry}</span>
-                    <span className="text-slate-300">·</span>
+                    <span className="text-[#4F616A]" aria-hidden="true">·</span>
                     <span>{location}</span>
-                    <span className="text-slate-300">·</span>
+                    <span className="text-[#4F616A]" aria-hidden="true">·</span>
                     <span>{size}</span>
                   </p>
                 </div>
@@ -270,7 +264,7 @@ export const CompanyDetailPage = () => {
                     rel="noopener noreferrer"
                     className="h-10 px-4 text-[13px] font-semibold border border-[#D5E2E7] text-[#465860] hover:border-[#005F78] hover:text-[#005F78] rounded-[4px] inline-flex items-center justify-center flex-1 sm:flex-initial gap-1.5 transition-colors"
                   >
-                    <Globe className="w-4 h-4 text-[#6A7C85]" />
+                    <Globe className="w-4 h-4 text-[#4F616A]" />
                     <span>Website</span>
                   </a>
                 )}
@@ -362,7 +356,7 @@ export const CompanyDetailPage = () => {
                       <button
                         type="button"
                         onClick={() => handleTabClick('jobs')}
-                        className="text-[13px] font-semibold text-[#005F78] hover:text-[#D98218] hover:underline cursor-pointer"
+                        className="text-[13px] font-semibold text-[#005F78] hover:text-[#9A5506] hover:underline cursor-pointer"
                       >
                         Xem tất cả ({jobs.length}) →
                       </button>
@@ -394,11 +388,11 @@ export const CompanyDetailPage = () => {
               >
                 {jobs.length === 0 ? (
                   <div className="py-8 px-4 text-center rounded-[4px] bg-[#F7FAFB] border border-[#E5E9F0] text-[#465860] text-[13px]">
-                    <Briefcase className="w-8 h-8 mx-auto mb-2 text-slate-300" />
+                    <Briefcase className="w-8 h-8 mx-auto mb-2 text-[#4F616A]" />
                     <p className="font-semibold text-[#152329]">
                       Hiện chưa có vị trí nào đang tuyển
                     </p>
-                    <p className="text-[12px] text-[#6A7C85] mt-0.5">
+                    <p className="text-[12px] text-[#4F616A] mt-0.5">
                       Theo dõi công ty để nhận thông báo ngay khi có tin tuyển dụng mới.
                     </p>
                   </div>
@@ -437,7 +431,7 @@ export const CompanyDetailPage = () => {
                 size="md"
                 bodyClassName="p-5"
                 rightAction={
-                  <span className="text-[12px] text-[#6A7C85] font-medium">
+                  <span className="text-[12px] text-[#4F616A] font-medium">
                     {cultureGallery.length} hình ảnh
                   </span>
                 }
@@ -449,22 +443,22 @@ export const CompanyDetailPage = () => {
                         key={`${imgUrl}-${idx}`}
                         type="button"
                         onClick={() => setLightboxIndex(idx)}
-                        className="aspect-4/3 rounded-[4px] overflow-hidden bg-slate-100 border border-[#D5E2E7] group relative cursor-pointer"
+                        className="aspect-4/3 rounded-[4px] overflow-hidden bg-[#F4F7F9] border border-[#D5E2E7] group relative cursor-pointer"
                         title="Nhấn để phóng to"
                       >
                         <img
                           src={imgUrl}
                           alt={`${name} environment ${idx + 1}`}
                           loading="lazy"
-                          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-200"
+                          className="w-full h-full object-cover"
                         />
                       </button>
                     ))}
                   </div>
                 ) : (
                   <div className="py-8 px-4 rounded-[4px] bg-[#F7FAFB] border border-dashed border-[#D5E2E7] text-center space-y-1.5">
-                    <ImageIcon className="w-7 h-7 text-slate-300 mx-auto" />
-                    <p className="text-[13px] font-medium text-[#6A7C85]">
+                    <ImageIcon className="w-7 h-7 text-[#4F616A] mx-auto" />
+                    <p className="text-[13px] font-medium text-[#4F616A]">
                       Doanh nghiệp chưa cập nhật hình ảnh không gian làm việc.
                     </p>
                   </div>
@@ -478,29 +472,29 @@ export const CompanyDetailPage = () => {
             <SectionCard title="Thông tin chung" size="sm" bodyClassName="p-5">
               <dl className="space-y-3 text-[13px]">
                 <div>
-                  <dt className="text-[11px] text-[#6A7C85] uppercase font-semibold">Quy mô</dt>
+                  <dt className="text-[12px] text-[#4F616A] font-semibold">Quy mô</dt>
                   <dd className="font-semibold text-[#152329] mt-0.5">{size}</dd>
                 </div>
 
                 <div>
-                  <dt className="text-[11px] text-[#6A7C85] uppercase font-semibold">Ngành nghề</dt>
+                  <dt className="text-[12px] text-[#4F616A] font-semibold">Ngành nghề</dt>
                   <dd className="font-semibold text-[#152329] mt-0.5">{industry}</dd>
                 </div>
 
                 <div>
-                  <dt className="text-[11px] text-[#6A7C85] uppercase font-semibold">Thành lập</dt>
+                  <dt className="text-[12px] text-[#4F616A] font-semibold">Thành lập</dt>
                   <dd className="font-semibold text-[#152329] mt-0.5">{founded}</dd>
                 </div>
 
                 {website && (
                   <div>
-                    <dt className="text-[11px] text-[#6A7C85] uppercase font-semibold">Website</dt>
+                    <dt className="text-[12px] text-[#4F616A] font-semibold">Website</dt>
                     <dd className="mt-0.5">
                       <a
                         href={website}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="font-semibold text-[#005F78] hover:text-[#D98218] hover:underline inline-flex items-center gap-1 break-all"
+                        className="font-semibold text-[#005F78] hover:text-[#9A5506] hover:underline inline-flex items-center gap-1 break-all"
                       >
                         <span>{website.replace(/^https?:\/\//, '')}</span>
                         <ExternalLink className="w-3 h-3 shrink-0" />

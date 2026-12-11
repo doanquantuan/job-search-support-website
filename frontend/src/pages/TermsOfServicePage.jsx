@@ -9,7 +9,7 @@ export const TermsOfServicePage = () => {
     <div className="min-h-screen bg-[#F4F7F9] flex flex-col font-sans text-[#152329]">
       <AppHeader />
 
-      <main className="flex-1 max-w-[960px] w-full mx-auto px-4 py-8">
+      <main className="flex-1 max-w-[760px] w-full mx-auto px-4 py-8">
         <SectionCard
           title="Điều khoản sử dụng"
           subtitle="Cập nhật lần cuối: 28/11/2026 · Áp dụng cho nền tảng Jobloria (jobloria.click)"
@@ -17,8 +17,8 @@ export const TermsOfServicePage = () => {
           bodyClassName="p-6 sm:p-8 space-y-6"
         >
 
-          <section className="space-y-2 text-[14px] text-[#465860] leading-relaxed">
-            <h2 className="text-[16px] font-semibold text-[#152329]">
+          <section className="space-y-2 text-[14px] text-[#465860] leading-relaxed max-w-[56ch] [text-wrap:pretty]">
+            <h2 className="text-[20px] leading-[26px] font-semibold text-[#152329]">
               1. Chấp nhận điều khoản
             </h2>
             <p>
@@ -30,8 +30,8 @@ export const TermsOfServicePage = () => {
             </p>
           </section>
 
-          <section className="space-y-2 text-[14px] text-[#465860] leading-relaxed">
-            <h2 className="text-[16px] font-semibold text-[#152329]">
+          <section className="space-y-2 text-[14px] text-[#465860] leading-relaxed max-w-[56ch] [text-wrap:pretty]">
+            <h2 className="text-[20px] leading-[26px] font-semibold text-[#152329]">
               2. Trách nhiệm của Ứng viên
             </h2>
             <ul className="list-disc pl-5 space-y-1">
@@ -41,8 +41,8 @@ export const TermsOfServicePage = () => {
             </ul>
           </section>
 
-          <section className="space-y-2 text-[14px] text-[#465860] leading-relaxed">
-            <h2 className="text-[16px] font-semibold text-[#152329]">
+          <section className="space-y-2 text-[14px] text-[#465860] leading-relaxed max-w-[56ch] [text-wrap:pretty]">
+            <h2 className="text-[20px] leading-[26px] font-semibold text-[#152329]">
               3. Trách nhiệm của Nhà tuyển dụng
             </h2>
             <ul className="list-disc pl-5 space-y-1">
@@ -52,8 +52,8 @@ export const TermsOfServicePage = () => {
             </ul>
           </section>
 
-          <section className="space-y-2 text-[14px] text-[#465860] leading-relaxed">
-            <h2 className="text-[16px] font-semibold text-[#152329]">
+          <section className="space-y-2 text-[14px] text-[#465860] leading-relaxed max-w-[56ch] [text-wrap:pretty]">
+            <h2 className="text-[20px] leading-[26px] font-semibold text-[#152329]">
               4. Quyền sở hữu và giới hạn trách nhiệm
             </h2>
             <p>
@@ -61,8 +61,8 @@ export const TermsOfServicePage = () => {
             </p>
           </section>
 
-          <section className="space-y-2 text-[14px] text-[#465860] leading-relaxed">
-            <h2 className="text-[16px] font-semibold text-[#152329]">
+          <section className="space-y-2 text-[14px] text-[#465860] leading-relaxed max-w-[56ch] [text-wrap:pretty]">
+            <h2 className="text-[20px] leading-[26px] font-semibold text-[#152329]">
               5. Liên hệ hỗ trợ
             </h2>
             <p>
@@ -74,8 +74,8 @@ export const TermsOfServicePage = () => {
             </p>
           </section>
 
-          <div className="pt-4 border-t border-[#E5E9F0] flex items-center justify-between text-[13px] text-[#6A7C85]">
-            <Link to="/privacy" className="text-[#005F78] font-medium hover:text-[#D98218] hover:underline">
+          <div className="pt-4 border-t border-[#E5E9F0] flex items-center justify-between text-[13px] text-[#4F616A]">
+            <Link to="/privacy" className="text-[#005F78] font-medium hover:text-[#9A5506] hover:underline">
               ← Xem Chính sách bảo mật
             </Link>
             <Link to="/" className="hover:text-[#152329]">

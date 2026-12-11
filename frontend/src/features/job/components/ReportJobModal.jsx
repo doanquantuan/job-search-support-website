@@ -39,7 +39,7 @@ export const ReportJobModal = () => {
           exit={{ opacity: 0 }}
           transition={{ duration: 0.15 }}
           onClick={closeReportModal}
-          className="fixed inset-0 bg-[#00222C]/55 backdrop-blur-xs"
+          className="fixed inset-0 bg-[#00222C]/55"
         />
 
         <motion.div
@@ -65,7 +65,7 @@ export const ReportJobModal = () => {
               onClick={closeReportModal}
               disabled={submitting}
               aria-label="Đóng"
-              className="p-1.5 rounded-[4px] text-[#6A7C85] hover:text-[#152329] hover:bg-white border border-transparent hover:border-[#D5E2E7] transition-colors cursor-pointer"
+              className="p-1.5 rounded-[4px] text-[#4F616A] hover:text-[#152329] hover:bg-white border border-transparent hover:border-[#D5E2E7] transition-colors cursor-pointer"
             >
               <X className="w-4 h-4" />
             </button>
@@ -79,14 +79,14 @@ export const ReportJobModal = () => {
                 <span className="line-clamp-1">{selectedJob.title}</span>
               </div>
               <div className="flex items-center gap-2 text-[13px] text-[#465860]">
-                <Building2 className="w-3.5 h-3.5 text-[#6A7C85] shrink-0" />
+                <Building2 className="w-3.5 h-3.5 text-[#4F616A] shrink-0" />
                 <span>{selectedJob.companyName}</span>
               </div>
             </div>
 
             {/* Chọn lý do vi phạm */}
             <div className="space-y-2">
-              <label className="text-[12px] font-semibold text-[#152329] uppercase tracking-wide flex items-center gap-1">
+              <label className="text-[12px] font-semibold text-[#152329] flex items-center gap-1">
                 <span>Lý do báo cáo vi phạm</span>
                 <span className="text-[#C83E2B]">*</span>
               </label>
@@ -115,7 +115,7 @@ export const ReportJobModal = () => {
                         <p className="text-[13px] font-semibold text-[#152329] leading-snug">
                           {item.label}
                         </p>
-                        <p className="text-[12px] text-[#6A7C85] leading-relaxed">
+                        <p className="text-[12px] text-[#4F616A] leading-relaxed">
                           {item.desc}
                         </p>
                       </div>
@@ -127,7 +127,7 @@ export const ReportJobModal = () => {
 
             {/* Mô tả chi tiết */}
             <div className="space-y-1.5">
-              <label className="block text-[12px] font-semibold text-[#152329] uppercase tracking-wide">
+              <label className="block text-[12px] font-semibold text-[#152329]">
                 Mô tả chi tiết bằng chứng (tùy chọn)
               </label>
               <textarea
@@ -135,16 +135,16 @@ export const ReportJobModal = () => {
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
                 placeholder="Ví dụ: Công ty này nhắn tin yêu cầu nộp phí mở tài khoản..."
-                className="w-full p-3 rounded-[4px] border border-[#D5E2E7] bg-white text-[13px] text-[#152329] placeholder:text-[#6A7C85] leading-relaxed focus:outline-none focus:border-[#C83E2B]"
+                className="w-full p-3 rounded-[4px] border border-[#D5E2E7] bg-white text-[13px] text-[#152329] placeholder:text-[#4F616A] leading-relaxed focus:outline-none focus:border-[#C83E2B]"
               />
-              <p className="text-[12px] text-[#6A7C85]">
+              <p className="text-[12px] text-[#4F616A]">
                 Cung cấp chi tiết sẽ giúp Ban quản trị xử lý và gỡ tin vi phạm nhanh hơn.
               </p>
             </div>
 
             {/* Cảnh báo quy định */}
             <div className="flex items-start gap-2.5 p-3 rounded-[4px] bg-[#FEF5E7] border border-[#F3D19E]">
-              <AlertTriangle className="w-4 h-4 text-[#D98218] shrink-0 mt-0.5" />
+              <AlertTriangle className="w-4 h-4 text-[#9A5506] shrink-0 mt-0.5" />
               <p className="text-[12px] leading-relaxed text-[#465860]">
                 Hệ thống chỉ tiếp nhận các phản ánh có thật. Các hành vi cố ý báo cáo sai sự thật
                 nhằm phá hoại có thể bị khóa tài khoản vĩnh viễn.

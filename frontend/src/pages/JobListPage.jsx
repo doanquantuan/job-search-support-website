@@ -113,7 +113,7 @@ export const JobListPage = () => {
             <div className="bg-white border border-[#D5E2E7] rounded-[4px] px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div className="text-[15px] text-[#465860]">
                 {loading ? (
-                  <span className="inline-block w-44 h-4 bg-slate-200 animate-pulse rounded" />
+                  <span className="inline-block w-44 h-4 bg-[#EFF6F8] rounded-[4px]" />
                 ) : (
                   <>
                     Tìm thấy{' '}
@@ -143,7 +143,7 @@ export const JobListPage = () => {
                 {Array.from({ length: 6 }).map((_, i) => (
                   <div
                     key={i}
-                    className="bg-white border border-[#D5E2E7] rounded-[4px] p-4 h-[164px] animate-pulse"
+                    className="bg-white border border-[#D5E2E7] rounded-[4px] p-4 h-[164px]"
                   />
                 ))}
               </div>
@@ -187,12 +187,12 @@ export const JobListPage = () => {
 
             <div className="bg-[#003B4C] text-white rounded-[4px] p-5 space-y-3">
               <h3 className="text-[15px] font-semibold">Theo dõi hồ sơ ứng tuyển</h3>
-              <p className="text-[13px] text-[#9FC5D1] leading-relaxed">
+              <p className="text-[13px] text-[#DCECF1] leading-relaxed">
                 Xem trạng thái nhà tuyển dụng đã mở CV, đang xét duyệt hay mời phỏng vấn ngay tại Đơn của tôi.
               </p>
               <Link
                 to="/my-applications"
-                className="w-full h-9 rounded-[4px] bg-[#D98218] hover:bg-[#BF6F0E] text-white text-[13px] font-medium inline-flex items-center justify-center transition-colors"
+                className="w-full h-9 rounded-[4px] bg-[#D98218] hover:bg-[#BF6F0E] text-[#152329] text-[13px] font-semibold inline-flex items-center justify-center transition-colors"
               >
                 Mở Đơn của tôi
               </Link>

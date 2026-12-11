@@ -74,7 +74,7 @@ export const JobCard = ({ job }) => {
           handleCardClick();
         }
       }}
-      className="group bg-white border border-[#E5E9F0] hover:border-[#005F78] hover:shadow-sm rounded-[4px] p-4 flex flex-col justify-between gap-3 transition-all duration-150 cursor-pointer"
+      className="group bg-white border border-[#E5E9F0] hover:border-[#005F78] rounded-[4px] p-4 flex flex-col justify-between gap-3 transition-colors duration-150 cursor-pointer"
     >
       <div className="flex items-start gap-3">
         <CompanyLogo src={companyLogo} name={companyName} size="md" className="w-12 h-12 rounded-[4px] shrink-0" />
@@ -95,7 +95,7 @@ export const JobCard = ({ job }) => {
               onClick={handleBookmarkClick}
               aria-label={isSaved ? 'Bỏ lưu việc làm' : 'Lưu việc làm'}
               className={`p-1 rounded shrink-0 transition-colors cursor-pointer ${
-                isSaved ? 'text-[#D98218]' : 'text-slate-400 hover:text-[#D98218]'
+                isSaved ? 'text-[#9A5506]' : 'text-[#4F616A] hover:text-[#9A5506]'
               }`}
             >
               <Bookmark className={`w-4 h-4 ${isSaved ? 'fill-current' : ''}`} />
@@ -120,13 +120,13 @@ export const JobCard = ({ job }) => {
 
       <div className="flex flex-wrap items-center gap-2 text-[13px]">
         <Salary value={salary} size="sm" />
-        <span className="text-slate-300">|</span>
+        <span className="text-[#4F616A]" aria-hidden="true">|</span>
         <span className="text-[#465860] truncate max-w-[140px]">{location}</span>
         {visibleSkills.map((sk) => (
           <Tag key={sk}>{sk}</Tag>
         ))}
         {visibleSkills.length === 0 && experience && (
-          <span className="text-[12px] text-[#6A7C85] truncate">{experience}</span>
+          <span className="text-[12px] text-[#4F616A] truncate">{experience}</span>
         )}
       </div>
 
@@ -134,8 +134,8 @@ export const JobCard = ({ job }) => {
         <span
           className={`text-[12px] tabular-nums ${
             isUrgent
-              ? 'px-1.5 py-0.5 rounded bg-[#FEF5E7] text-[#D98218] font-semibold'
-              : 'text-[#6A7C85]'
+              ? 'px-1.5 py-0.5 rounded bg-[#FEF5E7] text-[#9A5506] font-semibold'
+              : 'text-[#4F616A]'
           }`}
         >
           {deadlineText ? (isUrgent ? deadlineText : `Hạn ${deadlineText}`) : 'Đang tuyển'}
@@ -144,7 +144,7 @@ export const JobCard = ({ job }) => {
         <button
           type="button"
           onClick={handleQuickApply}
-          className="text-[13px] font-semibold text-[#005F78] hover:text-[#D98218] hover:underline cursor-pointer"
+          className="text-[13px] font-semibold text-[#005F78] hover:text-[#9A5506] hover:underline cursor-pointer"
         >
           Ứng tuyển →
         </button>

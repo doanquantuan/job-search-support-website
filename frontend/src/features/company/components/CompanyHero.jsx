@@ -33,20 +33,15 @@ export const CompanyHero = ({
   };
 
   return (
-    <section
-      className="text-white pt-6 pb-7"
-      style={{
-        backgroundImage: 'linear-gradient(270deg, #006D87 0%, #002F3D 74%)',
-      }}
-    >
+    <section className="bg-[#003B4C] text-white pt-6 pb-7">
       <div className="max-w-[1384px] mx-auto px-4 sm:px-6 space-y-4">
         <div className="space-y-1">
           <div className="flex flex-wrap items-baseline gap-2.5">
-            <h1 className="text-[24px] sm:text-[30px] leading-[1.25] font-bold tracking-tight">
+            <h1 className="text-[24px] sm:text-[30px] leading-[1.25] font-semibold tracking-tight text-balance">
               Khám phá doanh nghiệp đang tuyển dụng
             </h1>
             {totalCount > 0 && (
-              <span className="text-[15px] text-[#9FC5D1] tabular-nums">
+              <span className="text-[15px] text-[#DCECF1] tabular-nums">
                 ({totalCount} công ty)
               </span>
             )}
@@ -68,7 +63,7 @@ export const CompanyHero = ({
         />
 
         <div className="flex flex-wrap items-center gap-2 text-[12px]">
-          <span className="text-[#9FC5D1]">Tìm kiếm phổ biến:</span>
+          <span className="text-[#DCECF1]">Tìm kiếm phổ biến:</span>
           {POPULAR_KEYWORDS.map((kw) => (
             <button
               key={kw}

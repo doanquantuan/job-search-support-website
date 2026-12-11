@@ -80,7 +80,7 @@ export const JobSearchBar = () => {
           >
             <span className="font-medium text-[#152329] truncate">{item.text}</span>
             {item.companyName && (
-              <span className="text-[12px] text-[#6A7C85] truncate shrink-0">
+              <span className="text-[12px] text-[#4F616A] truncate shrink-0">
                 {item.companyName}
               </span>
             )}
@@ -90,18 +90,13 @@ export const JobSearchBar = () => {
     ) : null;
 
   return (
-    <section
-      className="pt-5 pb-6"
-      style={{
-        backgroundImage: 'linear-gradient(270deg, #006D87 0%, #002F3D 74%)',
-      }}
-    >
+    <section className="pt-5 pb-6 bg-[#003B4C]">
       <div className="max-w-[1384px] mx-auto px-4 sm:px-6 space-y-3.5">
         <div className="flex flex-wrap items-baseline justify-between gap-2 text-white">
-          <h1 className="text-[22px] sm:text-[26px] leading-[1.25] font-bold tracking-tight">
-            Tìm việc làm Công nghệ Thông tin
+          <h1 className="text-[22px] sm:text-[26px] leading-[1.25] font-semibold tracking-tight text-balance">
+            Tìm việc làm công nghệ thông tin
           </h1>
-          <p className="text-[14px] text-[#9FC5D1]">
+          <p className="text-[14px] text-[#DCECF1]">
             Cập nhật liên tục từ các doanh nghiệp công nghệ hàng đầu Việt Nam
           </p>
         </div>

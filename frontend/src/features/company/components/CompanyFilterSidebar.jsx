@@ -41,7 +41,7 @@ export const CompanyFilterSidebar = ({
           <button
             type="button"
             onClick={onResetFilters}
-            className="text-[12px] text-[#D98218] hover:underline font-semibold inline-flex items-center gap-1 cursor-pointer"
+            className="text-[12px] text-[#9A5506] hover:underline font-semibold inline-flex items-center gap-1 cursor-pointer"
           >
             <RotateCcw className="w-3 h-3" />
             <span>Xóa lọc</span>
@@ -50,9 +50,9 @@ export const CompanyFilterSidebar = ({
       }
     >
       <div className="space-y-3">
-        <h4 className="text-[12px] font-semibold text-[#6A7C85] uppercase tracking-wide">
+        <h3 className="text-[12px] font-semibold text-[#4F616A]">
           Lĩnh vực hoạt động
-        </h4>
+        </h3>
         <div className="space-y-2.5">
           {INDUSTRIES.map(({ label }) => {
             const isChecked = selectedIndustries.includes(label);
@@ -77,9 +77,9 @@ export const CompanyFilterSidebar = ({
       </div>
 
       <div className="space-y-3 pt-4 border-t border-[#E5E9F0]">
-        <h4 className="text-[12px] font-semibold text-[#6A7C85] uppercase tracking-wide">
+        <h3 className="text-[12px] font-semibold text-[#4F616A]">
           Quy mô nhân sự
-        </h4>
+        </h3>
         <div className="space-y-2.5">
           {SIZES.map(({ value, label }) => {
             const isChecked = selectedSizes.includes(value);

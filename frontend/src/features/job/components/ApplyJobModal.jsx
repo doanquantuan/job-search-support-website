@@ -166,7 +166,7 @@ export const ApplyJobModal = ({ job, company, isOpen, onClose, onApplySuccess })
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#00222C]/55 backdrop-blur-xs font-sans"
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#00222C]/55 font-sans"
       onClick={onClose}
     >
       <div
@@ -176,7 +176,7 @@ export const ApplyJobModal = ({ job, company, isOpen, onClose, onApplySuccess })
         {/* Header */}
         <div className="px-6 py-4 border-b border-[#D5E2E7] bg-[#EFF6F8] flex items-start justify-between gap-4 sticky top-0 z-10">
           <div className="min-w-0">
-            <p className="text-[12px] font-medium text-[#6A7C85]">Ứng tuyển vị trí</p>
+            <p className="text-[12px] font-medium text-[#4F616A]">Ứng tuyển vị trí</p>
             <h3 className="text-[18px] leading-[24px] font-semibold text-[#152329] tracking-tight mt-0.5">
               {job.title}
             </h3>
@@ -192,7 +192,7 @@ export const ApplyJobModal = ({ job, company, isOpen, onClose, onApplySuccess })
             type="button"
             onClick={onClose}
             aria-label="Đóng"
-            className="p-1.5 rounded-[4px] text-[#6A7C85] hover:text-[#152329] hover:bg-white border border-transparent hover:border-[#D5E2E7] transition-colors cursor-pointer shrink-0"
+            className="p-1.5 rounded-[4px] text-[#4F616A] hover:text-[#152329] hover:bg-white border border-transparent hover:border-[#D5E2E7] transition-colors cursor-pointer shrink-0"
           >
             <X className="w-5 h-5" />
           </button>
@@ -202,22 +202,22 @@ export const ApplyJobModal = ({ job, company, isOpen, onClose, onApplySuccess })
         <div className="p-6 space-y-5 flex-1">
           {/* Thông tin tóm tắt tin tuyển dụng — dòng metadata nội tuyến đồng bộ JobDetailPage */}
           <div className="flex flex-wrap items-center gap-x-5 gap-y-2 pb-4 border-b border-[#E5E9F0] text-[13px] text-[#465860]">
-            <span className="inline-flex items-center gap-1.5 font-semibold text-[#D98218] tabular-nums">
-              <DollarSign className="w-4 h-4 text-[#D98218] shrink-0" />
+            <span className="inline-flex items-center gap-1.5 font-semibold text-[#9A5506] tabular-nums">
+              <DollarSign className="w-4 h-4 text-[#9A5506] shrink-0" />
               <span>{job.salary || 'Thỏa thuận'}</span>
             </span>
             <span className="inline-flex items-center gap-1.5">
-              <MapPin className="w-4 h-4 text-[#6A7C85] shrink-0" />
+              <MapPin className="w-4 h-4 text-[#4F616A] shrink-0" />
               <span className="font-medium text-[#152329]">
                 {job.province || job.location || 'Toàn quốc'}
               </span>
             </span>
             <span className="inline-flex items-center gap-1.5">
-              <Briefcase className="w-4 h-4 text-[#6A7C85] shrink-0" />
+              <Briefcase className="w-4 h-4 text-[#4F616A] shrink-0" />
               <span>{job.experience || 'Không yêu cầu'}</span>
             </span>
             <span className="inline-flex items-center gap-1.5 tabular-nums">
-              <Calendar className="w-4 h-4 text-[#6A7C85] shrink-0" />
+              <Calendar className="w-4 h-4 text-[#4F616A] shrink-0" />
               <span>
                 Hạn nộp:{' '}
                 <strong className="font-medium text-[#152329]">
@@ -244,7 +244,7 @@ export const ApplyJobModal = ({ job, company, isOpen, onClose, onApplySuccess })
                 <div className="pt-1">
                   <Link
                     to="/login"
-                    className="h-10 px-6 rounded-[4px] bg-[#D98218] hover:bg-[#BF6F0E] text-white font-semibold text-[14px] inline-flex items-center justify-center transition-colors"
+                    className="h-10 px-6 rounded-[4px] bg-[#D98218] hover:bg-[#BF6F0E] text-[#152329] font-semibold text-[14px] inline-flex items-center justify-center transition-colors"
                   >
                     Đăng nhập ngay
                   </Link>
@@ -253,7 +253,7 @@ export const ApplyJobModal = ({ job, company, isOpen, onClose, onApplySuccess })
             ) : (
               <form onSubmit={handleSubmit} className="space-y-4">
                 {errorMessage && (
-                  <div className="p-3 rounded-[4px] bg-[#F7FAFB] border border-[#E5E9F0] border-l-[3px] border-l-[#C83E2B] text-[#C83E2B] text-[13px] flex items-center gap-2">
+                  <div className="p-3 rounded-[4px] bg-[#FEF2F2] border border-[#C83E2B]/40 text-[#A83222] text-[13px] flex items-center gap-2">
                     <AlertCircle className="w-4 h-4 shrink-0" />
                     <span>{errorMessage}</span>
                   </div>
@@ -269,7 +269,7 @@ export const ApplyJobModal = ({ job, company, isOpen, onClose, onApplySuccess })
                       <Link
                         to="/cvs"
                         target="_blank"
-                        className="text-[12px] text-[#005F78] hover:text-[#D98218] font-semibold hover:underline"
+                        className="text-[12px] text-[#005F78] hover:text-[#9A5506] font-semibold hover:underline"
                       >
                         + Quản lý CV
                       </Link>
@@ -315,7 +315,7 @@ export const ApplyJobModal = ({ job, company, isOpen, onClose, onApplySuccess })
                   {cvMode === 'SAVED' && (
                     <div>
                       {loadingCvs ? (
-                        <div className="h-10 flex items-center justify-center bg-[#F7FAFB] border border-[#D5E2E7] rounded-[4px] text-[13px] text-[#6A7C85] gap-2">
+                        <div className="h-10 flex items-center justify-center bg-[#F7FAFB] border border-[#D5E2E7] rounded-[4px] text-[13px] text-[#4F616A] gap-2">
                           <Loader2 className="w-4 h-4 animate-spin text-[#005F78]" />
                           <span>Đang tải danh sách CV...</span>
                         </div>
@@ -331,12 +331,12 @@ export const ApplyJobModal = ({ job, company, isOpen, onClose, onApplySuccess })
                           ariaLabel="Chọn CV ứng tuyển"
                         />
                       ) : (
-                        <div className="p-3.5 rounded-[4px] bg-[#F7FAFB] border border-[#E5E9F0] border-l-[3px] border-l-[#D98218] text-[13px] text-[#152329] flex flex-wrap items-center justify-between gap-2">
+                        <div className="p-3.5 rounded-[4px] bg-[#FEF5E7] border border-[#F3D19E] text-[13px] text-[#152329] flex flex-wrap items-center justify-between gap-2">
                           <span>Bạn chưa có CV nào trong hồ sơ.</span>
                           <button
                             type="button"
                             onClick={() => setCvMode('UPLOAD')}
-                            className="h-8 px-3 rounded-[4px] bg-[#D98218] hover:bg-[#BF6F0E] text-white text-[12px] font-semibold transition-colors cursor-pointer"
+                            className="h-8 px-3 rounded-[4px] bg-[#D98218] hover:bg-[#BF6F0E] text-[#152329] text-[12px] font-semibold transition-colors cursor-pointer"
                           >
                             Tải CV từ máy lên ngay
                           </button>
@@ -350,11 +350,11 @@ export const ApplyJobModal = ({ job, company, isOpen, onClose, onApplySuccess })
                     <div>
                       {!selectedFile ? (
                         <label className="border-2 border-dashed border-[#D5E2E7] hover:border-[#005F78] bg-[#F7FAFB] hover:bg-[#EFF6F8]/60 rounded-[4px] p-6 flex flex-col items-center justify-center cursor-pointer transition-colors group">
-                          <UploadCloud className="w-8 h-8 text-[#6A7C85] group-hover:text-[#005F78] transition-colors mb-2" />
+                          <UploadCloud className="w-8 h-8 text-[#4F616A] group-hover:text-[#005F78] transition-colors mb-2" />
                           <p className="text-[14px] font-semibold text-[#152329] group-hover:text-[#005F78]">
                             Bấm để chọn file CV từ máy tính
                           </p>
-                          <p className="text-[12px] text-[#6A7C85] mt-1">
+                          <p className="text-[12px] text-[#4F616A] mt-1">
                             Hỗ trợ PDF, DOC, DOCX (Dung lượng tối đa 5MB)
                           </p>
                           <input
@@ -374,7 +374,7 @@ export const ApplyJobModal = ({ job, company, isOpen, onClose, onApplySuccess })
                               <p className="text-[13px] font-semibold text-[#152329] truncate max-w-xs sm:max-w-md">
                                 {selectedFile.name}
                               </p>
-                              <p className="text-[12px] text-[#6A7C85]">
+                              <p className="text-[12px] text-[#4F616A]">
                                 {(selectedFile.size / (1024 * 1024)).toFixed(2)} MB · Sẵn sàng tải lên
                               </p>
                             </div>
@@ -382,7 +382,7 @@ export const ApplyJobModal = ({ job, company, isOpen, onClose, onApplySuccess })
                           <button
                             type="button"
                             onClick={() => setSelectedFile(null)}
-                            className="p-1.5 rounded-[4px] text-[#6A7C85] hover:text-[#C83E2B] hover:bg-red-50 transition-colors cursor-pointer"
+                            className="p-1.5 rounded-[4px] text-[#4F616A] hover:text-[#C83E2B] hover:bg-red-50 transition-colors cursor-pointer"
                             title="Chọn file khác"
                           >
                             <X className="w-4 h-4" />
@@ -403,7 +403,7 @@ export const ApplyJobModal = ({ job, company, isOpen, onClose, onApplySuccess })
                     value={note}
                     onChange={(e) => setNote(e.target.value)}
                     placeholder="Giới thiệu ngắn gọn lý do bạn phù hợp với vị trí này..."
-                    className="w-full p-3 rounded-[4px] border border-[#D5E2E7] bg-white text-[14px] text-[#152329] placeholder:text-[#6A7C85] leading-relaxed focus:outline-none focus:border-[#005F78]"
+                    className="w-full p-3 rounded-[4px] border border-[#D5E2E7] bg-white text-[14px] text-[#152329] placeholder:text-[#4F616A] leading-relaxed focus:outline-none focus:border-[#005F78]"
                   />
                 </div>
 
@@ -419,7 +419,7 @@ export const ApplyJobModal = ({ job, company, isOpen, onClose, onApplySuccess })
                   <button
                     type="submit"
                     disabled={isSubmitting}
-                    className="h-10 px-6 rounded-[4px] bg-[#D98218] hover:bg-[#BF6F0E] disabled:opacity-50 text-white font-semibold text-[14px] inline-flex items-center gap-2 transition-colors cursor-pointer"
+                    className="h-10 px-6 rounded-[4px] bg-[#D98218] hover:bg-[#BF6F0E] disabled:opacity-50 text-[#152329] font-semibold text-[14px] inline-flex items-center gap-2 transition-colors cursor-pointer"
                   >
                     {isSubmitting ? (
                       <>

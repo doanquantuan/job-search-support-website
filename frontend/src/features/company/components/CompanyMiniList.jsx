@@ -25,7 +25,7 @@ export const CompanyMiniList = ({
         viewAllTo ? (
           <Link
             to={viewAllTo}
-            className="text-[12px] font-medium text-[#005F78] hover:text-[#D98218] transition-colors"
+            className="text-[12px] font-medium text-[#005F78] hover:text-[#9A5506] transition-colors"
           >
             Tất cả
           </Link>
@@ -53,19 +53,19 @@ export const CompanyMiniList = ({
               <p className="text-[14px] font-semibold text-[#152329] group-hover:text-[#005F78] truncate">
                 {cname}
               </p>
-              <p className="text-[12px] text-[#6A7C85] truncate mt-0.5">
+              <p className="text-[12px] text-[#4F616A] truncate mt-0.5">
                 {showIndustry && c.industry ? (
                   <>
                     <span>{c.industry}</span>
-                    <span className="mx-1 text-slate-300">·</span>
+                    <span className="mx-1 text-[#4F616A]" aria-hidden="true">·</span>
                   </>
                 ) : null}
-                <span className="text-[#D98218] font-semibold">
+                <span className="text-[#9A5506] font-semibold">
                   {jobsCount > 0 ? `${jobsCount} việc làm` : 'Đang cập nhật'}
                 </span>
               </p>
             </div>
-            <ChevronRight className="w-4 h-4 text-slate-300 group-hover:text-[#005F78] shrink-0 transition-colors" />
+            <ChevronRight className="w-4 h-4 text-[#4F616A] group-hover:text-[#005F78] shrink-0 transition-colors" />
           </Link>
         );
       })}

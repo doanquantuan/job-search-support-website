@@ -151,7 +151,7 @@ export const CompanyListPage = () => {
                 {[1, 2, 3, 4, 5, 6].map((sk) => (
                   <div
                     key={sk}
-                    className="bg-white border border-[#D5E2E7] rounded-[4px] h-[256px] animate-pulse"
+                    className="bg-white border border-[#D5E2E7] rounded-[4px] h-[256px]"
                   />
                 ))}
               </div>

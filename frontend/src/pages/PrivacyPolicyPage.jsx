@@ -9,7 +9,7 @@ export const PrivacyPolicyPage = () => {
     <div className="min-h-screen bg-[#F4F7F9] flex flex-col font-sans text-[#152329]">
       <AppHeader />
 
-      <main className="flex-1 max-w-[960px] w-full mx-auto px-4 py-8">
+      <main className="flex-1 max-w-[760px] w-full mx-auto px-4 py-8">
         <SectionCard
           title="Chính sách bảo mật"
           subtitle="Cập nhật lần cuối: 28/11/2026 · Áp dụng cho nền tảng Jobloria (jobloria.click)"
@@ -17,8 +17,8 @@ export const PrivacyPolicyPage = () => {
           bodyClassName="p-6 sm:p-8 space-y-6"
         >
 
-          <section className="space-y-2 text-[14px] text-[#465860] leading-relaxed">
-            <h2 className="text-[16px] font-semibold text-[#152329]">
+          <section className="space-y-2 text-[14px] text-[#465860] leading-relaxed max-w-[56ch] [text-wrap:pretty]">
+            <h2 className="text-[20px] leading-[26px] font-semibold text-[#152329]">
               1. Thông tin chúng tôi thu thập
             </h2>
             <p>
@@ -37,8 +37,8 @@ export const PrivacyPolicyPage = () => {
             </ul>
           </section>
 
-          <section className="space-y-2 text-[14px] text-[#465860] leading-relaxed">
-            <h2 className="text-[16px] font-semibold text-[#152329]">
+          <section className="space-y-2 text-[14px] text-[#465860] leading-relaxed max-w-[56ch] [text-wrap:pretty]">
+            <h2 className="text-[20px] leading-[26px] font-semibold text-[#152329]">
               2. Mục đích sử dụng thông tin
             </h2>
             <ul className="list-disc pl-5 space-y-1">
@@ -49,8 +49,8 @@ export const PrivacyPolicyPage = () => {
             </ul>
           </section>
 
-          <section className="space-y-2 text-[14px] text-[#465860] leading-relaxed">
-            <h2 className="text-[16px] font-semibold text-[#152329]">
+          <section className="space-y-2 text-[14px] text-[#465860] leading-relaxed max-w-[56ch] [text-wrap:pretty]">
+            <h2 className="text-[20px] leading-[26px] font-semibold text-[#152329]">
               3. Chia sẻ và bảo vệ dữ liệu
             </h2>
             <p>
@@ -58,8 +58,8 @@ export const PrivacyPolicyPage = () => {
             </p>
           </section>
 
-          <section className="space-y-2 text-[14px] text-[#465860] leading-relaxed">
-            <h2 className="text-[16px] font-semibold text-[#152329]">
+          <section className="space-y-2 text-[14px] text-[#465860] leading-relaxed max-w-[56ch] [text-wrap:pretty]">
+            <h2 className="text-[20px] leading-[26px] font-semibold text-[#152329]">
               4. Quyền của người dùng
             </h2>
             <p>
@@ -71,8 +71,8 @@ export const PrivacyPolicyPage = () => {
             </p>
           </section>
 
-          <section className="space-y-2 text-[14px] text-[#465860] leading-relaxed">
-            <h2 className="text-[16px] font-semibold text-[#152329]">
+          <section className="space-y-2 text-[14px] text-[#465860] leading-relaxed max-w-[56ch] [text-wrap:pretty]">
+            <h2 className="text-[20px] leading-[26px] font-semibold text-[#152329]">
               5. Thông tin liên hệ
             </h2>
             <p>
@@ -84,8 +84,8 @@ export const PrivacyPolicyPage = () => {
             </p>
           </section>
 
-          <div className="pt-4 border-t border-[#E5E9F0] flex items-center justify-between text-[13px] text-[#6A7C85]">
-            <Link to="/terms" className="text-[#005F78] font-medium hover:text-[#D98218] hover:underline">
+          <div className="pt-4 border-t border-[#E5E9F0] flex items-center justify-between text-[13px] text-[#4F616A]">
+            <Link to="/terms" className="text-[#005F78] font-medium hover:text-[#9A5506] hover:underline">
               Xem Điều khoản sử dụng →
             </Link>
             <Link to="/" className="hover:text-[#152329]">

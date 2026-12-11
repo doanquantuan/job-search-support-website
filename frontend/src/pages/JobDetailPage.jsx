@@ -155,8 +155,8 @@ export const JobDetailPage = () => {
         <AppHeader />
         <main className="flex-1 max-w-[1384px] w-full mx-auto px-4 sm:px-6 py-7">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-            <div className="lg:col-span-8 bg-white border border-[#D5E2E7] rounded-[4px] p-6 h-[520px] animate-pulse" />
-            <div className="lg:col-span-4 bg-white border border-[#D5E2E7] rounded-[4px] p-6 h-[380px] animate-pulse" />
+            <div className="lg:col-span-8 bg-white border border-[#D5E2E7] rounded-[4px] p-6 h-[520px]" />
+            <div className="lg:col-span-4 bg-white border border-[#D5E2E7] rounded-[4px] p-6 h-[380px]" />
           </div>
         </main>
         <AppFooter />
@@ -230,25 +230,25 @@ export const JobDetailPage = () => {
                     </span>
                   )}
                   {job.isHot && (
-                    <span className="px-2 py-0.5 rounded-[4px] bg-[#FEF5E7] text-[#D98218] text-[12px] font-semibold">
+                    <span className="px-2 py-0.5 rounded-[4px] bg-[#FEF5E7] text-[#9A5506] text-[12px] font-semibold">
                       Tuyển gấp
                     </span>
                   )}
                 </div>
 
-                <h1 className="text-[20px] sm:text-[22px] leading-[28px] font-semibold text-[#152329]">
+                <h1 className="text-[22px] sm:text-[24px] leading-[30px] font-semibold text-[#152329] text-balance">
                   {job.title}
                 </h1>
 
                 <div className="flex flex-wrap items-center gap-x-5 gap-y-2 pt-1 text-[14px] text-[#465860]">
                   <Salary value={job.salary} size="lg" />
                   <span className="inline-flex items-center gap-1.5">
-                    <MapPin className="w-4 h-4 text-[#6A7C85]" />
+                    <MapPin className="w-4 h-4 text-[#4F616A]" />
                     {job.province || job.location}
                   </span>
                   {job.deadline && (
                     <span className="inline-flex items-center gap-1.5">
-                      <Calendar className="w-4 h-4 text-[#6A7C85]" />
+                      <Calendar className="w-4 h-4 text-[#4F616A]" />
                       Hạn nộp: <strong className="text-[#152329] tabular-nums">{job.deadline}</strong>
                     </span>
                   )}
@@ -298,7 +298,7 @@ export const JobDetailPage = () => {
                 >
                   <Bookmark
                     className={`w-4 h-4 ${
-                      isSaved ? 'fill-[#D98218] text-[#D98218]' : 'text-[#465860]'
+                      isSaved ? 'fill-[#9A5506] text-[#9A5506]' : 'text-[#465860]'
                     }`}
                   />
                   <span>{isSaved ? 'Đã lưu' : 'Lưu tin'}</span>
@@ -322,39 +322,39 @@ export const JobDetailPage = () => {
                 <h2 className="text-[18px] leading-[22px] font-semibold text-[#152329] mb-4">
                   Thông tin việc làm
                 </h2>
-                <dl className="grid grid-cols-1 sm:grid-cols-2 gap-4 p-4 rounded-[4px] bg-[#F7FAFB] border border-[#E5E9F0] text-[14px]">
+                <dl className="grid grid-cols-1 sm:grid-cols-2 gap-4 py-4 border-y border-[#E5E9F0] text-[14px]">
                   <div className="flex items-start gap-3">
                     <Briefcase className="w-4 h-4 text-[#005F78] shrink-0 mt-1" />
                     <div>
-                      <dt className="text-[12px] text-[#6A7C85]">Cấp bậc</dt>
+                      <dt className="text-[12px] text-[#4F616A]">Cấp bậc</dt>
                       <dd className="font-medium text-[#152329]">{job.level || 'Chưa cập nhật'}</dd>
                     </div>
                   </div>
                   <div className="flex items-start gap-3">
                     <Clock className="w-4 h-4 text-[#005F78] shrink-0 mt-1" />
                     <div>
-                      <dt className="text-[12px] text-[#6A7C85]">Kinh nghiệm</dt>
+                      <dt className="text-[12px] text-[#4F616A]">Kinh nghiệm</dt>
                       <dd className="font-medium text-[#152329]">{job.experience || 'Không yêu cầu'}</dd>
                     </div>
                   </div>
                   <div className="flex items-start gap-3">
                     <Users className="w-4 h-4 text-[#005F78] shrink-0 mt-1" />
                     <div>
-                      <dt className="text-[12px] text-[#6A7C85]">Số lượng tuyển</dt>
+                      <dt className="text-[12px] text-[#4F616A]">Số lượng tuyển</dt>
                       <dd className="font-medium text-[#152329]">{job.vacancies || 1} người</dd>
                     </div>
                   </div>
                   <div className="flex items-start gap-3">
                     <GraduationCap className="w-4 h-4 text-[#005F78] shrink-0 mt-1" />
                     <div>
-                      <dt className="text-[12px] text-[#6A7C85]">Học vấn</dt>
+                      <dt className="text-[12px] text-[#4F616A]">Học vấn</dt>
                       <dd className="font-medium text-[#152329]">{job.educationLevel || 'Không yêu cầu'}</dd>
                     </div>
                   </div>
                   <div className="flex items-start gap-3">
                     <Building2 className="w-4 h-4 text-[#005F78] shrink-0 mt-1" />
                     <div>
-                      <dt className="text-[12px] text-[#6A7C85]">Hình thức làm việc</dt>
+                      <dt className="text-[12px] text-[#4F616A]">Hình thức làm việc</dt>
                       <dd className="font-medium text-[#152329]">
                         {job.workplaceType}
                         {job.employmentType ? ` (${job.employmentType})` : ''}
@@ -364,7 +364,7 @@ export const JobDetailPage = () => {
                   <div className="flex items-start gap-3">
                     <Calendar className="w-4 h-4 text-[#005F78] shrink-0 mt-1" />
                     <div>
-                      <dt className="text-[12px] text-[#6A7C85]">Giờ làm việc</dt>
+                      <dt className="text-[12px] text-[#4F616A]">Giờ làm việc</dt>
                       <dd className="font-medium text-[#152329]">
                         {job.workingHours || 'Thứ 2 – Thứ 6 (Giờ hành chính)'}
                       </dd>
@@ -458,12 +458,7 @@ export const JobDetailPage = () => {
           {/* CỘT PHẢI (4/12): Card Công ty có ảnh bìa + logo không viền + An toàn + Việc tương tự */}
           <div className="lg:col-span-4 space-y-4">
             <div className="bg-white rounded-[4px] border border-[#D5E2E7] overflow-hidden">
-              <div
-                className="h-[112px] w-full relative overflow-hidden"
-                style={{
-                  backgroundImage: 'linear-gradient(270deg, #006D87 0%, #002F3D 80%)',
-                }}
-              >
+              <div className="h-[112px] w-full relative overflow-hidden bg-[#003B4C]">
                 {(company.coverImage || company.environmentImages?.[0]) && (
                   <img
                     src={company.coverImage || company.environmentImages?.[0]}
@@ -482,10 +477,10 @@ export const JobDetailPage = () => {
                     className="w-16 h-16 rounded-[4px] shrink-0"
                   />
                   <div className="min-w-0 flex-1">
-                    <h3 className="font-bold text-[15px] text-[#152329] line-clamp-2">
+                    <h3 className="font-semibold text-[15px] text-[#152329] line-clamp-2">
                       {company.name}
                     </h3>
-                    <p className="text-[12px] text-[#6A7C85] truncate mt-0.5">
+                    <p className="text-[12px] text-[#4F616A] truncate mt-0.5">
                       {company.industry || 'Công nghệ thông tin'}
                     </p>
                   </div>
@@ -499,7 +494,7 @@ export const JobDetailPage = () => {
 
                 {company.address && (
                   <div className="text-[13px] text-[#465860] flex items-start gap-2 pt-2 border-t border-slate-100">
-                    <MapPin className="w-4 h-4 text-[#6A7C85] shrink-0 mt-0.5" />
+                    <MapPin className="w-4 h-4 text-[#4F616A] shrink-0 mt-0.5" />
                     <span className="line-clamp-2">{company.address}</span>
                   </div>
                 )}
@@ -525,7 +520,7 @@ export const JobDetailPage = () => {
                 Nhà tuyển dụng không được thu bất kỳ khoản phí nào khi bạn nộp hồ sơ hoặc tham gia phỏng vấn.
               </p>
               {isReported ? (
-                <div className="text-[12px] text-[#6A7C85] font-medium inline-flex items-center gap-1 pt-1">
+                <div className="text-[12px] text-[#4F616A] font-medium inline-flex items-center gap-1 pt-1">
                   <CheckCircle2 className="w-3.5 h-3.5 text-[#237A3E]" />
                   <span>Bạn đã gửi báo cáo cho tin này</span>
                 </div>
@@ -535,7 +530,7 @@ export const JobDetailPage = () => {
                   onClick={() =>
                     openReportModal({ id: job.id, title: job.title, companyName: company.name })
                   }
-                  className="text-[13px] text-[#D98218] font-semibold hover:underline inline-flex items-center gap-1 pt-1 cursor-pointer"
+                  className="text-[13px] text-[#9A5506] font-semibold hover:underline inline-flex items-center gap-1 pt-1 cursor-pointer"
                 >
                   <ShieldAlert className="w-4 h-4" />
                   <span>Báo cáo tin tuyển dụng vi phạm</span>
@@ -544,15 +539,16 @@ export const JobDetailPage = () => {
             </div>
 
             {similarJobs && similarJobs.length > 0 && (
-              <SectionCard
-                title="Việc làm tương tự"
-                size="sm"
-                bodyClassName="p-3.5 space-y-3"
-              >
-                {similarJobs.map((simJob) => (
-                  <JobCard key={simJob.id} job={simJob} />
-                ))}
-              </SectionCard>
+              <div className="space-y-3 pt-1">
+                <h2 className="text-[16px] font-semibold text-[#152329]">
+                  Việc làm tương tự
+                </h2>
+                <div className="space-y-3">
+                  {similarJobs.map((simJob) => (
+                    <JobCard key={simJob.id} job={simJob} />
+                  ))}
+                </div>
+              </div>
             )}
           </div>
         </div>

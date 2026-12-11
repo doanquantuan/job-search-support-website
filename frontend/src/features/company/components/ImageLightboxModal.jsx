@@ -42,7 +42,7 @@ export const ImageLightboxModal = ({
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={{ duration: 0.18 }}
-          className="fixed inset-0 z-[70] bg-[#00141A]/90 backdrop-blur-sm flex items-center justify-center p-4 font-sans"
+          className="fixed inset-0 z-[70] bg-[#00141A]/95 flex items-center justify-center p-4 font-sans"
           onClick={onClose}
           role="dialog"
           aria-modal="true"
@@ -85,7 +85,7 @@ export const ImageLightboxModal = ({
             src={currentSrc}
             alt={`${altPrefix} ${currentIndex + 1}`}
             onClick={(e) => e.stopPropagation()}
-            className="max-h-[85vh] max-w-[90vw] object-contain rounded-[4px] shadow-2xl select-none"
+            className="max-h-[85vh] max-w-[90vw] object-contain rounded-[4px] select-none"
           />
 
           {images.length > 1 && (
