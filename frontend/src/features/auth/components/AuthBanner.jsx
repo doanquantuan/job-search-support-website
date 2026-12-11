@@ -38,21 +38,21 @@ export function AuthBanner({ mode = 'register' }) {
 
         {/* Top label */}
         <motion.div variants={itemVariants} className="flex items-center justify-between text-xs">
-          <span className="font-bold text-primary tracking-widest uppercase">
+          <span className="font-semibold text-[#005F78]">
             {isLogin
-              ? 'ĐĂNG NHẬP HỆ THỐNG'
+              ? 'Đăng nhập hệ thống'
               : isRecruiter
-              ? 'CỔNG DOANH NGHIỆP'
+              ? 'Cổng doanh nghiệp'
               : isForgotPassword
-              ? 'KHÔI PHỤC TÀI KHOẢN'
+              ? 'Khôi phục tài khoản'
               : isResetPassword
-              ? 'ĐẶT LẠI MẬT KHẨU'
-              : 'KHỞI ĐẦU HÀNH TRÌNH'}
+              ? 'Đặt lại mật khẩu'
+              : 'Khởi đầu hành trình'}
           </span>
-          {isForgotPassword && <span className="font-medium text-base-content/50">Bước 1 / 3</span>}
-          {isResetPassword && <span className="font-medium text-base-content/50">Bước 3 / 3</span>}
+          {isForgotPassword && <span className="font-medium text-[#4F616A]">Bước 1 / 3</span>}
+          {isResetPassword && <span className="font-medium text-[#4F616A]">Bước 3 / 3</span>}
           {(mode === 'register' || isRecruiter) && (
-            <span className="font-medium text-base-content/50">Bước 1 / 2</span>
+            <span className="font-medium text-[#4F616A]">Bước 1 / 2</span>
           )}
         </motion.div>
 

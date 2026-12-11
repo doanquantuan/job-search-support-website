@@ -63,7 +63,7 @@ export const CompanyCard = ({ company }) => {
 
           <div className="min-w-0 flex-1">
             <h3
-              className="text-[16px] leading-[22px] font-semibold text-[#152329] group-hover:text-[#005F78] line-clamp-2 transition-colors"
+              className="text-[16px] leading-[22px] font-semibold text-[#152329] group-hover:text-[#005F78] line-clamp-2 text-balance transition-colors"
               title={displayName}
             >
               {displayName}

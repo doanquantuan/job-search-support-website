@@ -133,11 +133,11 @@ export const JobRow = ({
 
         <p className="text-[13px] text-slate-600 mt-0.5 truncate">
           <span>{companyName}</span>
-          <span className="mx-1.5 text-slate-300">·</span>
+          <span className="mx-1.5 text-[#4F616A]" aria-hidden="true">·</span>
           <span>{location}</span>
           {workMode && (
             <>
-              <span className="mx-1.5 text-slate-300">·</span>
+              <span className="mx-1.5 text-[#4F616A]" aria-hidden="true">·</span>
               <span>{workMode}</span>
             </>
           )}
@@ -149,7 +149,7 @@ export const JobRow = ({
               <Tag key={tag}>{tag}</Tag>
             ))}
             {extraTagCount > 0 && (
-              <span className="text-[11px] text-slate-400">
+              <span className="text-[12px] text-[#4F616A]">
                 +{extraTagCount}
               </span>
             )}
@@ -169,7 +169,7 @@ export const JobRow = ({
               }}
               aria-label={isSaved ? "Bỏ lưu tin" : "Lưu tin"}
               className={`p-1 rounded transition-colors cursor-pointer ${
-                isSaved ? "text-[#005F78]" : "text-slate-400 hover:text-[#005F78]"
+                isSaved ? "text-[#005F78]" : "text-[#4F616A] hover:text-[#005F78]"
               }`}
             >
               <Bookmark className={`w-4 h-4 ${isSaved ? "fill-current" : ""}`} />
@@ -178,12 +178,12 @@ export const JobRow = ({
         </div>
 
         {isUrgent ? (
-          <span className="px-1.5 py-0.5 rounded bg-orange-50 text-[#D98218] text-[11px] font-semibold tabular-nums">
+          <span className="px-1.5 py-0.5 rounded-[4px] bg-[#FEF5E7] border border-[#F3D19E] text-[#9A5506] text-[12px] font-semibold tabular-nums">
             {daysLeft === 0 ? "Hết hạn hôm nay" : `Gấp · còn ${daysLeft} ngày`}
           </span>
         ) : (
           postedLabel && (
-            <span className="text-[11px] text-slate-400 tabular-nums">
+            <span className="text-[12px] text-[#4F616A] tabular-nums">
               {postedLabel}
             </span>
           )

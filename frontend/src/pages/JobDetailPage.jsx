@@ -201,7 +201,7 @@ export const JobDetailPage = () => {
 
         {isDraft && (
           <div className="mb-4 p-4 rounded-[4px] border border-amber-200 bg-amber-50 text-amber-900 flex items-start gap-3 text-[13px]">
-            <AlertCircle className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
+            <AlertCircle className="w-5 h-5 text-[#9A5506] shrink-0 mt-0.5" />
             <div>
               <strong>Bản nháp:</strong> Tin tuyển dụng này chưa phát hành công khai.
             </div>

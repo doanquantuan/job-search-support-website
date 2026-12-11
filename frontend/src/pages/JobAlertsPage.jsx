@@ -305,7 +305,7 @@ export const JobAlertsPage = () => {
                       {tab.label}
                       {tab.key === "UNREAD" && unreadCount > 0 && (
                         <span
-                          className={`ml-1.5 px-1.5 py-0.5 rounded-[4px] text-[10px] font-semibold ${
+                          className={`ml-1.5 px-1.5 py-0.5 rounded-[4px] text-[12px] font-semibold tabular-nums ${
                             isActive
                               ? "bg-white/20 text-white"
                               : "bg-[#FEF5E7] text-[#9A5506]"

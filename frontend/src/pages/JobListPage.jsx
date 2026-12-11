@@ -186,7 +186,7 @@ export const JobListPage = () => {
             />
 
             <div className="bg-[#003B4C] text-white rounded-[4px] p-5 space-y-3">
-              <h3 className="text-[15px] font-semibold">Theo dõi hồ sơ ứng tuyển</h3>
+              <h2 className="text-[15px] font-semibold">Theo dõi hồ sơ ứng tuyển</h2>
               <p className="text-[13px] text-[#DCECF1] leading-relaxed">
                 Xem trạng thái nhà tuyển dụng đã mở CV, đang xét duyệt hay mời phỏng vấn ngay tại Đơn của tôi.
               </p>

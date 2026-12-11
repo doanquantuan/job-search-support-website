@@ -12,12 +12,12 @@ export const RecruiterFooter = () => {
           <div className="lg:col-span-2 space-y-4">
             <div className="flex items-center gap-2.5">
               <img src={logo} alt="Jobloria" className="h-9 sm:h-10 w-auto object-contain" />
-              <span className="px-2 py-0.5 rounded-[4px] bg-white/10 border border-white/15 text-[#DCECF1] font-semibold text-[11px]">
+              <span className="px-2 py-0.5 rounded-[4px] bg-white/10 border border-white/15 text-[#DCECF1] font-semibold text-[12px]">
                 Doanh nghiệp
               </span>
             </div>
-            <p className="text-[#CBE0E7] text-[13px] leading-relaxed max-w-sm">
-              Nền tảng tuyển dụng thông minh dành cho doanh nghiệp công nghệ, hỗ trợ kết nối ứng viên và tối ưu quy trình tuyển dụng.
+            <p className="text-[#CBE0E7] text-[13px] leading-relaxed max-w-sm [text-wrap:pretty]">
+              Nền tảng tuyển dụng thông minh dành cho doanh nghiệp công nghệ, hỗ trợ kết nối ứng viên và tối ưu quy trình tuyển{'\u00A0'}dụng.
             </p>
             <div className="space-y-2 text-[13px] text-[#CBE0E7] pt-1">
               <div className="flex items-center gap-2">

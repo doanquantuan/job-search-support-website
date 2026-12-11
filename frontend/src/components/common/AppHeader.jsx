@@ -164,7 +164,7 @@ export const AppHeader = () => {
                       onError={() => setAvatarError(true)}
                     />
                   ) : (
-                    <span className="w-7 h-7 rounded-full bg-[#D98218] text-[#152329] text-[11px] font-bold flex items-center justify-center select-none">
+                    <span className="w-7 h-7 rounded-full bg-[#D98218] text-[#152329] text-[12px] font-semibold flex items-center justify-center select-none">
                       {initials}
                     </span>
                   )}

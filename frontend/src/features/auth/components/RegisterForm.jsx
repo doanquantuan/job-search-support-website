@@ -82,10 +82,10 @@ export function RegisterForm() {
           <span className="text-xs font-semibold text-base-content/70">Dành cho Người tìm việc</span>
         </div>
 
-        <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-base-content pt-1">
+        <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight text-base-content pt-1">
           Đăng ký tài khoản
         </h1>
-        <p className="text-xs text-base-content/60">
+        <p className="text-xs text-[#4F616A]">
           Tạo tài khoản ứng viên để tìm kiếm và ứng tuyển việc làm mơ ước
         </p>
       </div>
@@ -207,7 +207,7 @@ export function RegisterForm() {
 
       {/* Footer Links */}
       <div className="pt-4 space-y-2 text-center text-xs">
-        <p className="text-base-content/60">
+        <p className="text-[#4F616A]">
           Đã có tài khoản?{' '}
           <Link
             to="/login"
@@ -221,7 +221,7 @@ export function RegisterForm() {
         <div className="pt-1.5 border-t border-base-200">
           <Link
             to="/recruiter/register"
-            className="inline-flex items-center gap-1.5 text-base-content/60 hover:text-primary transition-colors font-medium py-0.5"
+            className="inline-flex items-center gap-1.5 text-[#4F616A] hover:text-primary transition-colors font-medium py-0.5"
           >
             <Building2 className="w-3.5 h-3.5 text-primary" />
             <span>Bạn là Nhà tuyển dụng? Đăng ký tuyển dụng tại đây</span>

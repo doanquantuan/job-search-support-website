@@ -34,10 +34,10 @@ export function OtpBanner({ purpose = 'REGISTER' }) {
       <div className="relative z-10 flex h-full flex-col justify-between py-6 px-6">
         {/* Top Header Badge */}
         <motion.div variants={itemVariants} className="flex items-center justify-between text-xs">
-          <span className="font-bold text-primary tracking-widest uppercase">
-            XÁC THỰC BẢO MẬT
+          <span className="font-semibold text-[#005F78]">
+            Xác thực bảo mật
           </span>
-          <span className="font-medium text-base-content/50">
+          <span className="font-medium text-[#4F616A]">
             {isReset ? 'Bước 2 / 3' : 'Bước 2 / 2'}
           </span>
         </motion.div>

@@ -38,7 +38,7 @@ export const CompanyHero = ({
         <div className="space-y-1">
           <div className="flex flex-wrap items-baseline gap-2.5">
             <h1 className="text-[24px] sm:text-[30px] leading-[1.25] font-semibold tracking-tight text-balance">
-              Khám phá doanh nghiệp đang tuyển dụng
+              Khám phá doanh nghiệp đang{'\u00A0'}tuyển{'\u00A0'}dụng
             </h1>
             {totalCount > 0 && (
               <span className="text-[15px] text-[#DCECF1] tabular-nums">

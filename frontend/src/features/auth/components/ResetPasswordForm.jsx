@@ -74,10 +74,10 @@ export function ResetPasswordForm({ email, resetToken }) {
             <span className="text-xs font-semibold text-base-content/70">Hoàn tất</span>
           </div>
 
-          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-base-content pt-1">
+          <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight text-base-content pt-1">
             Đặt lại mật khẩu thành công
           </h1>
-          <p className="text-xs sm:text-sm text-base-content/60 leading-relaxed">
+          <p className="text-xs sm:text-sm text-[#4F616A] leading-relaxed">
             Mật khẩu mới của bạn đã được cập nhật thành công. Vui lòng đăng nhập lại để sử dụng dịch vụ.
           </p>
         </div>
@@ -93,8 +93,8 @@ export function ResetPasswordForm({ email, resetToken }) {
         </div>
 
         {email && (
-          <p className="text-center text-xs text-base-content/50 pt-4">
-            Tài khoản: <span className="font-medium text-base-content/80">{maskEmail(email)}</span>
+          <p className="text-center text-xs text-[#4F616A] pt-4">
+            Tài khoản: <span className="font-medium text-base-content">{maskEmail(email)}</span>
           </p>
         )}
       </div>
@@ -114,10 +114,10 @@ export function ResetPasswordForm({ email, resetToken }) {
           <span className="text-xs font-semibold text-base-content/70">Tạo mật khẩu mới</span>
         </div>
 
-        <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-base-content pt-1">
+        <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight text-base-content pt-1">
           Đặt lại mật khẩu
         </h1>
-        <p className="text-xs sm:text-sm text-base-content/60 leading-relaxed">
+        <p className="text-xs sm:text-sm text-[#4F616A] leading-relaxed">
           Tạo mật khẩu mới an toàn cho tài khoản {email ? <span className="font-semibold text-base-content">{maskEmail(email)}</span> : ''}.
         </p>
       </div>

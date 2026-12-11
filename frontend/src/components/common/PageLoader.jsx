@@ -6,7 +6,7 @@ export const PageLoader = () => {
       <div className="relative flex items-center justify-center">
         <span className="loading loading-spinner loading-lg text-primary" />
       </div>
-      <p className="text-sm text-base-content/60 font-medium animate-pulse">
+      <p className="text-sm text-[#4F616A] font-medium">
         Đang tải nội dung...
       </p>
     </div>

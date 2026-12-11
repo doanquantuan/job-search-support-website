@@ -6,7 +6,7 @@ export function RoleSelector({ value, onChange, disabled }) {
     {
       role: 'JOB_SEEKER',
       title: 'Người tìm việc',
-      sub: '(Job Seeker)',
+      sub: 'Tìm việc & ứng tuyển',
       icon: (
         <path
           strokeLinecap="round"
@@ -18,7 +18,7 @@ export function RoleSelector({ value, onChange, disabled }) {
     {
       role: 'RECRUITER',
       title: 'Nhà tuyển dụng',
-      sub: '(Recruiter)',
+      sub: 'Đăng tin & tuyển dụng',
       icon: (
         <path
           strokeLinecap="round"
@@ -44,7 +44,7 @@ export function RoleSelector({ value, onChange, disabled }) {
                 type="button"
                 disabled={disabled}
                 onClick={() => onChange(role)}
-                className={`relative flex items-center justify-between rounded-btn border p-3 text-left transition-all duration-150 overflow-hidden cursor-pointer ${
+                className={`relative flex items-center justify-between rounded-btn border p-3 text-left transition-colors duration-150 overflow-hidden cursor-pointer ${
                   isSelected
                     ? 'border-primary bg-primary/10 shadow-xs'
                     : 'border-base-300 bg-base-100 hover:border-base-content/30 hover:bg-base-200/50'
@@ -71,7 +71,7 @@ export function RoleSelector({ value, onChange, disabled }) {
                     >
                       {title}
                     </span>
-                    <span className="text-[11px] text-base-content/60 font-normal leading-tight mt-0.5">
+                    <span className="text-[12px] text-[#4F616A] font-normal leading-tight mt-0.5">
                       {sub}
                     </span>
                   </div>

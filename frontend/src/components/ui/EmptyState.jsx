@@ -33,7 +33,7 @@ export const JobRowSkeleton = ({ count = 5 }) => {
   return (
     <div className="divide-y divide-slate-200 bg-white">
       {Array.from({ length: count }).map((_, i) => (
-        <div key={i} className="flex items-start gap-3.5 px-4 py-3.5 animate-pulse">
+        <div key={i} className="flex items-start gap-3.5 px-4 py-3.5 bg-[#FAFBFD]">
           <div className="w-11 h-11 rounded-[4px] bg-slate-200/80 shrink-0" />
           <div className="flex-1 space-y-2">
             <div className="h-4 bg-slate-200 rounded w-2/3" />

@@ -238,7 +238,7 @@ export const SavedJobsPage = () => {
                               {job.title}
                             </h3>
                             {isExpired && (
-                              <span className="text-[11px] font-semibold text-[#C83E2B] bg-red-50 border border-red-200 px-2 py-0.5 rounded-[4px] shrink-0">
+                              <span className="text-[12px] font-semibold text-[#C83E2B] bg-red-50 border border-red-200 px-2 py-0.5 rounded-[4px] shrink-0">
                                 Đã hết hạn
                               </span>
                             )}
@@ -255,8 +255,8 @@ export const SavedJobsPage = () => {
                           ) : (
                             <span className="font-medium truncate max-w-[260px]">{cname}</span>
                           )}
-                          <span className="text-slate-300">·</span>
-                          <span className="inline-flex items-center gap-1 text-[#6A7C85]">
+                          <span className="text-[#4F616A]" aria-hidden="true">·</span>
+                          <span className="inline-flex items-center gap-1 text-[#4F616A]">
                             <MapPin className="w-3.5 h-3.5" />
                             {loc}
                           </span>
@@ -291,7 +291,7 @@ export const SavedJobsPage = () => {
                         type="button"
                         onClick={() => handleUnsave(jid, job.title)}
                         title="Bỏ lưu"
-                        className="h-9 w-9 rounded-[4px] border border-[#D5E2E7] hover:border-red-300 text-[#6A7C85] hover:text-[#C83E2B] hover:bg-red-50 flex items-center justify-center transition-colors cursor-pointer"
+                        className="h-9 w-9 rounded-[4px] border border-[#D5E2E7] hover:border-red-300 text-[#4F616A] hover:text-[#C83E2B] hover:bg-red-50 flex items-center justify-center transition-colors cursor-pointer"
                       >
                         <Trash2 className="w-4 h-4" />
                       </button>

@@ -84,7 +84,7 @@ export const FollowingCompaniesPage = () => {
           {followingLoading ? (
             <div className="divide-y divide-[#E5E9F0]">
               {[1, 2, 3].map((i) => (
-                <div key={i} className="h-16 px-5 animate-pulse bg-[#FAFBFD]" />
+                <div key={i} className="h-16 px-5 bg-[#FAFBFD]" />
               ))}
             </div>
           ) : filteredCompanies.length === 0 ? (
@@ -128,7 +128,7 @@ export const FollowingCompaniesPage = () => {
                         className={`text-[12px] font-semibold tabular-nums px-2.5 py-0.5 rounded-[4px] ${
                           jobsCount > 0
                             ? "bg-[#E5F2F6] text-[#005F78]"
-                            : "text-[#6A7C85]"
+                            : "text-[#4F616A]"
                         }`}
                       >
                         {jobsCount > 0 ? `${jobsCount} việc làm` : "Đang cập nhật"}
