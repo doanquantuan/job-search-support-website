@@ -26,7 +26,7 @@ const FUNNEL_COLORS = {
   APPLIED: "bg-[#005F78]",
   VIEWED: "bg-[#007694]",
   REVIEWING: "bg-[#465860]",
-  INTERVIEW: "bg-[#D98218]",
+  INTERVIEW: "bg-[#9A5506]",
   HIRED: "bg-[#1E7B44]",
 };
 
@@ -124,7 +124,7 @@ export const RecruiterAnalyticsPage = () => {
   const getRatingDot = (rating) => {
     if (rating === "Rất tốt") return "bg-[#1E7B44]";
     if (rating === "Đạt yêu cầu") return "bg-[#005F78]";
-    return "bg-[#D98218]";
+    return "bg-[#9A5506]";
   };
 
   return (
@@ -132,10 +132,10 @@ export const RecruiterAnalyticsPage = () => {
       {/* Header Bar */}
       <div className="bg-white rounded-[4px] border border-[#D5E2E7] p-5 sm:p-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <h1 className="text-[22px] leading-[28px] font-bold text-[#152329] tracking-tight">
+          <h1 className="text-[22px] leading-[28px] font-semibold text-[#152329] tracking-tight">
             Báo cáo & Thống kê tuyển dụng
           </h1>
-          <p className="text-[13px] text-[#6A7C85] mt-1">
+          <p className="text-[13px] text-[#4F616A] mt-1">
             Theo dõi chi tiết lượt xem tin đăng, lượng hồ sơ nộp và tỷ lệ chuyển đổi theo thời gian.
           </p>
         </div>
@@ -170,7 +170,7 @@ export const RecruiterAnalyticsPage = () => {
           onTabChange={setTimeRange}
         />
 
-        <div className="text-[12px] text-[#6A7C85] flex items-center gap-1.5 font-medium tabular-nums">
+        <div className="text-[12px] text-[#4F616A] flex items-center gap-1.5 font-medium tabular-nums">
           {loading ? (
             <span className="inline-flex items-center gap-1.5 text-[#005F78]">
               <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -178,7 +178,7 @@ export const RecruiterAnalyticsPage = () => {
             </span>
           ) : (
             <>
-              <Clock className="w-3.5 h-3.5 text-[#6A7C85]" />
+              <Clock className="w-3.5 h-3.5 text-[#4F616A]" />
               <span>
                 Cập nhật lúc:{" "}
                 {new Date().toLocaleTimeString("vi-VN", {
@@ -195,9 +195,9 @@ export const RecruiterAnalyticsPage = () => {
       {/* Editorial Horizontal KPI Metric Strip */}
       <div className="bg-white border border-[#D5E2E7] rounded-[4px] grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-[#E5E9F0]">
         <div className="p-5">
-          <p className="text-[13px] font-medium text-[#6A7C85]">Tổng lượt xem tin</p>
+          <p className="text-[13px] font-medium text-[#4F616A]">Tổng lượt xem tin</p>
           <div className="mt-1.5 flex items-baseline gap-2">
-            <span className="text-[28px] leading-[34px] font-bold text-[#152329] tabular-nums">
+            <span className="text-[28px] leading-[34px] font-semibold text-[#152329] tabular-nums">
               {currentKpis.views.toLocaleString("vi-VN")}
             </span>
             <span className="text-[12px] font-semibold text-[#1E7B44] tabular-nums">
@@ -207,9 +207,9 @@ export const RecruiterAnalyticsPage = () => {
         </div>
 
         <div className="p-5">
-          <p className="text-[13px] font-medium text-[#6A7C85]">Hồ sơ nhận được</p>
+          <p className="text-[13px] font-medium text-[#4F616A]">Hồ sơ nhận được</p>
           <div className="mt-1.5 flex items-baseline gap-2">
-            <span className="text-[28px] leading-[34px] font-bold text-[#005F78] tabular-nums">
+            <span className="text-[28px] leading-[34px] font-semibold text-[#005F78] tabular-nums">
               {currentKpis.applications}
             </span>
             <span className="text-[12px] font-semibold text-[#1E7B44] tabular-nums">
@@ -219,24 +219,24 @@ export const RecruiterAnalyticsPage = () => {
         </div>
 
         <div className="p-5">
-          <p className="text-[13px] font-medium text-[#6A7C85]">Tỷ lệ chuyển đổi</p>
+          <p className="text-[13px] font-medium text-[#4F616A]">Tỷ lệ chuyển đổi</p>
           <div className="mt-1.5 flex items-baseline gap-2">
-            <span className="text-[28px] leading-[34px] font-bold text-[#D98218] tabular-nums">
+            <span className="text-[28px] leading-[34px] font-semibold text-[#9A5506] tabular-nums">
               {currentKpis.conversionRate}
             </span>
-            <span className="text-[12px] text-[#6A7C85] tabular-nums">
+            <span className="text-[12px] text-[#4F616A] tabular-nums">
               {currentKpis.conversionGrowth}
             </span>
           </div>
         </div>
 
         <div className="p-5">
-          <p className="text-[13px] font-medium text-[#6A7C85]">Ứng viên trúng tuyển</p>
+          <p className="text-[13px] font-medium text-[#4F616A]">Ứng viên trúng tuyển</p>
           <div className="mt-1.5 flex items-baseline gap-2">
-            <span className="text-[28px] leading-[34px] font-bold text-[#1E7B44] tabular-nums">
+            <span className="text-[28px] leading-[34px] font-semibold text-[#1E7B44] tabular-nums">
               {currentKpis.hired}
             </span>
-            <span className="text-[12px] text-[#6A7C85] tabular-nums">
+            <span className="text-[12px] text-[#4F616A] tabular-nums">
               {currentKpis.hiredGrowth}
             </span>
           </div>
@@ -260,7 +260,7 @@ export const RecruiterAnalyticsPage = () => {
         >
           <div className="pt-5 pb-1">
             {chartData.length === 0 ? (
-              <div className="h-48 flex items-center justify-center text-[13px] text-[#6A7C85]">
+              <div className="h-48 flex items-center justify-center text-[13px] text-[#4F616A]">
                 Chưa có dữ liệu biểu đồ trong khoảng thời gian này.
               </div>
             ) : (
@@ -274,7 +274,7 @@ export const RecruiterAnalyticsPage = () => {
                     >
                       <div className="opacity-0 group-hover:opacity-100 transition-opacity absolute -top-11 px-2.5 py-1 rounded-[4px] bg-[#003B4C] text-white text-[11px] font-medium whitespace-nowrap z-20 pointer-events-none text-center tabular-nums">
                         <p className="font-semibold">{item.apps} hồ sơ</p>
-                        <p className="text-[#9FC5D1]">{item.views} lượt xem</p>
+                        <p className="text-[#DCECF1]">{item.views} lượt xem</p>
                       </div>
 
                       <div className="w-full flex items-end justify-center h-36">
@@ -284,7 +284,7 @@ export const RecruiterAnalyticsPage = () => {
                           transition={{ duration: 0.45, delay: idx * 0.04 }}
                           className={`w-full max-w-[40px] rounded-t-[4px] transition-colors ${
                             item.apps > 0
-                              ? "bg-[#005F78] group-hover:bg-[#D98218]"
+                              ? "bg-[#005F78] group-hover:bg-[#BF6F0E]"
                               : "bg-[#E5E9F0]"
                           }`}
                         />
@@ -293,7 +293,7 @@ export const RecruiterAnalyticsPage = () => {
                         <span className="block text-[12px] font-semibold text-[#152329]">
                           {item.label}
                         </span>
-                        <span className="block text-[11px] text-[#6A7C85] tabular-nums">
+                        <span className="block text-[11px] text-[#4F616A] tabular-nums">
                           {item.apps} CV
                         </span>
                       </div>
@@ -320,7 +320,7 @@ export const RecruiterAnalyticsPage = () => {
                   <span className="font-medium text-[#465860] truncate pr-2">{step.label}</span>
                   <span className="font-semibold text-[#152329] tabular-nums shrink-0">
                     {step.count}{" "}
-                    <span className="text-[12px] font-normal text-[#6A7C85]">({step.pct}%)</span>
+                    <span className="text-[12px] font-normal text-[#4F616A]">({step.pct}%)</span>
                   </span>
                 </div>
                 <div className="h-2 w-full bg-[#EFF6F8] rounded-[4px] overflow-hidden">
@@ -337,7 +337,7 @@ export const RecruiterAnalyticsPage = () => {
             ))}
           </div>
 
-          <div className="p-3 rounded-[4px] bg-[#F7FAFB] border border-[#E5E9F0] border-l-[3px] border-l-[#005F78] flex items-start gap-2.5 text-[13px] text-[#152329]">
+          <div className="p-3 rounded-[4px] bg-[#EFF6F8] border border-[#B8D7E2] flex items-start gap-2.5 text-[13px] text-[#152329]">
             <Info className="w-4 h-4 text-[#005F78] shrink-0 mt-0.5" />
             <p className="leading-relaxed">{insightText}</p>
           </div>
@@ -352,7 +352,7 @@ export const RecruiterAnalyticsPage = () => {
         rightAction={
           <Link
             to="/recruiter/jobs"
-            className="text-[13px] font-semibold text-[#005F78] hover:text-[#D98218] inline-flex items-center gap-1 transition-colors"
+            className="text-[13px] font-semibold text-[#005F78] hover:text-[#9A5506] inline-flex items-center gap-1 transition-colors"
           >
             <span>Quản lý tin đăng</span>
             <ArrowRight className="w-3.5 h-3.5" />
@@ -362,13 +362,13 @@ export const RecruiterAnalyticsPage = () => {
       >
         <div className="overflow-x-auto">
           {jobPerformances.length === 0 ? (
-            <div className="py-12 text-center text-[13px] text-[#6A7C85]">
+            <div className="py-12 text-center text-[13px] text-[#4F616A]">
               Chưa có dữ liệu tin tuyển dụng nào được ghi nhận.
             </div>
           ) : (
             <table className="w-full min-w-[820px] text-left border-collapse">
               <thead>
-                <tr className="bg-[#FAFBFD] text-[#6A7C85] border-b border-[#E5E9F0] text-[11px] uppercase tracking-wider">
+                <tr className="bg-[#FAFBFD] text-[#4F616A] border-b border-[#E5E9F0] text-[12px] font-semibold">
                   <th className="py-3 px-5 font-semibold">Vị trí tuyển dụng</th>
                   <th className="py-3 px-4 font-semibold">Ngành nghề</th>
                   <th className="py-3 px-4 font-semibold text-center">Lượt xem</th>

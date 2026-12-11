@@ -115,13 +115,13 @@ export function RecruiterRegisterForm() {
     <div className="w-full py-1">
       {/* Header */}
       <div className="space-y-1.5 mb-6">
-        <p className="text-[12px] font-semibold uppercase tracking-wide text-[#005F78]">
+        <p className="text-[13px] font-semibold text-[#005F78]">
           Dành cho Nhà tuyển dụng
         </p>
-        <h1 className="text-[24px] leading-[30px] font-bold tracking-tight text-[#152329]">
+        <h1 className="text-[24px] leading-[30px] font-semibold tracking-tight text-[#152329]">
           Đăng ký tài khoản doanh nghiệp
         </h1>
-        <p className="text-[13px] text-[#6A7C85] leading-relaxed">
+        <p className="text-[13px] text-[#4F616A] leading-relaxed">
           Sau khi xác thực email và đăng nhập, bạn sẽ hoàn tất xác thực thông tin công ty.
         </p>
       </div>
@@ -133,12 +133,12 @@ export function RecruiterRegisterForm() {
             initial={{ opacity: 0, y: -6, height: 0 }}
             animate={{ opacity: 1, y: 0, height: 'auto' }}
             exit={{ opacity: 0, y: -6, height: 0 }}
-            className="mb-4 p-3 rounded-[4px] bg-[#F7FAFB] border border-[#E5E9F0] border-l-[3px] border-l-[#C83E2B] text-[13px] text-[#152329] flex items-center gap-2"
+            className="mb-4 p-3 rounded-[4px] bg-[#FEF2F2] border border-[#FECACA] text-[13px] text-[#152329] flex items-center gap-2"
           >
             <AlertCircle className="w-4 h-4 text-[#C83E2B] shrink-0" />
             <span>
               Email này đã được đăng ký.{' '}
-              <Link to="/recruiter/login" className="text-[#005F78] hover:text-[#D98218] underline font-semibold">
+              <Link to="/recruiter/login" className="text-[#005F78] hover:text-[#9A5506] underline font-semibold">
                 Đăng nhập ngay
               </Link>
             </span>
@@ -224,11 +224,11 @@ export function RecruiterRegisterForm() {
             />
             <span className="text-[13px] text-[#465860] leading-snug">
               Tôi đồng ý với{' '}
-              <Link to="/terms" className="text-[#005F78] hover:text-[#D98218] font-medium hover:underline">
+              <Link to="/terms" className="text-[#005F78] hover:text-[#9A5506] font-medium hover:underline">
                 Điều khoản sử dụng
               </Link>{' '}
               và{' '}
-              <Link to="/privacy" className="text-[#005F78] hover:text-[#D98218] font-medium hover:underline">
+              <Link to="/privacy" className="text-[#005F78] hover:text-[#9A5506] font-medium hover:underline">
                 Chính sách bảo mật
               </Link>
             </span>
@@ -257,9 +257,9 @@ export function RecruiterRegisterForm() {
 
       {/* Footer Links */}
       <div className="pt-5 space-y-2.5 text-center text-[13px]">
-        <p className="text-[#6A7C85]">
+        <p className="text-[#4F616A]">
           Đã có tài khoản tuyển dụng?{' '}
-          <Link to="/recruiter/login" className="text-[#005F78] hover:text-[#D98218] font-semibold hover:underline">
+          <Link to="/recruiter/login" className="text-[#005F78] hover:text-[#9A5506] font-semibold hover:underline">
             Đăng nhập ngay
           </Link>
         </p>
@@ -267,7 +267,7 @@ export function RecruiterRegisterForm() {
         <div>
           <Link
             to="/recruiter"
-            className="inline-flex items-center gap-1.5 text-[#6A7C85] hover:text-[#005F78] transition-colors font-medium text-[13px]"
+            className="inline-flex items-center gap-1.5 text-[#4F616A] hover:text-[#005F78] transition-colors font-medium text-[13px]"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
             <span>Quay lại Cổng giải pháp tuyển dụng</span>

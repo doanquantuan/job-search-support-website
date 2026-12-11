@@ -77,17 +77,17 @@ export const RecruiterJobListPage = () => {
       {/* Header Bar */}
       <div className="bg-white rounded-[4px] border border-[#D5E2E7] p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-[22px] leading-[28px] font-bold text-[#152329] tracking-tight">
+          <h1 className="text-[22px] leading-[28px] font-semibold text-[#152329] tracking-tight">
             Quản lý tin tuyển dụng
           </h1>
-          <p className="text-[13px] text-[#6A7C85] mt-1">
+          <p className="text-[13px] text-[#4F616A] mt-1">
             Theo dõi, đóng/mở nhận hồ sơ và quản lý toàn bộ vị trí tuyển dụng của doanh nghiệp.
           </p>
         </div>
 
         <Link
           to="/recruiter/jobs/create"
-          className="h-10 px-4 rounded-[4px] bg-[#D98218] hover:bg-[#BF6F0E] text-white text-[13px] font-semibold inline-flex items-center gap-1.5 transition-colors self-start sm:self-auto shrink-0"
+          className="h-10 px-4 rounded-[4px] bg-[#D98218] hover:bg-[#BF6F0E] text-[#152329] text-[13px] font-semibold inline-flex items-center gap-1.5 transition-colors self-start sm:self-auto shrink-0"
         >
           <FilePlus2 className="w-4 h-4" />
           <span>Đăng tin mới</span>
@@ -101,12 +101,12 @@ export const RecruiterJobListPage = () => {
           onClick={() => setFilterStatus("ALL")}
           className="p-5 text-left hover:bg-[#FAFBFD] transition-colors cursor-pointer"
         >
-          <p className="text-[13px] font-medium text-[#6A7C85]">Tổng tin đã đăng</p>
+          <p className="text-[13px] font-medium text-[#4F616A]">Tổng tin đã đăng</p>
           <div className="mt-1.5 flex items-baseline gap-2">
-            <span className="text-[26px] leading-[32px] font-bold text-[#152329] tabular-nums">
+            <span className="text-[26px] leading-[32px] font-semibold text-[#152329] tabular-nums">
               {metrics.total ?? 0}
             </span>
-            <span className="text-[12px] text-[#6A7C85]">vị trí</span>
+            <span className="text-[12px] text-[#4F616A]">vị trí</span>
           </div>
         </button>
 
@@ -115,12 +115,12 @@ export const RecruiterJobListPage = () => {
           onClick={() => setFilterStatus("PUBLISHED")}
           className="p-5 text-left hover:bg-[#FAFBFD] transition-colors cursor-pointer"
         >
-          <p className="text-[13px] font-medium text-[#6A7C85]">Tin đang công khai</p>
+          <p className="text-[13px] font-medium text-[#4F616A]">Tin đang công khai</p>
           <div className="mt-1.5 flex items-baseline gap-2">
-            <span className="text-[26px] leading-[32px] font-bold text-[#005F78] tabular-nums">
+            <span className="text-[26px] leading-[32px] font-semibold text-[#005F78] tabular-nums">
               {metrics.published ?? 0}
             </span>
-            <span className="text-[12px] text-[#6A7C85]">đang nhận hồ sơ</span>
+            <span className="text-[12px] text-[#4F616A]">đang nhận hồ sơ</span>
           </div>
         </button>
 
@@ -128,22 +128,22 @@ export const RecruiterJobListPage = () => {
           to="/recruiter/applications"
           className="p-5 text-left hover:bg-[#FAFBFD] transition-colors block"
         >
-          <p className="text-[13px] font-medium text-[#6A7C85]">Hồ sơ đã nhận</p>
+          <p className="text-[13px] font-medium text-[#4F616A]">Hồ sơ đã nhận</p>
           <div className="mt-1.5 flex items-baseline gap-2">
-            <span className="text-[26px] leading-[32px] font-bold text-[#D98218] tabular-nums">
+            <span className="text-[26px] leading-[32px] font-semibold text-[#9A5506] tabular-nums">
               {metrics.totalApplications ?? 0}
             </span>
-            <span className="text-[12px] text-[#6A7C85]">trên tất cả tin</span>
+            <span className="text-[12px] text-[#4F616A]">trên tất cả tin</span>
           </div>
         </Link>
 
         <div className="p-5 text-left">
-          <p className="text-[13px] font-medium text-[#6A7C85]">Tổng lượt xem tin</p>
+          <p className="text-[13px] font-medium text-[#4F616A]">Tổng lượt xem tin</p>
           <div className="mt-1.5 flex items-baseline gap-2">
-            <span className="text-[26px] leading-[32px] font-bold text-[#152329] tabular-nums">
+            <span className="text-[26px] leading-[32px] font-semibold text-[#152329] tabular-nums">
               {(metrics.totalViews ?? 0).toLocaleString("vi-VN")}
             </span>
-            <span className="text-[12px] text-[#6A7C85]">lượt truy cập</span>
+            <span className="text-[12px] text-[#4F616A]">lượt truy cập</span>
           </div>
         </div>
       </div>
@@ -157,13 +157,13 @@ export const RecruiterJobListPage = () => {
         />
 
         <div className="relative min-w-[260px] lg:w-80">
-          <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-[#6A7C85]" />
+          <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-[#4F616A]" />
           <input
             type="text"
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             placeholder="Tìm theo tiêu đề vị trí hoặc kỹ năng..."
-            className="w-full h-9 pl-9 pr-3 rounded-[4px] border border-[#D5E2E7] bg-white text-[13px] text-[#152329] placeholder:text-[#6A7C85] focus:outline-none focus:border-[#005F78]"
+            className="w-full h-9 pl-9 pr-3 rounded-[4px] border border-[#D5E2E7] bg-white text-[13px] text-[#152329] placeholder:text-[#4F616A] focus:outline-none focus:border-[#005F78]"
           />
         </div>
       </div>
@@ -172,7 +172,7 @@ export const RecruiterJobListPage = () => {
       {loading ? (
         <div className="bg-white rounded-[4px] border border-[#D5E2E7] p-12 text-center flex flex-col items-center justify-center gap-3">
           <Loader2 className="w-6 h-6 text-[#005F78] animate-spin" />
-          <p className="text-[13px] text-[#6A7C85]">Đang tải danh sách tin tuyển dụng...</p>
+          <p className="text-[13px] text-[#4F616A]">Đang tải danh sách tin tuyển dụng...</p>
         </div>
       ) : jobs.length === 0 ? (
         <EmptyState
@@ -206,7 +206,7 @@ export const RecruiterJobListPage = () => {
           <div className="overflow-x-auto">
             <table className="w-full min-w-[920px] text-left border-collapse">
               <thead>
-                <tr className="bg-[#FAFBFD] text-[#6A7C85] border-b border-[#E5E9F0] text-[11px] uppercase tracking-wider">
+                <tr className="bg-[#FAFBFD] text-[#4F616A] border-b border-[#E5E9F0] text-[12px] font-semibold">
                   <th className="py-3 px-5 font-semibold">Vị trí tuyển dụng</th>
                   <th className="py-3 px-4 font-semibold">Lương & Hình thức</th>
                   <th className="py-3 px-4 font-semibold">Thời hạn</th>
@@ -237,26 +237,26 @@ export const RecruiterJobListPage = () => {
                             <span className="truncate">{job.title}</span>
                             <ExternalLink className="w-3.5 h-3.5 opacity-0 group-hover:opacity-70 transition-opacity shrink-0" />
                           </Link>
-                          <div className="flex items-center gap-1.5 text-[12px] text-[#6A7C85]">
+                          <div className="flex items-center gap-1.5 text-[12px] text-[#4F616A]">
                             <span className="truncate">{job.industry || "Công nghệ"}</span>
-                            <span className="text-[#D5E2E7]">·</span>
+                            <span className="text-[#4F616A]">·</span>
                             <span className="truncate">{job.province || "Toàn quốc"}</span>
                           </div>
                         </div>
                       </td>
 
                       <td className="py-3.5 px-4 whitespace-nowrap">
-                        <p className="text-[13px] font-semibold text-[#D98218] tabular-nums">
+                        <p className="text-[13px] font-semibold text-[#9A5506] tabular-nums">
                           {job.salary || "Thỏa thuận"}
                         </p>
-                        <p className="text-[12px] text-[#6A7C85]">
+                        <p className="text-[12px] text-[#4F616A]">
                           {job.workplaceType || job.workMode || "Hybrid"}
                         </p>
                       </td>
 
                       <td className="py-3.5 px-4 whitespace-nowrap text-[#465860] tabular-nums">
                         <p className="inline-flex items-center gap-1.5 text-[13px]">
-                          <Calendar className="w-3.5 h-3.5 text-[#6A7C85]" />
+                          <Calendar className="w-3.5 h-3.5 text-[#4F616A]" />
                           <span>
                             {job.deadline
                               ? !isNaN(new Date(job.deadline).getTime())
@@ -265,14 +265,14 @@ export const RecruiterJobListPage = () => {
                               : "Không giới hạn"}
                           </span>
                         </p>
-                        <p className="text-[12px] text-[#6A7C85] mt-0.5">
+                        <p className="text-[12px] text-[#4F616A] mt-0.5">
                           Đăng: {job.createdAt ? new Date(job.createdAt).toLocaleDateString("vi-VN") : "Gần đây"}
                         </p>
                       </td>
 
                       <td className="py-3.5 px-4 text-right whitespace-nowrap tabular-nums">
                         <span className="text-[13px] font-medium text-[#465860] inline-flex items-center gap-1">
-                          <Eye className="w-3.5 h-3.5 text-[#6A7C85]" />
+                          <Eye className="w-3.5 h-3.5 text-[#4F616A]" />
                           {(job.viewCount || 0).toLocaleString("vi-VN")}
                         </span>
                       </td>
@@ -309,10 +309,10 @@ export const RecruiterJobListPage = () => {
                           }
                           className={`relative inline-flex h-5 w-9 items-center rounded-full transition-colors ${
                             isDraft
-                              ? "bg-slate-200 cursor-not-allowed opacity-60"
+                              ? "bg-[#D5E2E7] cursor-not-allowed opacity-70"
                               : isPublished
                               ? "bg-[#005F78] cursor-pointer"
-                              : "bg-slate-300 cursor-pointer"
+                              : "bg-[#9FB3BC] cursor-pointer"
                           }`}
                         >
                           <span

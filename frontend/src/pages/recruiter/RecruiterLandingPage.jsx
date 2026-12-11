@@ -283,12 +283,7 @@ export const RecruiterLandingPage = () => {
 
       <main className="flex-1">
         {/* Hero Band (2 slides, Nordic Petrol gradient, uniform 4px radius) */}
-        <section
-          className="w-full text-white border-b border-[#00222C]"
-          style={{
-            backgroundImage: 'linear-gradient(270deg, #006D87 0%, #002F3D 74%)',
-          }}
-        >
+        <section className="w-full bg-[#003B4C] text-white border-b border-[#00222C]">
           <div className="max-w-[1384px] mx-auto px-4 sm:px-6 pt-10 pb-8 sm:pt-14 sm:pb-10">
             <div
               className={`grid grid-cols-1 gap-8 lg:gap-10 items-center ${
@@ -306,25 +301,25 @@ export const RecruiterLandingPage = () => {
                     exit="exit"
                     className="space-y-5"
                   >
-                    <p className="text-[12px] font-semibold uppercase tracking-wider text-[#9FC5D1]">
+                    <p className="text-[13px] font-medium text-[#DCECF1]">
                       {activeSlide.eyebrow}
                     </p>
 
-                    <h1 className="text-[28px] sm:text-[36px] lg:text-[40px] leading-[1.2] font-bold tracking-tight text-white">
+                    <h1 className="text-[28px] sm:text-[36px] lg:text-[40px] leading-[1.2] font-semibold tracking-tight text-white text-balance">
                       <span className="block">{activeSlide.titleLine1}</span>
                       <span className="block text-[#F6B458] mt-1 pb-0.5">
                         {activeSlide.titleLine2}
                       </span>
                     </h1>
 
-                    <p className="text-[14px] sm:text-[15px] text-[#CBE0E7] leading-relaxed max-w-xl">
+                    <p className="text-[14px] sm:text-[15px] text-[#DCECF1] leading-relaxed max-w-xl [text-wrap:pretty]">
                       {activeSlide.desc}
                     </p>
 
                     <div className="flex flex-wrap items-center gap-3 pt-1">
                       <Link
                         to={activeSlide.primaryCta.to}
-                        className="h-10 px-5 rounded-[4px] bg-[#D98218] hover:bg-[#BF6F0E] text-white text-[14px] font-semibold inline-flex items-center gap-2 transition-colors"
+                        className="h-10 px-5 rounded-[4px] bg-[#D98218] hover:bg-[#BF6F0E] text-[#152329] text-[14px] font-semibold inline-flex items-center gap-2 transition-colors"
                       >
                         <PrimaryIcon className="w-4 h-4 shrink-0" />
                         <span>{activeSlide.primaryCta.label}</span>
@@ -370,7 +365,7 @@ export const RecruiterLandingPage = () => {
                         <h2 className="text-[15px] font-semibold text-[#152329] truncate">
                           Hồ sơ ứng tuyển gần đây
                         </h2>
-                        <p className="text-[12px] text-[#6A7C85] truncate">
+                        <p className="text-[12px] text-[#4F616A] truncate">
                           Dữ liệu trực tiếp từ doanh nghiệp của bạn
                         </p>
                       </div>
@@ -381,7 +376,7 @@ export const RecruiterLandingPage = () => {
                     </div>
 
                     {loadingLive ? (
-                      <div className="p-5 space-y-4 animate-pulse">
+                      <div className="p-5 space-y-4">
                         <div className="grid grid-cols-2 gap-4">
                           <div className="h-12 bg-[#EFF6F8] rounded-[4px]" />
                           <div className="h-12 bg-[#EFF6F8] rounded-[4px]" />
@@ -393,18 +388,18 @@ export const RecruiterLandingPage = () => {
                         {/* Dải 2 chỉ số thật */}
                         <div className="grid grid-cols-2 divide-x divide-[#E5E9F0] border-b border-[#E5E9F0]">
                           <div className="px-5 py-3.5">
-                            <p className="text-[11px] font-semibold uppercase tracking-wide text-[#6A7C85]">
+                            <p className="text-[12px] font-semibold text-[#4F616A]">
                               Tin đang tuyển
                             </p>
-                            <p className="text-[24px] leading-[30px] font-bold text-[#005F78] tabular-nums mt-0.5">
+                            <p className="text-[24px] leading-[30px] font-semibold text-[#005F78] tabular-nums mt-0.5">
                               {liveData.publishedJobsCount}
                             </p>
                           </div>
                           <div className="px-5 py-3.5">
-                            <p className="text-[11px] font-semibold uppercase tracking-wide text-[#6A7C85]">
+                            <p className="text-[12px] font-semibold text-[#4F616A]">
                               Hồ sơ đã tiếp nhận
                             </p>
-                            <p className="text-[24px] leading-[30px] font-bold text-[#1E7B44] tabular-nums mt-0.5">
+                            <p className="text-[24px] leading-[30px] font-semibold text-[#1E7B44] tabular-nums mt-0.5">
                               {liveData.totalApplicationsCount}
                             </p>
                           </div>
@@ -412,7 +407,7 @@ export const RecruiterLandingPage = () => {
 
                         {/* Danh sách hồ sơ thật mới nhất */}
                         {liveData.recentApplications.length === 0 ? (
-                          <div className="px-5 py-5 text-[13px] text-[#6A7C85]">
+                          <div className="px-5 py-5 text-[13px] text-[#4F616A]">
                             Chưa có hồ sơ ứng tuyển mới.{' '}
                             <Link
                               to="/recruiter/jobs/create"
@@ -435,7 +430,7 @@ export const RecruiterLandingPage = () => {
                                     <p className="text-[14px] font-semibold text-[#152329] truncate">
                                       {app.candidateName || app.jobSeekerName || 'Ứng viên'}
                                     </p>
-                                    <p className="text-[12px] text-[#6A7C85] truncate mt-0.5">
+                                    <p className="text-[12px] text-[#4F616A] truncate mt-0.5">
                                       {app.jobTitle || 'Vị trí tuyển dụng'}
                                       {app.cvTitle ? ` · ${app.cvTitle}` : ''}
                                     </p>
@@ -453,13 +448,13 @@ export const RecruiterLandingPage = () => {
                     )}
 
                     <div className="px-5 py-3 bg-[#FAFBFD] border-t border-[#E5E9F0] flex items-center justify-between gap-3 text-[12px]">
-                      <span className="inline-flex items-center gap-1.5 text-[#6A7C85]">
+                      <span className="inline-flex items-center gap-1.5 text-[#4F616A]">
                         <Clock className="w-3.5 h-3.5" />
                         <span>Đồng bộ thời gian thực</span>
                       </span>
                       <Link
                         to="/recruiter/applications"
-                        className="font-semibold text-[#005F78] hover:text-[#D98218] inline-flex items-center gap-1 transition-colors"
+                        className="font-semibold text-[#005F78] hover:text-[#9A5506] inline-flex items-center gap-1 transition-colors"
                       >
                         <span>Mở bảng ứng viên</span>
                         <ArrowRight className="w-3.5 h-3.5" />
@@ -478,7 +473,7 @@ export const RecruiterLandingPage = () => {
                     key={slide.id}
                     type="button"
                     onClick={() => setCurrentSlideIdx(idx)}
-                    className={`h-1.5 rounded-[4px] transition-all cursor-pointer ${
+                    className={`h-1.5 rounded-[4px] transition-colors cursor-pointer ${
                       currentSlideIdx === idx
                         ? 'w-8 bg-[#D98218]'
                         : 'w-3 bg-white/35 hover:bg-white/60'
@@ -486,7 +481,7 @@ export const RecruiterLandingPage = () => {
                     aria-label={`Slide ${idx + 1}`}
                   />
                 ))}
-                <span className="ml-2 text-[12px] text-[#9FC5D1] tabular-nums">
+                <span className="ml-2 text-[12px] text-[#DCECF1] tabular-nums">
                   0{currentSlideIdx + 1} / 0{heroSlides.length}
                 </span>
               </div>
@@ -539,7 +534,7 @@ export const RecruiterLandingPage = () => {
                       <h3 className="font-semibold text-[15px] leading-[22px] text-[#152329]">
                         {item.title}
                       </h3>
-                      <p className="text-[13px] text-[#465860] leading-relaxed">
+                      <p className="text-[13px] text-[#465860] leading-relaxed [text-wrap:pretty]">
                         {item.desc}
                       </p>
                     </div>
@@ -554,13 +549,13 @@ export const RecruiterLandingPage = () => {
         <section className="bg-white border-y border-[#E5E9F0] py-10 sm:py-12">
           <div className="max-w-[1384px] mx-auto px-4 sm:px-6">
             <div className="max-w-2xl mb-6 space-y-1">
-              <p className="text-[12px] font-semibold uppercase tracking-wider text-[#005F78]">
+              <p className="text-[13px] font-medium text-[#005F78]">
                 Quy trình triển khai
               </p>
-              <h2 className="text-[22px] sm:text-[26px] leading-[1.25] font-bold text-[#152329] tracking-tight">
+              <h2 className="text-[22px] sm:text-[26px] leading-[1.25] font-semibold text-[#152329] tracking-tight text-balance">
                 Bắt đầu tuyển dụng trong 4 bước
               </h2>
-              <p className="text-[14px] text-[#465860]">
+              <p className="text-[14px] text-[#465860] [text-wrap:pretty]">
                 Khởi tạo hồ sơ doanh nghiệp và kích hoạt tin tuyển dụng đầu tiên chỉ trong vài phút.
               </p>
             </div>
@@ -568,13 +563,13 @@ export const RecruiterLandingPage = () => {
             <div className="grid grid-cols-1 md:grid-cols-4 border border-[#D5E2E7] rounded-[4px] divide-y md:divide-y-0 md:divide-x divide-[#E5E9F0] bg-[#FAFBFD]">
               {STEPS.map((step) => (
                 <div key={step.num} className="p-5 sm:p-6 space-y-2">
-                  <span className="inline-block text-[12px] font-bold uppercase tracking-wide tabular-nums text-[#005F78]">
+                  <span className="inline-block text-[12px] font-semibold tabular-nums text-[#005F78]">
                     Bước {step.num}
                   </span>
                   <h3 className="font-semibold text-[15px] text-[#152329]">
                     {step.title}
                   </h3>
-                  <p className="text-[13px] text-[#465860] leading-relaxed">
+                  <p className="text-[13px] text-[#465860] leading-relaxed [text-wrap:pretty]">
                     {step.desc}
                   </p>
                 </div>
@@ -583,31 +578,26 @@ export const RecruiterLandingPage = () => {
           </div>
         </section>
 
-        {/* Form Nhận Tư Vấn */}
+        {/* Form Nhận Tư Vấn (Full-width band tránh nested-cards) */}
         <section
           id="contact"
-          className="max-w-[1384px] mx-auto px-4 sm:px-6 py-10 sm:py-12 scroll-mt-16"
+          className="bg-[#003B4C] text-white border-y border-[#00222C] py-12 scroll-mt-16"
         >
-          <div
-            className="text-white rounded-[4px] p-6 sm:p-8 border border-[#003B4C]"
-            style={{
-              backgroundImage: 'linear-gradient(270deg, #006D87 0%, #002F3D 74%)',
-            }}
-          >
+          <div className="max-w-[1384px] mx-auto px-4 sm:px-6">
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
               {/* Cột trái */}
               <div className="lg:col-span-5 space-y-4">
-                <p className="text-[12px] font-semibold uppercase tracking-wider text-[#F6B458]">
+                <p className="text-[13px] font-medium text-[#F6B458]">
                   Tư vấn doanh nghiệp 1-1
                 </p>
-                <h3 className="text-[22px] sm:text-[26px] font-bold leading-tight">
+                <h3 className="text-[22px] sm:text-[26px] font-semibold leading-tight text-balance">
                   Cần giải pháp tuyển dụng phù hợp quy mô công ty?
                 </h3>
-                <p className="text-[14px] text-[#CBE0E7] leading-relaxed">
+                <p className="text-[14px] text-[#DCECF1] leading-relaxed [text-wrap:pretty]">
                   Để lại thông tin doanh nghiệp, chuyên viên của Jobloria sẽ liên hệ phân tích nhu cầu và hỗ trợ kích hoạt tài khoản nhanh chóng.
                 </p>
 
-                <div className="flex flex-wrap items-center gap-x-6 gap-y-2 pt-2 text-[13px] text-[#CBE0E7]">
+                <div className="flex flex-wrap items-center gap-x-6 gap-y-2 pt-2 text-[13px] text-[#DCECF1]">
                   <span className="inline-flex items-center gap-2">
                     <Phone className="w-4 h-4 text-[#F6B458] shrink-0" />
                     <strong className="text-white tabular-nums">1900 6868 (Ext: 2)</strong>
@@ -633,7 +623,7 @@ export const RecruiterLandingPage = () => {
                         setContactForm({ ...contactForm, companyName: e.target.value })
                       }
                       placeholder="Ví dụ: Công ty Cổ phần Công nghệ XYZ"
-                      className="w-full h-10 px-3 rounded-[4px] border border-[#D5E2E7] bg-white text-[14px] text-[#152329] placeholder:text-[#6A7C85] focus:outline-none focus:border-[#005F78]"
+                      className="w-full h-10 px-3 rounded-[4px] border border-[#D5E2E7] bg-white text-[14px] text-[#152329] placeholder:text-[#4F616A] focus:outline-none focus:border-[#005F78]"
                       required
                     />
                   </div>
@@ -650,7 +640,7 @@ export const RecruiterLandingPage = () => {
                           setContactForm({ ...contactForm, phone: e.target.value })
                         }
                         placeholder="Ví dụ: 0912 345 678"
-                        className="w-full h-10 px-3 rounded-[4px] border border-[#D5E2E7] bg-white text-[14px] text-[#152329] placeholder:text-[#6A7C85] focus:outline-none focus:border-[#005F78]"
+                        className="w-full h-10 px-3 rounded-[4px] border border-[#D5E2E7] bg-white text-[14px] text-[#152329] placeholder:text-[#4F616A] focus:outline-none focus:border-[#005F78]"
                         required
                       />
                     </div>
@@ -665,7 +655,7 @@ export const RecruiterLandingPage = () => {
                           setContactForm({ ...contactForm, email: e.target.value })
                         }
                         placeholder="hr@company.com"
-                        className="w-full h-10 px-3 rounded-[4px] border border-[#D5E2E7] bg-white text-[14px] text-[#152329] placeholder:text-[#6A7C85] focus:outline-none focus:border-[#005F78]"
+                        className="w-full h-10 px-3 rounded-[4px] border border-[#D5E2E7] bg-white text-[14px] text-[#152329] placeholder:text-[#4F616A] focus:outline-none focus:border-[#005F78]"
                         required
                       />
                     </div>
@@ -691,7 +681,7 @@ export const RecruiterLandingPage = () => {
                   <button
                     type="submit"
                     disabled={isSubmitting}
-                    className="w-full h-10 px-5 rounded-[4px] bg-[#D98218] hover:bg-[#BF6F0E] disabled:opacity-60 text-white font-semibold text-[14px] inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
+                    className="w-full h-10 px-5 rounded-[4px] bg-[#D98218] hover:bg-[#BF6F0E] disabled:opacity-60 text-[#152329] font-semibold text-[14px] inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
                   >
                     {isSubmitting ? (
                       <span>Đang gửi thông tin...</span>
@@ -709,12 +699,12 @@ export const RecruiterLandingPage = () => {
         </section>
 
         {/* Câu hỏi thường gặp */}
-        <section className="max-w-[1384px] mx-auto px-4 sm:px-6 pb-14">
+        <section className="max-w-[1384px] mx-auto px-4 sm:px-6 py-12">
           <div className="max-w-2xl mb-6 space-y-1">
-            <p className="text-[12px] font-semibold uppercase tracking-wider text-[#005F78]">
+            <p className="text-[13px] font-medium text-[#005F78]">
               Giải đáp thắc mắc
             </p>
-            <h2 className="text-[22px] sm:text-[26px] font-bold text-[#152329] tracking-tight">
+            <h2 className="text-[22px] sm:text-[26px] font-semibold text-[#152329] tracking-tight text-balance">
               Những câu hỏi thường gặp
             </h2>
           </div>
@@ -732,7 +722,7 @@ export const RecruiterLandingPage = () => {
                     <span>{faq.question}</span>
                     <ChevronDown
                       className={`w-4 h-4 shrink-0 transition-transform duration-150 ${
-                        isOpen ? 'rotate-180 text-[#005F78]' : 'text-[#6A7C85]'
+                        isOpen ? 'rotate-180 text-[#005F78]' : 'text-[#4F616A]'
                       }`}
                     />
                   </button>
@@ -746,7 +736,7 @@ export const RecruiterLandingPage = () => {
                         transition={{ duration: 0.2, ease: 'easeInOut' }}
                         className="overflow-hidden"
                       >
-                        <div className="px-5 pb-4 text-[14px] text-[#465860] leading-relaxed">
+                        <div className="px-5 pb-4 text-[14px] text-[#465860] leading-relaxed [text-wrap:pretty]">
                           {faq.answer}
                         </div>
                       </motion.div>

@@ -200,7 +200,7 @@ export const RecruiterDashboardLayout = () => {
           {/* Logo & Portal label */}
           <Link to="/recruiter/dashboard" className="flex items-center gap-2.5 shrink-0 hover:opacity-95 transition-opacity">
             <img src={logo} alt="Jobloria" className="h-8 sm:h-9 w-auto object-contain" />
-            <span className="hidden sm:inline-block px-2 py-0.5 rounded-[4px] bg-white/10 border border-white/15 text-[#CBE0E7] text-[11px] font-semibold uppercase tracking-wide">
+            <span className="hidden sm:inline-block px-2 py-0.5 rounded-[4px] bg-[#004E64] border border-white/20 text-[#DCECF1] text-[12px] font-semibold">
               Recruiter
             </span>
           </Link>
@@ -215,7 +215,7 @@ export const RecruiterDashboardLayout = () => {
                 {companyName}
               </span>
             ) : isLoadingCompany || isCheckingVerification ? (
-              <span className="inline-block h-4 w-32 bg-white/20 animate-pulse rounded-[4px]" />
+              <span className="inline-block h-4 w-32 bg-white/20 rounded-[4px]" />
             ) : (
               <Link
                 to="/recruiter/company"
@@ -283,7 +283,7 @@ export const RecruiterDashboardLayout = () => {
                   <p className="font-semibold text-[14px] text-[#152329] truncate">
                     {user?.fullName || "Nhà tuyển dụng"}
                   </p>
-                  <p className="text-[12px] text-[#6A7C85] truncate mt-0.5">
+                  <p className="text-[12px] text-[#4F616A] truncate mt-0.5">
                     {user?.email || ""}
                   </p>
                   <span className="inline-flex items-center gap-1.5 mt-1.5 px-2 py-0.5 rounded-[4px] bg-[#F7FAFB] border border-[#D5E2E7] text-[11px] font-medium text-[#152329] max-w-full truncate">
@@ -297,21 +297,21 @@ export const RecruiterDashboardLayout = () => {
                     to="/recruiter/company"
                     className="flex items-center gap-2.5 px-3.5 py-2 text-[13px] text-[#465860] hover:bg-[#EFF6F8] hover:text-[#005F78] transition-colors"
                   >
-                    <Building2 className="w-4 h-4 text-[#6A7C85]" />
+                    <Building2 className="w-4 h-4 text-[#4F616A]" />
                     <span>Thông tin công ty</span>
                   </Link>
                   <Link
                     to="/recruiter/verification"
                     className="flex items-center gap-2.5 px-3.5 py-2 text-[13px] text-[#465860] hover:bg-[#EFF6F8] hover:text-[#005F78] transition-colors"
                   >
-                    <ShieldCheck className="w-4 h-4 text-[#6A7C85]" />
+                    <ShieldCheck className="w-4 h-4 text-[#4F616A]" />
                     <span>Xác thực công ty</span>
                   </Link>
                   <Link
                     to="/settings"
                     className="flex items-center gap-2.5 px-3.5 py-2 text-[13px] text-[#465860] hover:bg-[#EFF6F8] hover:text-[#005F78] transition-colors"
                   >
-                    <Settings className="w-4 h-4 text-[#6A7C85]" />
+                    <Settings className="w-4 h-4 text-[#4F616A]" />
                     <span>Cài đặt tài khoản</span>
                   </Link>
                 </div>
@@ -349,7 +349,7 @@ export const RecruiterDashboardLayout = () => {
           }`}
         >
           <div className="p-3 space-y-1 overflow-y-auto flex-1">
-            <div className="px-3 py-2 text-[11px] font-semibold text-[#6A7C85] uppercase tracking-wider">
+            <div className="px-3 py-2 text-[12px] font-semibold text-[#4F616A]">
               Menu quản lý
             </div>
 
@@ -380,33 +380,31 @@ export const RecruiterDashboardLayout = () => {
                   <Link
                     key={item.to}
                     to={item.to}
-                    className={`relative flex items-center justify-between px-3 py-2.5 rounded-[4px] text-[13px] transition-colors group ${
+                    className={`flex items-center justify-between px-3 py-2.5 rounded-[4px] border text-[13px] transition-colors group ${
                       isCurrentActive
-                        ? "bg-[#EFF6F8] text-[#005F78] font-semibold"
-                        : "text-[#465860] font-medium hover:text-[#152329] hover:bg-[#F7FAFB]"
+                        ? "bg-[#EFF6F8] border-[#B8D7E2] text-[#005F78] font-semibold"
+                        : "border-transparent text-[#465860] font-medium hover:text-[#152329] hover:bg-[#F7FAFB]"
                     }`}
                   >
-                    {isCurrentActive && (
-                      <motion.div
-                        layoutId="recruiterSidebarIndicator"
-                        className="absolute left-0 top-1.5 bottom-1.5 w-[3px] bg-[#005F78]"
-                        transition={{ type: "spring", stiffness: 500, damping: 35 }}
-                      />
-                    )}
-
                     <div className="flex items-center gap-2.5 min-w-0">
                       <Icon
                         className={`w-4 h-4 shrink-0 transition-colors ${
                           isCurrentActive
                             ? "text-[#005F78]"
-                            : "text-[#6A7C85] group-hover:text-[#005F78]"
+                            : "text-[#4F616A] group-hover:text-[#005F78]"
                         }`}
                       />
                       <span className="truncate">{item.label}</span>
                     </div>
 
                     {(item.badge || (item.isNotifications && unreadCount > 0)) && (
-                      <span className="px-1.5 py-0.5 rounded-[4px] text-[11px] font-semibold tabular-nums bg-[#C83E2B] text-white leading-none">
+                      <span
+                        className={`min-w-[20px] h-5 px-1.5 rounded-full text-[12px] font-semibold tabular-nums inline-flex items-center justify-center leading-none shrink-0 ${
+                          isCurrentActive
+                            ? "bg-[#005F78] text-white"
+                            : "bg-[#D98218] text-[#152329]"
+                        }`}
+                      >
                         {item.isNotifications
                           ? unreadCount > 99
                             ? "99+"
@@ -427,7 +425,7 @@ export const RecruiterDashboardLayout = () => {
                 <ShieldCheck className="w-4 h-4 text-[#005F78] shrink-0" />
                 <span>Xác thực doanh nghiệp</span>
               </div>
-              <p className="text-[12px] text-[#6A7C85] leading-relaxed">
+              <p className="text-[12px] text-[#4F616A] leading-relaxed">
                 Doanh nghiệp đã xác thực có thể đăng tin và quản lý ứng viên không giới hạn.
               </p>
               <Link
@@ -444,13 +442,13 @@ export const RecruiterDashboardLayout = () => {
         <main className="flex-1 min-w-0 p-4 sm:p-6 lg:p-7">
           <div className="max-w-[1384px] w-full mx-auto flex flex-col space-y-5">
             {/* Breadcrumb Navigation */}
-            <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 text-[13px] text-[#6A7C85]">
+            <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 text-[13px] text-[#4F616A]">
               <Link to="/recruiter/dashboard" className="hover:text-[#005F78] transition-colors">
                 Recruiter
               </Link>
               {breadcrumbs.map((crumb, idx) => (
                 <React.Fragment key={idx}>
-                  <ChevronRight className="w-3.5 h-3.5 text-[#94A3B8] shrink-0" />
+                  <ChevronRight className="w-3.5 h-3.5 text-[#4F616A] shrink-0" />
                   {crumb.to ? (
                     <Link to={crumb.to} className="hover:text-[#005F78] transition-colors">
                       {crumb.label}

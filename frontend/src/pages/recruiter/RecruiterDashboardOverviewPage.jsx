@@ -35,7 +35,7 @@ const FUNNEL_COLORS = {
   APPLIED: "bg-[#005F78]",
   VIEWED: "bg-[#007694]",
   REVIEWING: "bg-[#465860]",
-  INTERVIEW: "bg-[#D98218]",
+  INTERVIEW: "bg-[#9A5506]",
   HIRED: "bg-[#1E7B44]",
 };
 
@@ -171,7 +171,7 @@ export const RecruiterDashboardOverviewPage = () => {
       title: "Cần xử lý ngay",
       value: pendingReviewCount.toLocaleString("vi-VN"),
       sub: `${applicantMetrics.interview || 0} hồ sơ vòng phỏng vấn`,
-      accent: "text-[#D98218]",
+      accent: "text-[#9A5506]",
       link: "/recruiter/applications",
       loading: appsLoading,
     },
@@ -227,28 +227,23 @@ export const RecruiterDashboardOverviewPage = () => {
   return (
     <div className="space-y-6 pb-10">
       {/* Welcome Header Band */}
-      <div
-        className="rounded-[4px] p-6 sm:p-7 text-white border border-[#003B4C]"
-        style={{
-          backgroundImage: "linear-gradient(270deg, #006D87 0%, #002F3D 74%)",
-        }}
-      >
+      <div className="rounded-[4px] p-6 sm:p-7 text-white bg-[#003B4C] border border-[#002B38]">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-5">
           <div className="space-y-1.5 max-w-2xl">
-            <p className="text-[12px] font-semibold uppercase tracking-wider text-[#9FC5D1]">
+            <p className="text-[13px] font-medium text-[#DCECF1]">
               Cổng quản trị Nhà tuyển dụng
             </p>
-            <h1 className="text-[22px] sm:text-[26px] leading-[1.25] font-bold tracking-tight text-white">
+            <h1 className="text-[22px] sm:text-[26px] leading-[1.25] font-semibold tracking-tight text-white">
               Xin chào, {user?.fullName || "Nhà tuyển dụng"}
             </h1>
-            <p className="text-[14px] text-[#CBE0E7] leading-relaxed">
+            <p className="text-[14px] text-[#DCECF1] leading-relaxed">
               Trung tâm tuyển dụng của{" "}
               {company?.companyName || user?.companyName ? (
                 <strong className="text-white font-semibold">
                   {company?.companyName || user?.companyName}
                 </strong>
               ) : loadingCompany ? (
-                <span className="inline-block align-middle h-4 w-36 bg-white/20 animate-pulse rounded-[4px]" />
+                <span className="inline-block align-middle h-4 w-36 bg-white/20 rounded-[4px]" />
               ) : (
                 <Link to="/recruiter/company" className="text-[#F6B458] font-semibold hover:underline">
                   Chưa cập nhật tên công ty (Cập nhật ngay)
@@ -261,7 +256,7 @@ export const RecruiterDashboardOverviewPage = () => {
           <div className="flex flex-wrap items-center gap-2.5 shrink-0">
             <Link
               to="/recruiter/jobs/create"
-              className="h-10 px-4 rounded-[4px] bg-[#D98218] hover:bg-[#BF6F0E] text-white text-[13px] font-semibold inline-flex items-center gap-2 transition-colors"
+              className="h-10 px-4 rounded-[4px] bg-[#D98218] hover:bg-[#BF6F0E] text-[#152329] text-[13px] font-semibold inline-flex items-center gap-2 transition-colors"
             >
               <FilePlus2 className="w-4 h-4" />
               <span>Đăng tin tuyển dụng</span>
@@ -275,7 +270,7 @@ export const RecruiterDashboardOverviewPage = () => {
             </Link>
             <Link
               to="/recruiter"
-              className="h-10 px-3.5 rounded-[4px] border border-white/20 hover:bg-white/10 text-[#CBE0E7] hover:text-white text-[13px] font-medium inline-flex items-center gap-1.5 transition-colors"
+              className="h-10 px-3.5 rounded-[4px] border border-white/20 hover:bg-white/10 text-[#DCECF1] hover:text-white text-[13px] font-medium inline-flex items-center gap-1.5 transition-colors"
             >
               <Home className="w-4 h-4" />
               <span>Trang chủ</span>
@@ -287,17 +282,17 @@ export const RecruiterDashboardOverviewPage = () => {
       {/* Verification Callout (editorial left-accent bar, no pastel wash) */}
       {!loadingVerification && !isVerified && (
         <div
-          className={`p-4 rounded-[4px] bg-[#F7FAFB] border border-[#E5E9F0] border-l-[3px] flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 ${
+          className={`p-4 rounded-[4px] border flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 ${
             isPending
-              ? "border-l-[#D98218]"
+              ? "bg-[#FEF5E7] border-[#F3D19E]"
               : isRejected
-              ? "border-l-[#C83E2B]"
-              : "border-l-[#005F78]"
+              ? "bg-[#FEF2F2] border-[#FECACA]"
+              : "bg-[#EFF6F8] border-[#B8D7E2]"
           }`}
         >
           <div className="flex items-start gap-3">
             {isPending ? (
-              <Clock className="w-5 h-5 text-[#D98218] shrink-0 mt-0.5" />
+              <Clock className="w-5 h-5 text-[#9A5506] shrink-0 mt-0.5" />
             ) : isRejected ? (
               <ShieldCheck className="w-5 h-5 text-[#C83E2B] shrink-0 mt-0.5" />
             ) : (
@@ -339,24 +334,24 @@ export const RecruiterDashboardOverviewPage = () => {
             className="p-5 hover:bg-[#FAFBFD] transition-colors group block"
           >
             {item.loading ? (
-              <div className="animate-pulse space-y-2.5">
-                <div className="h-3.5 w-24 bg-slate-200 rounded-[4px]" />
-                <div className="h-7 w-16 bg-slate-200 rounded-[4px]" />
-                <div className="h-3 w-28 bg-slate-100 rounded-[4px]" />
+              <div className="space-y-2.5">
+                <div className="h-3.5 w-24 bg-[#E5E9F0] rounded-[4px]" />
+                <div className="h-7 w-16 bg-[#E5E9F0] rounded-[4px]" />
+                <div className="h-3 w-28 bg-[#EFF6F8] rounded-[4px]" />
               </div>
             ) : (
               <>
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-[13px] font-medium text-[#6A7C85]">
+                  <span className="text-[13px] font-medium text-[#4F616A]">
                     {item.title}
                   </span>
-                  <ArrowUpRight className="w-3.5 h-3.5 text-[#94A3B8] group-hover:text-[#005F78] transition-colors shrink-0" />
+                  <ArrowUpRight className="w-3.5 h-3.5 text-[#4F616A] group-hover:text-[#005F78] transition-colors shrink-0" />
                 </div>
                 <div className="mt-1.5 flex items-baseline gap-2 flex-wrap">
-                  <span className={`text-[28px] leading-[34px] font-bold tabular-nums tracking-tight ${item.accent}`}>
+                  <span className={`text-[28px] leading-[34px] font-semibold tabular-nums tracking-tight ${item.accent}`}>
                     {item.value}
                   </span>
-                  <span className="text-[12px] text-[#6A7C85] truncate">{item.sub}</span>
+                  <span className="text-[12px] text-[#4F616A] truncate">{item.sub}</span>
                 </div>
               </>
             )}
@@ -383,20 +378,20 @@ export const RecruiterDashboardOverviewPage = () => {
         >
           {loadingAnalytics ? (
             <div className="pt-4 pb-2">
-              <div className="h-44 flex items-end justify-between gap-3 px-2 animate-pulse">
+              <div className="h-44 flex items-end justify-between gap-3 px-2">
                 {[45, 65, 30, 85, 70, 40, 55].map((h, i) => (
                   <div key={i} className="flex-1 flex flex-col items-center gap-2">
                     <div className="w-full flex items-end justify-center h-32">
-                      <div style={{ height: `${h}%` }} className="w-full max-w-[36px] bg-slate-200 rounded-t-[4px]" />
+                      <div style={{ height: `${h}%` }} className="w-full max-w-[36px] bg-[#E5E9F0] rounded-t-[4px]" />
                     </div>
-                    <div className="h-3 w-6 bg-slate-200 rounded-[4px]" />
+                    <div className="h-3 w-6 bg-[#E5E9F0] rounded-[4px]" />
                   </div>
                 ))}
               </div>
             </div>
           ) : analyticsError ? (
             <div className="py-10 text-center space-y-3">
-              <AlertTriangle className="w-6 h-6 text-[#D98218] mx-auto" />
+              <AlertTriangle className="w-6 h-6 text-[#9A5506] mx-auto" />
               <p className="text-[13px] font-medium text-[#465860]">Không thể tải biểu đồ phân tích</p>
               <button
                 type="button"
@@ -427,7 +422,7 @@ export const RecruiterDashboardOverviewPage = () => {
                           transition={{ duration: 0.45, delay: idx * 0.04 }}
                           className={`w-full max-w-[36px] rounded-t-[4px] transition-colors ${
                             item.apps > 0
-                              ? "bg-[#005F78] group-hover:bg-[#D98218]"
+                              ? "bg-[#005F78] group-hover:bg-[#BF6F0E]"
                               : "bg-[#E5E9F0]"
                           }`}
                         />
@@ -436,7 +431,7 @@ export const RecruiterDashboardOverviewPage = () => {
                         <span className="block text-[12px] font-semibold text-[#152329]">
                           {day || `N${idx + 1}`}
                         </span>
-                        <span className="block text-[11px] text-[#6A7C85] tabular-nums">
+                        <span className="block text-[11px] text-[#4F616A] tabular-nums">
                           {date || ""}
                         </span>
                       </div>
@@ -457,22 +452,22 @@ export const RecruiterDashboardOverviewPage = () => {
           bodyClassName="p-5 flex flex-col justify-between gap-4"
         >
           {loadingAnalytics ? (
-            <div className="space-y-4 animate-pulse">
+            <div className="space-y-4">
               {[100, 75, 50, 30, 15].map((w, i) => (
                 <div key={i} className="space-y-1.5">
                   <div className="flex justify-between">
-                    <div className="h-3 w-36 bg-slate-200 rounded-[4px]" />
-                    <div className="h-3 w-12 bg-slate-200 rounded-[4px]" />
+                    <div className="h-3 w-36 bg-[#E5E9F0] rounded-[4px]" />
+                    <div className="h-3 w-12 bg-[#E5E9F0] rounded-[4px]" />
                   </div>
-                  <div className="h-2 w-full bg-slate-100 rounded-[4px] overflow-hidden">
-                    <div style={{ width: `${w}%` }} className="h-full bg-slate-200" />
+                  <div className="h-2 w-full bg-[#EFF6F8] rounded-[4px] overflow-hidden">
+                    <div style={{ width: `${w}%` }} className="h-full bg-[#E5E9F0]" />
                   </div>
                 </div>
               ))}
             </div>
           ) : analyticsError ? (
             <div className="py-10 text-center space-y-3">
-              <AlertTriangle className="w-6 h-6 text-[#D98218] mx-auto" />
+              <AlertTriangle className="w-6 h-6 text-[#9A5506] mx-auto" />
               <p className="text-[13px] font-medium text-[#465860]">Chưa tải được dữ liệu phễu</p>
               <button
                 type="button"
@@ -493,7 +488,7 @@ export const RecruiterDashboardOverviewPage = () => {
                     </span>
                     <div className="flex items-center gap-1.5 shrink-0 tabular-nums">
                       <span className="font-semibold text-[#152329]">{stage.count}</span>
-                      <span className="text-[12px] text-[#6A7C85]">({stage.pct}%)</span>
+                      <span className="text-[12px] text-[#4F616A]">({stage.pct}%)</span>
                     </div>
                   </div>
                   <div className="h-2 w-full bg-[#EFF6F8] rounded-[4px] overflow-hidden">
@@ -509,9 +504,9 @@ export const RecruiterDashboardOverviewPage = () => {
             </div>
           )}
 
-          <div className="pt-3 border-t border-[#E5E9F0] flex items-center justify-between text-[13px] text-[#6A7C85]">
+          <div className="pt-3 border-t border-[#E5E9F0] flex items-center justify-between text-[13px] text-[#4F616A]">
             <span>Tỷ lệ trúng tuyển:</span>
-            <span className="font-bold text-[#1E7B44] tabular-nums">{hiredSuccessPct}%</span>
+            <span className="font-semibold text-[#1E7B44] tabular-nums">{hiredSuccessPct}%</span>
           </div>
         </SectionCard>
       </div>
@@ -527,7 +522,7 @@ export const RecruiterDashboardOverviewPage = () => {
           rightAction={
             <Link
               to="/recruiter/applications"
-              className="text-[13px] font-semibold text-[#005F78] hover:text-[#D98218] inline-flex items-center gap-1 transition-colors"
+              className="text-[13px] font-semibold text-[#005F78] hover:text-[#9A5506] inline-flex items-center gap-1 transition-colors"
             >
               <span>Xem tất cả ({applications.length})</span>
               <ChevronRight className="w-3.5 h-3.5" />
@@ -536,25 +531,25 @@ export const RecruiterDashboardOverviewPage = () => {
           bodyClassName="p-5"
         >
           {appsLoading ? (
-            <div className="space-y-3 animate-pulse">
+            <div className="space-y-3">
               {[1, 2, 3].map((i) => (
                 <div key={i} className="py-2 flex items-center justify-between gap-3">
                   <div className="flex items-center gap-3">
-                    <div className="w-9 h-9 rounded-full bg-slate-200" />
+                    <div className="w-9 h-9 rounded-full bg-[#E5E9F0]" />
                     <div className="space-y-1.5">
-                      <div className="h-3.5 w-32 bg-slate-200 rounded-[4px]" />
-                      <div className="h-3 w-40 bg-slate-100 rounded-[4px]" />
+                      <div className="h-3.5 w-32 bg-[#E5E9F0] rounded-[4px]" />
+                      <div className="h-3 w-40 bg-[#EFF6F8] rounded-[4px]" />
                     </div>
                   </div>
-                  <div className="h-7 w-16 bg-slate-200 rounded-[4px]" />
+                  <div className="h-7 w-16 bg-[#E5E9F0] rounded-[4px]" />
                 </div>
               ))}
             </div>
           ) : recentApplicants.length === 0 ? (
             <div className="py-8 text-center space-y-1.5">
-              <Users className="w-7 h-7 text-[#94A3B8] mx-auto" />
+              <Users className="w-7 h-7 text-[#4F616A] mx-auto" />
               <p className="text-[14px] font-semibold text-[#152329]">Chưa có hồ sơ ứng tuyển mới</p>
-              <p className="text-[13px] text-[#6A7C85]">
+              <p className="text-[13px] text-[#4F616A]">
                 Hồ sơ ứng viên nộp vào các vị trí tuyển dụng sẽ hiển thị tại đây.
               </p>
             </div>
@@ -573,7 +568,7 @@ export const RecruiterDashboardOverviewPage = () => {
                       <p className="text-[14px] font-semibold text-[#152329] truncate group-hover:text-[#005F78] transition-colors">
                         {app.candidateName}
                       </p>
-                      <p className="text-[12px] text-[#6A7C85] truncate">{app.jobTitle}</p>
+                      <p className="text-[12px] text-[#4F616A] truncate">{app.jobTitle}</p>
                     </div>
                   </div>
 
@@ -602,7 +597,7 @@ export const RecruiterDashboardOverviewPage = () => {
           rightAction={
             <Link
               to="/recruiter/jobs"
-              className="text-[13px] font-semibold text-[#005F78] hover:text-[#D98218] inline-flex items-center gap-1 transition-colors"
+              className="text-[13px] font-semibold text-[#005F78] hover:text-[#9A5506] inline-flex items-center gap-1 transition-colors"
             >
               <span>Quản lý ({publishedJobs.length})</span>
               <ChevronRight className="w-3.5 h-3.5" />
@@ -611,21 +606,21 @@ export const RecruiterDashboardOverviewPage = () => {
           bodyClassName="p-5"
         >
           {jobsLoading ? (
-            <div className="space-y-3 animate-pulse">
+            <div className="space-y-3">
               {[1, 2, 3].map((i) => (
                 <div key={i} className="p-3.5 rounded-[4px] border border-[#E5E9F0] space-y-2">
-                  <div className="h-3.5 w-40 bg-slate-200 rounded-[4px]" />
-                  <div className="h-3 w-24 bg-slate-100 rounded-[4px]" />
+                  <div className="h-3.5 w-40 bg-[#E5E9F0] rounded-[4px]" />
+                  <div className="h-3 w-24 bg-[#EFF6F8] rounded-[4px]" />
                 </div>
               ))}
             </div>
           ) : recentJobs.length === 0 ? (
             <div className="py-8 text-center space-y-2.5">
-              <Briefcase className="w-7 h-7 text-[#94A3B8] mx-auto" />
+              <Briefcase className="w-7 h-7 text-[#4F616A] mx-auto" />
               <p className="text-[14px] font-semibold text-[#152329]">Chưa có tin tuyển dụng đang mở</p>
               <Link
                 to="/recruiter/jobs/create"
-                className="h-9 px-4 rounded-[4px] bg-[#D98218] hover:bg-[#BF6F0E] text-white text-[13px] font-semibold inline-flex items-center transition-colors"
+                className="h-9 px-4 rounded-[4px] bg-[#D98218] hover:bg-[#BF6F0E] text-[#152329] text-[13px] font-semibold inline-flex items-center transition-colors"
               >
                 Đăng tin tuyển dụng ngay
               </Link>
@@ -646,9 +641,9 @@ export const RecruiterDashboardOverviewPage = () => {
                       <h4 className="text-[14px] font-semibold text-[#152329] truncate">
                         {job.title}
                       </h4>
-                      <div className="flex items-center gap-2 text-[12px] text-[#6A7C85] mt-1 tabular-nums">
+                      <div className="flex items-center gap-2 text-[12px] text-[#4F616A] mt-1 tabular-nums">
                         <span>{viewsCount.toLocaleString("vi-VN")} lượt xem</span>
-                        <span className="text-[#D5E2E7]">·</span>
+                        <span className="text-[#4F616A]">·</span>
                         <span className="font-semibold text-[#005F78]">
                           {appsCount} hồ sơ
                         </span>
@@ -688,9 +683,9 @@ export const RecruiterDashboardOverviewPage = () => {
                   <h4 className="font-semibold text-[14px] text-[#152329] group-hover:text-[#005F78] transition-colors">
                     {action.title}
                   </h4>
-                  <p className="text-[13px] text-[#6A7C85] leading-relaxed mt-0.5">{action.desc}</p>
+                  <p className="text-[13px] text-[#4F616A] leading-relaxed mt-0.5">{action.desc}</p>
                 </div>
-                <ArrowUpRight className="w-4 h-4 text-[#94A3B8] group-hover:text-[#005F78] shrink-0 mt-0.5 transition-colors" />
+                <ArrowUpRight className="w-4 h-4 text-[#4F616A] group-hover:text-[#005F78] shrink-0 mt-0.5 transition-colors" />
               </Link>
             );
           })}

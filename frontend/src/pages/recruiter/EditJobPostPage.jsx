@@ -117,7 +117,7 @@ const parseMultilineToList = (val, fallback = []) => {
 };
 
 const inputClass =
-  "w-full h-10 px-3 rounded-[4px] border border-[#D5E2E7] bg-white text-[14px] text-[#152329] placeholder:text-[#6A7C85] focus:outline-none focus:border-[#005F78]";
+  "w-full h-10 px-3 rounded-[4px] border border-[#D5E2E7] bg-white text-[14px] text-[#152329] placeholder:text-[#4F616A] focus:outline-none focus:border-[#005F78]";
 
 export const EditJobPostPage = () => {
   const { jobId } = useParams();
@@ -255,7 +255,7 @@ export const EditJobPostPage = () => {
     return (
       <div className="bg-white rounded-[4px] border border-[#D5E2E7] flex flex-col items-center justify-center min-h-[40vh] gap-3">
         <Loader2 className="w-6 h-6 text-[#005F78] animate-spin" />
-        <p className="text-[13px] text-[#6A7C85]">Đang tải thông tin tin tuyển dụng...</p>
+        <p className="text-[13px] text-[#4F616A]">Đang tải thông tin tin tuyển dụng...</p>
       </div>
     );
   }
@@ -274,12 +274,12 @@ export const EditJobPostPage = () => {
           </Link>
           <div>
             <div className="flex items-center gap-2.5 flex-wrap">
-              <h1 className="text-[22px] leading-[28px] font-bold text-[#152329] tracking-tight">
+              <h1 className="text-[22px] leading-[28px] font-semibold text-[#152329] tracking-tight">
                 Chỉnh sửa tin tuyển dụng
               </h1>
               <StatusBadge status={formData.status} size="sm" />
             </div>
-            <p className="text-[13px] text-[#6A7C85] mt-1 tabular-nums">
+            <p className="text-[13px] text-[#4F616A] mt-1 tabular-nums">
               Cập nhật mô tả, mức lương và điều kiện tuyển dụng cho mã tin #{jobId}.
             </p>
           </div>
@@ -477,7 +477,7 @@ export const EditJobPostPage = () => {
                 placeholder="15000000"
                 className={`${inputClass} tabular-nums`}
               />
-              <p className="text-[12px] text-[#6A7C85] tabular-nums">
+              <p className="text-[12px] text-[#4F616A] tabular-nums">
                 = {Number(formData.salaryMin || 0) / 1000000} triệu VNĐ
               </p>
             </div>
@@ -494,7 +494,7 @@ export const EditJobPostPage = () => {
                 placeholder="25000000"
                 className={`${inputClass} tabular-nums`}
               />
-              <p className="text-[12px] text-[#6A7C85] tabular-nums">
+              <p className="text-[12px] text-[#4F616A] tabular-nums">
                 = {Number(formData.salaryMax || 0) / 1000000} triệu VNĐ
               </p>
             </div>
@@ -563,7 +563,7 @@ export const EditJobPostPage = () => {
             rows={5}
             value={formData.description}
             onChange={(e) => handleChange("description", e.target.value)}
-            className="w-full p-3 rounded-[4px] border border-[#D5E2E7] bg-white text-[14px] text-[#152329] placeholder:text-[#6A7C85] leading-relaxed focus:outline-none focus:border-[#005F78]"
+            className="w-full p-3 rounded-[4px] border border-[#D5E2E7] bg-white text-[14px] text-[#152329] placeholder:text-[#4F616A] leading-relaxed focus:outline-none focus:border-[#005F78]"
             placeholder="Mô tả các nhiệm vụ và trách nhiệm chính của vị trí..."
           />
         </div>
@@ -590,13 +590,13 @@ export const EditJobPostPage = () => {
                   type="text"
                   value={req}
                   onChange={(e) => handleUpdateItem("requirements", idx, e.target.value)}
-                  className="flex-1 h-9 px-3 rounded-[4px] border border-[#D5E2E7] bg-white text-[13px] text-[#152329] placeholder:text-[#6A7C85] focus:outline-none focus:border-[#005F78]"
+                  className="flex-1 h-9 px-3 rounded-[4px] border border-[#D5E2E7] bg-white text-[13px] text-[#152329] placeholder:text-[#4F616A] focus:outline-none focus:border-[#005F78]"
                   placeholder="Ví dụ: Có ít nhất 2 năm kinh nghiệm làm việc thực tế"
                 />
                 <button
                   type="button"
                   onClick={() => handleRemoveItem("requirements", idx)}
-                  className="h-9 w-9 rounded-[4px] border border-[#D5E2E7] bg-white hover:border-[#C83E2B] text-[#6A7C85] hover:text-[#C83E2B] inline-flex items-center justify-center transition-colors cursor-pointer"
+                  className="h-9 w-9 rounded-[4px] border border-[#D5E2E7] bg-white hover:border-[#C83E2B] text-[#4F616A] hover:text-[#C83E2B] inline-flex items-center justify-center transition-colors cursor-pointer"
                   title="Xóa dòng"
                 >
                   <Trash2 className="w-4 h-4" />
@@ -628,13 +628,13 @@ export const EditJobPostPage = () => {
                   type="text"
                   value={ben}
                   onChange={(e) => handleUpdateItem("benefits", idx, e.target.value)}
-                  className="flex-1 h-9 px-3 rounded-[4px] border border-[#D5E2E7] bg-white text-[13px] text-[#152329] placeholder:text-[#6A7C85] focus:outline-none focus:border-[#005F78]"
+                  className="flex-1 h-9 px-3 rounded-[4px] border border-[#D5E2E7] bg-white text-[13px] text-[#152329] placeholder:text-[#4F616A] focus:outline-none focus:border-[#005F78]"
                   placeholder="Ví dụ: Thưởng tháng 13 và review lương định kỳ hàng năm"
                 />
                 <button
                   type="button"
                   onClick={() => handleRemoveItem("benefits", idx)}
-                  className="h-9 w-9 rounded-[4px] border border-[#D5E2E7] bg-white hover:border-[#C83E2B] text-[#6A7C85] hover:text-[#C83E2B] inline-flex items-center justify-center transition-colors cursor-pointer"
+                  className="h-9 w-9 rounded-[4px] border border-[#D5E2E7] bg-white hover:border-[#C83E2B] text-[#4F616A] hover:text-[#C83E2B] inline-flex items-center justify-center transition-colors cursor-pointer"
                   title="Xóa dòng"
                 >
                   <Trash2 className="w-4 h-4" />

@@ -71,7 +71,7 @@ export const RecruiterHeader = () => {
         {/* Logo Jobloria đồng nhất với AppHeader */}
         <Link to="/recruiter" className="flex items-center gap-2.5 shrink-0 mr-1 hover:opacity-95 transition-opacity">
           <img src={logo} alt="Jobloria" className="h-8 sm:h-9 w-auto object-contain" />
-          <span className="hidden sm:inline-block px-2 py-0.5 rounded-[4px] bg-white/10 border border-white/15 text-[#CBE0E7] text-[11px] font-semibold uppercase tracking-wide">
+          <span className="hidden sm:inline-block px-2 py-0.5 rounded-[4px] bg-white/10 border border-white/15 text-[#DCECF1] text-[11px] font-semibold">
             Doanh nghiệp
           </span>
         </Link>
@@ -183,7 +183,7 @@ export const RecruiterHeader = () => {
                       <p className="text-[14px] font-semibold text-[#152329] truncate">
                         {user?.fullName || "Nhà tuyển dụng"}
                       </p>
-                      <p className="text-[12px] text-[#6A7C85] truncate mt-0.5">
+                      <p className="text-[12px] text-[#4F616A] truncate mt-0.5">
                         {user?.email || ""}
                       </p>
                       <span className="inline-flex items-center gap-1.5 mt-1 px-2 py-0.5 rounded-[4px] bg-[#F7FAFB] border border-[#D5E2E7] text-[11px] font-medium text-[#152329]">
@@ -201,7 +201,7 @@ export const RecruiterHeader = () => {
                           onClick={() => setUserMenuOpen(false)}
                           className="flex items-center gap-2.5 px-3.5 py-2 text-[13px] text-[#465860] hover:bg-[#EFF6F8] hover:text-[#005F78] transition-colors"
                         >
-                          <LayoutDashboard className="w-4 h-4 text-[#6A7C85]" />
+                          <LayoutDashboard className="w-4 h-4 text-[#4F616A]" />
                           <span>Bảng quản trị tuyển dụng</span>
                         </Link>
                         <Link
@@ -209,7 +209,7 @@ export const RecruiterHeader = () => {
                           onClick={() => setUserMenuOpen(false)}
                           className="flex items-center gap-2.5 px-3.5 py-2 text-[13px] text-[#465860] hover:bg-[#EFF6F8] hover:text-[#005F78] transition-colors"
                         >
-                          <Building2 className="w-4 h-4 text-[#6A7C85]" />
+                          <Building2 className="w-4 h-4 text-[#4F616A]" />
                           <span>Thông tin công ty</span>
                         </Link>
                         <Link
@@ -217,7 +217,7 @@ export const RecruiterHeader = () => {
                           onClick={() => setUserMenuOpen(false)}
                           className="flex items-center gap-2.5 px-3.5 py-2 text-[13px] text-[#465860] hover:bg-[#EFF6F8] hover:text-[#005F78] transition-colors"
                         >
-                          <ShieldCheck className="w-4 h-4 text-[#6A7C85]" />
+                          <ShieldCheck className="w-4 h-4 text-[#4F616A]" />
                           <span>Xác thực công ty</span>
                         </Link>
                         <Link
@@ -225,7 +225,7 @@ export const RecruiterHeader = () => {
                           onClick={() => setUserMenuOpen(false)}
                           className="flex items-center gap-2.5 px-3.5 py-2 text-[13px] text-[#465860] hover:bg-[#EFF6F8] hover:text-[#005F78] transition-colors"
                         >
-                          <User className="w-4 h-4 text-[#6A7C85]" />
+                          <User className="w-4 h-4 text-[#4F616A]" />
                           <span>Hồ sơ nhà tuyển dụng</span>
                         </Link>
                         <Link
@@ -233,7 +233,7 @@ export const RecruiterHeader = () => {
                           onClick={() => setUserMenuOpen(false)}
                           className="flex items-center gap-2.5 px-3.5 py-2 text-[13px] text-[#465860] hover:bg-[#EFF6F8] hover:text-[#005F78] transition-colors"
                         >
-                          <Settings className="w-4 h-4 text-[#6A7C85]" />
+                          <Settings className="w-4 h-4 text-[#4F616A]" />
                           <span>Cài đặt tài khoản</span>
                         </Link>
                       </>
@@ -244,7 +244,7 @@ export const RecruiterHeader = () => {
                           onClick={() => setUserMenuOpen(false)}
                           className="flex items-center gap-2.5 px-3.5 py-2 text-[13px] text-[#465860] hover:bg-[#EFF6F8] hover:text-[#005F78] transition-colors"
                         >
-                          <User className="w-4 h-4 text-[#6A7C85]" />
+                          <User className="w-4 h-4 text-[#4F616A]" />
                           <span>Hồ sơ cá nhân</span>
                         </Link>
                         <Link
@@ -252,7 +252,7 @@ export const RecruiterHeader = () => {
                           onClick={() => setUserMenuOpen(false)}
                           className="flex items-center gap-2.5 px-3.5 py-2 text-[13px] text-[#465860] hover:bg-[#EFF6F8] hover:text-[#005F78] transition-colors"
                         >
-                          <FileText className="w-4 h-4 text-[#6A7C85]" />
+                          <FileText className="w-4 h-4 text-[#4F616A]" />
                           <span>CV của tôi</span>
                         </Link>
                         <Link
@@ -260,7 +260,7 @@ export const RecruiterHeader = () => {
                           onClick={() => setUserMenuOpen(false)}
                           className="flex items-center gap-2.5 px-3.5 py-2 text-[13px] text-[#465860] hover:bg-[#EFF6F8] hover:text-[#005F78] transition-colors"
                         >
-                          <Briefcase className="w-4 h-4 text-[#6A7C85]" />
+                          <Briefcase className="w-4 h-4 text-[#4F616A]" />
                           <span>Việc làm đã ứng tuyển</span>
                         </Link>
                         <Link
@@ -268,7 +268,7 @@ export const RecruiterHeader = () => {
                           onClick={() => setUserMenuOpen(false)}
                           className="flex items-center gap-2.5 px-3.5 py-2 text-[13px] text-[#465860] hover:bg-[#EFF6F8] hover:text-[#005F78] transition-colors"
                         >
-                          <Bookmark className="w-4 h-4 text-[#6A7C85]" />
+                          <Bookmark className="w-4 h-4 text-[#4F616A]" />
                           <span>Việc làm đã lưu</span>
                         </Link>
                         <Link
@@ -276,7 +276,7 @@ export const RecruiterHeader = () => {
                           onClick={() => setUserMenuOpen(false)}
                           className="flex items-center gap-2.5 px-3.5 py-2 text-[13px] text-[#465860] hover:bg-[#EFF6F8] hover:text-[#005F78] transition-colors"
                         >
-                          <Settings className="w-4 h-4 text-[#6A7C85]" />
+                          <Settings className="w-4 h-4 text-[#4F616A]" />
                           <span>Cài đặt tài khoản</span>
                         </Link>
                       </>
@@ -306,7 +306,7 @@ export const RecruiterHeader = () => {
               </Link>
               <Link
                 to="/recruiter/register"
-                className="h-9 px-4 rounded-[4px] inline-flex items-center bg-[#D98218] hover:bg-[#BF6F0E] text-white text-[13px] font-semibold transition-colors"
+                className="h-9 px-4 rounded-[4px] inline-flex items-center bg-[#D98218] hover:bg-[#BF6F0E] text-[#152329] text-[13px] font-semibold transition-colors"
               >
                 Đăng ký
               </Link>

@@ -72,7 +72,7 @@ const PRESET_BENEFITS = [
 ];
 
 const inputClass =
-  "w-full h-10 px-3 rounded-[4px] border border-[#D5E2E7] bg-white text-[14px] text-[#152329] placeholder:text-[#6A7C85] focus:outline-none focus:border-[#005F78]";
+  "w-full h-10 px-3 rounded-[4px] border border-[#D5E2E7] bg-white text-[14px] text-[#152329] placeholder:text-[#4F616A] focus:outline-none focus:border-[#005F78]";
 
 export const MyCompanyManagementPage = () => {
   const [loading, setLoading] = useState(true);
@@ -489,7 +489,7 @@ export const MyCompanyManagementPage = () => {
     return (
       <div className="bg-white rounded-[4px] border border-[#D5E2E7] flex flex-col items-center justify-center min-h-[45vh] gap-3">
         <Loader2 className="w-6 h-6 text-[#005F78] animate-spin" />
-        <p className="text-[13px] text-[#6A7C85]">Đang tải hồ sơ doanh nghiệp...</p>
+        <p className="text-[13px] text-[#4F616A]">Đang tải hồ sơ doanh nghiệp...</p>
       </div>
     );
   }
@@ -524,10 +524,7 @@ export const MyCompanyManagementPage = () => {
       <div className="rounded-[4px] overflow-hidden bg-white border border-[#D5E2E7]">
         {/* Banner ảnh môi trường */}
         <div
-          className="relative h-48 sm:h-60 group"
-          style={{
-            backgroundImage: "linear-gradient(270deg, #006D87 0%, #002F3D 74%)",
-          }}
+          className="relative h-48 sm:h-60 bg-[#003B4C] group"
           onDragOver={(e) => {
             e.preventDefault();
             setIsDraggingEnv(true);
@@ -542,7 +539,7 @@ export const MyCompanyManagementPage = () => {
               className="w-full h-full object-cover"
             />
           ) : (
-            <div className="w-full h-full flex flex-col items-center justify-center text-white/60 gap-1.5">
+            <div className="w-full h-full flex flex-col items-center justify-center text-[#DCECF1] gap-1.5">
               <ImageIcon className="w-10 h-10" />
               <span className="text-[13px] font-medium">Chưa có ảnh môi trường làm việc</span>
             </div>
@@ -558,14 +555,14 @@ export const MyCompanyManagementPage = () => {
 
           {/* Top-left count */}
           <div className="absolute top-3 left-4 flex items-center gap-2 z-10">
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[4px] bg-[#00222C]/75 text-white text-[12px] font-medium border border-white/15 tabular-nums">
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[4px] bg-[#00222C] text-white text-[12px] font-medium border border-white/15 tabular-nums">
               <ImageIcon className="w-3.5 h-3.5" />
               <span>
                 Ảnh môi trường ({totalEnvCount}/{MAX_ENV_IMAGES})
               </span>
             </span>
             {newEnvItems.length > 0 && (
-              <span className="px-2 py-1 rounded-[4px] bg-[#D98218] text-white text-[11px] font-semibold tabular-nums">
+              <span className="px-2 py-1 rounded-[4px] bg-[#D98218] text-[#152329] text-[12px] font-semibold tabular-nums">
                 +{newEnvItems.length} chờ lưu
               </span>
             )}
@@ -577,7 +574,7 @@ export const MyCompanyManagementPage = () => {
               <button
                 type="button"
                 onClick={handleGoToEnvironmentsSection}
-                className="h-8 px-3 rounded-[4px] bg-[#00222C]/75 hover:bg-[#00222C] text-white border border-white/20 text-[12px] font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+                className="h-8 px-3 rounded-[4px] bg-[#00222C] hover:bg-[#00222C] text-white border border-white/20 text-[12px] font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
                 title="Xem và quản lý toàn bộ ảnh môi trường"
               >
                 <ImageIcon className="w-3.5 h-3.5" />
@@ -622,7 +619,7 @@ export const MyCompanyManagementPage = () => {
                 <button
                   type="button"
                   onClick={handleGoToEnvironmentsSection}
-                  className="w-12 h-9 rounded-[4px] bg-[#00222C]/80 hover:bg-[#00222C] text-white text-[12px] font-semibold border border-white/80 flex items-center justify-center cursor-pointer tabular-nums"
+                  className="w-12 h-9 rounded-[4px] bg-[#00222C] hover:bg-[#00222C] text-white text-[12px] font-semibold border border-white/80 flex items-center justify-center cursor-pointer tabular-nums"
                   title="Xem tất cả ảnh môi trường"
                 >
                   +{combinedEnvPreviews.length - 4}
@@ -645,7 +642,7 @@ export const MyCompanyManagementPage = () => {
                     className="w-full h-full object-contain"
                   />
                 ) : (
-                  <span className="text-[#005F78] font-bold text-[28px]">
+                  <span className="text-[#005F78] font-semibold text-[28px]">
                     {companyData.companyName.charAt(0) || "C"}
                   </span>
                 )}
@@ -653,11 +650,11 @@ export const MyCompanyManagementPage = () => {
               <button
                 type="button"
                 onClick={() => logoInputRef.current?.click()}
-                className="absolute inset-0 rounded-[4px] bg-[#00222C]/65 text-white flex flex-col items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer"
+                className="absolute inset-0 rounded-[4px] bg-[#00222C]/90 text-white flex flex-col items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer"
                 title="Tải logo mới"
               >
                 <Camera className="w-5 h-5 mb-1" />
-                <span className="text-[11px] font-medium">Đổi logo</span>
+                <span className="text-[12px] font-medium">Đổi logo</span>
               </button>
               <input
                 ref={logoInputRef}
@@ -670,7 +667,7 @@ export const MyCompanyManagementPage = () => {
 
             <div className="text-center sm:text-left min-w-0 space-y-1">
               <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2.5">
-                <h1 className="text-[20px] sm:text-[22px] leading-[28px] font-bold text-[#152329] truncate">
+                <h1 className="text-[20px] sm:text-[22px] leading-[28px] font-semibold text-[#152329] truncate">
                   {companyData.companyName || "Chưa đặt tên công ty"}
                 </h1>
                 {isVerified ? (
@@ -687,11 +684,11 @@ export const MyCompanyManagementPage = () => {
                   </Link>
                 )}
               </div>
-              <p className="text-[13px] text-[#6A7C85] flex flex-wrap items-center justify-center sm:justify-start gap-2">
+              <p className="text-[13px] text-[#4F616A] flex flex-wrap items-center justify-center sm:justify-start gap-2">
                 <span>{companyData.industry}</span>
-                <span className="text-[#D5E2E7]">·</span>
+                <span className="text-[#4F616A]">·</span>
                 <span>{companyData.province}</span>
-                <span className="text-[#D5E2E7]">·</span>
+                <span className="text-[#4F616A]">·</span>
                 <span className="tabular-nums">
                   MST: {companyData.taxCode || "Chưa cập nhật"}
                 </span>
@@ -740,7 +737,7 @@ export const MyCompanyManagementPage = () => {
                 className={`flex items-center gap-2 py-3.5 text-[14px] border-b-2 transition-colors whitespace-nowrap cursor-pointer ${
                   isActive
                     ? "text-[#005F78] border-[#005F78] font-semibold"
-                    : "text-[#6A7C85] border-transparent hover:text-[#152329] font-medium"
+                    : "text-[#4F616A] border-transparent hover:text-[#152329] font-medium"
                 }`}
               >
                 <Icon className="w-4 h-4" />
@@ -753,9 +750,9 @@ export const MyCompanyManagementPage = () => {
 
       {/* Verification Callout */}
       {!isVerified && (
-        <div className="p-4 rounded-[4px] bg-[#F7FAFB] border border-[#E5E9F0] border-l-[3px] border-l-[#D98218] flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+        <div className="p-4 rounded-[4px] bg-[#FEF5E7] border border-[#F3D19E] flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
           <div className="flex items-start gap-3">
-            <AlertCircle className="w-5 h-5 text-[#D98218] shrink-0 mt-0.5" />
+            <AlertCircle className="w-5 h-5 text-[#9A5506] shrink-0 mt-0.5" />
             <div className="text-[13px]">
               <p className="font-semibold text-[#152329]">
                 {isPending
@@ -775,7 +772,7 @@ export const MyCompanyManagementPage = () => {
           </div>
           <Link
             to="/recruiter/verification"
-            className="h-9 px-4 rounded-[4px] bg-[#D98218] hover:bg-[#BF6F0E] text-white text-[13px] font-semibold inline-flex items-center shrink-0 transition-colors"
+            className="h-9 px-4 rounded-[4px] bg-[#D98218] hover:bg-[#BF6F0E] text-[#152329] text-[13px] font-semibold inline-flex items-center shrink-0 transition-colors"
           >
             {isPending ? "Xem tiến độ duyệt" : "Xác thực ngay"}
           </Link>
@@ -804,7 +801,7 @@ export const MyCompanyManagementPage = () => {
                   className={inputClass}
                   required
                 />
-                <p className="text-[12px] text-[#6A7C85]">
+                <p className="text-[12px] text-[#4F616A]">
                   Nên trùng khớp với tên trên Giấy chứng nhận Đăng ký Kinh doanh.
                 </p>
               </div>
@@ -826,10 +823,10 @@ export const MyCompanyManagementPage = () => {
                   onChange={(e) => handleInputChange("taxCode", e.target.value)}
                   placeholder="Ví dụ: 0316892345"
                   className={`${inputClass} tabular-nums ${
-                    isVerified ? "bg-[#F7FAFB] text-[#6A7C85] cursor-not-allowed" : ""
+                    isVerified ? "bg-[#F7FAFB] text-[#4F616A] cursor-not-allowed" : ""
                   }`}
                 />
-                <p className="text-[12px] text-[#6A7C85]">
+                <p className="text-[12px] text-[#4F616A]">
                   {isVerified
                     ? "Mã số thuế đã được quản trị viên xác thực, không thể chỉnh sửa trực tiếp."
                     : "Vui lòng nhập đúng MST để được duyệt xác thực nhanh chóng."}
@@ -871,7 +868,7 @@ export const MyCompanyManagementPage = () => {
                   Năm thành lập
                 </label>
                 <div className="relative">
-                  <Calendar className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-[#6A7C85]" />
+                  <Calendar className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-[#4F616A]" />
                   <input
                     type="number"
                     min="1900"
@@ -889,7 +886,7 @@ export const MyCompanyManagementPage = () => {
                   Thời gian làm việc tiêu chuẩn
                 </label>
                 <div className="relative">
-                  <Clock className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-[#6A7C85]" />
+                  <Clock className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-[#4F616A]" />
                   <input
                     type="text"
                     value={companyData.workingDays}
@@ -931,7 +928,7 @@ export const MyCompanyManagementPage = () => {
                   Website công ty
                 </label>
                 <div className="relative">
-                  <Globe className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-[#6A7C85]" />
+                  <Globe className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-[#4F616A]" />
                   <input
                     type="url"
                     value={companyData.website}
@@ -947,7 +944,7 @@ export const MyCompanyManagementPage = () => {
                   Email tuyển dụng / liên hệ <span className="text-[#C83E2B]">*</span>
                 </label>
                 <div className="relative">
-                  <Mail className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-[#6A7C85]" />
+                  <Mail className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-[#4F616A]" />
                   <input
                     type="email"
                     value={companyData.email}
@@ -964,7 +961,7 @@ export const MyCompanyManagementPage = () => {
                   Hotline / Điện thoại tuyển dụng
                 </label>
                 <div className="relative">
-                  <Phone className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-[#6A7C85]" />
+                  <Phone className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-[#4F616A]" />
                   <input
                     type="tel"
                     value={companyData.phone}
@@ -1005,7 +1002,7 @@ export const MyCompanyManagementPage = () => {
                 <label className="text-[13px] font-semibold text-[#152329]">
                   Mô tả / Giới thiệu về doanh nghiệp <span className="text-[#C83E2B]">*</span>
                 </label>
-                <span className="text-[12px] text-[#6A7C85] tabular-nums">
+                <span className="text-[12px] text-[#4F616A] tabular-nums">
                   {companyData.description.length} ký tự
                 </span>
               </div>
@@ -1014,7 +1011,7 @@ export const MyCompanyManagementPage = () => {
                 value={companyData.description}
                 onChange={(e) => handleInputChange("description", e.target.value)}
                 placeholder="Chia sẻ sứ mệnh, sản phẩm, văn hóa làm việc và thành tựu nổi bật của doanh nghiệp..."
-                className="w-full p-3 rounded-[4px] border border-[#D5E2E7] bg-white text-[14px] text-[#152329] placeholder:text-[#6A7C85] leading-relaxed focus:outline-none focus:border-[#005F78]"
+                className="w-full p-3 rounded-[4px] border border-[#D5E2E7] bg-white text-[14px] text-[#152329] placeholder:text-[#4F616A] leading-relaxed focus:outline-none focus:border-[#005F78]"
                 required
               />
             </div>
@@ -1025,7 +1022,7 @@ export const MyCompanyManagementPage = () => {
                 <label className="text-[13px] font-semibold text-[#152329]">
                   Chế độ đãi ngộ & Phúc lợi ({companyData.benefits.length})
                 </label>
-                <span className="text-[12px] text-[#6A7C85]">Nhấn dấu × để gỡ</span>
+                <span className="text-[12px] text-[#4F616A]">Nhấn dấu × để gỡ</span>
               </div>
 
               <div className="flex flex-wrap gap-2 min-h-[48px] p-3 bg-[#FAFBFD] rounded-[4px] border border-[#D5E2E7]">
@@ -1047,7 +1044,7 @@ export const MyCompanyManagementPage = () => {
                 ))}
 
                 {companyData.benefits.length === 0 && (
-                  <span className="text-[13px] text-[#6A7C85] py-0.5">
+                  <span className="text-[13px] text-[#4F616A] py-0.5">
                     Chưa có phúc lợi nào được thêm. Chọn gợi ý bên dưới hoặc tự nhập mới.
                   </span>
                 )}
@@ -1065,7 +1062,7 @@ export const MyCompanyManagementPage = () => {
                     }
                   }}
                   placeholder="Nhập đãi ngộ đặc biệt khác rồi bấm Thêm..."
-                  className="flex-1 h-9 px-3 rounded-[4px] border border-[#D5E2E7] bg-white text-[13px] text-[#152329] placeholder:text-[#6A7C85] focus:outline-none focus:border-[#005F78]"
+                  className="flex-1 h-9 px-3 rounded-[4px] border border-[#D5E2E7] bg-white text-[13px] text-[#152329] placeholder:text-[#4F616A] focus:outline-none focus:border-[#005F78]"
                 />
                 <button
                   type="button"
@@ -1079,7 +1076,7 @@ export const MyCompanyManagementPage = () => {
               </div>
 
               <div className="space-y-1.5 pt-1">
-                <p className="text-[12px] font-medium text-[#6A7C85]">
+                <p className="text-[12px] font-medium text-[#4F616A]">
                   Gợi ý phúc lợi phổ biến:
                 </p>
                 <div className="flex flex-wrap gap-1.5">
@@ -1093,7 +1090,7 @@ export const MyCompanyManagementPage = () => {
                         onClick={() => handleAddBenefit(item)}
                         className={`h-7 px-2.5 rounded-[4px] border text-[12px] font-medium transition-colors ${
                           isAdded
-                            ? "border-[#E5E9F0] bg-[#F7FAFB] text-[#94A3B8] line-through cursor-not-allowed"
+                            ? "border-[#D5E2E7] bg-[#F4F7F9] text-[#4F616A] line-through cursor-not-allowed"
                             : "border-[#D5E2E7] bg-white text-[#465860] hover:border-[#005F78] hover:text-[#005F78] cursor-pointer"
                         }`}
                       >
@@ -1118,7 +1115,7 @@ export const MyCompanyManagementPage = () => {
                       Hình ảnh môi trường làm việc ({totalEnvCount}/{MAX_ENV_IMAGES})
                     </span>
                   </label>
-                  <p className="text-[12px] text-[#6A7C85] mt-0.5">
+                  <p className="text-[12px] text-[#4F616A] mt-0.5">
                     Ảnh văn phòng, không gian làm việc, hoạt động nội bộ (JPG, PNG, WEBP — tối đa 5MB/ảnh).
                   </p>
                 </div>
@@ -1161,7 +1158,7 @@ export const MyCompanyManagementPage = () => {
                   <p className="text-[14px] font-semibold text-[#152329]">
                     Kéo thả nhiều ảnh vào đây hoặc nhấn để chọn tệp
                   </p>
-                  <p className="text-[12px] text-[#6A7C85] mt-1">
+                  <p className="text-[12px] text-[#4F616A] mt-1">
                     JPG, PNG, WEBP · tối đa 5MB/ảnh · tối đa {MAX_ENV_IMAGES} ảnh
                   </p>
                 </div>
@@ -1182,7 +1179,7 @@ export const MyCompanyManagementPage = () => {
                         />
 
                         {item.type === "new" && (
-                          <span className="absolute top-2 left-2 px-2 py-0.5 rounded-[4px] text-[11px] font-semibold bg-[#D98218] text-white">
+                          <span className="absolute top-2 left-2 px-2 py-0.5 rounded-[4px] text-[12px] font-semibold bg-[#D98218] text-[#152329]">
                             Chờ lưu
                           </span>
                         )}
@@ -1214,7 +1211,7 @@ export const MyCompanyManagementPage = () => {
                       </div>
                     ))}
                   </div>
-                  <p className="text-[12px] text-[#6A7C85]">
+                  <p className="text-[12px] text-[#4F616A]">
                     Mọi thay đổi thêm/gỡ ảnh môi trường và logo sẽ được áp dụng khi bạn nhấn{" "}
                     <strong className="text-[#152329]">Lưu thay đổi</strong>.
                   </p>
@@ -1226,7 +1223,7 @@ export const MyCompanyManagementPage = () => {
 
         {/* Sticky Save Footer */}
         <div className="bg-white rounded-[4px] border border-[#D5E2E7] p-4 shadow-float flex flex-col sm:flex-row items-center justify-between gap-3 sticky bottom-4 z-20">
-          <p className="text-[13px] text-[#6A7C85]">
+          <p className="text-[13px] text-[#4F616A]">
             Cập nhật đầy đủ thông tin doanh nghiệp và hình ảnh văn phòng giúp tăng tỷ lệ ứng viên quan tâm.
           </p>
 

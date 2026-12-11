@@ -47,8 +47,8 @@ const KANBAN_COLUMNS = [
   {
     id: "INTERVIEW",
     label: "Mời phỏng vấn",
-    borderTop: "border-t-[#D98218]",
-    dot: "bg-[#D98218]",
+    borderTop: "border-t-[#9A5506]",
+    dot: "bg-[#9A5506]",
     icon: Calendar,
   },
   {
@@ -135,10 +135,10 @@ export const CandidateATSPage = () => {
     <div className="space-y-6 pb-12">
       {/* Header Bar */}
       <div className="bg-white rounded-[4px] border border-[#D5E2E7] p-5 sm:p-6">
-        <h1 className="text-[22px] leading-[28px] font-bold text-[#152329] tracking-tight">
+        <h1 className="text-[22px] leading-[28px] font-semibold text-[#152329] tracking-tight">
           Hồ sơ ứng viên & Quy trình tuyển dụng (ATS)
         </h1>
-        <p className="text-[13px] text-[#6A7C85] mt-1">
+        <p className="text-[13px] text-[#4F616A] mt-1">
           Theo dõi ứng viên theo luồng Kanban hoặc bảng danh sách, xem CV đính kèm và cập nhật vòng tuyển dụng.
         </p>
       </div>
@@ -146,26 +146,26 @@ export const CandidateATSPage = () => {
       {/* Editorial Horizontal Pipeline Metric Strip */}
       <div className="bg-white border border-[#D5E2E7] rounded-[4px] grid grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-[#E5E9F0]">
         <div className="p-4 sm:p-5">
-          <p className="text-[13px] font-medium text-[#6A7C85]">Tổng hồ sơ</p>
-          <p className="text-[26px] leading-[32px] font-bold text-[#152329] tabular-nums mt-1">
+          <p className="text-[13px] font-medium text-[#4F616A]">Tổng hồ sơ</p>
+          <p className="text-[26px] leading-[32px] font-semibold text-[#152329] tabular-nums mt-1">
             {metrics.total ?? 0}
           </p>
         </div>
         <div className="p-4 sm:p-5">
-          <p className="text-[13px] font-medium text-[#6A7C85]">Đang đánh giá</p>
-          <p className="text-[26px] leading-[32px] font-bold text-[#005F78] tabular-nums mt-1">
+          <p className="text-[13px] font-medium text-[#4F616A]">Đang đánh giá</p>
+          <p className="text-[26px] leading-[32px] font-semibold text-[#005F78] tabular-nums mt-1">
             {metrics.reviewing ?? 0}
           </p>
         </div>
         <div className="p-4 sm:p-5">
-          <p className="text-[13px] font-medium text-[#6A7C85]">Mời phỏng vấn</p>
-          <p className="text-[26px] leading-[32px] font-bold text-[#D98218] tabular-nums mt-1">
+          <p className="text-[13px] font-medium text-[#4F616A]">Mời phỏng vấn</p>
+          <p className="text-[26px] leading-[32px] font-semibold text-[#9A5506] tabular-nums mt-1">
             {metrics.interview ?? 0}
           </p>
         </div>
         <div className="p-4 sm:p-5">
-          <p className="text-[13px] font-medium text-[#6A7C85]">Trúng tuyển</p>
-          <p className="text-[26px] leading-[32px] font-bold text-[#1E7B44] tabular-nums mt-1">
+          <p className="text-[13px] font-medium text-[#4F616A]">Trúng tuyển</p>
+          <p className="text-[26px] leading-[32px] font-semibold text-[#1E7B44] tabular-nums mt-1">
             {metrics.hired ?? 0}
           </p>
         </div>
@@ -188,13 +188,13 @@ export const CandidateATSPage = () => {
           </div>
 
           <div className="relative flex-1 max-w-md">
-            <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-[#6A7C85]" />
+            <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-[#4F616A]" />
             <input
               type="text"
               value={searchKeyword}
               onChange={(e) => setSearchKeyword(e.target.value)}
               placeholder="Tìm ứng viên theo tên, email, kỹ năng..."
-              className="w-full h-10 pl-9 pr-3 rounded-[4px] border border-[#D5E2E7] bg-white text-[14px] text-[#152329] placeholder:text-[#6A7C85] focus:outline-none focus:border-[#005F78]"
+              className="w-full h-10 pl-9 pr-3 rounded-[4px] border border-[#D5E2E7] bg-white text-[14px] text-[#152329] placeholder:text-[#4F616A] focus:outline-none focus:border-[#005F78]"
             />
           </div>
         </div>
@@ -232,7 +232,7 @@ export const CandidateATSPage = () => {
       {loading ? (
         <div className="bg-white rounded-[4px] border border-[#D5E2E7] p-12 text-center flex flex-col items-center justify-center gap-3">
           <Loader2 className="w-6 h-6 text-[#005F78] animate-spin" />
-          <p className="text-[13px] text-[#6A7C85]">Đang tải hồ sơ ứng viên...</p>
+          <p className="text-[13px] text-[#4F616A]">Đang tải hồ sơ ứng viên...</p>
         </div>
       ) : filteredApplications.length === 0 ? (
         <EmptyState
@@ -306,7 +306,7 @@ export const CandidateATSPage = () => {
                           <h4 className="font-semibold text-[13px] text-[#152329] group-hover:text-[#005F78] transition-colors truncate">
                             {app.candidateName}
                           </h4>
-                          <p className="text-[11px] text-[#6A7C85] truncate">
+                          <p className="text-[11px] text-[#4F616A] truncate">
                             {app.jobTitle}
                           </p>
                         </div>
@@ -335,7 +335,7 @@ export const CandidateATSPage = () => {
                             </span>
                           ))}
                           {app.skills.length > 2 && (
-                            <span className="text-[11px] px-1 py-0.5 text-[#6A7C85]">
+                            <span className="text-[11px] px-1 py-0.5 text-[#4F616A]">
                               +{app.skills.length - 2}
                             </span>
                           )}
@@ -343,8 +343,8 @@ export const CandidateATSPage = () => {
                       )}
 
                       {col.id === "INTERVIEW" && app.interviewDetails?.date && (
-                        <div className="text-[11px] px-2 py-1 rounded-[4px] bg-[#F7FAFB] border border-[#E5E9F0] border-l-2 border-l-[#D98218] text-[#152329] font-medium flex items-center gap-1.5 tabular-nums">
-                          <Calendar className="w-3 h-3 text-[#D98218] shrink-0" />
+                        <div className="text-[11px] px-2 py-1 rounded-[4px] bg-[#FEF5E7] border border-[#F3D19E] text-[#152329] font-medium flex items-center gap-1.5 tabular-nums">
+                          <Calendar className="w-3 h-3 text-[#9A5506] shrink-0" />
                           <span className="truncate">
                             {new Date(app.interviewDetails.date).toLocaleString("vi-VN", {
                               day: "2-digit",
@@ -356,7 +356,7 @@ export const CandidateATSPage = () => {
                         </div>
                       )}
 
-                      <div className="flex items-center justify-between text-[11px] text-[#6A7C85] pt-1.5 border-t border-[#E5E9F0] tabular-nums">
+                      <div className="flex items-center justify-between text-[11px] text-[#4F616A] pt-1.5 border-t border-[#E5E9F0] tabular-nums">
                         <span>
                           {app.appliedAt
                             ? new Date(app.appliedAt).toLocaleDateString("vi-VN")
@@ -371,7 +371,7 @@ export const CandidateATSPage = () => {
                   ))}
 
                   {colApps.length === 0 && (
-                    <div className="h-24 flex items-center justify-center text-[12px] text-[#94A3B8]">
+                    <div className="h-24 flex items-center justify-center text-[12px] text-[#4F616A]">
                       Trống
                     </div>
                   )}
@@ -386,7 +386,7 @@ export const CandidateATSPage = () => {
           <div className="overflow-x-auto">
             <table className="w-full min-w-[980px] text-left border-collapse">
               <thead>
-                <tr className="bg-[#FAFBFD] text-[#6A7C85] border-b border-[#E5E9F0] text-[11px] uppercase tracking-wider">
+                <tr className="bg-[#FAFBFD] text-[#4F616A] border-b border-[#E5E9F0] text-[12px] font-semibold">
                   <th className="py-3 px-5 font-semibold">Ứng viên</th>
                   <th className="py-3 px-4 font-semibold">Vị trí ứng tuyển</th>
                   <th className="py-3 px-4 font-semibold">Ngày nộp</th>
@@ -420,7 +420,7 @@ export const CandidateATSPage = () => {
                           <p className="font-semibold text-[14px] text-[#152329] group-hover:text-[#005F78] transition-colors truncate">
                             {app.candidateName}
                           </p>
-                          <p className="text-[12px] text-[#6A7C85] truncate">
+                          <p className="text-[12px] text-[#4F616A] truncate">
                             {app.candidateEmail}
                             {app.candidatePhone ? ` · ${app.candidatePhone}` : ""}
                           </p>
@@ -443,7 +443,7 @@ export const CandidateATSPage = () => {
                         href={app.cvUrl || "#"}
                         target="_blank"
                         rel="noreferrer"
-                        className="inline-flex items-center gap-1.5 text-[#005F78] hover:text-[#D98218] hover:underline font-medium text-[13px]"
+                        className="inline-flex items-center gap-1.5 text-[#005F78] hover:text-[#9A5506] hover:underline font-medium text-[13px]"
                       >
                         <FileText className="w-3.5 h-3.5 shrink-0" />
                         <span className="truncate max-w-[150px]">{app.cvTitle || "CV.pdf"}</span>
@@ -458,7 +458,7 @@ export const CandidateATSPage = () => {
                     <td className="py-3.5 px-4 text-[#465860] max-w-[220px]">
                       <span className="truncate block">
                         {app.coverLetter || app.lastNote || (
-                          <span className="text-[#6A7C85]">Chưa có ghi chú</span>
+                          <span className="text-[#4F616A]">Chưa có ghi chú</span>
                         )}
                       </span>
                     </td>

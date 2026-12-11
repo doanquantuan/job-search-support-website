@@ -27,7 +27,7 @@ const COMPANY_SIZE_OPTIONS = [
 ];
 
 const inputClass =
-  "w-full h-10 px-3 rounded-[4px] border border-[#D5E2E7] bg-white text-[14px] text-[#152329] placeholder:text-[#6A7C85] focus:outline-none focus:border-[#005F78]";
+  "w-full h-10 px-3 rounded-[4px] border border-[#D5E2E7] bg-white text-[14px] text-[#152329] placeholder:text-[#4F616A] focus:outline-none focus:border-[#005F78]";
 
 export const CompanyVerificationPage = () => {
   const [loading, setLoading] = useState(true);
@@ -225,10 +225,10 @@ export const CompanyVerificationPage = () => {
       {/* Header Bar */}
       <div className="bg-white rounded-[4px] border border-[#D5E2E7] p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-[22px] leading-[28px] font-bold text-[#152329] tracking-tight">
+          <h1 className="text-[22px] leading-[28px] font-semibold text-[#152329] tracking-tight">
             Xác thực doanh nghiệp
           </h1>
-          <p className="text-[13px] text-[#6A7C85] mt-1">
+          <p className="text-[13px] text-[#4F616A] mt-1">
             Xác minh tư cách pháp nhân để mở đầy đủ quyền đăng tin tuyển dụng và gia tăng độ tin cậy với ứng viên.
           </p>
         </div>
@@ -246,7 +246,7 @@ export const CompanyVerificationPage = () => {
 
       {loading && !verification ? (
         <div className="space-y-4">
-          <div className="bg-white rounded-[4px] border border-[#D5E2E7] grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-[#E5E9F0] animate-pulse">
+          <div className="bg-white rounded-[4px] border border-[#D5E2E7] grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-[#E5E9F0]">
             {[1, 2, 3].map((idx) => (
               <div key={idx} className="p-5 flex items-center gap-3.5">
                 <div className="w-9 h-9 rounded-[4px] bg-[#E5E9F0] shrink-0" />
@@ -257,7 +257,7 @@ export const CompanyVerificationPage = () => {
               </div>
             ))}
           </div>
-          <div className="bg-white rounded-[4px] border border-[#D5E2E7] p-6 space-y-3 animate-pulse">
+          <div className="bg-white rounded-[4px] border border-[#D5E2E7] p-6 space-y-3">
             <div className="h-4 w-56 bg-[#E5E9F0] rounded-[4px]" />
             <div className="h-3.5 w-80 bg-[#EFF6F8] rounded-[4px]" />
           </div>
@@ -273,19 +273,19 @@ export const CompanyVerificationPage = () => {
           return (
             <div key={step.id} className="p-5 flex items-center gap-3.5">
               <div
-                className={`w-9 h-9 rounded-[4px] flex items-center justify-center font-bold text-[13px] tabular-nums shrink-0 ${
+                className={`w-9 h-9 rounded-[4px] flex items-center justify-center font-semibold text-[13px] tabular-nums shrink-0 ${
                   isDone
                     ? "bg-[#1E7B44] text-white"
                     : isCurrent
                     ? "bg-[#005F78] text-white"
-                    : "bg-[#F4F7F9] border border-[#D5E2E7] text-[#6A7C85]"
+                    : "bg-[#F4F7F9] border border-[#D5E2E7] text-[#4F616A]"
                 }`}
               >
                 {isDone ? <Check className="w-4 h-4 stroke-[2.5]" /> : step.id}
               </div>
               <div className="min-w-0">
                 <p className="font-semibold text-[14px] text-[#152329]">{step.title}</p>
-                <p className="text-[12px] text-[#6A7C85] mt-0.5">{step.desc}</p>
+                <p className="text-[12px] text-[#4F616A] mt-0.5">{step.desc}</p>
               </div>
             </div>
           );
@@ -294,7 +294,7 @@ export const CompanyVerificationPage = () => {
 
       {/* Status Callouts (editorial left-accent bar, no pastel boxes) */}
       {isApproved && (
-        <div className="p-4 rounded-[4px] bg-[#F7FAFB] border border-[#E5E9F0] border-l-[3px] border-l-[#1E7B44] flex items-start gap-3">
+        <div className="p-4 rounded-[4px] bg-[#F0F9F3] border border-[#B7E1C4] flex items-start gap-3">
           <CheckCircle2 className="w-5 h-5 text-[#1E7B44] shrink-0 mt-0.5" />
           <div className="text-[13px]">
             <h4 className="font-semibold text-[#152329]">
@@ -308,8 +308,8 @@ export const CompanyVerificationPage = () => {
       )}
 
       {isPending && (
-        <div className="p-4 rounded-[4px] bg-[#F7FAFB] border border-[#E5E9F0] border-l-[3px] border-l-[#D98218] flex items-start gap-3">
-          <Clock className="w-5 h-5 text-[#D98218] shrink-0 mt-0.5" />
+        <div className="p-4 rounded-[4px] bg-[#FEF5E7] border border-[#F3D19E] flex items-start gap-3">
+          <Clock className="w-5 h-5 text-[#9A5506] shrink-0 mt-0.5" />
           <div className="text-[13px]">
             <h4 className="font-semibold text-[#152329]">
               Hồ sơ xác thực đang trong hàng đợi phê duyệt
@@ -326,7 +326,7 @@ export const CompanyVerificationPage = () => {
       )}
 
       {isRejected && (
-        <div className="p-4 rounded-[4px] bg-[#F7FAFB] border border-[#E5E9F0] border-l-[3px] border-l-[#C83E2B] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="p-4 rounded-[4px] bg-[#FEF2F2] border border-[#FECACA] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="flex items-start gap-3">
             <AlertTriangle className="w-5 h-5 text-[#C83E2B] shrink-0 mt-0.5" />
             <div className="text-[13px]">
@@ -527,7 +527,7 @@ export const CompanyVerificationPage = () => {
                         <p className="font-semibold text-[14px] text-[#152329]">
                           {selectedFile.name}
                         </p>
-                        <p className="text-[12px] text-[#6A7C85] tabular-nums">
+                        <p className="text-[12px] text-[#4F616A] tabular-nums">
                           Dung lượng: {(selectedFile.size / 1024 / 1024).toFixed(2)} MB
                         </p>
                         <button
@@ -547,12 +547,12 @@ export const CompanyVerificationPage = () => {
                           Kéo thả tệp vào đây, hoặc{" "}
                           <label
                             htmlFor="license-file-input"
-                            className="text-[#005F78] hover:text-[#D98218] hover:underline font-semibold cursor-pointer"
+                            className="text-[#005F78] hover:text-[#9A5506] hover:underline font-semibold cursor-pointer"
                           >
                             duyệt tìm tệp
                           </label>
                         </p>
-                        <p className="text-[12px] text-[#6A7C85]">
+                        <p className="text-[12px] text-[#4F616A]">
                           Hỗ trợ PDF, JPG, PNG, WEBP (tối đa 10 MB)
                         </p>
                       </div>
@@ -573,7 +573,7 @@ export const CompanyVerificationPage = () => {
                     href={licenseUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="text-[#005F78] hover:text-[#D98218] hover:underline inline-flex items-center gap-1 font-semibold"
+                    className="text-[#005F78] hover:text-[#9A5506] hover:underline inline-flex items-center gap-1 font-semibold"
                   >
                     <span>Xem tệp đã tải lên</span>
                     <ExternalLink className="w-3.5 h-3.5" />

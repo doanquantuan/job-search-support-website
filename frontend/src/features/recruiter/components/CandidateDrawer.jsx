@@ -24,13 +24,13 @@ const STAGES = [
   { id: "APPLIED", label: "Mới nộp", dot: "bg-[#005F78]" },
   { id: "VIEWED", label: "Đã xem", dot: "bg-[#007694]" },
   { id: "REVIEWING", label: "Đang đánh giá", dot: "bg-[#465860]" },
-  { id: "INTERVIEW", label: "Mời phỏng vấn", dot: "bg-[#D98218]" },
+  { id: "INTERVIEW", label: "Mời phỏng vấn", dot: "bg-[#9A5506]" },
   { id: "HIRED", label: "Trúng tuyển", dot: "bg-[#1E7B44]" },
   { id: "REJECTED", label: "Chưa phù hợp", dot: "bg-[#C83E2B]" },
 ];
 
 const inputClass =
-  "w-full h-10 px-3 rounded-[4px] border border-[#D5E2E7] bg-white text-[13px] text-[#152329] placeholder:text-[#6A7C85] focus:outline-none focus:border-[#005F78]";
+  "w-full h-10 px-3 rounded-[4px] border border-[#D5E2E7] bg-white text-[13px] text-[#152329] placeholder:text-[#4F616A] focus:outline-none focus:border-[#005F78]";
 
 export const CandidateDrawer = ({
   isOpen,
@@ -138,7 +138,7 @@ export const CandidateDrawer = ({
                     className="w-12 h-12 rounded-full object-cover border border-[#D5E2E7] shrink-0"
                   />
                 ) : (
-                  <div className="w-12 h-12 rounded-full bg-[#005F78] text-white font-bold text-[16px] flex items-center justify-center shrink-0">
+                  <div className="w-12 h-12 rounded-full bg-[#005F78] text-white font-semibold text-[16px] flex items-center justify-center shrink-0">
                     {(applicant.candidateName || "U").charAt(0).toUpperCase()}
                   </div>
                 )}
@@ -154,7 +154,7 @@ export const CandidateDrawer = ({
                     <Briefcase className="w-3.5 h-3.5 text-[#005F78] shrink-0" />
                     <span className="font-medium truncate">{applicant.jobTitle}</span>
                   </p>
-                  <p className="text-[12px] text-[#6A7C85] tabular-nums">
+                  <p className="text-[12px] text-[#4F616A] tabular-nums">
                     Nộp đơn:{" "}
                     {applicant.appliedAt
                       ? new Date(applicant.appliedAt).toLocaleString("vi-VN")
@@ -166,7 +166,7 @@ export const CandidateDrawer = ({
               <button
                 type="button"
                 onClick={onClose}
-                className="p-1.5 rounded-[4px] text-[#6A7C85] hover:text-[#152329] hover:bg-white border border-transparent hover:border-[#D5E2E7] transition-colors cursor-pointer shrink-0"
+                className="p-1.5 rounded-[4px] text-[#4F616A] hover:text-[#152329] hover:bg-white border border-transparent hover:border-[#D5E2E7] transition-colors cursor-pointer shrink-0"
                 title="Đóng bảng"
               >
                 <X className="w-5 h-5" />
@@ -178,12 +178,12 @@ export const CandidateDrawer = ({
               <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5">
                 {applicant.candidateEmail && (
                   <div className="inline-flex items-center gap-1.5 text-[#465860]">
-                    <Mail className="w-3.5 h-3.5 text-[#6A7C85] shrink-0" />
+                    <Mail className="w-3.5 h-3.5 text-[#4F616A] shrink-0" />
                     <span>{applicant.candidateEmail}</span>
                     <button
                       type="button"
                       onClick={() => handleCopy(applicant.candidateEmail, "email")}
-                      className="text-[#6A7C85] hover:text-[#005F78] transition-colors cursor-pointer"
+                      className="text-[#4F616A] hover:text-[#005F78] transition-colors cursor-pointer"
                       title="Sao chép email"
                     >
                       {copiedField === "email" ? (
@@ -197,12 +197,12 @@ export const CandidateDrawer = ({
 
                 {applicant.candidatePhone && (
                   <div className="inline-flex items-center gap-1.5 text-[#465860] tabular-nums">
-                    <Phone className="w-3.5 h-3.5 text-[#6A7C85] shrink-0" />
+                    <Phone className="w-3.5 h-3.5 text-[#4F616A] shrink-0" />
                     <span>{applicant.candidatePhone}</span>
                     <button
                       type="button"
                       onClick={() => handleCopy(applicant.candidatePhone, "phone")}
-                      className="text-[#6A7C85] hover:text-[#005F78] transition-colors cursor-pointer"
+                      className="text-[#4F616A] hover:text-[#005F78] transition-colors cursor-pointer"
                       title="Sao chép SĐT"
                     >
                       {copiedField === "phone" ? (
@@ -239,7 +239,7 @@ export const CandidateDrawer = ({
                     className={`flex items-center gap-1.5 py-3 text-[13px] font-semibold border-b-2 transition-colors whitespace-nowrap cursor-pointer ${
                       isActive
                         ? "text-[#005F78] border-[#005F78]"
-                        : "text-[#6A7C85] border-transparent hover:text-[#152329]"
+                        : "text-[#4F616A] border-transparent hover:text-[#152329]"
                     }`}
                   >
                     <Icon className="w-4 h-4" />
@@ -265,7 +265,7 @@ export const CandidateDrawer = ({
                         <h4 className="font-semibold text-[14px] text-[#152329] truncate">
                           {applicant.cvTitle || "CV_UngVien.pdf"}
                         </h4>
-                        <p className="text-[12px] text-[#6A7C85] mt-0.5">
+                        <p className="text-[12px] text-[#4F616A] mt-0.5">
                           Hồ sơ PDF đính kèm trực tiếp từ ứng viên
                         </p>
                       </div>
@@ -295,7 +295,7 @@ export const CandidateDrawer = ({
                   {/* Metadata thật nếu có */}
                   {applicant.experience && (
                     <div className="py-3 border-y border-[#E5E9F0] flex items-center justify-between text-[13px]">
-                      <span className="text-[#6A7C85]">Kinh nghiệm khai báo</span>
+                      <span className="text-[#4F616A]">Kinh nghiệm khai báo</span>
                       <span className="font-semibold text-[#152329]">{applicant.experience}</span>
                     </div>
                   )}
@@ -366,9 +366,9 @@ export const CandidateDrawer = ({
                   </div>
 
                   {targetStatus === "INTERVIEW" && (
-                    <div className="p-4 rounded-[4px] bg-[#F7FAFB] border border-[#E5E9F0] border-l-[3px] border-l-[#D98218] space-y-3.5">
+                    <div className="p-4 rounded-[4px] bg-[#FEF5E7] border border-[#F3D19E] space-y-3.5">
                       <div className="flex items-center gap-2 text-[#152329] font-semibold text-[13px]">
-                        <Video className="w-4 h-4 text-[#D98218]" />
+                        <Video className="w-4 h-4 text-[#9A5506]" />
                         <span>Thiết lập lịch hẹn phỏng vấn</span>
                       </div>
 
@@ -423,9 +423,9 @@ export const CandidateDrawer = ({
                       value={note}
                       onChange={(e) => setNote(e.target.value)}
                       placeholder="Ghi lại nhận xét về ứng viên, điểm mạnh, mức lương kỳ vọng hoặc kết quả phỏng vấn..."
-                      className="w-full p-3 rounded-[4px] border border-[#D5E2E7] bg-white text-[13px] text-[#152329] placeholder:text-[#6A7C85] leading-relaxed focus:outline-none focus:border-[#005F78]"
+                      className="w-full p-3 rounded-[4px] border border-[#D5E2E7] bg-white text-[13px] text-[#152329] placeholder:text-[#4F616A] leading-relaxed focus:outline-none focus:border-[#005F78]"
                     />
-                    <p className="text-[12px] text-[#6A7C85]">
+                    <p className="text-[12px] text-[#4F616A]">
                       Ghi chú này chỉ hiển thị nội bộ trong phòng tuyển dụng của công ty.
                     </p>
                   </div>
@@ -462,14 +462,14 @@ export const CandidateDrawer = ({
                               status={hist.status || hist.applicationStatus}
                               size="sm"
                             />
-                            <span className="text-[12px] text-[#6A7C85] tabular-nums">
+                            <span className="text-[12px] text-[#4F616A] tabular-nums">
                               {new Date(hist.changedAt).toLocaleString("vi-VN")}
                             </span>
                           </div>
                           <p className="text-[13px] text-[#152329] whitespace-pre-line">
                             {hist.note || "Thay đổi trạng thái hồ sơ"}
                           </p>
-                          <p className="text-[12px] text-[#6A7C85]">
+                          <p className="text-[12px] text-[#4F616A]">
                             Bởi:{" "}
                             {hist.changedBy === applicant.jobSeekerId ||
                             hist.changedBy === applicant.userId
@@ -485,7 +485,7 @@ export const CandidateDrawer = ({
                       ))}
                     </div>
                   ) : (
-                    <p className="text-[13px] text-[#6A7C85]">
+                    <p className="text-[13px] text-[#4F616A]">
                       Chưa có lịch sử thay đổi trạng thái nào.
                     </p>
                   )}

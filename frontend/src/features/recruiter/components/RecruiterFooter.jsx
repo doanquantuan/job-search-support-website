@@ -12,14 +12,14 @@ export const RecruiterFooter = () => {
           <div className="lg:col-span-2 space-y-4">
             <div className="flex items-center gap-2.5">
               <img src={logo} alt="Jobloria" className="h-9 sm:h-10 w-auto object-contain" />
-              <span className="px-2 py-0.5 rounded-[4px] bg-white/10 border border-white/15 text-[#9FC5D1] font-semibold text-[11px] uppercase tracking-wide">
+              <span className="px-2 py-0.5 rounded-[4px] bg-white/10 border border-white/15 text-[#DCECF1] font-semibold text-[11px]">
                 Doanh nghiệp
               </span>
             </div>
-            <p className="text-[#9FC5D1] text-[13px] leading-relaxed max-w-sm">
+            <p className="text-[#CBE0E7] text-[13px] leading-relaxed max-w-sm">
               Nền tảng tuyển dụng thông minh dành cho doanh nghiệp công nghệ, hỗ trợ kết nối ứng viên và tối ưu quy trình tuyển dụng.
             </p>
-            <div className="space-y-2 text-[13px] text-[#9FC5D1] pt-1">
+            <div className="space-y-2 text-[13px] text-[#CBE0E7] pt-1">
               <div className="flex items-center gap-2">
                 <Phone className="w-4 h-4 text-[#D98218] shrink-0" />
                 <span>
@@ -41,10 +41,10 @@ export const RecruiterFooter = () => {
 
           {/* Cột 2: Giải pháp & Dịch vụ */}
           <div className="space-y-3">
-            <h4 className="font-semibold text-white text-[12px] uppercase tracking-wider">
+            <h4 className="font-semibold text-white text-[13px]">
               Dịch vụ tuyển dụng
             </h4>
-            <ul className="space-y-2 text-[13px] text-[#9FC5D1]">
+            <ul className="space-y-2 text-[13px] text-[#CBE0E7]">
               <li>
                 <Link to="/recruiter#solutions" className="hover:text-white transition-colors">
                   Đăng tin tuyển dụng nổi bật
@@ -70,10 +70,10 @@ export const RecruiterFooter = () => {
 
           {/* Cột 3: Hỗ trợ & Quy định */}
           <div className="space-y-3">
-            <h4 className="font-semibold text-white text-[12px] uppercase tracking-wider">
-              Quy định & Hỗ trợ
+            <h4 className="font-semibold text-white text-[13px]">
+              Quy định &amp; Hỗ trợ
             </h4>
-            <ul className="space-y-2 text-[13px] text-[#9FC5D1]">
+            <ul className="space-y-2 text-[13px] text-[#CBE0E7]">
               <li>
                 <Link to="/terms" className="hover:text-white transition-colors">
                   Quy định đăng tin tuyển dụng
@@ -99,10 +99,10 @@ export const RecruiterFooter = () => {
 
           {/* Cột 4: Chuyển đổi Cổng Ứng viên */}
           <div className="space-y-3">
-            <h4 className="font-semibold text-white text-[12px] uppercase tracking-wider">
+            <h4 className="font-semibold text-white text-[13px]">
               Hệ sinh thái Jobloria
             </h4>
-            <p className="text-[13px] text-[#9FC5D1] leading-relaxed">
+            <p className="text-[13px] text-[#CBE0E7] leading-relaxed">
               Bạn đang tìm kiếm việc làm hoặc tạo hồ sơ ứng tuyển cá nhân?
             </p>
             <Link
@@ -116,9 +116,9 @@ export const RecruiterFooter = () => {
         </div>
 
         {/* Bản quyền */}
-        <div className="pt-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-[12px] text-[#7D9EA9]">
+        <div className="pt-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-[12px] text-[#CBE0E7]">
           <p>© {new Date().getFullYear()} Jobloria Smart Recruitment Platform. Bảo lưu mọi quyền.</p>
-          <span className="inline-flex items-center gap-1.5 text-[#9FC5D1]">
+          <span className="inline-flex items-center gap-1.5 text-[#DCECF1]">
             <ShieldCheck className="w-4 h-4 text-[#2DA45E]" />
             <span>Nền tảng tuyển dụng được xác thực</span>
           </span>
