@@ -10,11 +10,11 @@ export function ToastContainer() {
   const renderIcon = (type) => {
     switch (type) {
       case "success":
-        return <CheckCircle2 className="h-4 w-4 text-emerald-500 shrink-0 mt-0.5" />;
+        return <CheckCircle2 className="h-4 w-4 text-[#1E7B44] dark:text-emerald-400 shrink-0 mt-0.5" />;
       case "error":
         return <AlertCircle className="h-4 w-4 text-destructive shrink-0 mt-0.5" />;
       case "warning":
-        return <AlertTriangle className="h-4 w-4 text-amber-500 shrink-0 mt-0.5" />;
+        return <AlertTriangle className="h-4 w-4 text-[#9A5506] dark:text-amber-400 shrink-0 mt-0.5" />;
       case "info":
       default:
         return <Info className="h-4 w-4 text-primary shrink-0 mt-0.5" />;
@@ -24,11 +24,11 @@ export function ToastContainer() {
   const getBorderColor = (type) => {
     switch (type) {
       case "success":
-        return "border-emerald-500/30 bg-emerald-500/10 dark:bg-emerald-950/40 text-foreground";
+        return "border-[#B7E1C4] bg-card dark:border-emerald-800 text-foreground";
       case "error":
-        return "border-destructive/30 bg-destructive/10 dark:bg-destructive/20 text-foreground";
+        return "border-[#FECACA] bg-card dark:border-red-900 text-foreground";
       case "warning":
-        return "border-amber-500/30 bg-amber-500/10 dark:bg-amber-950/40 text-foreground";
+        return "border-[#F3D19E] bg-card dark:border-amber-800 text-foreground";
       case "info":
       default:
         return "border-border bg-card text-foreground";
@@ -40,7 +40,7 @@ export function ToastContainer() {
       {toasts.map((toast) => (
         <div
           key={toast.id}
-          className={`pointer-events-auto flex items-start gap-3 p-3.5 rounded-lg border shadow-lg backdrop-blur-md transition-all duration-300 animate-in fade-in slide-in-from-top-2 ${getBorderColor(
+          className={`pointer-events-auto flex items-start gap-3 p-3.5 rounded-lg border shadow-md transition-opacity duration-200 animate-in fade-in slide-in-from-top-2 ${getBorderColor(
             toast.type
           )}`}
         >

@@ -52,19 +52,19 @@ export function AdminSidebar({ collapsed, setCollapsed }) {
   return (
     <aside
       className={cn(
-        "relative flex flex-col border-r bg-card transition-all duration-300 z-30",
+        "relative flex flex-col border-r bg-card transition-[width] duration-300 z-30",
         collapsed ? "w-16" : "w-64"
       )}
     >
       {/* 1. Brand Logo Header */}
-      <div className={cn("flex h-16 items-center border-b transition-all", collapsed ? "justify-center px-2" : "justify-between px-4")}>
+      <div className={cn("flex h-16 items-center border-b transition-colors", collapsed ? "justify-center px-2" : "justify-between px-4")}>
         <Link to="/" className="flex items-center gap-2.5 overflow-hidden">
           {collapsed ? (
             <img src={logoMark} alt="Jobloria" className="h-9 w-9 shrink-0 object-contain" />
           ) : (
             <div className="flex items-center gap-2 min-w-0">
               <img src={logo} alt="Jobloria" className="h-7 w-auto shrink-0 object-contain" />
-              <Badge variant="secondary" className="text-[10px] py-0 px-1.5 h-4 font-mono font-bold bg-primary/10 text-primary border-primary/20 shrink-0">
+              <Badge variant="secondary" className="text-[11px] py-0 px-1.5 h-5 font-semibold bg-primary/10 text-primary border-primary/20 shrink-0">
                 ADMIN
               </Badge>
             </div>
@@ -74,7 +74,7 @@ export function AdminSidebar({ collapsed, setCollapsed }) {
 
       {/* 2. Navigation Items */}
       <div className="flex-1 overflow-y-auto py-4 px-3 space-y-1">
-        <div className={cn("px-2 mb-2 text-[10px] font-bold uppercase tracking-wider text-muted-foreground", collapsed && "sr-only")}>
+        <div className={cn("px-2 mb-2 text-[12px] font-semibold text-muted-foreground", collapsed && "sr-only")}>
           Quản trị hệ thống
         </div>
 
@@ -87,7 +87,7 @@ export function AdminSidebar({ collapsed, setCollapsed }) {
               end={item.to === "/"}
               className={({ isActive }) =>
                 cn(
-                  "flex items-center gap-3 rounded-lg px-3 py-2.5 text-xs font-medium transition-all group",
+                  "flex items-center gap-3 rounded-lg px-3 py-2.5 text-xs font-medium transition-colors group",
                   isActive
                     ? "bg-primary text-primary-foreground shadow-xs font-semibold"
                     : "text-muted-foreground hover:bg-accent hover:text-foreground",
@@ -96,14 +96,14 @@ export function AdminSidebar({ collapsed, setCollapsed }) {
               }
               title={collapsed ? item.title : undefined}
             >
-              <Icon className="h-4 w-4 shrink-0 transition-transform group-hover:scale-110" />
+              <Icon className="h-4 w-4 shrink-0" />
               {!collapsed && (
                 <span className="flex-1 truncate">{item.title}</span>
               )}
               {!collapsed && item.badge && (
                 <Badge
                   variant={item.badgeVariant || "secondary"}
-                  className="ml-auto text-[10px] px-1.5 py-0 h-4 font-bold"
+                  className="ml-auto text-[12px] px-1.5 py-0.5 font-semibold"
                 >
                   {item.badge}
                 </Badge>
