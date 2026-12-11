@@ -9,10 +9,10 @@ export const PasswordInput = forwardRef(function PasswordInput(
   const baseStyle =
     "w-full h-10 pl-3 pr-10 rounded-[4px] border text-[14px] transition-colors duration-150 focus:outline-none";
   const stateStyle = disabled
-    ? "border-[#D5E2E7] bg-[#F4F7F9] text-[#6A7C85] cursor-not-allowed"
+    ? "border-[#D5E2E7] bg-[#F4F7F9] text-[#4F616A] cursor-not-allowed"
     : error
-    ? "border-[#C83E2B] bg-red-50/40 text-[#152329] focus:border-[#C83E2B]"
-    : "border-[#D5E2E7] bg-white text-[#152329] placeholder:text-[#6A7C85] focus:border-[#005F78]";
+    ? "border-[#C83E2B] bg-[#FEF2F2] text-[#152329] focus:border-[#C83E2B]"
+    : "border-[#D5E2E7] bg-white text-[#152329] placeholder:text-[#4F616A] focus:border-[#005F78]";
 
   return (
     <div className="relative">
@@ -31,7 +31,7 @@ export const PasswordInput = forwardRef(function PasswordInput(
         disabled={disabled}
         onClick={() => setShow((v) => !v)}
         aria-label={show ? "Ẩn mật khẩu" : "Hiện mật khẩu"}
-        className="p-1.5 rounded-[4px] absolute right-2 top-1/2 -translate-y-1/2 text-[#6A7C85] hover:text-[#152329] hover:bg-[#EFF6F8] transition-colors cursor-pointer"
+        className="p-1.5 rounded-[4px] absolute right-2 top-1/2 -translate-y-1/2 text-[#4F616A] hover:text-[#152329] hover:bg-[#EFF6F8] transition-colors cursor-pointer"
       >
         {show ? (
           <svg

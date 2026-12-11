@@ -9,10 +9,10 @@ export function PasswordStrengthSection({ password, hasError }) {
   const isWeak = password && score < 3;
 
   const getStatusText = () => {
-    if (!password) return { text: 'Chưa nhập', color: 'text-base-content/40' };
-    if (score < 3) return { text: 'Yếu', color: 'text-error' };
-    if (score < 5) return { text: 'Trung bình', color: 'text-warning' };
-    return { text: 'Mạnh', color: 'text-success' };
+    if (!password) return { text: 'Chưa nhập', color: 'text-[#4F616A]' };
+    if (score < 3) return { text: 'Yếu', color: 'text-[#C83E2B]' };
+    if (score < 5) return { text: 'Trung bình', color: 'text-[#9A5506]' };
+    return { text: 'Mạnh', color: 'text-[#1E7B44]' };
   };
 
   const status = getStatusText();
@@ -30,27 +30,27 @@ export function PasswordStrengthSection({ password, hasError }) {
       {/* 4 Segment Bars */}
       <div className="flex gap-1.5">
         {[1, 2, 3, 4].map((step) => {
-          let barBg = 'bg-base-300';
+          let barBg = 'bg-[#E5E9F0]';
           if (isComplete) {
-            barBg = 'bg-success';
+            barBg = 'bg-[#1E7B44]';
           } else if (score >= 4 && step <= 3) {
-            barBg = 'bg-success/80';
+            barBg = 'bg-[#1E7B44]';
           } else if (score >= 3 && step <= 2) {
-            barBg = 'bg-warning';
+            barBg = 'bg-[#D98218]';
           } else if (isWeak && step === 1) {
-            barBg = 'bg-error';
+            barBg = 'bg-[#C83E2B]';
           }
           return (
-            <div key={step} className="h-1 flex-1 rounded-sm overflow-hidden bg-base-300">
-              <div className={`h-full w-full transition-all duration-300 ${barBg}`} />
+            <div key={step} className="h-1 flex-1 rounded-sm overflow-hidden bg-[#E5E9F0]">
+              <div className={`h-full w-full transition-colors duration-300 ${barBg}`} />
             </div>
           );
         })}
       </div>
 
       {/* Label Row */}
-      <div className="flex items-center justify-between text-xs">
-        <span className="text-base-content/60">Độ mạnh mật khẩu</span>
+      <div className="flex items-center justify-between text-[12px]">
+        <span className="text-[#4F616A]">Độ mạnh mật khẩu</span>
         <span className={`font-medium ${status.color}`}>{status.text}</span>
       </div>
 
@@ -61,12 +61,12 @@ export function PasswordStrengthSection({ password, hasError }) {
           const isFailedWithError = hasError && !isPassed;
 
           return (
-            <div key={key} className="flex items-center gap-1.5 text-xs">
+            <div key={key} className="flex items-center gap-1.5 text-[12px]">
               <span className="shrink-0 flex items-center justify-center">
                 {isPassed ? (
                   <svg
                     xmlns="http://www.w3.org/2000/svg"
-                    className="h-3.5 w-3.5 text-success"
+                    className="h-3.5 w-3.5 text-[#1E7B44]"
                     viewBox="0 0 20 20"
                     fill="currentColor"
                   >
@@ -77,18 +77,18 @@ export function PasswordStrengthSection({ password, hasError }) {
                     />
                   </svg>
                 ) : isFailedWithError ? (
-                  <span className="h-3.5 w-3.5 rounded-full border border-error" />
+                  <span className="h-3.5 w-3.5 rounded-full border border-[#C83E2B]" />
                 ) : (
-                  <span className="h-3.5 w-3.5 rounded-full border border-base-300" />
+                  <span className="h-3.5 w-3.5 rounded-full border border-[#D5E2E7]" />
                 )}
               </span>
               <span
                 className={
                   isPassed
-                    ? 'text-success font-medium'
+                    ? 'text-[#1E7B44] font-medium'
                     : isFailedWithError
-                      ? 'text-error'
-                      : 'text-base-content/50'
+                      ? 'text-[#C83E2B]'
+                      : 'text-[#4F616A]'
                 }
               >
                 {label}
