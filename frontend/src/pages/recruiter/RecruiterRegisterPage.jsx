@@ -14,18 +14,7 @@ export const RecruiterRegisterPage = () => {
   }, [user, logout]);
 
   return (
-    <AuthSplitLayout
-      eyebrow="Cổng Nhà tuyển dụng Jobloria"
-      headline="Khởi tạo tài khoản doanh nghiệp và bắt đầu tuyển dụng"
-      bullets={[
-        'Đăng ký nhanh và xác thực giấy phép kinh doanh minh bạch',
-        'Công cụ quản lý ứng viên ATS tinh gọn cho đội ngũ HR',
-        'Theo dõi báo cáo hiệu suất tin đăng và tỷ lệ chuyển đổi trực quan',
-      ]}
-      showcaseTitle="Frontend Tech Lead (React / TypeScript)"
-      showcaseMeta="Hồ sơ doanh nghiệp đã xác thực · Đang mở tuyển"
-      showcaseStatus="REVIEWING"
-    >
+    <AuthSplitLayout variant="recruiter-register">
       <RecruiterRegisterForm />
     </AuthSplitLayout>
   );

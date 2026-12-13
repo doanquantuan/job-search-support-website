@@ -14,18 +14,7 @@ export function RecruiterLoginPage() {
   }, [user, logout]);
 
   return (
-    <AuthSplitLayout
-      eyebrow="Cổng Nhà tuyển dụng Jobloria"
-      headline="Đăng tin chuẩn xác và quản lý hồ sơ ứng viên tập trung"
-      bullets={[
-        'Quản lý tin tuyển dụng và lọc hồ sơ ứng viên theo từng giai đoạn ATS',
-        'Nhận thông báo thời gian thực khi có ứng viên nộp hồ sơ mới',
-        'Xây dựng hồ sơ doanh nghiệp đã xác thực, tăng độ tin cậy tuyển dụng',
-      ]}
-      showcaseTitle="Senior Backend Engineer (Go)"
-      showcaseMeta="12 hồ sơ ứng tuyển · 4 ứng viên vòng phỏng vấn"
-      showcaseStatus="INTERVIEW"
-    >
+    <AuthSplitLayout variant="recruiter-login">
       <LoginForm mode="recruiter" />
     </AuthSplitLayout>
   );

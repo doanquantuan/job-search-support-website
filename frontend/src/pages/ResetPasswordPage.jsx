@@ -15,13 +15,11 @@ export function ResetPasswordPage() {
 
   return (
     <AuthSplitLayout
-      eyebrow="Đặt lại mật khẩu mới"
-      headline="Thiết lập mật khẩu mạnh để bảo vệ tài khoản của bạn"
-      bullets={[
-        'Sử dụng ít nhất 8 ký tự kết hợp chữ hoa, chữ thường và số',
-        'Đăng nhập lại ngay sau khi cập nhật mật khẩu thành công',
-        'Tiếp tục theo dõi tiến trình phỏng vấn và tin tuyển dụng đã lưu',
-      ]}
+      variant="recovery"
+      headline="Thiết lập mật khẩu mới để bảo vệ tài khoản của bạn"
+      lead="Sử dụng mật khẩu kết hợp chữ hoa, chữ thường, chữ số và ký tự đặc biệt trước khi đăng nhập trở lại hệ thống."
+      panelTitle="Hoàn tất khôi phục mật khẩu"
+      panelTag="Bảo mật tài khoản"
     >
       <ResetPasswordForm email={email} resetToken={resetToken} />
     </AuthSplitLayout>
