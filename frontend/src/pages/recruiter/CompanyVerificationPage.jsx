@@ -14,7 +14,6 @@ import {
 } from "lucide-react";
 import { companyApi } from "@/features/company/services/companyApi";
 import { useToastStore } from "@/store/useToastStore";
-import { SectionCard } from "@/components/common/SectionCard";
 import { SelectDropdown } from "@/components/common/SelectDropdown";
 import cvPdfIcon from "@/assets/cv-pdf-icon.svg";
 
@@ -221,9 +220,9 @@ export const CompanyVerificationPage = () => {
   ];
 
   return (
-    <div className="space-y-6 pb-12">
-      {/* Header Bar */}
-      <div className="bg-white rounded-[4px] border border-[#D5E2E7] p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+    <div className="space-y-5 pb-12">
+      {/* Header Bar (directly on canvas) */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-[22px] leading-[28px] font-semibold text-[#152329] tracking-tight">
             Xác thực doanh nghiệp
@@ -245,8 +244,8 @@ export const CompanyVerificationPage = () => {
       </div>
 
       {loading && !verification ? (
-        <div className="space-y-4">
-          <div className="bg-white rounded-[4px] border border-[#D5E2E7] grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-[#E5E9F0]">
+        <div className="bg-white rounded-[4px] border border-[#D5E2E7]">
+          <div className="grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-[#E5E9F0] border-b border-[#E5E9F0]">
             {[1, 2, 3].map((idx) => (
               <div key={idx} className="p-5 flex items-center gap-3.5">
                 <div className="w-9 h-9 rounded-[4px] bg-[#E5E9F0] shrink-0" />
@@ -257,108 +256,117 @@ export const CompanyVerificationPage = () => {
               </div>
             ))}
           </div>
-          <div className="bg-white rounded-[4px] border border-[#D5E2E7] p-6 space-y-3">
+          <div className="p-6 space-y-3">
             <div className="h-4 w-56 bg-[#E5E9F0] rounded-[4px]" />
             <div className="h-3.5 w-80 bg-[#EFF6F8] rounded-[4px]" />
           </div>
         </div>
       ) : (
         <>
-          {/* 3-Step Verification Progress Strip */}
-      <div className="bg-white rounded-[4px] border border-[#D5E2E7] grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-[#E5E9F0]">
-        {steps.map((step) => {
-          const isDone = activeStep > step.id || (step.id === 3 && isApproved);
-          const isCurrent = activeStep === step.id && !isDone;
-
-          return (
-            <div key={step.id} className="p-5 flex items-center gap-3.5">
-              <div
-                className={`w-9 h-9 rounded-[4px] flex items-center justify-center font-semibold text-[13px] tabular-nums shrink-0 ${
-                  isDone
-                    ? "bg-[#1E7B44] text-white"
-                    : isCurrent
-                    ? "bg-[#005F78] text-white"
-                    : "bg-[#F4F7F9] border border-[#D5E2E7] text-[#4F616A]"
-                }`}
-              >
-                {isDone ? <Check className="w-4 h-4 stroke-[2.5]" /> : step.id}
-              </div>
-              <div className="min-w-0">
-                <p className="font-semibold text-[14px] text-[#152329]">{step.title}</p>
-                <p className="text-[12px] text-[#4F616A] mt-0.5">{step.desc}</p>
+          {/* Status Callouts (kept distinct when active so legal status alerts stand out clearly) */}
+          {isApproved && (
+            <div className="p-4 rounded-[4px] bg-[#F0F9F3] border border-[#B7E1C4] flex items-start gap-3">
+              <CheckCircle2 className="w-5 h-5 text-[#1E7B44] shrink-0 mt-0.5" />
+              <div className="text-[13px]">
+                <h4 className="font-semibold text-[#152329]">
+                  Doanh nghiệp đã được xác thực chính thức
+                </h4>
+                <p className="text-[#465860] mt-0.5 leading-relaxed">
+                  Hồ sơ pháp lý của bạn đã được Quản trị viên phê duyệt. Tất cả tin tuyển dụng của công ty sẽ hiển thị trạng thái đã xác thực.
+                </p>
               </div>
             </div>
-          );
-        })}
-      </div>
-
-      {/* Status Callouts (editorial left-accent bar, no pastel boxes) */}
-      {isApproved && (
-        <div className="p-4 rounded-[4px] bg-[#F0F9F3] border border-[#B7E1C4] flex items-start gap-3">
-          <CheckCircle2 className="w-5 h-5 text-[#1E7B44] shrink-0 mt-0.5" />
-          <div className="text-[13px]">
-            <h4 className="font-semibold text-[#152329]">
-              Doanh nghiệp đã được xác thực chính thức
-            </h4>
-            <p className="text-[#465860] mt-0.5 leading-relaxed">
-              Hồ sơ pháp lý của bạn đã được Quản trị viên phê duyệt. Tất cả tin tuyển dụng của công ty sẽ hiển thị trạng thái đã xác thực.
-            </p>
-          </div>
-        </div>
-      )}
-
-      {isPending && (
-        <div className="p-4 rounded-[4px] bg-[#FEF5E7] border border-[#F3D19E] flex items-start gap-3">
-          <Clock className="w-5 h-5 text-[#9A5506] shrink-0 mt-0.5" />
-          <div className="text-[13px]">
-            <h4 className="font-semibold text-[#152329]">
-              Hồ sơ xác thực đang trong hàng đợi phê duyệt
-            </h4>
-            <p className="text-[#465860] mt-0.5 leading-relaxed">
-              Bạn đã nộp hồ sơ ngày{" "}
-              <strong className="text-[#152329] tabular-nums">
-                {new Date(verification?.submittedAt || Date.now()).toLocaleDateString("vi-VN")}
-              </strong>
-              . Đội ngũ kiểm duyệt đang đối chiếu mã số thuế và giấy phép kinh doanh.
-            </p>
-          </div>
-        </div>
-      )}
-
-      {isRejected && (
-        <div className="p-4 rounded-[4px] bg-[#FEF2F2] border border-[#FECACA] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div className="flex items-start gap-3">
-            <AlertTriangle className="w-5 h-5 text-[#C83E2B] shrink-0 mt-0.5" />
-            <div className="text-[13px]">
-              <h4 className="font-semibold text-[#C83E2B]">Hồ sơ xác thực bị từ chối</h4>
-              <p className="text-[#465860] mt-0.5 leading-relaxed">
-                <strong className="text-[#152329]">Lý do:</strong>{" "}
-                {verification?.rejectReason ||
-                  "Ảnh chụp giấy phép kinh doanh bị mờ hoặc mã số thuế chưa trùng khớp."}
-              </p>
-            </div>
-          </div>
-          {!isResubmitting && (
-            <button
-              type="button"
-              onClick={() => setIsResubmitting(true)}
-              className="h-9 px-4 rounded-[4px] bg-[#C83E2B] hover:bg-[#A63222] text-white text-[13px] font-semibold shrink-0 transition-colors cursor-pointer"
-            >
-              Nộp bổ sung hồ sơ
-            </button>
           )}
-        </div>
-      )}
 
-      {/* Main Verification Form */}
-      {(!isApproved || isResubmitting) && (
-        <SectionCard
-          title="Thông tin pháp lý doanh nghiệp"
-          subtitle="Vui lòng cung cấp thông tin trùng khớp với Giấy chứng nhận đăng ký kinh doanh."
-          size="sm"
-          bodyClassName="p-6"
-        >
-          <form onSubmit={handleSubmit} className="space-y-5">
+          {isPending && (
+            <div className="p-4 rounded-[4px] bg-[#FEF5E7] border border-[#F3D19E] flex items-start gap-3">
+              <Clock className="w-5 h-5 text-[#9A5506] shrink-0 mt-0.5" />
+              <div className="text-[13px]">
+                <h4 className="font-semibold text-[#152329]">
+                  Hồ sơ xác thực đang trong hàng đợi phê duyệt
+                </h4>
+                <p className="text-[#465860] mt-0.5 leading-relaxed">
+                  Bạn đã nộp hồ sơ ngày{" "}
+                  <strong className="text-[#152329] tabular-nums">
+                    {new Date(verification?.submittedAt || Date.now()).toLocaleDateString("vi-VN")}
+                  </strong>
+                  . Đội ngũ kiểm duyệt đang đối chiếu mã số thuế và giấy phép kinh doanh.
+                </p>
+              </div>
+            </div>
+          )}
+
+          {isRejected && (
+            <div className="p-4 rounded-[4px] bg-[#FEF2F2] border border-[#FECACA] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div className="flex items-start gap-3">
+                <AlertTriangle className="w-5 h-5 text-[#C83E2B] shrink-0 mt-0.5" />
+                <div className="text-[13px]">
+                  <h4 className="font-semibold text-[#C83E2B]">Hồ sơ xác thực bị từ chối</h4>
+                  <p className="text-[#465860] mt-0.5 leading-relaxed">
+                    <strong className="text-[#152329]">Lý do:</strong>{" "}
+                    {verification?.rejectReason ||
+                      "Ảnh chụp giấy phép kinh doanh bị mờ hoặc mã số thuế chưa trùng khớp."}
+                  </p>
+                </div>
+              </div>
+              {!isResubmitting && (
+                <button
+                  type="button"
+                  onClick={() => setIsResubmitting(true)}
+                  className="h-9 px-4 rounded-[4px] bg-[#C83E2B] hover:bg-[#A63222] text-white text-[13px] font-semibold shrink-0 transition-colors cursor-pointer"
+                >
+                  Nộp bổ sung hồ sơ
+                </button>
+              )}
+            </div>
+          )}
+
+          {/* Unified Verification Card: 3-Step Strip + Form Body + Integrated Footer */}
+          <div className="bg-white rounded-[4px] border border-[#D5E2E7]">
+            {/* 3-Step Verification Progress Strip */}
+            <div
+              className={`grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-[#E5E9F0] ${
+                !isApproved || isResubmitting ? "border-b border-[#E5E9F0]" : ""
+              }`}
+            >
+              {steps.map((step) => {
+                const isDone = activeStep > step.id || (step.id === 3 && isApproved);
+                const isCurrent = activeStep === step.id && !isDone;
+
+                return (
+                  <div key={step.id} className="p-5 flex items-center gap-3.5">
+                    <div
+                      className={`w-9 h-9 rounded-[4px] flex items-center justify-center font-semibold text-[13px] tabular-nums shrink-0 ${
+                        isDone
+                          ? "bg-[#1E7B44] text-white"
+                          : isCurrent
+                          ? "bg-[#005F78] text-white"
+                          : "bg-[#F4F7F9] border border-[#D5E2E7] text-[#4F616A]"
+                      }`}
+                    >
+                      {isDone ? <Check className="w-4 h-4 stroke-[2.5]" /> : step.id}
+                    </div>
+                    <div className="min-w-0">
+                      <p className="font-semibold text-[14px] text-[#152329]">{step.title}</p>
+                      <p className="text-[12px] text-[#4F616A] mt-0.5">{step.desc}</p>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+
+            {/* Main Verification Form */}
+            {(!isApproved || isResubmitting) && (
+              <form onSubmit={handleSubmit}>
+                <div className="p-5 sm:p-6 space-y-5">
+                  <div className="pb-4 border-b border-[#E5E9F0]">
+                    <h2 className="text-[15px] font-semibold text-[#152329]">
+                      Thông tin pháp lý doanh nghiệp
+                    </h2>
+                    <p className="text-[12px] text-[#4F616A] mt-0.5">
+                      Vui lòng cung cấp thông tin trùng khớp với Giấy chứng nhận đăng ký kinh doanh.
+                    </p>
+                  </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="sm:col-span-2 space-y-1.5">
                 <label className="text-[13px] font-semibold text-[#152329] block">
@@ -380,7 +388,7 @@ export const CompanyVerificationPage = () => {
 
               <div className="space-y-1.5">
                 <label className="text-[13px] font-semibold text-[#152329] block">
-                  Mã số thuế (Tax Code) <span className="text-[#C83E2B]">*</span>
+                  Mã số thuế <span className="text-[#C83E2B]">*</span>
                 </label>
                 <input
                   type="text"
@@ -582,41 +590,43 @@ export const CompanyVerificationPage = () => {
               )}
             </div>
 
-            {/* Submit Actions */}
-            <div className="pt-4 flex items-center justify-end gap-2.5 border-t border-[#E5E9F0]">
-              {isResubmitting && (
-                <button
-                  type="button"
-                  onClick={() => setIsResubmitting(false)}
-                  className="h-10 px-4 rounded-[4px] border border-[#D5E2E7] bg-white hover:border-[#005F78] text-[13px] font-semibold text-[#465860] transition-colors cursor-pointer"
-                >
-                  Hủy bỏ
-                </button>
-              )}
+                </div>
 
-              <button
-                type="submit"
-                disabled={submitting || isPending}
-                className="h-10 px-5 rounded-[4px] bg-[#005F78] hover:bg-[#004457] disabled:opacity-50 text-white text-[14px] font-semibold inline-flex items-center gap-2 transition-colors cursor-pointer"
-              >
-                {submitting ? (
-                  <>
-                    <Loader2 className="w-4 h-4 animate-spin" />
-                    <span>Đang gửi hồ sơ...</span>
-                  </>
-                ) : (
-                  <>
-                    <ShieldCheck className="w-4 h-4" />
-                    <span>
-                      {isResubmitting ? "Cập nhật hồ sơ xác thực" : "Gửi hồ sơ thẩm định"}
-                    </span>
-                  </>
-                )}
-              </button>
-            </div>
-          </form>
-        </SectionCard>
-      )}
+                {/* Submit Actions (integrated footer bar) */}
+                <div className="bg-[#FAFBFD] border-t border-[#E5E9F0] px-5 sm:px-6 py-4 rounded-b-[4px] flex items-center justify-end gap-2.5">
+                  {isResubmitting && (
+                    <button
+                      type="button"
+                      onClick={() => setIsResubmitting(false)}
+                      className="h-10 px-4 rounded-[4px] border border-[#D5E2E7] bg-white hover:border-[#005F78] text-[13px] font-semibold text-[#465860] transition-colors cursor-pointer"
+                    >
+                      Hủy bỏ
+                    </button>
+                  )}
+
+                  <button
+                    type="submit"
+                    disabled={submitting || isPending}
+                    className="h-10 px-5 rounded-[4px] bg-[#005F78] hover:bg-[#004457] disabled:opacity-50 text-white text-[14px] font-semibold inline-flex items-center gap-2 transition-colors cursor-pointer"
+                  >
+                    {submitting ? (
+                      <>
+                        <Loader2 className="w-4 h-4 animate-spin" />
+                        <span>Đang gửi hồ sơ...</span>
+                      </>
+                    ) : (
+                      <>
+                        <ShieldCheck className="w-4 h-4" />
+                        <span>
+                          {isResubmitting ? "Cập nhật hồ sơ xác thực" : "Gửi hồ sơ thẩm định"}
+                        </span>
+                      </>
+                    )}
+                  </button>
+                </div>
+              </form>
+            )}
+          </div>
         </>
       )}
     </div>
