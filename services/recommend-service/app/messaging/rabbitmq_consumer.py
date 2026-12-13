@@ -96,9 +96,8 @@ class JobRabbitMQConsumer:
                     job_id,
                     vector,
                     {
-                        "job_id": job_id,
-                        "title": job_data.get("title", ""),
-                        "jd": jd_text,
+                        "jd_id": job_id,
+                        "jd_text": jd_text,
                         "status": status,
                     },
                 )

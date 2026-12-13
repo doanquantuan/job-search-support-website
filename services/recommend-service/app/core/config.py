@@ -8,8 +8,8 @@ class Settings(BaseSettings):
     PORT: int = 5006
 
     # Model paths
-    BI_ENCODER_PATH: str = "artifacts/bi-encoder"
-    CROSS_ENCODER_PATH: str = "artifacts/cross-encoder"
+    BI_ENCODER_PATH: str = "tuann2k5/job-bi-encoder"
+    CROSS_ENCODER_PATH: str = "tuann2k5/job-cross-encoder"
 
     # Qdrant configuration
     QDRANT_URL: str = "http://localhost:6333"

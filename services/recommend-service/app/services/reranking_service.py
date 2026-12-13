@@ -10,7 +10,7 @@ class RerankingService:
             return []
 
         pairs = [
-            (resume, point.payload["jd"])
+            (resume, point.payload.get("jd_text") or point.payload.get("jd", ""))
             for point in candidates
         ]
 
@@ -20,7 +20,7 @@ class RerankingService:
 
         for point, score in zip(candidates, scores):
             results.append({
-                "jobId": point.payload["job_id"],
+                "jobId": point.payload.get("jd_id") or point.payload.get("job_id"),
                 "score": float(score)
             })
 
