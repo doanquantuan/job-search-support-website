@@ -73,15 +73,15 @@ export const RecruiterJobListPage = () => {
   ];
 
   return (
-    <div className="space-y-6 pb-12">
-      {/* Header Bar */}
-      <div className="bg-white rounded-[4px] border border-[#D5E2E7] p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+    <div className="space-y-5 pb-12">
+      {/* Header Bar (trực tiếp trên nền trang, không bọc khung viền riêng) */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-[22px] leading-[28px] font-semibold text-[#152329] tracking-tight">
             Quản lý tin tuyển dụng
           </h1>
           <p className="text-[13px] text-[#4F616A] mt-1">
-            Theo dõi, đóng/mở nhận hồ sơ và quản lý toàn bộ vị trí tuyển dụng của doanh nghiệp.
+            Theo dõi, đóng hoặc mở nhận hồ sơ và quản lý toàn bộ vị trí tuyển dụng của doanh nghiệp.
           </p>
         </div>
 
@@ -94,7 +94,7 @@ export const RecruiterJobListPage = () => {
         </Link>
       </div>
 
-      {/* Editorial Horizontal KPI Metric Strip */}
+      {/* KPI Metric Strip (tách riêng khối số liệu tổng quan) */}
       <div className="bg-white border border-[#D5E2E7] rounded-[4px] grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-[#E5E9F0]">
         <button
           type="button"
@@ -148,219 +148,225 @@ export const RecruiterJobListPage = () => {
         </div>
       </div>
 
-      {/* Filter Bar & Search */}
-      <div className="bg-white p-4 rounded-[4px] border border-[#D5E2E7] flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3.5">
-        <FilterTabs
-          tabs={tabs}
-          activeTab={filterStatus}
-          onTabChange={(tabId) => setFilterStatus(tabId)}
-        />
-
-        <div className="relative min-w-[260px] lg:w-80">
-          <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-[#4F616A]" />
-          <input
-            type="text"
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-            placeholder="Tìm theo tiêu đề vị trí hoặc kỹ năng..."
-            className="w-full h-9 pl-9 pr-3 rounded-[4px] border border-[#D5E2E7] bg-white text-[13px] text-[#152329] placeholder:text-[#4F616A] focus:outline-none focus:border-[#005F78]"
+      {/* Unified Workspace: Bộ lọc + Tìm kiếm + Bảng tin tuyển dụng */}
+      <div className="bg-white rounded-[4px] border border-[#D5E2E7] overflow-hidden">
+        {/* Filter Bar & Search (gộp chung làm thanh đầu của bảng) */}
+        <div className="p-4 border-b border-[#E5E9F0] flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3.5">
+          <FilterTabs
+            tabs={tabs}
+            activeTab={filterStatus}
+            onTabChange={(tabId) => setFilterStatus(tabId)}
           />
-        </div>
-      </div>
 
-      {/* Jobs Table */}
-      {loading ? (
-        <div className="bg-white rounded-[4px] border border-[#D5E2E7] p-12 text-center flex flex-col items-center justify-center gap-3">
-          <Loader2 className="w-6 h-6 text-[#005F78] animate-spin" />
-          <p className="text-[13px] text-[#4F616A]">Đang tải danh sách tin tuyển dụng...</p>
+          <div className="relative min-w-[260px] lg:w-80">
+            <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-[#4F616A]" />
+            <input
+              type="text"
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              placeholder="Tìm theo tiêu đề vị trí hoặc kỹ năng..."
+              className="w-full h-9 pl-9 pr-3 rounded-[4px] border border-[#D5E2E7] bg-white text-[13px] text-[#152329] placeholder:text-[#4F616A] focus:outline-none focus:border-[#005F78]"
+            />
+          </div>
         </div>
-      ) : jobs.length === 0 ? (
-        <EmptyState
-          icon={Briefcase}
-          title={
-            searchTerm
-              ? "Không tìm thấy tin tuyển dụng phù hợp"
-              : filterStatus === "DRAFT"
-              ? "Chưa có bản nháp nào"
-              : filterStatus === "CLOSED"
-              ? "Chưa có tin tuyển dụng nào đã đóng"
-              : "Doanh nghiệp chưa có tin tuyển dụng nào"
-          }
-          description={
-            searchTerm
-              ? "Hãy thử tìm kiếm với từ khóa khác hoặc xóa bộ lọc hiện tại."
-              : "Bắt đầu đăng tin tuyển dụng để tiếp cận ứng viên phù hợp cho công ty."
-          }
-          actionText={searchTerm ? "Xóa tìm kiếm" : "Đăng tin tuyển dụng ngay"}
-          onAction={() => {
-            if (searchTerm) {
-              setSearchTerm("");
-            } else {
-              navigate("/recruiter/jobs/create");
+
+        {/* Jobs Table / Loading / Empty */}
+        {loading ? (
+          <div className="p-12 text-center flex flex-col items-center justify-center gap-3">
+            <Loader2 className="w-6 h-6 text-[#005F78] animate-spin" />
+            <p className="text-[13px] text-[#4F616A]">Đang tải danh sách tin tuyển dụng...</p>
+          </div>
+        ) : jobs.length === 0 ? (
+          <EmptyState
+            icon={Briefcase}
+            className="border-0 rounded-none"
+            title={
+              searchTerm
+                ? "Không tìm thấy tin tuyển dụng phù hợp"
+                : filterStatus === "DRAFT"
+                ? "Chưa có bản nháp nào"
+                : filterStatus === "CLOSED"
+                ? "Chưa có tin tuyển dụng nào đã đóng"
+                : "Doanh nghiệp chưa có tin tuyển dụng nào"
             }
-          }}
-          actionIcon={FilePlus2}
-        />
-      ) : (
-        <div className="bg-white rounded-[4px] border border-[#D5E2E7] overflow-hidden">
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[920px] text-left border-collapse">
-              <thead>
-                <tr className="bg-[#FAFBFD] text-[#4F616A] border-b border-[#E5E9F0] text-[12px] font-semibold">
-                  <th className="py-3 px-5 font-semibold">Vị trí tuyển dụng</th>
-                  <th className="py-3 px-4 font-semibold">Lương & Hình thức</th>
-                  <th className="py-3 px-4 font-semibold">Thời hạn</th>
-                  <th className="py-3 px-4 font-semibold text-right">Lượt xem</th>
-                  <th className="py-3 px-4 font-semibold text-center">Ứng viên (ATS)</th>
-                  <th className="py-3 px-4 font-semibold">Trạng thái</th>
-                  <th className="py-3 px-4 font-semibold text-center">Nhận hồ sơ</th>
-                  <th className="py-3 px-5 font-semibold text-right">Thao tác</th>
-                </tr>
-              </thead>
+            description={
+              searchTerm
+                ? "Hãy thử tìm kiếm với từ khóa khác hoặc xóa bộ lọc hiện tại."
+                : "Bắt đầu đăng tin tuyển dụng để tiếp cận ứng viên phù hợp cho công ty."
+            }
+            actionText={searchTerm ? "Xóa tìm kiếm" : "Đăng tin tuyển dụng ngay"}
+            onAction={() => {
+              if (searchTerm) {
+                setSearchTerm("");
+              } else {
+                navigate("/recruiter/jobs/create");
+              }
+            }}
+            actionIcon={FilePlus2}
+          />
+        ) : (
+          <>
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[920px] text-left border-collapse">
+                <thead>
+                  <tr className="bg-[#FAFBFD] text-[#4F616A] border-b border-[#E5E9F0] text-[12px] font-semibold">
+                    <th className="py-3 px-5 font-semibold">Vị trí tuyển dụng</th>
+                    <th className="py-3 px-4 font-semibold">Lương & Hình thức</th>
+                    <th className="py-3 px-4 font-semibold">Thời hạn</th>
+                    <th className="py-3 px-4 font-semibold text-right">Lượt xem</th>
+                    <th className="py-3 px-4 font-semibold text-center">Hồ sơ ứng viên</th>
+                    <th className="py-3 px-4 font-semibold">Trạng thái</th>
+                    <th className="py-3 px-4 font-semibold text-center">Nhận hồ sơ</th>
+                    <th className="py-3 px-5 font-semibold text-center">Thao tác</th>
+                  </tr>
+                </thead>
 
-              <tbody className="divide-y divide-[#E5E9F0] text-[13px]">
-                {jobs.map((job) => {
-                  const jid = job.id || job.jobId;
-                  const isPublished = job.status === "PUBLISHED";
-                  const isDraft = job.status === "DRAFT";
+                <tbody className="divide-y divide-[#E5E9F0] text-[13px]">
+                  {jobs.map((job) => {
+                    const jid = job.id || job.jobId;
+                    const isPublished = job.status === "PUBLISHED";
+                    const isDraft = job.status === "DRAFT";
 
-                  return (
-                    <tr key={jid} className="hover:bg-[#FAFBFD] transition-colors group">
-                      <td className="py-3.5 px-5 max-w-[300px]">
-                        <div className="space-y-0.5">
-                          <Link
-                            to={`/jobs/${jid}`}
-                            target="_blank"
-                            className="font-semibold text-[14px] text-[#152329] hover:text-[#005F78] transition-colors line-clamp-1 inline-flex items-center gap-1.5"
-                            title={job.title}
-                          >
-                            <span className="truncate">{job.title}</span>
-                            <ExternalLink className="w-3.5 h-3.5 opacity-0 group-hover:opacity-70 transition-opacity shrink-0" />
-                          </Link>
-                          <div className="flex items-center gap-1.5 text-[12px] text-[#4F616A]">
-                            <span className="truncate">{job.industry || "Công nghệ"}</span>
-                            <span className="text-[#4F616A]">·</span>
-                            <span className="truncate">{job.province || "Toàn quốc"}</span>
+                    return (
+                      <tr key={jid} className="hover:bg-[#FAFBFD] transition-colors group">
+                        <td className="py-3.5 px-5 max-w-[300px]">
+                          <div className="space-y-0.5">
+                            <Link
+                              to={`/jobs/${jid}`}
+                              target="_blank"
+                              className="font-semibold text-[14px] text-[#152329] hover:text-[#005F78] transition-colors line-clamp-1 inline-flex items-center gap-1.5"
+                              title={job.title}
+                            >
+                              <span className="truncate">{job.title}</span>
+                              <ExternalLink className="w-3.5 h-3.5 opacity-0 group-hover:opacity-70 transition-opacity shrink-0" />
+                            </Link>
+                            <div className="flex items-center gap-1.5 text-[12px] text-[#4F616A]">
+                              <span className="truncate">{job.industry || "Công nghệ"}</span>
+                              <span className="text-[#4F616A]">·</span>
+                              <span className="truncate">{job.province || "Toàn quốc"}</span>
+                            </div>
                           </div>
-                        </div>
-                      </td>
+                        </td>
 
-                      <td className="py-3.5 px-4 whitespace-nowrap">
-                        <p className="text-[13px] font-semibold text-[#9A5506] tabular-nums">
-                          {job.salary || "Thỏa thuận"}
-                        </p>
-                        <p className="text-[12px] text-[#4F616A]">
-                          {job.workplaceType || job.workMode || "Hybrid"}
-                        </p>
-                      </td>
+                        <td className="py-3.5 px-4 whitespace-nowrap">
+                          <p className="text-[13px] font-semibold text-[#9A5506] tabular-nums">
+                            {job.salary || "Thỏa thuận"}
+                          </p>
+                          <p className="text-[12px] text-[#4F616A]">
+                            {job.workplaceType || job.workMode || "Hybrid"}
+                          </p>
+                        </td>
 
-                      <td className="py-3.5 px-4 whitespace-nowrap text-[#465860] tabular-nums">
-                        <p className="inline-flex items-center gap-1.5 text-[13px]">
-                          <Calendar className="w-3.5 h-3.5 text-[#4F616A]" />
-                          <span>
-                            {job.deadline
-                              ? !isNaN(new Date(job.deadline).getTime())
-                                ? new Date(job.deadline).toLocaleDateString("vi-VN")
-                                : job.deadline
-                              : "Không giới hạn"}
+                        <td className="py-3.5 px-4 whitespace-nowrap text-[#465860] tabular-nums">
+                          <p className="inline-flex items-center gap-1.5 text-[13px]">
+                            <Calendar className="w-3.5 h-3.5 text-[#4F616A]" />
+                            <span>
+                              {job.deadline
+                                ? !isNaN(new Date(job.deadline).getTime())
+                                  ? new Date(job.deadline).toLocaleDateString("vi-VN")
+                                  : job.deadline
+                                : "Không giới hạn"}
+                            </span>
+                          </p>
+                          <p className="text-[12px] text-[#4F616A] mt-0.5">
+                            Đăng: {job.createdAt ? new Date(job.createdAt).toLocaleDateString("vi-VN") : "Gần đây"}
+                          </p>
+                        </td>
+
+                        <td className="py-3.5 px-4 text-right whitespace-nowrap tabular-nums">
+                          <span className="text-[13px] font-medium text-[#465860] inline-flex items-center gap-1">
+                            <Eye className="w-3.5 h-3.5 text-[#4F616A]" />
+                            {(job.viewCount || 0).toLocaleString("vi-VN")}
                           </span>
-                        </p>
-                        <p className="text-[12px] text-[#4F616A] mt-0.5">
-                          Đăng: {job.createdAt ? new Date(job.createdAt).toLocaleDateString("vi-VN") : "Gần đây"}
-                        </p>
-                      </td>
+                        </td>
 
-                      <td className="py-3.5 px-4 text-right whitespace-nowrap tabular-nums">
-                        <span className="text-[13px] font-medium text-[#465860] inline-flex items-center gap-1">
-                          <Eye className="w-3.5 h-3.5 text-[#4F616A]" />
-                          {(job.viewCount || 0).toLocaleString("vi-VN")}
-                        </span>
-                      </td>
-
-                      <td className="py-3.5 px-4 text-center whitespace-nowrap">
-                        <Link
-                          to={`/recruiter/applications?jobId=${jid}`}
-                          className="h-8 px-3 rounded-[4px] border border-[#D5E2E7] bg-white hover:border-[#005F78] text-[#005F78] text-[12px] font-semibold inline-flex items-center gap-1 transition-colors tabular-nums"
-                          title="Xem danh sách ứng viên đã nộp đơn"
-                        >
-                          <Users className="w-3.5 h-3.5" />
-                          <span>{job.applicationsCount || 0} hồ sơ</span>
-                          <ChevronRight className="w-3 h-3" />
-                        </Link>
-                      </td>
-
-                      <td className="py-3.5 px-4 whitespace-nowrap">
-                        <StatusBadge status={job.status} size="sm" />
-                      </td>
-
-                      <td className="py-3.5 px-4 text-center whitespace-nowrap">
-                        <button
-                          type="button"
-                          role="switch"
-                          aria-checked={isPublished}
-                          disabled={isDraft}
-                          onClick={() => toggleJobStatus(jid)}
-                          title={
-                            isDraft
-                              ? "Bản nháp không thể mở nhận đơn trực tiếp"
-                              : isPublished
-                              ? "Nhấn để tạm dừng nhận hồ sơ"
-                              : "Nhấn để mở lại nhận hồ sơ"
-                          }
-                          className={`relative inline-flex h-5 w-9 items-center rounded-full transition-colors ${
-                            isDraft
-                              ? "bg-[#D5E2E7] cursor-not-allowed opacity-70"
-                              : isPublished
-                              ? "bg-[#005F78] cursor-pointer"
-                              : "bg-[#9FB3BC] cursor-pointer"
-                          }`}
-                        >
-                          <span
-                            className={`inline-block h-3.5 w-3.5 transform rounded-full bg-white transition-transform ${
-                              isPublished ? "translate-x-[18px]" : "translate-x-[3px]"
-                            }`}
-                          />
-                        </button>
-                      </td>
-
-                      <td className="py-3.5 px-5 text-right whitespace-nowrap">
-                        <div className="inline-flex items-center gap-1.5">
+                        <td className="py-3.5 px-4 text-center whitespace-nowrap">
                           <Link
-                            to={`/recruiter/jobs/${jid}/edit`}
-                            className="h-8 w-8 rounded-[4px] border border-[#D5E2E7] bg-white hover:border-[#005F78] text-[#465860] hover:text-[#005F78] inline-flex items-center justify-center transition-colors"
-                            title="Chỉnh sửa tin"
+                            to={`/recruiter/applications?jobId=${jid}`}
+                            className="h-8 px-3 rounded-[4px] bg-[#EFF6F8] hover:bg-[#E1EEF2] text-[#005F78] text-[12px] font-semibold inline-flex items-center gap-1 transition-colors tabular-nums"
+                            title="Xem danh sách ứng viên đã nộp đơn"
                           >
-                            <Edit className="w-3.5 h-3.5" />
+                            <Users className="w-3.5 h-3.5" />
+                            <span>{job.applicationsCount || 0} hồ sơ</span>
+                            <ChevronRight className="w-3 h-3" />
                           </Link>
+                        </td>
 
+                        <td className="py-3.5 px-4 whitespace-nowrap">
+                          <StatusBadge status={job.status} size="sm" />
+                        </td>
+
+                        <td className="py-3.5 px-4 text-center whitespace-nowrap">
                           <button
                             type="button"
-                            onClick={() => handleOpenDelete(job)}
-                            className="h-8 w-8 rounded-[4px] border border-[#D5E2E7] bg-white hover:border-[#C83E2B] text-[#465860] hover:text-[#C83E2B] inline-flex items-center justify-center transition-colors cursor-pointer"
-                            title="Xóa tin"
+                            role="switch"
+                            aria-checked={isPublished}
+                            disabled={isDraft}
+                            onClick={() => toggleJobStatus(jid)}
+                            title={
+                              isDraft
+                                ? "Bản nháp không thể mở nhận đơn trực tiếp"
+                                : isPublished
+                                ? "Nhấn để tạm dừng nhận hồ sơ"
+                                : "Nhấn để mở lại nhận hồ sơ"
+                            }
+                            className={`relative inline-flex h-5 w-9 items-center rounded-full transition-colors ${
+                              isDraft
+                                ? "bg-[#D5E2E7] cursor-not-allowed opacity-70"
+                                : isPublished
+                                ? "bg-[#005F78] cursor-pointer"
+                                : "bg-[#9FB3BC] cursor-pointer"
+                            }`}
                           >
-                            <Trash2 className="w-3.5 h-3.5" />
+                            <span
+                              className={`inline-block h-3.5 w-3.5 transform rounded-full bg-white transition-transform ${
+                                isPublished ? "translate-x-[18px]" : "translate-x-[3px]"
+                              }`}
+                            />
                           </button>
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
+                        </td>
 
-          {totalPages > 1 && (
-            <div className="p-4 border-t border-[#E5E9F0] flex justify-center">
-              <Pagination
-                currentPage={currentPage}
-                totalPages={totalPages}
-                onPageChange={(p) => setCurrentPage(p)}
-              />
+                        <td className="py-3.5 px-5 text-center whitespace-nowrap">
+                          <div className="inline-flex items-center gap-1">
+                            <Link
+                              to={`/recruiter/jobs/${jid}/edit`}
+                              className="h-8 w-8 rounded-[4px] text-[#465860] hover:bg-[#EFF6F8] hover:text-[#005F78] inline-flex items-center justify-center transition-colors"
+                              title="Chỉnh sửa tin"
+                              aria-label="Chỉnh sửa tin"
+                            >
+                              <Edit className="w-4 h-4" />
+                            </Link>
+
+                            <button
+                              type="button"
+                              onClick={() => handleOpenDelete(job)}
+                              className="h-8 w-8 rounded-[4px] text-[#465860] hover:bg-red-50 hover:text-[#C83E2B] inline-flex items-center justify-center transition-colors cursor-pointer"
+                              title="Xóa tin"
+                              aria-label="Xóa tin"
+                            >
+                              <Trash2 className="w-4 h-4" />
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
             </div>
-          )}
-        </div>
-      )}
+
+            {totalPages > 1 && (
+              <div className="p-4 border-t border-[#E5E9F0] flex justify-center">
+                <Pagination
+                  currentPage={currentPage}
+                  totalPages={totalPages}
+                  onPageChange={(p) => setCurrentPage(p)}
+                />
+              </div>
+            )}
+          </>
+        )}
+      </div>
 
       <ConfirmModal
         isOpen={deleteModalOpen}
