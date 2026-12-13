@@ -11,21 +11,34 @@ from app.utils.text_cleaner import clean_text
 logger = logging.getLogger(__name__)
 
 
+def _format_value(value: Any) -> str:
+    """Convert any field value (scalar, list, dict) into a readable string."""
+    if value is None:
+        return ""
+    if isinstance(value, (list, tuple, set)):
+        items = [_format_value(v) for v in value]
+        return ", ".join(item for item in items if item)
+    if isinstance(value, dict):
+        items = [f"{k}: {_format_value(v)}" for k, v in value.items() if _format_value(v)]
+        return "; ".join(items)
+    return str(value).strip()
+
+
+def _is_id_or_key_field(key: str) -> bool:
+    """Return True if the field name represents an ID or foreign key."""
+    lower = key.lower()
+    return lower == "id" or lower.endswith("id") or lower.endswith("_id")
+
+
 def build_jd_text(job_data: Dict[str, Any]) -> str:
-    """Build a unified job description string from job event payload."""
+    """Convert all non-empty, non-ID fields of jobPost into a single normalized text."""
     parts = []
-    if job_data.get("title"):
-        parts.append(f"Title: {job_data['title']}")
-    if job_data.get("skills"):
-        skills = job_data["skills"]
-        skills_str = ", ".join(skills) if isinstance(skills, list) else str(skills)
-        parts.append(f"Skills: {skills_str}")
-    if job_data.get("description"):
-        parts.append(f"Description: {job_data['description']}")
-    if job_data.get("requirements"):
-        parts.append(f"Requirements: {job_data['requirements']}")
-    if job_data.get("location"):
-        parts.append(f"Location: {job_data['location']}")
+    for key, value in job_data.items():
+        if _is_id_or_key_field(key):
+            continue
+        formatted = _format_value(value)
+        if formatted:
+            parts.append(f"{key}: {formatted}")
     return clean_text("\n".join(parts))
 
 
