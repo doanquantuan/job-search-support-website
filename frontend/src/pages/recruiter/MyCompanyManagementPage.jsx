@@ -25,7 +25,6 @@ import {
 } from "lucide-react";
 import { companyApi } from "@/features/company/services/companyApi";
 import { ImageLightboxModal } from "@/features/company/components/ImageLightboxModal";
-import { SectionCard } from "@/components/common/SectionCard";
 import { SelectDropdown } from "@/components/common/SelectDropdown";
 import { StatusBadge } from "@/components/common/StatusBadge";
 import { toast } from "@/store/useToastStore";
@@ -502,7 +501,7 @@ export const MyCompanyManagementPage = () => {
   const totalEnvCount = combinedEnvPreviews.length;
 
   return (
-    <div className="space-y-6 pb-16">
+    <div className="space-y-5 pb-12">
       <ImageLightboxModal
         images={allEnvUrlsForLightbox}
         currentIndex={lightboxIndex}
@@ -574,7 +573,7 @@ export const MyCompanyManagementPage = () => {
               <button
                 type="button"
                 onClick={handleGoToEnvironmentsSection}
-                className="h-8 px-3 rounded-[4px] bg-[#00222C] hover:bg-[#00222C] text-white border border-white/20 text-[12px] font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+                className="h-8 px-3 rounded-[4px] bg-[#00222C] hover:bg-[#003B4C] text-white border border-white/20 text-[12px] font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
                 title="Xem và quản lý toàn bộ ảnh môi trường"
               >
                 <ImageIcon className="w-3.5 h-3.5" />
@@ -619,7 +618,7 @@ export const MyCompanyManagementPage = () => {
                 <button
                   type="button"
                   onClick={handleGoToEnvironmentsSection}
-                  className="w-12 h-9 rounded-[4px] bg-[#00222C] hover:bg-[#00222C] text-white text-[12px] font-semibold border border-white/80 flex items-center justify-center cursor-pointer tabular-nums"
+                  className="w-12 h-9 rounded-[4px] bg-[#00222C] hover:bg-[#003B4C] text-white text-[12px] font-semibold border border-white/80 flex items-center justify-center cursor-pointer tabular-nums"
                   title="Xem tất cả ảnh môi trường"
                 >
                   +{combinedEnvPreviews.length - 4}
@@ -719,33 +718,6 @@ export const MyCompanyManagementPage = () => {
             </button>
           </div>
         </div>
-
-        {/* Tabs */}
-        <div className="px-6 border-t border-[#E5E9F0] flex gap-6 overflow-x-auto bg-[#FAFBFD]">
-          {[
-            { id: "general", label: "Thông tin chung", icon: Building2 },
-            { id: "contact", label: "Liên hệ & Trụ sở", icon: MapPin },
-            { id: "culture", label: "Giới thiệu & Phúc lợi", icon: HeartHandshake },
-          ].map((tab) => {
-            const Icon = tab.icon;
-            const isActive = activeTab === tab.id;
-            return (
-              <button
-                key={tab.id}
-                type="button"
-                onClick={() => setActiveTab(tab.id)}
-                className={`flex items-center gap-2 py-3.5 text-[14px] border-b-2 transition-colors whitespace-nowrap cursor-pointer ${
-                  isActive
-                    ? "text-[#005F78] border-[#005F78] font-semibold"
-                    : "text-[#4F616A] border-transparent hover:text-[#152329] font-medium"
-                }`}
-              >
-                <Icon className="w-4 h-4" />
-                <span>{tab.label}</span>
-              </button>
-            );
-          })}
-        </div>
       </div>
 
       {/* Verification Callout */}
@@ -779,450 +751,496 @@ export const MyCompanyManagementPage = () => {
         </div>
       )}
 
-      {/* Form Content */}
-      <form onSubmit={handleSubmit} className="space-y-6">
-        {activeTab === "general" && (
-          <SectionCard
-            title="Hồ sơ pháp lý & Định danh doanh nghiệp"
-            subtitle="Thông tin pháp nhân hiển thị trên tin tuyển dụng và trang công khai của doanh nghiệp."
-            size="sm"
-            bodyClassName="p-6"
-          >
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-              <div className="space-y-1.5 md:col-span-2">
-                <label className="text-[13px] font-semibold text-[#152329] block">
-                  Tên doanh nghiệp chính thức <span className="text-[#C83E2B]">*</span>
-                </label>
-                <input
-                  type="text"
-                  value={companyData.companyName}
-                  onChange={(e) => handleInputChange("companyName", e.target.value)}
-                  placeholder="Ví dụ: Công ty Cổ phần Công nghệ TechFlow"
-                  className={inputClass}
-                  required
-                />
-                <p className="text-[12px] text-[#4F616A]">
-                  Nên trùng khớp với tên trên Giấy chứng nhận Đăng ký Kinh doanh.
+      {/* Unified Form Container: Tabs + Form Body + Action Footer */}
+      <form
+        onSubmit={handleSubmit}
+        className="bg-white rounded-[4px] border border-[#D5E2E7]"
+      >
+        {/* Tabs (gộp chung làm thanh đầu của khối chỉnh sửa) */}
+        <div className="px-6 border-b border-[#E5E9F0] flex gap-6 overflow-x-auto bg-[#FAFBFD] rounded-t-[3px]">
+          {[
+            { id: "general", label: "Thông tin chung", icon: Building2 },
+            { id: "contact", label: "Liên hệ & Trụ sở", icon: MapPin },
+            { id: "culture", label: "Giới thiệu & Phúc lợi", icon: HeartHandshake },
+          ].map((tab) => {
+            const Icon = tab.icon;
+            const isActive = activeTab === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setActiveTab(tab.id)}
+                className={`flex items-center gap-2 py-3.5 text-[14px] border-b-2 transition-colors whitespace-nowrap cursor-pointer ${
+                  isActive
+                    ? "text-[#005F78] border-[#005F78] font-semibold"
+                    : "text-[#4F616A] border-transparent hover:text-[#152329] font-medium"
+                }`}
+              >
+                <Icon className="w-4 h-4" />
+                <span>{tab.label}</span>
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Form Body */}
+        <div className="p-5 sm:p-6">
+          {activeTab === "general" && (
+            <div className="space-y-5">
+              <div className="pb-4 border-b border-[#E5E9F0]">
+                <h2 className="text-[17px] leading-[24px] font-semibold text-[#152329]">
+                  Hồ sơ pháp lý & Định danh doanh nghiệp
+                </h2>
+                <p className="text-[13px] text-[#4F616A] mt-0.5">
+                  Thông tin pháp nhân hiển thị trên tin tuyển dụng và trang công khai của doanh nghiệp.
                 </p>
               </div>
 
-              <div className="space-y-1.5">
-                <label className="text-[13px] font-semibold text-[#152329] flex items-center justify-between">
-                  <span>Mã số thuế (MST)</span>
-                  {isVerified && (
-                    <span className="text-[12px] text-[#1E7B44] font-medium inline-flex items-center gap-1">
-                      <ShieldCheck className="w-3.5 h-3.5" />
-                      <span>Đã xác thực</span>
-                    </span>
-                  )}
-                </label>
-                <input
-                  type="text"
-                  value={companyData.taxCode}
-                  disabled={isVerified}
-                  onChange={(e) => handleInputChange("taxCode", e.target.value)}
-                  placeholder="Ví dụ: 0316892345"
-                  className={`${inputClass} tabular-nums ${
-                    isVerified ? "bg-[#F7FAFB] text-[#4F616A] cursor-not-allowed" : ""
-                  }`}
-                />
-                <p className="text-[12px] text-[#4F616A]">
-                  {isVerified
-                    ? "Mã số thuế đã được quản trị viên xác thực, không thể chỉnh sửa trực tiếp."
-                    : "Vui lòng nhập đúng MST để được duyệt xác thực nhanh chóng."}
-                </p>
-              </div>
-
-              <div className="space-y-1.5">
-                <label className="text-[13px] font-semibold text-[#152329] block">
-                  Lĩnh vực hoạt động chính <span className="text-[#C83E2B]">*</span>
-                </label>
-                <SelectDropdown
-                  value={companyData.industry}
-                  onChange={(val) => handleInputChange("industry", val)}
-                  options={industryOptions}
-                  placeholder="Chọn lĩnh vực hoạt động"
-                  buttonClassName="w-full"
-                  menuWidthClass="w-full"
-                  ariaLabel="Lĩnh vực hoạt động chính"
-                />
-              </div>
-
-              <div className="space-y-1.5">
-                <label className="text-[13px] font-semibold text-[#152329] block">
-                  Quy mô nhân sự <span className="text-[#C83E2B]">*</span>
-                </label>
-                <SelectDropdown
-                  value={companyData.companySize}
-                  onChange={(val) => handleInputChange("companySize", val)}
-                  options={COMPANY_SIZES}
-                  placeholder="Chọn quy mô nhân sự"
-                  buttonClassName="w-full"
-                  menuWidthClass="w-full"
-                  ariaLabel="Quy mô nhân sự"
-                />
-              </div>
-
-              <div className="space-y-1.5">
-                <label className="text-[13px] font-semibold text-[#152329] block">
-                  Năm thành lập
-                </label>
-                <div className="relative">
-                  <Calendar className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-[#4F616A]" />
-                  <input
-                    type="number"
-                    min="1900"
-                    max={new Date().getFullYear()}
-                    value={companyData.founded}
-                    onChange={(e) => handleInputChange("founded", e.target.value)}
-                    placeholder="2020"
-                    className={`${inputClass} pl-9 tabular-nums`}
-                  />
-                </div>
-              </div>
-
-              <div className="space-y-1.5 md:col-span-2">
-                <label className="text-[13px] font-semibold text-[#152329] block">
-                  Thời gian làm việc tiêu chuẩn
-                </label>
-                <div className="relative">
-                  <Clock className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-[#4F616A]" />
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                <div className="space-y-1.5 md:col-span-2">
+                  <label className="text-[13px] font-semibold text-[#152329] block">
+                    Tên doanh nghiệp chính thức <span className="text-[#C83E2B]">*</span>
+                  </label>
                   <input
                     type="text"
-                    value={companyData.workingDays}
-                    onChange={(e) => handleInputChange("workingDays", e.target.value)}
-                    placeholder="Ví dụ: Thứ 2 - Thứ 6 (08:30 - 17:30)"
-                    className={`${inputClass} pl-9`}
+                    value={companyData.companyName}
+                    onChange={(e) => handleInputChange("companyName", e.target.value)}
+                    placeholder="Ví dụ: Công ty Cổ phần Công nghệ TechFlow"
+                    className={inputClass}
+                    required
                   />
+                  <p className="text-[12px] text-[#4F616A]">
+                    Nên trùng khớp với tên trên Giấy chứng nhận Đăng ký Kinh doanh.
+                  </p>
+                </div>
+
+                <div className="space-y-1.5">
+                  <label className="text-[13px] font-semibold text-[#152329] flex items-center justify-between">
+                    <span>Mã số thuế (MST)</span>
+                    {isVerified && (
+                      <span className="text-[12px] text-[#1E7B44] font-medium inline-flex items-center gap-1">
+                        <ShieldCheck className="w-3.5 h-3.5" />
+                        <span>Đã xác thực</span>
+                      </span>
+                    )}
+                  </label>
+                  <input
+                    type="text"
+                    value={companyData.taxCode}
+                    disabled={isVerified}
+                    onChange={(e) => handleInputChange("taxCode", e.target.value)}
+                    placeholder="Ví dụ: 0316892345"
+                    className={`${inputClass} tabular-nums ${
+                      isVerified ? "bg-[#F7FAFB] text-[#4F616A] cursor-not-allowed" : ""
+                    }`}
+                  />
+                  <p className="text-[12px] text-[#4F616A]">
+                    {isVerified
+                      ? "Mã số thuế đã được quản trị viên xác thực, không thể chỉnh sửa trực tiếp."
+                      : "Vui lòng nhập đúng MST để được duyệt xác thực nhanh chóng."}
+                  </p>
+                </div>
+
+                <div className="space-y-1.5">
+                  <label className="text-[13px] font-semibold text-[#152329] block">
+                    Lĩnh vực hoạt động chính <span className="text-[#C83E2B]">*</span>
+                  </label>
+                  <SelectDropdown
+                    value={companyData.industry}
+                    onChange={(val) => handleInputChange("industry", val)}
+                    options={industryOptions}
+                    placeholder="Chọn lĩnh vực hoạt động"
+                    buttonClassName="w-full"
+                    menuWidthClass="w-full"
+                    ariaLabel="Lĩnh vực hoạt động chính"
+                  />
+                </div>
+
+                <div className="space-y-1.5">
+                  <label className="text-[13px] font-semibold text-[#152329] block">
+                    Quy mô nhân sự <span className="text-[#C83E2B]">*</span>
+                  </label>
+                  <SelectDropdown
+                    value={companyData.companySize}
+                    onChange={(val) => handleInputChange("companySize", val)}
+                    options={COMPANY_SIZES}
+                    placeholder="Chọn quy mô nhân sự"
+                    buttonClassName="w-full"
+                    menuWidthClass="w-full"
+                    ariaLabel="Quy mô nhân sự"
+                  />
+                </div>
+
+                <div className="space-y-1.5">
+                  <label className="text-[13px] font-semibold text-[#152329] block">
+                    Năm thành lập
+                  </label>
+                  <div className="relative">
+                    <Calendar className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-[#4F616A]" />
+                    <input
+                      type="number"
+                      min="1900"
+                      max={new Date().getFullYear()}
+                      value={companyData.founded}
+                      onChange={(e) => handleInputChange("founded", e.target.value)}
+                      placeholder="2020"
+                      className={`${inputClass} pl-9 tabular-nums`}
+                    />
+                  </div>
+                </div>
+
+                <div className="space-y-1.5 md:col-span-2">
+                  <label className="text-[13px] font-semibold text-[#152329] block">
+                    Thời gian làm việc tiêu chuẩn
+                  </label>
+                  <div className="relative">
+                    <Clock className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-[#4F616A]" />
+                    <input
+                      type="text"
+                      value={companyData.workingDays}
+                      onChange={(e) => handleInputChange("workingDays", e.target.value)}
+                      placeholder="Ví dụ: Thứ 2 - Thứ 6 (08:30 - 17:30)"
+                      className={`${inputClass} pl-9`}
+                    />
+                  </div>
                 </div>
               </div>
             </div>
-          </SectionCard>
-        )}
+          )}
 
-        {activeTab === "contact" && (
-          <SectionCard
-            title="Địa chỉ trụ sở & Kênh liên lạc"
-            subtitle="Giúp ứng viên định vị địa điểm làm việc và liên hệ trực tiếp với bộ phận tuyển dụng."
-            size="sm"
-            bodyClassName="p-6"
-          >
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-              <div className="space-y-1.5">
-                <label className="text-[13px] font-semibold text-[#152329] block">
-                  Tỉnh / Thành phố trụ sở <span className="text-[#C83E2B]">*</span>
-                </label>
-                <SelectDropdown
-                  value={companyData.province}
-                  onChange={(val) => handleInputChange("province", val)}
-                  options={PROVINCE_OPTIONS}
-                  placeholder="Chọn tỉnh / thành phố"
-                  buttonClassName="w-full"
-                  menuWidthClass="w-full"
-                  ariaLabel="Tỉnh / Thành phố trụ sở"
-                />
+          {activeTab === "contact" && (
+            <div className="space-y-5">
+              <div className="pb-4 border-b border-[#E5E9F0]">
+                <h2 className="text-[17px] leading-[24px] font-semibold text-[#152329]">
+                  Địa chỉ trụ sở & Kênh liên lạc
+                </h2>
+                <p className="text-[13px] text-[#4F616A] mt-0.5">
+                  Giúp ứng viên định vị địa điểm làm việc và liên hệ trực tiếp với bộ phận tuyển dụng.
+                </p>
               </div>
 
-              <div className="space-y-1.5">
-                <label className="text-[13px] font-semibold text-[#152329] block">
-                  Website công ty
-                </label>
-                <div className="relative">
-                  <Globe className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-[#4F616A]" />
-                  <input
-                    type="url"
-                    value={companyData.website}
-                    onChange={(e) => handleInputChange("website", e.target.value)}
-                    placeholder="https://company.example.com"
-                    className={`${inputClass} pl-9`}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                <div className="space-y-1.5">
+                  <label className="text-[13px] font-semibold text-[#152329] block">
+                    Tỉnh / Thành phố trụ sở <span className="text-[#C83E2B]">*</span>
+                  </label>
+                  <SelectDropdown
+                    value={companyData.province}
+                    onChange={(val) => handleInputChange("province", val)}
+                    options={PROVINCE_OPTIONS}
+                    placeholder="Chọn tỉnh / thành phố"
+                    buttonClassName="w-full"
+                    menuWidthClass="w-full"
+                    ariaLabel="Tỉnh / Thành phố trụ sở"
                   />
                 </div>
-              </div>
 
-              <div className="space-y-1.5">
-                <label className="text-[13px] font-semibold text-[#152329] block">
-                  Email tuyển dụng / liên hệ <span className="text-[#C83E2B]">*</span>
-                </label>
-                <div className="relative">
-                  <Mail className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-[#4F616A]" />
+                <div className="space-y-1.5">
+                  <label className="text-[13px] font-semibold text-[#152329] block">
+                    Website công ty
+                  </label>
+                  <div className="relative">
+                    <Globe className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-[#4F616A]" />
+                    <input
+                      type="url"
+                      value={companyData.website}
+                      onChange={(e) => handleInputChange("website", e.target.value)}
+                      placeholder="https://company.example.com"
+                      className={`${inputClass} pl-9`}
+                    />
+                  </div>
+                </div>
+
+                <div className="space-y-1.5">
+                  <label className="text-[13px] font-semibold text-[#152329] block">
+                    Email tuyển dụng / liên hệ <span className="text-[#C83E2B]">*</span>
+                  </label>
+                  <div className="relative">
+                    <Mail className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-[#4F616A]" />
+                    <input
+                      type="email"
+                      value={companyData.email}
+                      onChange={(e) => handleInputChange("email", e.target.value)}
+                      placeholder="hr@company.example.com"
+                      className={`${inputClass} pl-9`}
+                      required
+                    />
+                  </div>
+                </div>
+
+                <div className="space-y-1.5">
+                  <label className="text-[13px] font-semibold text-[#152329] block">
+                    Hotline / Điện thoại tuyển dụng
+                  </label>
+                  <div className="relative">
+                    <Phone className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-[#4F616A]" />
+                    <input
+                      type="tel"
+                      value={companyData.phone}
+                      onChange={(e) => handleInputChange("phone", e.target.value)}
+                      placeholder="028 3822 9999"
+                      className={`${inputClass} pl-9 tabular-nums`}
+                    />
+                  </div>
+                </div>
+
+                <div className="space-y-1.5 md:col-span-2">
+                  <label className="text-[13px] font-semibold text-[#152329] block">
+                    Địa chỉ chi tiết văn phòng <span className="text-[#C83E2B]">*</span>
+                  </label>
                   <input
-                    type="email"
-                    value={companyData.email}
-                    onChange={(e) => handleInputChange("email", e.target.value)}
-                    placeholder="hr@company.example.com"
-                    className={`${inputClass} pl-9`}
+                    type="text"
+                    value={companyData.address}
+                    onChange={(e) => handleInputChange("address", e.target.value)}
+                    placeholder="Số tầng, Tên tòa nhà, Tên đường, Phường/Xã, Quận/Huyện"
+                    className={inputClass}
                     required
                   />
                 </div>
               </div>
+            </div>
+          )}
 
-              <div className="space-y-1.5">
-                <label className="text-[13px] font-semibold text-[#152329] block">
-                  Hotline / Điện thoại tuyển dụng
-                </label>
-                <div className="relative">
-                  <Phone className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-[#4F616A]" />
-                  <input
-                    type="tel"
-                    value={companyData.phone}
-                    onChange={(e) => handleInputChange("phone", e.target.value)}
-                    placeholder="028 3822 9999"
-                    className={`${inputClass} pl-9 tabular-nums`}
-                  />
-                </div>
+          {activeTab === "culture" && (
+            <div className="space-y-6">
+              <div className="pb-4 border-b border-[#E5E9F0]">
+                <h2 className="text-[17px] leading-[24px] font-semibold text-[#152329]">
+                  Môi trường làm việc & Chế độ phúc lợi
+                </h2>
+                <p className="text-[13px] text-[#4F616A] mt-0.5">
+                  Chia sẻ văn hóa doanh nghiệp, chế độ đãi ngộ và hình ảnh văn phòng thực tế.
+                </p>
               </div>
 
-              <div className="space-y-1.5 md:col-span-2">
-                <label className="text-[13px] font-semibold text-[#152329] block">
-                  Địa chỉ chi tiết văn phòng <span className="text-[#C83E2B]">*</span>
-                </label>
-                <input
-                  type="text"
-                  value={companyData.address}
-                  onChange={(e) => handleInputChange("address", e.target.value)}
-                  placeholder="Số tầng, Tên tòa nhà, Tên đường, Phường/Xã, Quận/Huyện"
-                  className={inputClass}
+              {/* Mô tả công ty */}
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between">
+                  <label className="text-[13px] font-semibold text-[#152329]">
+                    Mô tả / Giới thiệu về doanh nghiệp <span className="text-[#C83E2B]">*</span>
+                  </label>
+                  <span className="text-[12px] text-[#4F616A] tabular-nums">
+                    {companyData.description.length} ký tự
+                  </span>
+                </div>
+                <textarea
+                  rows={6}
+                  value={companyData.description}
+                  onChange={(e) => handleInputChange("description", e.target.value)}
+                  placeholder="Chia sẻ sứ mệnh, sản phẩm, văn hóa làm việc và thành tựu nổi bật của doanh nghiệp..."
+                  className="w-full p-3 rounded-[4px] border border-[#D5E2E7] bg-white text-[14px] text-[#152329] placeholder:text-[#4F616A] leading-relaxed focus:outline-none focus:border-[#005F78]"
                   required
                 />
               </div>
-            </div>
-          </SectionCard>
-        )}
 
-        {activeTab === "culture" && (
-          <SectionCard
-            title="Môi trường làm việc & Chế độ phúc lợi"
-            subtitle="Chia sẻ văn hóa doanh nghiệp, chế độ đãi ngộ và hình ảnh văn phòng thực tế."
-            size="sm"
-            bodyClassName="p-6 space-y-6"
-          >
-            {/* Mô tả công ty */}
-            <div className="space-y-1.5">
-              <div className="flex items-center justify-between">
-                <label className="text-[13px] font-semibold text-[#152329]">
-                  Mô tả / Giới thiệu về doanh nghiệp <span className="text-[#C83E2B]">*</span>
-                </label>
-                <span className="text-[12px] text-[#4F616A] tabular-nums">
-                  {companyData.description.length} ký tự
-                </span>
-              </div>
-              <textarea
-                rows={6}
-                value={companyData.description}
-                onChange={(e) => handleInputChange("description", e.target.value)}
-                placeholder="Chia sẻ sứ mệnh, sản phẩm, văn hóa làm việc và thành tựu nổi bật của doanh nghiệp..."
-                className="w-full p-3 rounded-[4px] border border-[#D5E2E7] bg-white text-[14px] text-[#152329] placeholder:text-[#4F616A] leading-relaxed focus:outline-none focus:border-[#005F78]"
-                required
-              />
-            </div>
-
-            {/* Danh sách phúc lợi */}
-            <div className="space-y-3 pt-2 border-t border-[#E5E9F0]">
-              <div className="flex items-center justify-between">
-                <label className="text-[13px] font-semibold text-[#152329]">
-                  Chế độ đãi ngộ & Phúc lợi ({companyData.benefits.length})
-                </label>
-                <span className="text-[12px] text-[#4F616A]">Nhấn dấu × để gỡ</span>
-              </div>
-
-              <div className="flex flex-wrap gap-2 min-h-[48px] p-3 bg-[#FAFBFD] rounded-[4px] border border-[#D5E2E7]">
-                {companyData.benefits.map((benefit, index) => (
-                  <span
-                    key={benefit}
-                    className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[4px] text-[12px] font-semibold bg-[#E5F2F6] text-[#005F78] border border-[#B8D7E2]"
-                  >
-                    <CheckCircle2 className="w-3.5 h-3.5 text-[#005F78] shrink-0" />
-                    <span>{benefit}</span>
-                    <button
-                      type="button"
-                      onClick={() => handleRemoveBenefit(index)}
-                      className="rounded-[2px] p-0.5 text-[#005F78]/70 hover:text-[#005F78] hover:bg-white/60 transition-colors cursor-pointer"
-                    >
-                      <X className="w-3 h-3" />
-                    </button>
-                  </span>
-                ))}
-
-                {companyData.benefits.length === 0 && (
-                  <span className="text-[13px] text-[#4F616A] py-0.5">
-                    Chưa có phúc lợi nào được thêm. Chọn gợi ý bên dưới hoặc tự nhập mới.
-                  </span>
-                )}
-              </div>
-
-              <div className="flex gap-2">
-                <input
-                  type="text"
-                  value={newBenefitInput}
-                  onChange={(e) => setNewBenefitInput(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter") {
-                      e.preventDefault();
-                      handleAddBenefit();
-                    }
-                  }}
-                  placeholder="Nhập đãi ngộ đặc biệt khác rồi bấm Thêm..."
-                  className="flex-1 h-9 px-3 rounded-[4px] border border-[#D5E2E7] bg-white text-[13px] text-[#152329] placeholder:text-[#4F616A] focus:outline-none focus:border-[#005F78]"
-                />
-                <button
-                  type="button"
-                  onClick={() => handleAddBenefit()}
-                  disabled={!newBenefitInput.trim()}
-                  className="h-9 px-4 rounded-[4px] bg-[#005F78] hover:bg-[#004457] disabled:opacity-50 text-white text-[13px] font-semibold inline-flex items-center gap-1 transition-colors cursor-pointer"
-                >
-                  <Plus className="w-3.5 h-3.5" />
-                  <span>Thêm</span>
-                </button>
-              </div>
-
-              <div className="space-y-1.5 pt-1">
-                <p className="text-[12px] font-medium text-[#4F616A]">
-                  Gợi ý phúc lợi phổ biến:
-                </p>
-                <div className="flex flex-wrap gap-1.5">
-                  {PRESET_BENEFITS.map((item) => {
-                    const isAdded = companyData.benefits.includes(item);
-                    return (
-                      <button
-                        key={item}
-                        type="button"
-                        disabled={isAdded}
-                        onClick={() => handleAddBenefit(item)}
-                        className={`h-7 px-2.5 rounded-[4px] border text-[12px] font-medium transition-colors ${
-                          isAdded
-                            ? "border-[#D5E2E7] bg-[#F4F7F9] text-[#4F616A] line-through cursor-not-allowed"
-                            : "border-[#D5E2E7] bg-white text-[#465860] hover:border-[#005F78] hover:text-[#005F78] cursor-pointer"
-                        }`}
-                      >
-                        + {item}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            </div>
-
-            {/* Hình ảnh môi trường làm việc */}
-            <div
-              id="company-environments-section"
-              className="space-y-3 pt-5 border-t border-[#E5E9F0]"
-            >
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div>
-                  <label className="text-[14px] font-semibold text-[#152329] flex items-center gap-2">
-                    <ImageIcon className="w-4 h-4 text-[#005F78]" />
-                    <span>
-                      Hình ảnh môi trường làm việc ({totalEnvCount}/{MAX_ENV_IMAGES})
-                    </span>
+              {/* Danh sách phúc lợi */}
+              <div className="space-y-3 pt-4 border-t border-[#E5E9F0]">
+                <div className="flex items-center justify-between">
+                  <label className="text-[13px] font-semibold text-[#152329]">
+                    Chế độ đãi ngộ & Phúc lợi ({companyData.benefits.length})
                   </label>
-                  <p className="text-[12px] text-[#4F616A] mt-0.5">
-                    Ảnh văn phòng, không gian làm việc, hoạt động nội bộ (JPG, PNG, WEBP — tối đa 5MB/ảnh).
-                  </p>
+                  <span className="text-[12px] text-[#4F616A]">Nhấn dấu × để gỡ</span>
                 </div>
-                {totalEnvCount < MAX_ENV_IMAGES && (
+
+                <div className="flex flex-wrap gap-2 min-h-[48px] p-3 bg-[#F7FAFB] rounded-[4px]">
+                  {companyData.benefits.map((benefit, index) => (
+                    <span
+                      key={benefit}
+                      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[4px] text-[12px] font-semibold bg-[#E5F2F6] text-[#005F78] border border-[#B8D7E2]"
+                    >
+                      <CheckCircle2 className="w-3.5 h-3.5 text-[#005F78] shrink-0" />
+                      <span>{benefit}</span>
+                      <button
+                        type="button"
+                        onClick={() => handleRemoveBenefit(index)}
+                        className="rounded-[2px] p-0.5 text-[#005F78] hover:bg-white/60 transition-colors cursor-pointer"
+                        aria-label={`Gỡ phúc lợi ${benefit}`}
+                      >
+                        <X className="w-3 h-3" />
+                      </button>
+                    </span>
+                  ))}
+
+                  {companyData.benefits.length === 0 && (
+                    <span className="text-[13px] text-[#4F616A] py-0.5">
+                      Chưa có phúc lợi nào được thêm. Chọn gợi ý bên dưới hoặc tự nhập mới.
+                    </span>
+                  )}
+                </div>
+
+                <div className="flex gap-2">
+                  <input
+                    type="text"
+                    value={newBenefitInput}
+                    onChange={(e) => setNewBenefitInput(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") {
+                        e.preventDefault();
+                        handleAddBenefit();
+                      }
+                    }}
+                    placeholder="Nhập đãi ngộ đặc biệt khác rồi bấm Thêm..."
+                    className="flex-1 h-9 px-3 rounded-[4px] border border-[#D5E2E7] bg-white text-[13px] text-[#152329] placeholder:text-[#4F616A] focus:outline-none focus:border-[#005F78]"
+                  />
                   <button
                     type="button"
-                    onClick={() => envInputRef.current?.click()}
-                    className="h-8 px-3 rounded-[4px] border border-[#005F78] bg-white text-[#005F78] hover:bg-[#005F78] hover:text-white text-[12px] font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+                    onClick={() => handleAddBenefit()}
+                    disabled={!newBenefitInput.trim()}
+                    className="h-9 px-4 rounded-[4px] bg-[#005F78] hover:bg-[#004457] disabled:opacity-50 text-white text-[13px] font-semibold inline-flex items-center gap-1 transition-colors cursor-pointer"
                   >
-                    <Upload className="w-3.5 h-3.5" />
-                    <span>Thêm ảnh ({MAX_ENV_IMAGES - totalEnvCount} còn trống)</span>
+                    <Plus className="w-3.5 h-3.5" />
+                    <span>Thêm</span>
                   </button>
-                )}
+                </div>
+
+                <div className="space-y-1.5 pt-1">
+                  <p className="text-[12px] font-medium text-[#4F616A]">
+                    Gợi ý phúc lợi phổ biến:
+                  </p>
+                  <div className="flex flex-wrap gap-1.5">
+                    {PRESET_BENEFITS.map((item) => {
+                      const isAdded = companyData.benefits.includes(item);
+                      return (
+                        <button
+                          key={item}
+                          type="button"
+                          disabled={isAdded}
+                          onClick={() => handleAddBenefit(item)}
+                          className={`h-7 px-2.5 rounded-[4px] border text-[12px] font-medium transition-colors ${
+                            isAdded
+                              ? "border-[#D5E2E7] bg-[#F4F7F9] text-[#4F616A] line-through cursor-not-allowed"
+                              : "border-[#D5E2E7] bg-white text-[#465860] hover:border-[#005F78] hover:text-[#005F78] cursor-pointer"
+                          }`}
+                        >
+                          + {item}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
               </div>
 
-              {totalEnvCount < MAX_ENV_IMAGES && (
-                <div
-                  onDragOver={(e) => {
-                    e.preventDefault();
-                    setIsDraggingEnv(true);
-                  }}
-                  onDragLeave={() => setIsDraggingEnv(false)}
-                  onDrop={handleEnvDrop}
-                  onClick={() => envInputRef.current?.click()}
-                  role="button"
-                  tabIndex={0}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter" || e.key === " ") {
-                      e.preventDefault();
-                      envInputRef.current?.click();
-                    }
-                  }}
-                  className={`rounded-[4px] border-2 border-dashed p-6 text-center transition-colors cursor-pointer ${
-                    isDraggingEnv
-                      ? "border-[#005F78] bg-[#EFF6F8]"
-                      : "border-[#D5E2E7] bg-[#FAFBFD] hover:border-[#005F78]"
-                  }`}
-                >
-                  <Upload className="w-7 h-7 text-[#005F78] mx-auto mb-2" />
-                  <p className="text-[14px] font-semibold text-[#152329]">
-                    Kéo thả nhiều ảnh vào đây hoặc nhấn để chọn tệp
-                  </p>
-                  <p className="text-[12px] text-[#4F616A] mt-1">
-                    JPG, PNG, WEBP · tối đa 5MB/ảnh · tối đa {MAX_ENV_IMAGES} ảnh
-                  </p>
-                </div>
-              )}
-
-              {combinedEnvPreviews.length > 0 && (
-                <div className="space-y-2">
-                  <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
-                    {combinedEnvPreviews.map((item, idx) => (
-                      <div
-                        key={item.id}
-                        className="relative aspect-4/3 rounded-[4px] overflow-hidden bg-[#F4F7F9] border border-[#D5E2E7] group"
-                      >
-                        <img
-                          src={item.url}
-                          alt={`Ảnh môi trường ${idx + 1}`}
-                          className="w-full h-full object-cover"
-                        />
-
-                        {item.type === "new" && (
-                          <span className="absolute top-2 left-2 px-2 py-0.5 rounded-[4px] text-[12px] font-semibold bg-[#D98218] text-[#152329]">
-                            Chờ lưu
-                          </span>
-                        )}
-
-                        <div className="absolute inset-0 bg-[#00222C]/0 group-hover:bg-[#00222C]/45 transition-colors flex items-center justify-center gap-2 opacity-0 group-hover:opacity-100">
-                          <button
-                            type="button"
-                            onClick={() => setLightboxIndex(idx)}
-                            className="w-8 h-8 rounded-[4px] bg-white text-[#152329] hover:text-[#005F78] inline-flex items-center justify-center cursor-pointer"
-                            title="Xem phóng to"
-                            aria-label="Xem phóng to"
-                          >
-                            <ZoomIn className="w-4 h-4" />
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() =>
-                              item.type === "saved"
-                                ? handleRemoveRetainedEnv(item.url)
-                                : handleRemoveNewEnv(item.id)
-                            }
-                            className="w-8 h-8 rounded-[4px] bg-[#C83E2B] hover:bg-[#A63222] text-white inline-flex items-center justify-center cursor-pointer"
-                            title="Gỡ ảnh"
-                            aria-label="Gỡ ảnh"
-                          >
-                            <X className="w-4 h-4" />
-                          </button>
-                        </div>
-                      </div>
-                    ))}
+              {/* Hình ảnh môi trường làm việc */}
+              <div
+                id="company-environments-section"
+                className="space-y-3 pt-5 border-t border-[#E5E9F0]"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <label className="text-[14px] font-semibold text-[#152329] flex items-center gap-2">
+                      <ImageIcon className="w-4 h-4 text-[#005F78]" />
+                      <span>
+                        Hình ảnh môi trường làm việc ({totalEnvCount}/{MAX_ENV_IMAGES})
+                      </span>
+                    </label>
+                    <p className="text-[12px] text-[#4F616A] mt-0.5">
+                      Ảnh văn phòng, không gian làm việc, hoạt động nội bộ (JPG, PNG, WEBP — tối đa 5MB/ảnh).
+                    </p>
                   </div>
-                  <p className="text-[12px] text-[#4F616A]">
-                    Mọi thay đổi thêm/gỡ ảnh môi trường và logo sẽ được áp dụng khi bạn nhấn{" "}
-                    <strong className="text-[#152329]">Lưu thay đổi</strong>.
-                  </p>
+                  {totalEnvCount < MAX_ENV_IMAGES && (
+                    <button
+                      type="button"
+                      onClick={() => envInputRef.current?.click()}
+                      className="h-8 px-3 rounded-[4px] border border-[#005F78] bg-white text-[#005F78] hover:bg-[#005F78] hover:text-white text-[12px] font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+                    >
+                      <Upload className="w-3.5 h-3.5" />
+                      <span>Thêm ảnh ({MAX_ENV_IMAGES - totalEnvCount} còn trống)</span>
+                    </button>
+                  )}
                 </div>
-              )}
-            </div>
-          </SectionCard>
-        )}
 
-        {/* Sticky Save Footer */}
-        <div className="bg-white rounded-[4px] border border-[#D5E2E7] p-4 shadow-float flex flex-col sm:flex-row items-center justify-between gap-3 sticky bottom-4 z-20">
+                {totalEnvCount < MAX_ENV_IMAGES && (
+                  <div
+                    onDragOver={(e) => {
+                      e.preventDefault();
+                      setIsDraggingEnv(true);
+                    }}
+                    onDragLeave={() => setIsDraggingEnv(false)}
+                    onDrop={handleEnvDrop}
+                    onClick={() => envInputRef.current?.click()}
+                    role="button"
+                    tabIndex={0}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" || e.key === " ") {
+                        e.preventDefault();
+                        envInputRef.current?.click();
+                      }
+                    }}
+                    className={`rounded-[4px] border-2 border-dashed p-6 text-center transition-colors cursor-pointer ${
+                      isDraggingEnv
+                        ? "border-[#005F78] bg-[#EFF6F8]"
+                        : "border-[#D5E2E7] bg-[#FAFBFD] hover:border-[#005F78]"
+                    }`}
+                  >
+                    <Upload className="w-7 h-7 text-[#005F78] mx-auto mb-2" />
+                    <p className="text-[14px] font-semibold text-[#152329]">
+                      Kéo thả nhiều ảnh vào đây hoặc nhấn để chọn tệp
+                    </p>
+                    <p className="text-[12px] text-[#4F616A] mt-1">
+                      JPG, PNG, WEBP · tối đa 5MB/ảnh · tối đa {MAX_ENV_IMAGES} ảnh
+                    </p>
+                  </div>
+                )}
+
+                {combinedEnvPreviews.length > 0 && (
+                  <div className="space-y-2">
+                    <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
+                      {combinedEnvPreviews.map((item, idx) => (
+                        <div
+                          key={item.id}
+                          className="relative aspect-4/3 rounded-[4px] overflow-hidden bg-[#F4F7F9] border border-[#E5E9F0] group"
+                        >
+                          <img
+                            src={item.url}
+                            alt={`Ảnh môi trường ${idx + 1}`}
+                            className="w-full h-full object-cover"
+                          />
+
+                          {item.type === "new" && (
+                            <span className="absolute top-2 left-2 px-2 py-0.5 rounded-[4px] text-[12px] font-semibold bg-[#D98218] text-[#152329]">
+                              Chờ lưu
+                            </span>
+                          )}
+
+                          <div className="absolute inset-0 bg-[#00222C]/0 group-hover:bg-[#00222C]/45 transition-colors flex items-center justify-center gap-2 opacity-0 group-hover:opacity-100">
+                            <button
+                              type="button"
+                              onClick={() => setLightboxIndex(idx)}
+                              className="w-8 h-8 rounded-[4px] bg-white text-[#152329] hover:text-[#005F78] inline-flex items-center justify-center cursor-pointer"
+                              title="Xem phóng to"
+                              aria-label="Xem phóng to"
+                            >
+                              <ZoomIn className="w-4 h-4" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                item.type === "saved"
+                                  ? handleRemoveRetainedEnv(item.url)
+                                  : handleRemoveNewEnv(item.id)
+                              }
+                              className="w-8 h-8 rounded-[4px] bg-[#C83E2B] hover:bg-[#A63222] text-white inline-flex items-center justify-center cursor-pointer"
+                              title="Gỡ ảnh"
+                              aria-label="Gỡ ảnh"
+                            >
+                              <X className="w-4 h-4" />
+                            </button>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                    <p className="text-[12px] text-[#4F616A]">
+                      Mọi thay đổi thêm/gỡ ảnh môi trường và logo sẽ được áp dụng khi bạn nhấn{" "}
+                      <strong className="text-[#152329]">Lưu thay đổi</strong>.
+                    </p>
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* Footer Action Bar (gộp liền cuối form, cuộn tự nhiên không nổi cố định) */}
+        <div className="bg-[#FAFBFD] border-t border-[#E5E9F0] px-5 sm:px-6 py-4 rounded-b-[4px] flex flex-col sm:flex-row items-center justify-between gap-3">
           <p className="text-[13px] text-[#4F616A]">
             Cập nhật đầy đủ thông tin doanh nghiệp và hình ảnh văn phòng giúp tăng tỷ lệ ứng viên quan tâm.
           </p>

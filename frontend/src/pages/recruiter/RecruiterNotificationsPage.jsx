@@ -204,7 +204,7 @@ export const RecruiterNotificationsPage = () => {
 
   return (
     <div className="space-y-5 pb-12">
-      {/* Header Bar */}
+      {/* Header Bar (directly on canvas) */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
           <div className="flex flex-wrap items-center gap-3">
@@ -248,17 +248,16 @@ export const RecruiterNotificationsPage = () => {
         </div>
       </div>
 
-      {/* Filter Tabs */}
-      <div className="bg-white rounded-[4px] border border-[#D5E2E7] p-3">
-        <FilterTabs
-          tabs={filterTabs}
-          activeTab={activeTab}
-          onTabChange={handleTabChange}
-        />
-      </div>
-
-      {/* Notification List */}
+      {/* Unified Filter Tabs + Notification List + Pagination */}
       <div className="bg-white rounded-[4px] border border-[#D5E2E7] overflow-hidden">
+        <div className="px-4 sm:px-5 py-3 border-b border-[#E5E9F0]">
+          <FilterTabs
+            tabs={filterTabs}
+            activeTab={activeTab}
+            onTabChange={handleTabChange}
+          />
+        </div>
+
         {loading ? (
           <div className="p-5 space-y-3">
             {[1, 2, 3, 4].map((idx) => (
@@ -312,13 +311,13 @@ export const RecruiterNotificationsPage = () => {
                       : "bg-[#F5FAFC] hover:bg-[#EFF6F8]"
                   }`}
                 >
-                  <div className="w-9 h-9 rounded-[4px] bg-[#F7FAFB] border border-[#D5E2E7] text-[#005F78] flex items-center justify-center shrink-0 mt-0.5">
+                  <div className="w-9 h-9 rounded-[4px] bg-[#EFF6F8] text-[#005F78] flex items-center justify-center shrink-0 mt-0.5">
                     <Icon className="w-4 h-4" />
                   </div>
 
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="px-2 py-0.5 rounded-[4px] bg-[#F7FAFB] border border-[#D5E2E7] text-[12px] font-medium text-[#465860]">
+                      <span className="px-2 py-0.5 rounded-[4px] bg-[#F4F7F9] text-[12px] font-medium text-[#465860]">
                         {label}
                       </span>
                       {!notif.isRead && (
@@ -363,12 +362,12 @@ export const RecruiterNotificationsPage = () => {
                         <span />
                       )}
 
-                      <div className="flex items-center gap-1.5">
+                      <div className="flex items-center gap-1">
                         {!notif.isRead && (
                           <button
                             type="button"
                             onClick={(e) => handleMarkAsRead(e, notif)}
-                            className="h-7 px-2.5 rounded-[4px] border border-[#D5E2E7] bg-white hover:border-[#005F78] text-[#005F78] text-[12px] font-medium inline-flex items-center gap-1 transition-colors cursor-pointer"
+                            className="h-7 px-2.5 rounded-[4px] hover:bg-[#EFF6F8] text-[#005F78] text-[12px] font-medium inline-flex items-center gap-1 transition-colors cursor-pointer"
                             title="Đánh dấu đã đọc"
                           >
                             <Check className="w-3.5 h-3.5" />
@@ -378,7 +377,7 @@ export const RecruiterNotificationsPage = () => {
                         <button
                           type="button"
                           onClick={(e) => handleDelete(e, notif.notificationId)}
-                          className="h-7 px-2.5 rounded-[4px] border border-[#D5E2E7] bg-white hover:border-[#C83E2B] text-[#4F616A] hover:text-[#C83E2B] text-[12px] font-medium inline-flex items-center gap-1 transition-colors cursor-pointer"
+                          className="h-7 px-2.5 rounded-[4px] hover:bg-red-50 text-[#4F616A] hover:text-[#C83E2B] text-[12px] font-medium inline-flex items-center gap-1 transition-colors cursor-pointer"
                           title="Xóa thông báo"
                         >
                           <Trash2 className="w-3.5 h-3.5" />

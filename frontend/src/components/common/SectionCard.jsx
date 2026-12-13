@@ -28,11 +28,11 @@ export const SectionCard = ({
 }) => {
   return (
     <section
-      className={`rounded-[4px] border border-[#D5E2E7] bg-white overflow-hidden ${className}`}
+      className={`rounded-[4px] border border-[#D5E2E7] bg-white ${className}`}
     >
       {title && (
         <div
-          className={`bg-[#EFF6F8] border-b border-[#D5E2E7] flex items-center justify-between gap-3 ${HEADER_PAD[size] || HEADER_PAD.md} ${headerClassName}`}
+          className={`bg-[#EFF6F8] border-b border-[#D5E2E7] rounded-t-[3px] flex items-center justify-between gap-3 ${HEADER_PAD[size] || HEADER_PAD.md} ${headerClassName}`}
         >
           <div className="min-w-0">
             <h2 className={`${TITLE_SIZE[size] || TITLE_SIZE.md} text-[#152329] truncate`}>

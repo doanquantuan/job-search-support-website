@@ -132,18 +132,18 @@ export const CandidateATSPage = () => {
   });
 
   return (
-    <div className="space-y-6 pb-12">
-      {/* Header Bar */}
+    <div className="space-y-5 pb-12">
+      {/* Header Bar (trực tiếp trên nền trang, không bọc khung viền riêng) */}
       <div>
         <h1 className="text-[22px] leading-[28px] font-semibold text-[#152329] tracking-tight">
-          Hồ sơ ứng viên & Quy trình tuyển dụng (ATS)
+          Hồ sơ ứng viên & Quy trình tuyển dụng
         </h1>
         <p className="text-[13px] text-[#4F616A] mt-1">
           Theo dõi ứng viên theo luồng Kanban hoặc bảng danh sách, xem CV đính kèm và cập nhật vòng tuyển dụng.
         </p>
       </div>
 
-      {/* Editorial Horizontal Pipeline Metric Strip */}
+      {/* KPI Metric Strip (tách riêng khối số liệu tổng quan) */}
       <div className="bg-white border border-[#D5E2E7] rounded-[4px] grid grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-[#E5E9F0]">
         <div className="p-4 sm:p-5">
           <p className="text-[13px] font-medium text-[#4F616A]">Tổng hồ sơ</p>
@@ -171,219 +171,221 @@ export const CandidateATSPage = () => {
         </div>
       </div>
 
-      {/* Controls & Filter Bar */}
-      <div className="bg-white p-4 rounded-[4px] border border-[#D5E2E7] flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3.5">
-        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 flex-1">
-          <div className="min-w-[240px] sm:max-w-xs">
-            <SelectDropdown
-              value={String(selectedJobId || "all")}
-              onChange={(val) => handleJobSelectChange(val)}
-              options={jobOptions}
-              placeholder="Lọc theo vị trí tuyển dụng"
-              active={selectedJobId && selectedJobId !== "all"}
-              buttonClassName="w-full"
-              menuWidthClass="w-full min-w-[260px]"
-              ariaLabel="Lọc theo vị trí tuyển dụng"
-            />
+      {/* Unified Workspace: Bộ lọc + Tìm kiếm + Chế độ xem + Nội dung Kanban / Bảng */}
+      <div className="bg-white rounded-[4px] border border-[#D5E2E7]">
+        {/* Controls & Filter Toolbar */}
+        <div className="p-4 border-b border-[#E5E9F0] flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3.5">
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 flex-1">
+            <div className="min-w-[240px] sm:max-w-xs">
+              <SelectDropdown
+                value={String(selectedJobId || "all")}
+                onChange={(val) => handleJobSelectChange(val)}
+                options={jobOptions}
+                placeholder="Lọc theo vị trí tuyển dụng"
+                active={selectedJobId && selectedJobId !== "all"}
+                buttonClassName="w-full"
+                menuWidthClass="w-full min-w-[260px]"
+                ariaLabel="Lọc theo vị trí tuyển dụng"
+              />
+            </div>
+
+            <div className="relative flex-1 max-w-md">
+              <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-[#4F616A]" />
+              <input
+                type="text"
+                value={searchKeyword}
+                onChange={(e) => setSearchKeyword(e.target.value)}
+                placeholder="Tìm ứng viên theo tên, email, kỹ năng..."
+                className="w-full h-10 pl-9 pr-3 rounded-[4px] border border-[#D5E2E7] bg-white text-[14px] text-[#152329] placeholder:text-[#4F616A] focus:outline-none focus:border-[#005F78]"
+              />
+            </div>
           </div>
 
-          <div className="relative flex-1 max-w-md">
-            <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-[#4F616A]" />
-            <input
-              type="text"
-              value={searchKeyword}
-              onChange={(e) => setSearchKeyword(e.target.value)}
-              placeholder="Tìm ứng viên theo tên, email, kỹ năng..."
-              className="w-full h-10 pl-9 pr-3 rounded-[4px] border border-[#D5E2E7] bg-white text-[14px] text-[#152329] placeholder:text-[#4F616A] focus:outline-none focus:border-[#005F78]"
-            />
+          {/* View Mode Switch */}
+          <div className="inline-flex items-center gap-1 p-1 rounded-[4px] bg-[#F4F7F9] border border-[#E5E9F0] self-end lg:self-auto">
+            <button
+              type="button"
+              onClick={() => setViewMode("kanban")}
+              className={`h-8 px-3 rounded-[4px] text-[13px] font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
+                viewMode === "kanban"
+                  ? "bg-[#005F78] text-white"
+                  : "text-[#465860] hover:text-[#152329]"
+              }`}
+            >
+              <LayoutGrid className="w-3.5 h-3.5" />
+              <span>Kanban</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setViewMode("table")}
+              className={`h-8 px-3 rounded-[4px] text-[13px] font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
+                viewMode === "table"
+                  ? "bg-[#005F78] text-white"
+                  : "text-[#465860] hover:text-[#152329]"
+              }`}
+            >
+              <List className="w-3.5 h-3.5" />
+              <span>Danh sách</span>
+            </button>
           </div>
         </div>
 
-        {/* View Mode Switch */}
-        <div className="inline-flex items-center gap-1 self-end lg:self-auto">
-          <button
-            type="button"
-            onClick={() => setViewMode("kanban")}
-            className={`h-9 px-3.5 rounded-[4px] border text-[13px] font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
-              viewMode === "kanban"
-                ? "bg-[#005F78] border-[#005F78] text-white"
-                : "bg-white border-[#D5E2E7] text-[#465860] hover:border-[#005F78] hover:text-[#152329]"
-            }`}
-          >
-            <LayoutGrid className="w-3.5 h-3.5" />
-            <span>Kanban</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => setViewMode("table")}
-            className={`h-9 px-3.5 rounded-[4px] border text-[13px] font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
-              viewMode === "table"
-                ? "bg-[#005F78] border-[#005F78] text-white"
-                : "bg-white border-[#D5E2E7] text-[#465860] hover:border-[#005F78] hover:text-[#152329]"
-            }`}
-          >
-            <List className="w-3.5 h-3.5" />
-            <span>Danh sách</span>
-          </button>
-        </div>
-      </div>
+        {/* Main Content inside Workspace */}
+        {loading ? (
+          <div className="p-12 text-center flex flex-col items-center justify-center gap-3">
+            <Loader2 className="w-6 h-6 text-[#005F78] animate-spin" />
+            <p className="text-[13px] text-[#4F616A]">Đang tải hồ sơ ứng viên...</p>
+          </div>
+        ) : filteredApplications.length === 0 ? (
+          <EmptyState
+            icon={Users}
+            className="border-0 rounded-none"
+            title={
+              searchKeyword
+                ? "Không tìm thấy ứng viên phù hợp"
+                : "Chưa có hồ sơ ứng tuyển nào"
+            }
+            description={
+              searchKeyword
+                ? "Hãy thử tìm với tên, email hoặc từ khóa kỹ năng khác."
+                : "Hồ sơ của ứng viên nộp cho vị trí này sẽ xuất hiện tại đây theo từng giai đoạn tuyển dụng."
+            }
+            actionText={searchKeyword ? "Xóa tìm kiếm" : "Xem tất cả vị trí"}
+            onAction={() => {
+              if (searchKeyword) setSearchKeyword("");
+              else handleJobSelectChange("all");
+            }}
+          />
+        ) : viewMode === "kanban" ? (
+          /* KANBAN BOARD (6 COLUMNS) */
+          <div className="p-3.5 bg-[#FAFBFD] rounded-b-[4px] grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-3 items-start">
+            {KANBAN_COLUMNS.map((col) => {
+              const colApps = filteredApplications.filter(
+                (a) => a.applicationStatus === col.id
+              );
 
-      {/* Main Content */}
-      {loading ? (
-        <div className="bg-white rounded-[4px] border border-[#D5E2E7] p-12 text-center flex flex-col items-center justify-center gap-3">
-          <Loader2 className="w-6 h-6 text-[#005F78] animate-spin" />
-          <p className="text-[13px] text-[#4F616A]">Đang tải hồ sơ ứng viên...</p>
-        </div>
-      ) : filteredApplications.length === 0 ? (
-        <EmptyState
-          icon={Users}
-          title={
-            searchKeyword
-              ? "Không tìm thấy ứng viên phù hợp"
-              : "Chưa có hồ sơ ứng tuyển nào"
-          }
-          description={
-            searchKeyword
-              ? "Hãy thử tìm với tên, email hoặc từ khóa kỹ năng khác."
-              : "Hồ sơ của ứng viên nộp cho vị trí này sẽ xuất hiện tại đây theo từng giai đoạn tuyển dụng."
-          }
-          actionText={searchKeyword ? "Xóa tìm kiếm" : "Xem tất cả vị trí"}
-          onAction={() => {
-            if (searchKeyword) setSearchKeyword("");
-            else handleJobSelectChange("all");
-          }}
-        />
-      ) : viewMode === "kanban" ? (
-        /* KANBAN BOARD (6 COLUMNS) */
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-3.5 items-start">
-          {KANBAN_COLUMNS.map((col) => {
-            const colApps = filteredApplications.filter(
-              (a) => a.applicationStatus === col.id
-            );
-
-            return (
-              <div
-                key={col.id}
-                className="bg-white rounded-[4px] border border-[#D5E2E7] flex flex-col max-h-[calc(100vh-14rem)] overflow-hidden"
-              >
-                {/* Column Header */}
+              return (
                 <div
-                  className={`px-3 py-2.5 border-t-[3px] border-b border-[#E5E9F0] bg-[#FAFBFD] flex items-center justify-between gap-2 ${col.borderTop}`}
+                  key={col.id}
+                  className="bg-white rounded-[4px] border border-[#D5E2E7] flex flex-col max-h-[calc(100vh-14rem)] overflow-hidden"
                 >
-                  <div className="flex items-center gap-1.5 min-w-0">
-                    <span className={`w-2 h-2 rounded-full shrink-0 ${col.dot}`} />
-                    <h3 className="font-semibold text-[13px] text-[#152329] truncate">
-                      {col.label}
-                    </h3>
+                  {/* Column Header */}
+                  <div
+                    className={`px-3 py-2.5 border-t-[3px] border-b border-[#E5E9F0] bg-[#FAFBFD] flex items-center justify-between gap-2 ${col.borderTop}`}
+                  >
+                    <div className="flex items-center gap-1.5 min-w-0">
+                      <span className={`w-2 h-2 rounded-full shrink-0 ${col.dot}`} />
+                      <h3 className="font-semibold text-[13px] text-[#152329] truncate">
+                        {col.label}
+                      </h3>
+                    </div>
+                    <span className="px-2 py-0.5 rounded-[4px] bg-[#EFF6F8] text-[12px] font-semibold text-[#005F78] tabular-nums shrink-0">
+                      {colApps.length}
+                    </span>
                   </div>
-                  <span className="px-1.5 py-0.5 rounded-[4px] bg-white border border-[#D5E2E7] text-[11px] font-semibold text-[#152329] tabular-nums shrink-0">
-                    {colApps.length}
-                  </span>
-                </div>
 
-                {/* Cards */}
-                <div className="p-2 space-y-2 overflow-y-auto flex-1 min-h-[140px] bg-[#F4F7F9]">
-                  {colApps.map((app) => (
-                    <div
-                      key={app.id || app.applicationId}
-                      onClick={() => openDrawer(app)}
-                      className="p-3 bg-white rounded-[4px] border border-[#D5E2E7] hover:border-[#005F78] cursor-pointer transition-colors space-y-2.5 group"
-                    >
-                      <div className="flex items-center gap-2.5">
-                        {app.avatar ? (
-                          <img
-                            src={app.avatar}
-                            alt={app.candidateName}
-                            className="w-8 h-8 rounded-full object-cover border border-[#D5E2E7] shrink-0"
-                          />
-                        ) : (
-                          <div className="w-8 h-8 rounded-full bg-[#005F78] text-white font-semibold text-[12px] flex items-center justify-center shrink-0">
-                            {(app.candidateName || "U").charAt(0).toUpperCase()}
+                  {/* Cards */}
+                  <div className="p-2 space-y-2 overflow-y-auto flex-1 min-h-[140px] bg-[#F4F7F9]">
+                    {colApps.map((app) => (
+                      <div
+                        key={app.id || app.applicationId}
+                        onClick={() => openDrawer(app)}
+                        className="p-3 bg-white rounded-[4px] border border-[#D5E2E7] hover:border-[#005F78] cursor-pointer transition-colors space-y-2.5 group"
+                      >
+                        <div className="flex items-center gap-2.5">
+                          {app.avatar ? (
+                            <img
+                              src={app.avatar}
+                              alt={app.candidateName}
+                              className="w-8 h-8 rounded-full object-cover border border-[#D5E2E7] shrink-0"
+                            />
+                          ) : (
+                            <div className="w-8 h-8 rounded-full bg-[#005F78] text-white font-semibold text-[12px] flex items-center justify-center shrink-0">
+                              {(app.candidateName || "U").charAt(0).toUpperCase()}
+                            </div>
+                          )}
+
+                          <div className="min-w-0 flex-1">
+                            <h4 className="font-semibold text-[13px] text-[#152329] group-hover:text-[#005F78] transition-colors truncate">
+                              {app.candidateName}
+                            </h4>
+                            <p className="text-[12px] text-[#4F616A] truncate">
+                              {app.jobTitle}
+                            </p>
                           </div>
-                        )}
-
-                        <div className="min-w-0 flex-1">
-                          <h4 className="font-semibold text-[13px] text-[#152329] group-hover:text-[#005F78] transition-colors truncate">
-                            {app.candidateName}
-                          </h4>
-                          <p className="text-[11px] text-[#4F616A] truncate">
-                            {app.jobTitle}
-                          </p>
                         </div>
-                      </div>
 
-                      <div className="flex items-center justify-between gap-1 text-[11px] text-[#465860]">
-                        <span className="flex items-center gap-1 truncate max-w-[130px]">
-                          <FileText className="w-3 h-3 shrink-0 text-[#005F78]" />
-                          <span className="truncate">{app.cvTitle || "CV.pdf"}</span>
-                        </span>
-                        {app.matchScore && (
-                          <span className="text-[11px] font-semibold text-[#1E7B44] tabular-nums shrink-0">
-                            {app.matchScore}%
+                        <div className="flex items-center justify-between gap-1 text-[12px] text-[#465860]">
+                          <span className="flex items-center gap-1 truncate max-w-[130px]">
+                            <FileText className="w-3.5 h-3.5 shrink-0 text-[#005F78]" />
+                            <span className="truncate">{app.cvTitle || "CV.pdf"}</span>
                           </span>
-                        )}
-                      </div>
-
-                      {app.skills && app.skills.length > 0 && (
-                        <div className="flex flex-wrap gap-1">
-                          {app.skills.slice(0, 2).map((s) => (
-                            <span
-                              key={s}
-                              className="text-[11px] px-1.5 py-0.5 rounded-[4px] bg-[#F7FAFB] border border-[#E5E9F0] text-[#465860] font-medium"
-                            >
-                              {s}
-                            </span>
-                          ))}
-                          {app.skills.length > 2 && (
-                            <span className="text-[11px] px-1 py-0.5 text-[#4F616A]">
-                              +{app.skills.length - 2}
+                          {app.matchScore && (
+                            <span className="text-[12px] font-semibold text-[#1E7B44] tabular-nums shrink-0">
+                              {app.matchScore}%
                             </span>
                           )}
                         </div>
-                      )}
 
-                      {col.id === "INTERVIEW" && app.interviewDetails?.date && (
-                        <div className="text-[11px] px-2 py-1 rounded-[4px] bg-[#FEF5E7] border border-[#F3D19E] text-[#152329] font-medium flex items-center gap-1.5 tabular-nums">
-                          <Calendar className="w-3 h-3 text-[#9A5506] shrink-0" />
-                          <span className="truncate">
-                            {new Date(app.interviewDetails.date).toLocaleString("vi-VN", {
-                              day: "2-digit",
-                              month: "2-digit",
-                              hour: "2-digit",
-                              minute: "2-digit",
-                            })}
+                        {app.skills && app.skills.length > 0 && (
+                          <div className="flex flex-wrap gap-1">
+                            {app.skills.slice(0, 2).map((s) => (
+                              <span
+                                key={s}
+                                className="text-[12px] px-1.5 py-0.5 rounded-[4px] bg-[#F4F7F9] text-[#465860] font-medium"
+                              >
+                                {s}
+                              </span>
+                            ))}
+                            {app.skills.length > 2 && (
+                              <span className="text-[12px] px-1 py-0.5 text-[#4F616A]">
+                                +{app.skills.length - 2}
+                              </span>
+                            )}
+                          </div>
+                        )}
+
+                        {col.id === "INTERVIEW" && app.interviewDetails?.date && (
+                          <div className="text-[12px] px-2 py-1 rounded-[4px] bg-[#FEF5E7] text-[#9A5506] font-medium flex items-center gap-1.5 tabular-nums">
+                            <Calendar className="w-3.5 h-3.5 shrink-0" />
+                            <span className="truncate">
+                              {new Date(app.interviewDetails.date).toLocaleString("vi-VN", {
+                                day: "2-digit",
+                                month: "2-digit",
+                                hour: "2-digit",
+                                minute: "2-digit",
+                              })}
+                            </span>
+                          </div>
+                        )}
+
+                        <div className="flex items-center justify-between text-[12px] text-[#4F616A] pt-1.5 border-t border-[#E5E9F0] tabular-nums">
+                          <span>
+                            {app.appliedAt
+                              ? new Date(app.appliedAt).toLocaleDateString("vi-VN")
+                              : "Gần đây"}
+                          </span>
+                          <span className="text-[#005F78] font-semibold inline-flex items-center gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity">
+                            <span>Chi tiết</span>
+                            <ChevronRight className="w-3 h-3" />
                           </span>
                         </div>
-                      )}
-
-                      <div className="flex items-center justify-between text-[11px] text-[#4F616A] pt-1.5 border-t border-[#E5E9F0] tabular-nums">
-                        <span>
-                          {app.appliedAt
-                            ? new Date(app.appliedAt).toLocaleDateString("vi-VN")
-                            : "Gần đây"}
-                        </span>
-                        <span className="text-[#005F78] font-semibold inline-flex items-center gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity">
-                          <span>Chi tiết</span>
-                          <ChevronRight className="w-3 h-3" />
-                        </span>
                       </div>
-                    </div>
-                  ))}
+                    ))}
 
-                  {colApps.length === 0 && (
-                    <div className="h-24 flex items-center justify-center text-[12px] text-[#4F616A]">
-                      Trống
-                    </div>
-                  )}
+                    {colApps.length === 0 && (
+                      <div className="h-24 flex items-center justify-center text-[12px] text-[#4F616A]">
+                        Trống
+                      </div>
+                    )}
+                  </div>
                 </div>
-              </div>
-            );
-          })}
-        </div>
-      ) : (
-        /* TABLE VIEW */
-        <div className="bg-white rounded-[4px] border border-[#D5E2E7] overflow-hidden">
-          <div className="overflow-x-auto">
+              );
+            })}
+          </div>
+        ) : (
+          /* TABLE VIEW */
+          <div className="overflow-x-auto rounded-b-[4px]">
             <table className="w-full min-w-[980px] text-left border-collapse">
               <thead>
                 <tr className="bg-[#FAFBFD] text-[#4F616A] border-b border-[#E5E9F0] text-[12px] font-semibold">
@@ -467,7 +469,7 @@ export const CandidateATSPage = () => {
                       <button
                         type="button"
                         onClick={() => openDrawer(app)}
-                        className="h-8 px-3 rounded-[4px] border border-[#D5E2E7] bg-white hover:border-[#005F78] hover:text-[#005F78] text-[12px] font-semibold text-[#152329] transition-colors cursor-pointer"
+                        className="h-8 px-3 rounded-[4px] bg-[#EFF6F8] hover:bg-[#E1EEF2] text-[12px] font-semibold text-[#005F78] transition-colors cursor-pointer"
                       >
                         Xem hồ sơ
                       </button>
@@ -477,8 +479,8 @@ export const CandidateATSPage = () => {
               </tbody>
             </table>
           </div>
-        </div>
-      )}
+        )}
+      </div>
 
       <CandidateDrawer
         isOpen={isDrawerOpen}

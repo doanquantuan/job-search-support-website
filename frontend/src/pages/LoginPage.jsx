@@ -4,7 +4,7 @@ import { LoginForm } from '@/features/auth/components/LoginForm';
 
 export function LoginPage() {
   return (
-    <AuthSplitLayout>
+    <AuthSplitLayout variant="candidate-login">
       <LoginForm mode="candidate" />
     </AuthSplitLayout>
   );

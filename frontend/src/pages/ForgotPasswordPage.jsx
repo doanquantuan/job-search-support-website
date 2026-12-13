@@ -4,15 +4,7 @@ import { ForgotPasswordForm } from '@/features/auth/components/ForgotPasswordFor
 
 export function ForgotPasswordPage() {
   return (
-    <AuthSplitLayout
-      eyebrow="Khôi phục tài khoản Jobloria"
-      headline="Lấy lại quyền truy cập hồ sơ và đơn ứng tuyển an toàn"
-      bullets={[
-        'Gửi mã xác thực OTP một lần qua email đã đăng ký',
-        'Toàn bộ CV và lịch sử ứng tuyển của bạn được giữ nguyên',
-        'Đặt lại mật khẩu mới nhanh chóng, bảo mật chuẩn hiện đại',
-      ]}
-    >
+    <AuthSplitLayout variant="recovery">
       <ForgotPasswordForm />
     </AuthSplitLayout>
   );
