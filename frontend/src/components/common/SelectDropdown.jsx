@@ -21,6 +21,7 @@ export const SelectDropdown = ({
   ariaLabel,
 }) => {
   const [open, setOpen] = useState(false);
+  const [openUpward, setOpenUpward] = useState(false);
   const containerRef = useRef(null);
 
   useEffect(() => {
@@ -40,6 +41,16 @@ export const SelectDropdown = ({
     };
   }, []);
 
+  const handleToggleOpen = () => {
+    if (!open && containerRef.current) {
+      const rect = containerRef.current.getBoundingClientRect();
+      const spaceBelow = window.innerHeight - rect.bottom - 72;
+      const spaceAbove = rect.top - 72;
+      setOpenUpward(spaceBelow < 224 && spaceAbove > spaceBelow);
+    }
+    setOpen((prev) => !prev);
+  };
+
   const selectedOption = options.find((opt) => String(opt.value) === String(value));
   const displayLabel = selectedOption ? selectedOption.label : placeholder;
 
@@ -57,7 +68,7 @@ export const SelectDropdown = ({
     <div className="relative" ref={containerRef}>
       <button
         type="button"
-        onClick={() => setOpen((prev) => !prev)}
+        onClick={handleToggleOpen}
         aria-haspopup="listbox"
         aria-expanded={open}
         aria-label={ariaLabel || prefixLabel || placeholder}
@@ -92,9 +103,9 @@ export const SelectDropdown = ({
       {open && (
         <div
           role="listbox"
-          className={`absolute top-full mt-1.5 bg-white border border-[#D5E2E7] rounded-[4px] shadow-float py-1 z-50 max-h-64 overflow-y-auto font-sans ${
-            align === 'right' ? 'right-0' : 'left-0'
-          } ${menuWidthClass}`}
+          className={`dropdown-scroll absolute bg-white border border-[#D5E2E7] rounded-[4px] shadow-float py-1 z-[60] max-h-52 overflow-y-auto overscroll-contain font-sans ${
+            openUpward ? 'bottom-full mb-1.5' : 'top-full mt-1.5'
+          } ${align === 'right' ? 'right-0' : 'left-0'} ${menuWidthClass}`}
         >
           {options.map((opt) => {
             const isSelected = String(opt.value) === String(value);
