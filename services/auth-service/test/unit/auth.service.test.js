@@ -98,6 +98,16 @@ jest.unstable_mockModule('#shared/utils/password.util.js', () => ({
   comparePassword: mockComparePassword,
 }));
 
+const mockOAuthStrategy = {
+  name: 'GOOGLE',
+  verifyToken: jest.fn(),
+};
+const mockGetOAuthStrategy = jest.fn(() => mockOAuthStrategy);
+
+jest.unstable_mockModule('../../src/strategies/oauth/index.js', () => ({
+  getOAuthStrategy: mockGetOAuthStrategy,
+}));
+
 // 2. Import module cần test sau khi unstable_mockModule đã cấu hình
 const { default: authService } = await import('../../src/services/auth.service.js');
 const {
@@ -281,6 +291,14 @@ describe('AuthService - Unit Tests (Core Logic)', () => {
         .rejects
         .toThrow('Refresh token đã bị thu hồi');
     });
+
+    test('AUTH-10b: Ném UnauthorizedError khi refreshToken không tồn tại trong DB', async () => {
+      mockTokenService.findRefreshToken.mockResolvedValue(null);
+
+      await expect(authService.refreshAccessToken('missing_token'))
+        .rejects
+        .toThrow(UnauthorizedError);
+    });
   });
 
   describe('Method: resetPassword', () => {
@@ -314,6 +332,205 @@ describe('AuthService - Unit Tests (Core Logic)', () => {
         .toThrow(BadRequestError);
 
       expect(mockUserRepository.update).not.toHaveBeenCalled();
+    });
+
+    test('AUTH-13: Ném NotFoundError khi không tìm thấy user theo email từ resetToken', async () => {
+      mockRedis.get.mockResolvedValue('missing@example.com');
+      mockHashPassword.mockResolvedValue('new_hashed_pwd');
+      mockUserRepository.findByEmail.mockResolvedValue(null);
+
+      await expect(authService.resetPassword('valid_reset_token', 'NewSecret123'))
+        .rejects
+        .toThrow('Người dùng không tồn tại');
+    });
+  });
+
+  describe('Method: logout', () => {
+    test('AUTH-14: Đăng xuất thành công và thu hồi refreshToken', async () => {
+      mockTokenService.findRefreshToken.mockResolvedValue({ token: 'valid_refresh' });
+
+      const result = await authService.logout('valid_refresh');
+
+      expect(result).toBe(true);
+      expect(mockTokenService.verifyRefreshToken).toHaveBeenCalledWith('valid_refresh');
+      expect(mockTokenService.revokeRefreshToken).toHaveBeenCalledWith('valid_refresh');
+    });
+
+    test('AUTH-15: Ném UnauthorizedError khi refreshToken không tồn tại trong DB', async () => {
+      mockTokenService.findRefreshToken.mockResolvedValue(null);
+
+      await expect(authService.logout('invalid_refresh'))
+        .rejects
+        .toThrow(UnauthorizedError);
+    });
+  });
+
+  describe('Method: forgotPassword', () => {
+    test('AUTH-16: Gửi OTP quên mật khẩu thành công khi email tồn tại', async () => {
+      mockUserRepository.findByEmail.mockResolvedValue({ id: 'user-123', email: 'user@example.com' });
+
+      const result = await authService.forgotPassword('  USER@Example.com ');
+
+      expect(result).toBe(true);
+      expect(mockUserRepository.findByEmail).toHaveBeenCalledWith('user@example.com');
+      expect(mockEmailService.sendOTP).toHaveBeenCalledWith('forgot-password', 'user@example.com');
+    });
+
+    test('AUTH-17: Ném NotFoundError khi email không tồn tại', async () => {
+      mockUserRepository.findByEmail.mockResolvedValue(null);
+
+      await expect(authService.forgotPassword('notfound@example.com'))
+        .rejects
+        .toThrow('Người dùng không tồn tại');
+    });
+  });
+
+  describe('Method: oauthLogin', () => {
+    const baseProfile = {
+      providerUserId: 'google-uid-1',
+      email: 'oauth@example.com',
+      fullName: 'OAuth User',
+      avatar: 'https://example.com/avatar.png',
+      isEmailVerified: true,
+    };
+
+    beforeEach(() => {
+      mockOAuthStrategy.name = 'GOOGLE';
+      mockOAuthStrategy.verifyToken.mockResolvedValue(baseProfile);
+      mockTokenService.generateAccessTokens.mockReturnValue('access_oauth');
+      mockTokenService.generateRefreshToken.mockReturnValue('refresh_oauth');
+    });
+
+    test('AUTH-18: Đăng nhập thành công khi đã có liên kết OAuthAccount và User', async () => {
+      mockOAuthRepository.findByProviderAndId.mockResolvedValue({
+        id: 'oa-1',
+        user: {
+          id: 'user-1',
+          email: 'oauth@example.com',
+          fullName: 'OAuth User',
+          role: 'JOB_SEEKER',
+          status: 'ACTIVE',
+        },
+      });
+
+      const result = await authService.oauthLogin({ provider: 'google', token: 'id-token', role: 'JOB_SEEKER' });
+
+      expect(result.accessToken).toBe('access_oauth');
+      expect(result.refreshToken).toBe('refresh_oauth');
+      expect(result.user.id).toBe('user-1');
+      expect(mockTokenService.saveRefreshToken).toHaveBeenCalledWith('user-1', 'refresh_oauth');
+    });
+
+    test('AUTH-19: Dọn orphan OAuthAccount, liên kết user cũ theo email và kích hoạt isVerified', async () => {
+      mockOAuthRepository.findByProviderAndId.mockResolvedValue({ id: 'oa-orphan', user: null });
+      mockUserRepository.findByEmail.mockResolvedValue({
+        id: 'user-existing',
+        email: 'oauth@example.com',
+        fullName: 'Existing User',
+        role: 'JOB_SEEKER',
+        status: 'ACTIVE',
+        isVerified: false,
+      });
+      mockUserRepository.updateVerified.mockResolvedValue({
+        id: 'user-existing',
+        email: 'oauth@example.com',
+        fullName: 'Existing User',
+        role: 'JOB_SEEKER',
+        status: 'ACTIVE',
+        isVerified: true,
+      });
+
+      const result = await authService.oauthLogin({ provider: 'google', token: 'id-token', role: 'JOB_SEEKER' });
+
+      expect(mockOAuthRepository.deleteOAuthAccount).toHaveBeenCalledWith('oa-orphan');
+      expect(mockOAuthRepository.linkOAuthAccount).toHaveBeenCalledWith({
+        userId: 'user-existing',
+        provider: 'GOOGLE',
+        providerUserId: 'google-uid-1',
+      });
+      expect(mockUserRepository.updateVerified).toHaveBeenCalledWith('user-existing', true);
+      expect(result.user.id).toBe('user-existing');
+    });
+
+    test('AUTH-20: Tạo mới User và OAuthAccount khi người dùng chưa tồn tại', async () => {
+      mockOAuthRepository.findByProviderAndId.mockResolvedValue(null);
+      mockUserRepository.findByEmail.mockResolvedValue(null);
+      mockOAuthRepository.createUserWithOAuth.mockResolvedValue({
+        id: 'user-new',
+        email: 'oauth@example.com',
+        fullName: 'OAuth User',
+        role: 'JOB_SEEKER',
+        status: 'ACTIVE',
+      });
+
+      const result = await authService.oauthLogin({ provider: 'google', token: 'id-token', role: 'JOB_SEEKER' });
+
+      expect(mockOAuthRepository.createUserWithOAuth).toHaveBeenCalled();
+      expect(result.user.id).toBe('user-new');
+    });
+
+    test('AUTH-21: Ném UnauthorizedError khi tài khoản OAuth bị BLOCKED', async () => {
+      mockOAuthRepository.findByProviderAndId.mockResolvedValue({
+        id: 'oa-1',
+        user: {
+          id: 'user-blocked',
+          email: 'oauth@example.com',
+          role: 'JOB_SEEKER',
+          status: 'BLOCKED',
+        },
+      });
+
+      await expect(authService.oauthLogin({ provider: 'google', token: 'id-token', role: 'JOB_SEEKER' }))
+        .rejects
+        .toThrow(UnauthorizedError);
+    });
+
+    test('AUTH-22: Ném ForbiddenError khi sai cổng đăng nhập (RECRUITER vs JOB_SEEKER)', async () => {
+      mockOAuthRepository.findByProviderAndId.mockResolvedValue({
+        id: 'oa-1',
+        user: {
+          id: 'user-recruiter',
+          email: 'oauth@example.com',
+          role: 'RECRUITER',
+          status: 'ACTIVE',
+        },
+      });
+
+      await expect(authService.oauthLogin({ provider: 'google', token: 'id-token', role: 'JOB_SEEKER' }))
+        .rejects
+        .toThrow('Cổng dành cho Nhà tuyển dụng');
+    });
+
+    test('AUTH-23: Ném ForbiddenError khi JOB_SEEKER đăng nhập cổng RECRUITER', async () => {
+      mockOAuthRepository.findByProviderAndId.mockResolvedValue({
+        id: 'oa-1',
+        user: {
+          id: 'user-seeker',
+          email: 'oauth@example.com',
+          role: 'JOB_SEEKER',
+          status: 'ACTIVE',
+        },
+      });
+
+      await expect(authService.oauthLogin({ provider: 'google', token: 'id-token', role: 'RECRUITER' }))
+        .rejects
+        .toThrow('Cổng dành cho Người tìm việc');
+    });
+
+    test('AUTH-24: Ném ForbiddenError khi role khác (ADMIN) đăng nhập sai cổng', async () => {
+      mockOAuthRepository.findByProviderAndId.mockResolvedValue({
+        id: 'oa-1',
+        user: {
+          id: 'user-admin',
+          email: 'oauth@example.com',
+          role: 'ADMIN',
+          status: 'ACTIVE',
+        },
+      });
+
+      await expect(authService.oauthLogin({ provider: 'google', token: 'id-token', role: 'JOB_SEEKER' }))
+        .rejects
+        .toThrow('Tài khoản không có quyền đăng nhập tại cổng này');
     });
   });
 });
