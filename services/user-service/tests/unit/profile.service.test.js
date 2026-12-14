@@ -1,9 +1,7 @@
-// Unit tests for ProfileService
-// Language: Vietnamese
+
 import { jest } from '@jest/globals';
 import fs from 'fs';
 
-// Mock dependencies (must be set before importing the service)
 jest.unstable_mockModule('../../src/repositories/profile.repository.js', () => ({
   default: {
     getInfo: jest.fn(),
@@ -20,7 +18,7 @@ jest.unstable_mockModule('../../src/services/file.service.js', () => ({
   },
 }));
 
-let ProfileService; // will be set in beforeAll
+let ProfileService;
 let mockProfileRepo;
 let mockFileService;
 
