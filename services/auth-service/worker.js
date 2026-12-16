@@ -1,12 +1,27 @@
 import 'dotenv/config';
+import { createServer } from 'node:http';
+import redis from './src/config/redis.js';
 import prisma from './src/config/prisma.js';
 import emailWorker from './src/jobs/email.worker.js';
 
 console.log('[Worker-Service] Đang khởi động tiến trình Background Email Worker độc lập...');
 
+let readiness;
+
 const initWorker = async () => {
   try {
     await prisma.$connect();
+    if (process.env.WORKER_HEALTH_PORT) {
+      readiness = createServer((req, res) => {
+        if (req.url !== '/ready') {
+          res.writeHead(404).end();
+          return;
+        }
+        const ready = emailWorker.isRunning() && redis.status === 'ready';
+        res.writeHead(ready ? 200 : 503).end();
+      });
+      readiness.listen(Number(process.env.WORKER_HEALTH_PORT), '127.0.0.1');
+    }
     console.log('[Worker-Service] Worker đã kết nối thành công đến cơ sở dữ liệu (Prisma)');
     console.log('[Worker-Service] Đang lắng nghe các jobs trong queue "email"...');
   } catch (error) {
@@ -18,6 +33,7 @@ const initWorker = async () => {
 initWorker();
 
 const gracefulShutdown = async () => {
+  readiness?.close();
   console.log('[Worker-Service] Đang dừng tiến trình Worker...');
   try {
     await emailWorker.close();

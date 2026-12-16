@@ -124,7 +124,7 @@ describe('CompanyService Unit Tests', () => {
 
       expect(result.pagination.total).toBe(1);
       expect(result.data).toHaveLength(1);
-      expect(result.data[0].environmentImages).toBeUndefined(); // Không trả mảng environmentImages trong danh sách
+      expect(result.data[0].environmentImages).toEqual([]);
       expect(mockCompanyRepository.findAndCountAll).toHaveBeenCalled();
     });
   });

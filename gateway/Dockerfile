@@ -5,14 +5,19 @@ FROM node:22-alpine AS builder
 WORKDIR /app
 
 COPY gateway/package*.json ./gateway/
-RUN cd gateway && npm ci
+RUN npm ci --prefix gateway --omit=dev
 
-COPY gateway/ ./gateway/
+COPY gateway/server.js ./gateway/
+COPY gateway/src/ ./gateway/src/
 
 # ==========================================
 # Production Runtime Stage (Non-root user)
 # ==========================================
 FROM node:22-alpine AS runner
+# Runtime and migrations invoke node directly.
+RUN rm -rf /usr/local/lib/node_modules /usr/local/share/.cache/yarn \
+    && rm -f /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack /usr/local/bin/yarn /usr/local/bin/yarnpkg \
+    && rm -rf /opt/yarn-v*
 WORKDIR /app/gateway
 ENV NODE_ENV=production
 

@@ -14,11 +14,16 @@
     "db:migrate": "prisma migrate dev",
     "test": "node --experimental-vm-modules node_modules/jest/bin/jest.js --detectOpenHandles --forceExit --runInBand",
     "test:unit": "node --experimental-vm-modules node_modules/jest/bin/jest.js tests/unit --detectOpenHandles --forceExit",
-    "test:integration": "node --experimental-vm-modules node_modules/jest/bin/jest.js tests/integration --detectOpenHandles --forceExit --runInBand"
+    "test:integration": "node --experimental-vm-modules node_modules/jest/bin/jest.js tests/integration --detectOpenHandles --forceExit --runInBand",
+    "test:ci": "node --require ../../scripts/test-env.cjs --experimental-vm-modules node_modules/jest/bin/jest.js --ci --runInBand --json --outputFile=coverage/test-results.json",
+    "test:coverage": "npm run test:ci -- --coverage",
+    "db:validate": "prisma validate",
+    "db:deploy": "prisma migrate deploy",
+    "pretest:ci": "node -e \"require('node:fs').mkdirSync('coverage', { recursive: true })\""
   },
   "dependencies": {
-    "@prisma/adapter-pg": "^7.10.0",
-    "@prisma/client": "^7.10.0",
+    "@prisma/adapter-pg": "7.10.1",
+    "@prisma/client": "7.10.1",
     "amqplib": "^2.2.0",
     "body-parser": "^2.3.0",
     "cookie-parser": "^1.4.7",
@@ -27,6 +32,7 @@
     "express": "^5.2.1",
     "jsonwebtoken": "^9.0.3",
     "pg": "^8.23.1",
+    "prisma": "7.10.1",
     "shared": "file:../../shared",
     "socket.io": "^4.8.1",
     "zod": "^4.6.5"
@@ -34,8 +40,10 @@
   "devDependencies": {
     "jest": "^30.5.2",
     "nodemon": "^3.1.14",
-    "prisma": "^7.10.0",
     "socket.io-client": "^4.8.1",
     "supertest": "^7.3.1"
+  },
+  "overrides": {
+    "effect": "3.22.1"
   }
 }

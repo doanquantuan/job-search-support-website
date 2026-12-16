@@ -23,6 +23,7 @@ RUN npm run build
 # Production Web Server (Nginx Alpine)
 # ==========================================
 FROM nginx:alpine AS runner
+RUN apk upgrade --no-cache busybox busybox-binsh ssl_client
 
 COPY --from=builder /app/dist /usr/share/nginx/html
 COPY frontend/nginx.conf /etc/nginx/conf.d/default.conf

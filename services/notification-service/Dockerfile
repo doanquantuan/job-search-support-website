@@ -2,6 +2,7 @@
 # Multi-stage Dockerfile: Notification Service
 # ==========================================
 FROM node:22-alpine AS builder
+RUN apk add --no-cache openssl
 WORKDIR /app
 
 COPY shared/package*.json ./shared/
@@ -11,10 +12,17 @@ COPY services/notification-service/package*.json ./services/notification-service
 RUN cd services/notification-service && npm ci
 
 COPY shared/ ./shared/
-COPY services/notification-service/ ./services/notification-service/
-RUN cd services/notification-service && npm run db:generate --if-present
+COPY services/notification-service/server.js services/notification-service/prisma.config.ts ./services/notification-service/
+COPY services/notification-service/src/ ./services/notification-service/src/
+COPY services/notification-service/prisma/ ./services/notification-service/prisma/
+RUN cd services/notification-service && npm run db:generate && npm prune --omit=dev
 
 FROM node:22-alpine AS runner
+# Runtime and migrations invoke node directly.
+RUN rm -rf /usr/local/lib/node_modules /usr/local/share/.cache/yarn \
+    && rm -f /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack /usr/local/bin/yarn /usr/local/bin/yarnpkg \
+    && rm -rf /opt/yarn-v*
+RUN apk add --no-cache openssl
 WORKDIR /app
 ENV NODE_ENV=production
 
