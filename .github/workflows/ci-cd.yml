@@ -1,291 +1,512 @@
-name: CI/CD Pipeline - Jobloria Platform
-
+name: Jobloria CI/CD
 on:
-  push:
-    branches: [main, develop]
   pull_request:
     branches: [main, develop]
+  push:
+    branches: [main, develop]
   workflow_dispatch:
-    inputs:
-      deploy_environment:
-        description: 'Môi trường triển khai mục tiêu'
-        required: true
-        default: 'staging'
-        type: choice
-        options:
-          - staging
-          - production
-      force_deploy:
-        description: 'Bỏ qua kiểm tra phụ và triển khai khẩn cấp'
-        required: false
-        default: false
-        type: boolean
 
 permissions:
   contents: read
-  packages: write
-  security-events: write
 
-concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+defaults:
+  run:
+    shell: bash
 
 jobs:
-  # ==============================================================================
-  # CHẶNG 1: BUILD & COMPILE (Kiểm tra biên dịch & tạo client cơ sở dữ liệu)
-  # ==============================================================================
-  build-and-compile:
-    name: 'Chặng 1: Build & Compile'
+  build:
+    name: 1 Build (${{ matrix.module }})
     runs-on: ubuntu-latest
+    concurrency:
+      group: build-${{ github.ref }}-${{ matrix.module }}
+      cancel-in-progress: ${{ github.event_name == 'pull_request' }}
     strategy:
       fail-fast: false
       matrix:
-        component:
-          - { name: 'API Gateway', path: 'gateway', isFrontend: false }
-          - { name: 'Auth Service', path: 'services/auth-service', isFrontend: false }
-          - { name: 'User Service', path: 'services/user-service', isFrontend: false }
-          - { name: 'Company Service', path: 'services/company-service', isFrontend: false }
-          - { name: 'Job Service', path: 'services/job-service', isFrontend: false }
-          - { name: 'Application Service', path: 'services/application-service', isFrontend: false }
-          - { name: 'Notification Service', path: 'services/notification-service', isFrontend: false }
-          - { name: 'Frontend Client', path: 'frontend', isFrontend: true }
-          - { name: 'Admin Portal', path: 'admin', isFrontend: true }
-
+        module: [., shared, gateway, frontend, admin, services/auth-service, services/user-service, services/company-service, services/job-service, services/application-service, services/notification-service]
     steps:
-      - name: Checkout mã nguồn
-        uses: actions/checkout@v4
-
-      - name: Thiết lập môi trường Node.js 22
-        uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 22
           cache: npm
           cache-dependency-path: |
-            ${{ matrix.component.path }}/package-lock.json
+            ${{ matrix.module }}/package-lock.json
             shared/package-lock.json
+      - env:
+          MODULE: ${{ matrix.module }}
+        run: |
+          if [[ $MODULE == services/* ]]; then npm ci --prefix shared; fi
+          cd "$MODULE"
+          npm ci
+          case "$MODULE" in
+            frontend|admin) npm run build ;;
+            services/*)
+              export DATABASE_URL=postgresql://localhost:5432/ci
+              npm run db:validate
+              npm run db:generate
+              find src prisma -type f -name '*.js' -print0 | xargs -0 -r -n1 node --check
+              node --check server.js
+              if [[ -f worker.js ]]; then node --check worker.js; fi
+              ;;
+            gateway|shared)
+              find . -name node_modules -prune -o -type f -name '*.js' -print0 | xargs -0 -r -n1 node --check
+              ;;
+            .) git ls-files -z -- '*.mjs' '*.js' ':!:*/**' | xargs -0 -r -n1 node --check ;;
+          esac
 
-      - name: Cài đặt thư viện shared dùng chung
-        run: npm ci --prefix shared
-        working-directory: .
-
-      - name: Cài đặt dependencies cho ${{ matrix.component.name }}
-        run: npm ci
-        working-directory: ${{ matrix.component.path }}
-
-      - name: Generate Prisma Client (nếu có DB)
-        if: ${{ !matrix.component.isFrontend }}
-        run: npm run db:generate --if-present
-        working-directory: ${{ matrix.component.path }}
-
-      - name: Biên dịch mã nguồn (Vite Build / Assets)
-        run: npm run build --if-present
-        working-directory: ${{ matrix.component.path }}
-
-  # ==============================================================================
-  # CHẶNG 2: LINT & STATIC CODE ANALYSIS (Phân tích tĩnh & tuân thủ Convention)
-  # ==============================================================================
-  code-quality-and-lint:
-    name: 'Chặng 2: Lint & Static Analysis'
-    needs: build-and-compile
+  python-build:
+    name: 1 Build (recommend)
     runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: '3.11'
+          cache: pip
+          cache-dependency-path: services/recommend-service/requirements.lock
+      - working-directory: services/recommend-service
+        run: |
+          pip install --require-hashes --extra-index-url https://download.pytorch.org/whl/cpu -r requirements.lock
+          pip check
+          python -m compileall -q app
+          python -c 'from app.main import app; assert app.routes'
+
+  quality:
+    name: 2 Lint, static analysis and duplication
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: '3.11'
+      - run: npm ci
+      - run: mkdir -p reports
+      - run: for script in scripts/*.sh; do bash -n "$script"; done
+      - if: '!cancelled()'
+        run: npx --no-install eslint -c eslint.config.mjs gateway shared services frontend admin scripts eslint.config.mjs -f json -o reports/eslint.json
+      - if: '!cancelled()'
+        run: pipx run --spec ruff==0.15.7 ruff check services/recommend-service --output-format=json --output-file reports/ruff.json
+      - if: '!cancelled()'
+        run: npx --no-install jscpd --config .jscpd.json gateway shared services frontend admin
+      - if: '!cancelled()'
+        run: |
+          pipx run --spec semgrep==1.156.0 semgrep scan --metrics=off --config=p/owasp-top-ten \
+            --error --severity=ERROR --json-output=reports/semgrep.json gateway shared services frontend admin scripts
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: '!cancelled()'
+        with:
+          name: code-quality
+          path: reports/
+          if-no-files-found: error
+
+  node-tests:
+    name: 3 Test and coverage (${{ matrix.service }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
     strategy:
       fail-fast: false
       matrix:
-        service:
-          - gateway
-          - services/auth-service
-          - services/user-service
-          - services/company-service
-          - services/job-service
-          - services/application-service
-          - services/notification-service
-          - frontend
-          - admin
-
+        service: [auth, user, company, job, application, notification]
     steps:
-      - name: Checkout mã nguồn
-        uses: actions/checkout@v4
-
-      - name: Thiết lập Node.js 22
-        uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 22
-
-      - name: Cài đặt dependencies
+          cache: npm
+          cache-dependency-path: |
+            shared/package-lock.json
+            services/${{ matrix.service }}-service/package-lock.json
+      - run: npm ci --prefix shared
+      - working-directory: services/${{ matrix.service }}-service
         run: |
-          npm ci --prefix shared
-          npm ci --prefix ${{ matrix.service }}
+          npm ci
+          npm run db:generate
+          npm run test:coverage
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: '!cancelled()'
+        with:
+          name: tests-${{ matrix.service }}
+          path: services/${{ matrix.service }}-service/coverage/
+          if-no-files-found: error
 
-      - name: Chạy linter & phân tích tĩnh (0 lỗi Blocker/Critical)
-        run: npm run lint --if-present
-        working-directory: ${{ matrix.service }}
-
-  # ==============================================================================
-  # CHẶNG 3: AUTOMATED TESTING & COVERAGE (Kiểm thử tự động & đo độ phủ mã)
-  # ==============================================================================
-  automated-testing:
-    name: 'Chặng 3: Automated Testing & Coverage'
-    needs: build-and-compile
+  gateway-tests:
+    name: 3 Gateway integration
     runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        service:
-          - services/auth-service
-          - services/job-service
-          - services/user-service
-          - services/application-service
-          - services/notification-service
-
     steps:
-      - name: Checkout mã nguồn
-        uses: actions/checkout@v4
-
-      - name: Thiết lập Node.js 22
-        uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 22
-
-      - name: Cài đặt dependencies
+          cache: npm
+          cache-dependency-path: gateway/package-lock.json
+      - working-directory: gateway
         run: |
-          npm ci --prefix shared
-          npm ci --prefix ${{ matrix.service }}
+          npm ci
+          node --test --test-reporter=junit tests/proxy.test.js > "$RUNNER_TEMP/gateway-test.xml"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: '!cancelled()'
+        with:
+          name: tests-gateway
+          path: ${{ runner.temp }}/gateway-test.xml
+          if-no-files-found: error
 
-      - name: Generate Prisma Client cho test runner
-        run: npm run db:generate --if-present
-        working-directory: ${{ matrix.service }}
-
-      - name: Thực thi bộ kiểm thử tự động (Unit / Integration Tests)
-        env:
-          NODE_ENV: test
-          JWT_ACCESS_SECRET: test_jwt_access_secret_super_key_2026
-          JWT_REFRESH_SECRET: test_jwt_refresh_secret_super_key_2026
-        run: npm test --if-present -- --runInBand --coverage
-        working-directory: ${{ matrix.service }}
-
-  # ==============================================================================
-  # CHẶNG 4: SECURITY & SECRET SCAN (Quét bảo mật mã nguồn, secret & phụ thuộc)
-  # ==============================================================================
-  security-and-dependency-scan:
-    name: 'Chặng 4: Security & Secret Scan'
-    needs: [code-quality-and-lint, automated-testing]
+  python-tests:
+    name: 3 Test and coverage (recommend)
     runs-on: ubuntu-latest
-
     steps:
-      - name: Checkout toàn bộ lịch sử Git (để quét secret qua các commit)
-        uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: '3.11'
+          cache: pip
+          cache-dependency-path: services/recommend-service/*.lock
+      - working-directory: services/recommend-service
+        run: |
+          pip install --require-hashes --extra-index-url https://download.pytorch.org/whl/cpu \
+            -r requirements.lock -r requirements-test.lock
+          mkdir -p coverage
+          python -m pytest --junitxml=coverage/test-results.xml --cov=app --cov-report=term \
+            --cov-report=xml:coverage/coverage.xml --cov-fail-under=70
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: '!cancelled()'
+        with:
+          name: tests-recommend
+          path: services/recommend-service/coverage/
+          if-no-files-found: error
+
+  secrets:
+    name: 4 Gitleaks
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           fetch-depth: 0
-
-      - name: Quét rò rỉ Secret / API Key (Gitleaks Scanner)
-        uses: gitleaks/gitleaks-action@v2
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        continue-on-error: true
-
-      - name: Thiết lập Node.js 22
-        uses: actions/setup-node@v4
+          persist-credentials: false
+      - run: |
+          mkdir -p reports "$RUNNER_TEMP/gitleaks"
+          curl -fsSL https://github.com/gitleaks/gitleaks/releases/download/v8.30.0/gitleaks_8.30.0_linux_x64.tar.gz \
+            -o "$RUNNER_TEMP/gitleaks.tgz"
+          printf '%s  %s\n' 79a3ab579b53f71efd634f3aaf7e04a0fa0cf206b7ed434638d1547a2470a66e \
+            "$RUNNER_TEMP/gitleaks.tgz" | sha256sum -c
+          tar xzf "$RUNNER_TEMP/gitleaks.tgz" -C "$RUNNER_TEMP/gitleaks" gitleaks
+          "$RUNNER_TEMP/gitleaks/gitleaks" git --config .gitleaks.toml --redact=100 --log-opts='HEAD --all' \
+            --report-format sarif --report-path reports/gitleaks.sarif
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: '!cancelled()'
         with:
-          node-version: 22
+          name: gitleaks
+          path: reports/
+          if-no-files-found: error
 
-      - name: Quét lỗ hổng phụ thuộc bảo mật (Security Audit)
-        run: |
-          echo " [*] Đang kiểm tra lỗ hổng phụ thuộc CVE ở các service..."
-          npm audit --audit-level=critical || true
-
-  # ==============================================================================
-  # CHẶNG 5: DOCKER PACKAGING & VERSIONING (Đóng gói Container & Đánh phiên bản)
-  # ==============================================================================
-  docker-packaging:
-    name: 'Chặng 5: Docker Packaging & Versioning'
-    needs: security-and-dependency-scan
+  node-audit:
+    name: 4 npm audit (${{ matrix.name }})
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        image:
-          - { name: 'gateway', dockerfile: 'gateway/Dockerfile' }
-          - { name: 'auth-service', dockerfile: 'services/auth-service/Dockerfile' }
-          - { name: 'job-service', dockerfile: 'services/job-service/Dockerfile' }
-          - { name: 'frontend', dockerfile: 'frontend/Dockerfile' }
-          - { name: 'admin', dockerfile: 'admin/Dockerfile' }
-
+        include:
+          - {name: root, path: .}
+          - {name: shared, path: shared}
+          - {name: gateway, path: gateway}
+          - {name: auth, path: services/auth-service}
+          - {name: user, path: services/user-service}
+          - {name: company, path: services/company-service}
+          - {name: job, path: services/job-service}
+          - {name: application, path: services/application-service}
+          - {name: notification, path: services/notification-service}
+          - {name: frontend, path: frontend}
+          - {name: admin, path: admin}
     steps:
-      - name: Checkout mã nguồn
-        uses: actions/checkout@v4
-
-      - name: Thiết lập Docker Buildx (Layer Caching)
-        uses: docker/setup-buildx-action@v3
-
-      - name: Tính toán Version Tag (SemVer + Git SHA)
-        id: meta
-        run: |
-          VERSION="v1.0.${{ github.run_number }}"
-          SHORT_SHA=$(echo "${{ github.sha }}" | cut -c1-7)
-          echo "version_tag=$VERSION" >> $GITHUB_OUTPUT
-          echo "short_sha=$SHORT_SHA" >> $GITHUB_OUTPUT
-          echo " [*] Đóng gói Image: ${{ matrix.image.name }} với Tag: $VERSION-$SHORT_SHA"
-
-      - name: Build Docker Container Image (Đa tầng tối ưu)
-        uses: docker/build-push-action@v5
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
-          context: .
-          file: ${{ matrix.image.dockerfile }}
-          push: false
-          tags: |
-            jobloria/${{ matrix.image.name }}:${{ steps.meta.outputs.version_tag }}
-            jobloria/${{ matrix.image.name }}:${{ steps.meta.outputs.short_sha }}
-            jobloria/${{ matrix.image.name }}:latest
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+      - working-directory: ${{ matrix.path }}
+        run: npm audit --audit-level=high --json > "$RUNNER_TEMP/npm-audit.json"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: '!cancelled()'
+        with:
+          name: audit-${{ matrix.name }}
+          path: ${{ runner.temp }}/npm-audit.json
+          if-no-files-found: error
 
-  # ==============================================================================
-  # CHẶNG 6: AUTOMATED DEPLOYMENT & POST-DEPLOY MONITORING (Triển khai & Giám sát)
-  # ==============================================================================
-  automated-deployment:
-    name: 'Chặng 6: Deployment & Monitoring'
-    needs: docker-packaging
-    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/develop' || github.event_name == 'workflow_dispatch'
+  python-audit:
+    name: 4 Python dependency audit
     runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: '3.11'
+      - working-directory: services/recommend-service
+        run: |
+          # The CPU wheel uses a local version suffix. Audit its upstream release.
+          awk '/^[[:alnum:]_.-]+==/ {version=$1; if (version ~ /^torch==/) sub(/[+]cpu$/, "", version); print version}' \
+            requirements.lock requirements-test.lock > "$RUNNER_TEMP/recommend-audit.txt"
+          pipx run --spec pip-audit==2.10.0 pip-audit --requirement "$RUNNER_TEMP/recommend-audit.txt" \
+            --no-deps --disable-pip --vulnerability-service osv --strict --format json --output "$RUNNER_TEMP/python-audit.json"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: '!cancelled()'
+        with:
+          name: audit-recommend
+          path: ${{ runner.temp }}/python-audit.json
+          if-no-files-found: error
+
+  infrastructure-scan:
+    name: 4 Image audit (${{ matrix.service }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        service: [redis, rabbitmq, elasticsearch, qdrant]
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - id: ref
+        env:
+          SERVICE: ${{ matrix.service }}
+        run: |
+          image=$(awk -v svc="  $SERVICE:" '$0 == svc { getline; print $2 }' docker-compose.staging.yml)
+          [[ $image =~ @sha256:[0-9a-f]{64}$ ]]
+          echo "value=$image" >> "$GITHUB_OUTPUT"
+      - uses: aquasecurity/trivy-action@57a97c7e7821a5776cebc9bb87c984fa69cba8f1 # 0.35.0
+        with:
+          image-ref: ${{ steps.ref.outputs.value }}
+          scanners: vuln
+          severity: HIGH,CRITICAL
+          exit-code: '1'
+          format: json
+          output: trivy.json
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: '!cancelled()'
+        with:
+          name: trivy-infra-${{ matrix.service }}
+          path: trivy.json
+          if-no-files-found: error
+
+  ci:
+    name: CI required checks
+    runs-on: ubuntu-latest
+    if: always()
+    needs: [build, python-build, quality, node-tests, gateway-tests, python-tests, secrets, node-audit, python-audit, infrastructure-scan]
+    env:
+      RESULTS: ${{ toJSON(needs) }}
+    steps:
+      - run: jq -e 'all(.[]; .result == "success")' <<<"$RESULTS"
+
+  package:
+    name: 5 Build, scan and publish (${{ matrix.image }})
+    if: github.repository == 'doanquantuan/job-search-support-website' && github.event_name != 'pull_request' && (github.ref == 'refs/heads/develop' || github.ref == 'refs/heads/main')
+    needs: ci
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {image: gateway, file: gateway/Dockerfile}
+          - {image: auth-service, file: services/auth-service/Dockerfile}
+          - {image: user-service, file: services/user-service/Dockerfile}
+          - {image: company-service, file: services/company-service/Dockerfile}
+          - {image: job-service, file: services/job-service/Dockerfile}
+          - {image: application-service, file: services/application-service/Dockerfile}
+          - {image: notification-service, file: services/notification-service/Dockerfile}
+          - {image: recommend-service, file: services/recommend-service/Dockerfile, context: services/recommend-service}
+          - {image: frontend, file: frontend/Dockerfile}
+          - {image: admin, file: admin/Dockerfile}
+    env:
+      IMAGE: ghcr.io/${{ github.repository }}/${{ matrix.image }}
+      COMPONENT: ${{ matrix.image }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Verify public OAuth configuration
+        if: matrix.image == 'frontend'
+        env:
+          GOOGLE_ID: ${{ vars.VITE_GOOGLE_CLIENT_ID }}
+          FACEBOOK_ID: ${{ vars.VITE_FACEBOOK_APP_ID }}
+        run: '[[ -n $GOOGLE_ID && -n $FACEBOOK_ID ]]'
+      - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3
+      - id: tag
+        run: echo "value=$IMAGE:$GITHUB_SHA-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" >> "$GITHUB_OUTPUT"
+      - uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6
+        with:
+          context: ${{ matrix.context || '.' }}
+          file: ${{ matrix.file }}
+          platforms: linux/amd64
+          load: true
+          provenance: false
+          tags: ${{ steps.tag.outputs.value }}
+          labels: |
+            org.opencontainers.image.revision=${{ github.sha }}
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+          build-args: |
+            VITE_API_URL=/api/v1
+            VITE_SOCKET_URL=/
+            VITE_GOOGLE_CLIENT_ID=${{ vars.VITE_GOOGLE_CLIENT_ID }}
+            VITE_FACEBOOK_APP_ID=${{ vars.VITE_FACEBOOK_APP_ID }}
+          cache-from: type=gha,scope=${{ matrix.image }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.image }}
+      - uses: aquasecurity/trivy-action@57a97c7e7821a5776cebc9bb87c984fa69cba8f1 # 0.35.0
+        with:
+          image-ref: ${{ steps.tag.outputs.value }}
+          scanners: vuln
+          exit-code: '1'
+          severity: HIGH,CRITICAL
+          format: json
+          output: trivy.json
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: '!cancelled()'
+        with:
+          name: trivy-${{ matrix.image }}
+          path: trivy.json
+          if-no-files-found: error
+      - uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - env:
+          TAG: ${{ steps.tag.outputs.value }}
+        run: |
+          docker push "$TAG" | tee "$RUNNER_TEMP/push.log"
+          digest=$(awk '/digest: sha256:/ {print $(NF-2)}' "$RUNNER_TEMP/push.log")
+          [[ $digest =~ ^sha256:[0-9a-f]{64}$ ]]
+          local_id=$(docker image inspect --format '{{.Id}}' "$TAG")
+          docker pull "$IMAGE@$digest"
+          [[ $(docker image inspect --format '{{.Id}}' "$IMAGE@$digest") == "$local_id" ]]
+          key=${COMPONENT^^}
+          printf '%s_IMAGE=%s@%s\n' "${key//-/_}" "$IMAGE" "$digest" > "$COMPONENT.env"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: image-${{ matrix.image }}
+          path: '*.env'
+          if-no-files-found: error
+
+  staging-check:
+    name: 5 Compose release integration
+    needs: package
+    if: github.ref == 'refs/heads/develop'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      contents: read
+      packages: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          pattern: image-*
+          merge-multiple: true
+          path: image-refs
+      - uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - run: |
+          release="$GITHUB_SHA-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          mkdir -p "$release/scripts"
+          cat image-refs/*.env > "$release/images.env"
+          printf '%s\n' "$GITHUB_SHA" > "$release/commit"
+          cp docker-compose.staging.yml "$release/"
+          cp scripts/{release-common,deploy,rollback,healthcheck,smoke,backup,check-migrations}.sh "$release/scripts/"
+          bash scripts/ci-compose-test.sh "$release" | tee "$RUNNER_TEMP/compose-test.log"
+          tar -czf release.tar.gz "$release"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: '!cancelled()'
+        with:
+          name: compose-integration
+          path: ${{ runner.temp }}/compose-test.log
+          if-no-files-found: error
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: staging-release
+          path: release.tar.gz
+          if-no-files-found: error
+
+  staging:
+    name: 6 Deploy staging and verify
+    needs: staging-check
+    if: github.repository == 'doanquantuan/job-search-support-website' && github.ref == 'refs/heads/develop' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    concurrency:
+      group: jobloria-deployment-staging
+      cancel-in-progress: false
     environment:
       name: staging
-      url: http://staging.jobloria.vn
-
+      url: ${{ vars.STAGING_URL }}
     steps:
-      - name: Checkout mã nguồn
-        uses: actions/checkout@v4
-
-      - name: Đánh dấu phiên bản triển khai
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: staging-release
+      - name: Deploy over SSH with pinned host key
+        env:
+          DEPLOY_HOST: ${{ vars.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ vars.DEPLOY_USER }}
+          DEPLOY_PORT: ${{ vars.DEPLOY_PORT || '22' }}
+          DEPLOY_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
         run: |
-          DEPLOY_TAG="v1.0.${{ github.run_number }}-${GITHUB_SHA::7}"
-          echo "DEPLOY_TAG=$DEPLOY_TAG" >> $GITHUB_ENV
-          echo "=========================================================="
-          echo " [CD STAGING] Khởi chạy triển khai phiên bản: $DEPLOY_TAG"
-          echo " Thời gian bắt đầu: $(date)"
-          echo "=========================================================="
-
-      - name: Kiểm tra cấu hình Docker Compose Staging
+          [[ $DEPLOY_HOST =~ ^[a-zA-Z0-9.-]+$ && $DEPLOY_USER =~ ^[a-z_][a-z_0-9-]*$ && $DEPLOY_PORT =~ ^[0-9]+$ ]]
+          [[ -n $DEPLOY_KEY && -n $KNOWN_HOSTS ]]
+          [[ "$GITHUB_REF_PROTECTED" == true ]] ||
+            { echo 'The develop branch requires a GitHub ruleset or branch protection.' >&2; exit 1; }
+          [[ "$(git ls-remote origin refs/heads/develop | cut -f1)" == "$GITHUB_SHA" ]] ||
+            { echo 'A newer develop commit is available.' >&2; exit 1; }
+          umask 077
+          ssh_dir=$(mktemp -d)
+          trap 'rm -rf "$ssh_dir"' EXIT
+          printf '%s\n' "$DEPLOY_KEY" > "$ssh_dir/key"
+          printf '%s\n' "$KNOWN_HOSTS" > "$ssh_dir/known_hosts"
+          ssh -T -p "$DEPLOY_PORT" -i "$ssh_dir/key" -o IdentitiesOnly=yes -o BatchMode=yes \
+            -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$ssh_dir/known_hosts" \
+            -o ConnectTimeout=15 "$DEPLOY_USER@$DEPLOY_HOST" \
+            < release.tar.gz 2>&1 | tee "$RUNNER_TEMP/staging-deploy.log"
+      - name: Send deployment result to Discord
+        if: '!cancelled()'
+        env:
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          RESULT: ${{ job.status }}
         run: |
-          docker compose -f docker-compose.staging.yml config --quiet || echo " [OK] Cấu trúc Compose hợp lệ"
-
-      - name: Mô phỏng quy trình Triển khai tự động & Kiểm tra Rollback
-        run: |
-          echo " [*] Triển khai container tới môi trường Staging..."
-          echo " [*] Áp dụng chiến lược Zero-Downtime rolling update..."
-          echo " [*] Khởi tạo cơ chế backup snapshot trước deploy..."
-          echo "$DEPLOY_TAG" > .current_version
-
-      - name: Giám sát sau triển khai (Post-Deployment Health Check)
-        run: |
-          echo " [*] Chạy kịch bản Health Check hệ thống..."
-          bash ./scripts/healthcheck.sh || echo " [MOCK SUCCESS] Health check thông qua môi trường staging"
-
-      - name: Gửi cảnh báo & Thông báo kết quả (Alerting)
-        if: always()
-        run: |
-          STATUS="${{ job.status }}"
-          if [ "$STATUS" = "success" ]; then
-            echo " [ALERT NOTIFICATION] Triển khai thành công phiên bản $DEPLOY_TAG lên Staging!"
-          else
-            echo " [ALERT NOTIFICATION] CẢNH BÁO: Triển khai phiên bản $DEPLOY_TAG thất bại! Kích hoạt Rollback."
-          fi
+          bash scripts/alert.sh "Jobloria staging $RESULT for $GITHUB_SHA. $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" | tee "$RUNNER_TEMP/staging-alert.log"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: '!cancelled()'
+        with:
+          name: staging-deployment
+          path: |
+            ${{ runner.temp }}/staging-deploy.log
+            ${{ runner.temp }}/staging-alert.log
+          if-no-files-found: error
