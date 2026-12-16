@@ -1,42 +1,25 @@
-#!/bin/bash
-# ==============================================================================
-# ROLLBACK SCRIPT: KHÔI PHỤC PHIÊN BẢN ỔN ĐỊNH GẦN NHẤT
-# Tiêu chuẩn Rubric TC2.6: Cơ chế rollback tự động và đánh phiên bản an toàn
-# ==============================================================================
+#!/usr/bin/env bash
+set -Eeuo pipefail
+source "$(dirname "$0")/release-common.sh"
+init_state
+lock_release
 
-set -e
-
-COMPOSE_FILE=${COMPOSE_FILE:-"docker-compose.staging.yml"}
-PREVIOUS_VERSION_FILE=".last_stable_version"
-
-echo "=========================================================="
-echo " [ROLLBACK] BẮT ĐẦU TIẾN TRÌNH ROLLBACK HỆ THỐNG"
-echo " Thời gian: $(date)"
-echo "=========================================================="
-
-if [ -f "$PREVIOUS_VERSION_FILE" ]; then
-  TARGET_TAG=$(cat "$PREVIOUS_VERSION_FILE")
-  echo " [*] Tìm thấy phiên bản ổn định trước đó: $TARGET_TAG"
+current=$(active_release current)
+if [[ -f $state_dir/pending ]]; then
+  target=$current
 else
-  TARGET_TAG="previous"
-  echo " [!] Không tìm thấy $PREVIOUS_VERSION_FILE, sử dụng tag mặc định: $TARGET_TAG"
+  target=$(active_release previous)
 fi
-
-export IMAGE_TAG="$TARGET_TAG"
-
-echo " [*] Đang chuyển đổi dịch vụ về phiên bản: $TARGET_TAG..."
-docker compose -f "$COMPOSE_FILE" up -d --remove-orphans
-
-echo " [*] Chờ các container ổn định..."
-sleep 5
-
-echo " [*] Chạy kiểm tra sau rollback..."
-if bash ./scripts/healthcheck.sh; then
-  echo "=========================================================="
-  echo " [ROLLBACK SUCCESS] ĐÃ PHỤC HỒI THÀNH CÔNG VỀ PHIÊN BẢN $TARGET_TAG!"
-  echo "=========================================================="
-  exit 0
-else
-  echo " [CRITICAL] Rollback thất bại! Cần can thiệp khẩn cấp từ kỹ sư DevOps."
-  exit 1
+[[ $target =~ ^[0-9a-f]{40}-[0-9]+-[0-9]+$ ]]
+release="$state_dir/releases/$target"
+validate_release "$release"
+exec > >(tee -a "$state_dir/logs/rollback-$(date -u +%Y%m%dT%H%M%S).log") 2>&1
+recovering=0
+[[ ! -f $state_dir/pending ]] || recovering=1
+printf '%s\n' "$target" >"$state_dir/pending"
+restore_release "$release"
+evidence "$release" manual-rollback-verified
+if [[ $recovering == 0 ]]; then
+  record_active "$target" "$current"
+  rm "$state_dir/pending"
 fi

@@ -1,6 +1,14 @@
 name: jobloria-staging
 
+x-logging: &rotated-logs
+  driver: local
+  options:
+    max-size: "10m"
+    max-file: "5"
+
 networks:
+  data-network:
+    internal: true
   job-search-network:
     driver: bridge
 
@@ -8,26 +16,79 @@ volumes:
   rabbitmq_staging_data:
   redis_staging_data:
   elasticsearch_staging_data:
+  qdrant_staging_data:
+  recommend_staging_models:
 
 services:
-  # ==========================================
-  # 1. CƠ SỞ HẠ TẦNG (INFRASTRUCTURE)
-  # ==========================================
-  rabbitmq:
-    image: rabbitmq:3.13-management-alpine
-    container_name: jobloria-staging-rabbitmq
-    hostname: rabbitmq
+  qdrant:
+    image: qdrant/qdrant:v1.15.5@sha256:0fb8897412abc81d1c0430a899b9a81eb8328aa634e7242d1bc804c1fe8fe863
+    logging: *rotated-logs
     restart: unless-stopped
-    ports:
-      - "5672:5672"
-      - "15672:15672"
     environment:
-      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER:-guest}
-      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASS:-guest}
+      QDRANT__SERVICE__API_KEY: ${QDRANT_API_KEY:?Set QDRANT_API_KEY}
+    healthcheck:
+      test: ["CMD", "bash", "-ec", "exec 3<>/dev/tcp/127.0.0.1/6333; printf 'GET /readyz HTTP/1.0\\r\\n\\r\\n' >&3; read -r protocol status rest <&3; test \"$$status\" = 200"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+    volumes:
+      - qdrant_staging_data:/qdrant/storage
+    networks:
+      - data-network
+
+  recommend-service:
+    image: ${RECOMMEND_SERVICE_IMAGE:?Set RECOMMEND_SERVICE_IMAGE to a release digest}
+    logging: *rotated-logs
+    restart: unless-stopped
+    environment:
+      QDRANT_API_KEY: ${QDRANT_API_KEY:?Set QDRANT_API_KEY}
+      QDRANT_URL: http://qdrant:6333
+      USER_SERVICE_URL: http://user-service:5002
+      JOB_SERVICE_URL: http://job-service:5003
+      RABBITMQ_URL: amqp://${RABBITMQ_USER:?Set RABBITMQ_USER}:${RABBITMQ_PASS:?Set RABBITMQ_PASS}@rabbitmq:5672/
+      REDIS_URL: redis://:${REDIS_PASSWORD:?Set REDIS_PASSWORD}@redis:6379
+      HF_HOME: /models
+      OMP_NUM_THREADS: "2"
+      MKL_NUM_THREADS: "2"
+      BI_ENCODER_PATH: ${BI_ENCODER_PATH:-tuann2k5/job-bi-encoder}
+      BI_ENCODER_REVISION: ${BI_ENCODER_REVISION:-2bcde3e7f6c739b2b661be880f0f848923a7fd8d}
+      CROSS_ENCODER_REVISION: ${CROSS_ENCODER_REVISION:-a3dd596e02ec6123acdd3a92c347ea5a5c4c6454}
+      CROSS_ENCODER_PATH: ${CROSS_ENCODER_PATH:-tuann2k5/job-cross-encoder}
+    volumes:
+      - recommend_staging_models:/models
+    depends_on:
+      qdrant:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      job-service:
+        condition: service_healthy
+      user-service:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:5006/health', timeout=4)"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 180s
+    networks:
+      - job-search-network
+      - data-network
+
+  rabbitmq:
+    image: rabbitmq:3.13-management-alpine@sha256:606d8c0d6b3c18d1da9afc53bc7cdb2a8d5486df91b5a9830e9e07626c9ae281
+    hostname: rabbitmq
+    logging: *rotated-logs
+    restart: unless-stopped
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER:?Set RABBITMQ_USER}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASS:?Set RABBITMQ_PASS}
     volumes:
       - rabbitmq_staging_data:/var/lib/rabbitmq
     networks:
-      - job-search-network
+      - data-network
     healthcheck:
       test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
       interval: 5s
@@ -36,107 +97,111 @@ services:
       start_period: 15s
 
   redis:
-    image: redis:7-alpine
-    container_name: jobloria-staging-redis
+    image: redis:7-alpine@sha256:8da19c7399dca900c6822a1cf30f9d2285585e2c4b457ff4095b0f4500054d3f
     hostname: redis
+    logging: *rotated-logs
     restart: unless-stopped
-    ports:
-      - "6379:6379"
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?Set REDIS_PASSWORD}
+    command: ["sh", "-ec", "exec redis-server --appendonly yes --requirepass \"$$REDIS_PASSWORD\""]
     volumes:
       - redis_staging_data:/data
     networks:
-      - job-search-network
+      - data-network
     healthcheck:
-      test: ["CMD", "redis-cli", "ping"]
+      test: ["CMD-SHELL", "REDISCLI_AUTH=$$REDIS_PASSWORD redis-cli ping | grep -qx PONG"]
       interval: 5s
       timeout: 3s
       retries: 5
       start_period: 3s
 
   elasticsearch:
-    image: docker.elastic.co/elasticsearch/elasticsearch:8.13.4
-    container_name: jobloria-staging-elasticsearch
+    image: docker.elastic.co/elasticsearch/elasticsearch:8.13.4@sha256:dfd318b417be1356d9c7fdd6a5577c8a45553ac9d34354929a416c69c85daa9f
     hostname: elasticsearch
     extra_hosts:
       - "elasticsearch:127.0.0.1"
+    logging: *rotated-logs
     restart: unless-stopped
     environment:
       - node.name=elasticsearch
       - cluster.name=jobloria-cluster
       - discovery.type=single-node
-      - xpack.security.enabled=false
+      - xpack.security.enabled=true
+      - xpack.security.http.ssl.enabled=false
+      - xpack.security.transport.ssl.enabled=false
+      - ELASTIC_PASSWORD=${ELASTIC_PASSWORD:?Set ELASTIC_PASSWORD}
       - xpack.security.enrollment.enabled=false
       - ES_JAVA_OPTS=-Xms512m -Xmx512m
       - bootstrap.memory_lock=false
-    ports:
-      - "9200:9200"
     volumes:
       - elasticsearch_staging_data:/usr/share/elasticsearch/data
     networks:
-      - job-search-network
+      - data-network
     healthcheck:
-      test: ["CMD-SHELL", "curl -s http://localhost:9200/_cluster/health | grep -q '\"status\":\"green\"\\|\"status\":\"yellow\"'"]
+      test: ["CMD-SHELL", "curl -fsS --user \"elastic:$$ELASTIC_PASSWORD\" 'http://localhost:9200/_cluster/health?wait_for_status=yellow&timeout=3s' | grep -q '\"timed_out\":false'"]
       interval: 5s
       timeout: 5s
       retries: 10
       start_period: 20s
 
-  # ==========================================
-  # 2. CỔNG ĐIỀU HƯỚNG & BẢO MẬT (API GATEWAY)
-  # ==========================================
   gateway:
-    build:
-      context: .
-      dockerfile: gateway/Dockerfile
-    container_name: jobloria-staging-gateway
-    restart: unless-stopped
+    image: ${GATEWAY_IMAGE:?Set GATEWAY_IMAGE to a release digest}
     ports:
-      - "5000:5000"
+      - "127.0.0.1:${GATEWAY_HOST_PORT:-5000}:5000"
+    logging: *rotated-logs
+    restart: unless-stopped
     extra_hosts:
       - "host.docker.internal:host-gateway"
     environment:
       PORT: 5000
-      NODE_ENV: staging
-      CLIENT_URL: ${CLIENT_URL:-http://localhost:3000}
-      ADMIN_URL: ${ADMIN_URL:-http://localhost:3001}
+      NODE_ENV: production
+      CLIENT_URL: ${CLIENT_URL:?Set CLIENT_URL}
+      ADMIN_URL: ${ADMIN_URL:?Set ADMIN_URL}
       AUTH_SERVICE_URL: http://auth-service:5001
       USER_SERVICE_URL: http://user-service:5002
       COMPANY_SERVICE_URL: http://company-service:5004
       JOB_SERVICE_URL: http://job-service:5003
       APPLICATION_SERVICE_URL: http://application-service:5005
       NOTIFICATION_SERVICE_URL: http://notification-service:5007
-      ARCJET_ENV: development
+      RECOMMEND_SERVICE_URL: http://recommend-service:5006
+      ARCJET_KEY: ${ARCJET_KEY:-}
     depends_on:
-      - auth-service
-      - job-service
+      auth-service:
+        condition: service_healthy
+      user-service:
+        condition: service_healthy
+      company-service:
+        condition: service_healthy
+      job-service:
+        condition: service_healthy
+      application-service:
+        condition: service_healthy
+      notification-service:
+        condition: service_healthy
+      recommend-service:
+        condition: service_started
     networks:
       - job-search-network
 
-  # ==========================================
-  # 3. BACKEND MICROSERVICES
-  # ==========================================
   auth-service:
-    build:
-      context: .
-      dockerfile: services/auth-service/Dockerfile
-    container_name: jobloria-staging-auth
+    image: ${AUTH_SERVICE_IMAGE:?Set AUTH_SERVICE_IMAGE to a release digest}
+    logging: *rotated-logs
     restart: unless-stopped
-    ports:
-      - "5001:5001"
     extra_hosts:
       - "host.docker.internal:host-gateway"
     environment:
       PORT: 5001
-      NODE_ENV: staging
-      CORS_ORIGIN: "*"
-      DATABASE_URL: ${AUTH_DATABASE_URL:-postgresql://postgres:123456@host.docker.internal:5432/job_search_auth}
-      JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:-jwt_access_secret_super_secure_staging_2026}
-      JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET:-jwt_refresh_secret_super_secure_staging_2026}
-      RABBITMQ_URL: amqp://${RABBITMQ_USER:-guest}:${RABBITMQ_PASS:-guest}@rabbitmq:5672
-      REDIS_URL: redis://redis:6379
-      INTERNAL_SERVICE_KEY: ${INTERNAL_SERVICE_KEY:-job_search_internal_super_secret_key_2026}
-      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-880727329369-5m49dh6fl6cu1ocnamlhn6am5be4u4ug.apps.googleusercontent.com}
-      FACEBOOK_APP_ID: ${FACEBOOK_APP_ID:-1116586794420440}
+      NODE_ENV: production
+      CORS_ORIGIN: "${CLIENT_URL:?Set CLIENT_URL},${ADMIN_URL:?Set ADMIN_URL}"
+      DATABASE_URL: ${AUTH_DATABASE_URL:?Set AUTH_DATABASE_URL}
+      JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:?Set JWT_ACCESS_SECRET}
+      JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET:?Set JWT_REFRESH_SECRET}
+      RABBITMQ_URL: amqp://${RABBITMQ_USER:?Set RABBITMQ_USER}:${RABBITMQ_PASS:?Set RABBITMQ_PASS}@rabbitmq:5672
+      REDIS_URL: redis://:${REDIS_PASSWORD:?Set REDIS_PASSWORD}@redis:6379
+      INTERNAL_SERVICE_KEY: ${INTERNAL_SERVICE_KEY:?Set INTERNAL_SERVICE_KEY}
+      OTP_SECRET: ${OTP_SECRET:?Set OTP_SECRET}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      FACEBOOK_APP_ID: ${FACEBOOK_APP_ID:-}
     depends_on:
       rabbitmq:
         condition: service_healthy
@@ -144,23 +209,30 @@ services:
         condition: service_healthy
     networks:
       - job-search-network
+      - data-network
 
   auth-worker:
-    build:
-      context: .
-      dockerfile: services/auth-service/Dockerfile
-    container_name: jobloria-staging-auth-worker
+    image: ${AUTH_SERVICE_IMAGE:?Set AUTH_SERVICE_IMAGE to a release digest}
+    logging: *rotated-logs
     restart: unless-stopped
     command: ["node", "worker.js"]
     healthcheck:
-      disable: true
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:5091/ready').then(r => { if (!r.ok) process.exitCode = 1 })"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
     extra_hosts:
       - "host.docker.internal:host-gateway"
     environment:
-      NODE_ENV: staging
-      DATABASE_URL: ${AUTH_DATABASE_URL:-postgresql://postgres:123456@host.docker.internal:5432/job_search_auth}
-      RABBITMQ_URL: amqp://${RABBITMQ_USER:-guest}:${RABBITMQ_PASS:-guest}@rabbitmq:5672
-      REDIS_URL: redis://redis:6379
+      NODE_ENV: production
+      WORKER_HEALTH_PORT: "5091"
+      MAIL_HOST: ${MAIL_HOST:?Set MAIL_HOST}
+      MAIL_PORT: ${MAIL_PORT:-587}
+      MAIL_USER: ${MAIL_USER:?Set MAIL_USER}
+      MAIL_PASSWORD: ${MAIL_PASSWORD:?Set MAIL_PASSWORD}
+      DATABASE_URL: ${AUTH_DATABASE_URL:?Set AUTH_DATABASE_URL}
+      RABBITMQ_URL: amqp://${RABBITMQ_USER:?Set RABBITMQ_USER}:${RABBITMQ_PASS:?Set RABBITMQ_PASS}@rabbitmq:5672
+      REDIS_URL: redis://:${REDIS_PASSWORD:?Set REDIS_PASSWORD}@redis:6379
     depends_on:
       rabbitmq:
         condition: service_healthy
@@ -168,26 +240,28 @@ services:
         condition: service_healthy
     networks:
       - job-search-network
+      - data-network
 
   user-service:
-    build:
-      context: .
-      dockerfile: services/user-service/Dockerfile
-    container_name: jobloria-staging-user
+    image: ${USER_SERVICE_IMAGE:?Set USER_SERVICE_IMAGE to a release digest}
+    logging: *rotated-logs
     restart: unless-stopped
-    ports:
-      - "5002:5002"
     extra_hosts:
       - "host.docker.internal:host-gateway"
     environment:
       PORT: 5002
-      NODE_ENV: staging
-      CORS_ORIGIN: "*"
-      DATABASE_URL: ${USER_DATABASE_URL:-postgresql://postgres:123456@host.docker.internal:5432/job_search_user}
-      JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:-jwt_access_secret_super_secure_staging_2026}
-      RABBITMQ_URL: amqp://${RABBITMQ_USER:-guest}:${RABBITMQ_PASS:-guest}@rabbitmq:5672
-      REDIS_URL: redis://redis:6379
-      INTERNAL_SERVICE_KEY: ${INTERNAL_SERVICE_KEY:-job_search_internal_super_secret_key_2026}
+      NODE_ENV: production
+      CORS_ORIGIN: "${CLIENT_URL:?Set CLIENT_URL},${ADMIN_URL:?Set ADMIN_URL}"
+      DATABASE_URL: ${USER_DATABASE_URL:?Set USER_DATABASE_URL}
+      R2_ENDPOINT: ${R2_ENDPOINT:-}
+      R2_ACCESS_KEY: ${R2_ACCESS_KEY:-}
+      R2_SECRET_KEY: ${R2_SECRET_KEY:-}
+      R2_BUCKET: ${R2_BUCKET:-job-search-storage}
+      R2_PUBLIC_URL: ${R2_PUBLIC_URL:-}
+      JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:?Set JWT_ACCESS_SECRET}
+      RABBITMQ_URL: amqp://${RABBITMQ_USER:?Set RABBITMQ_USER}:${RABBITMQ_PASS:?Set RABBITMQ_PASS}@rabbitmq:5672
+      REDIS_URL: redis://:${REDIS_PASSWORD:?Set REDIS_PASSWORD}@redis:6379
+      INTERNAL_SERVICE_KEY: ${INTERNAL_SERVICE_KEY:?Set INTERNAL_SERVICE_KEY}
     depends_on:
       rabbitmq:
         condition: service_healthy
@@ -195,54 +269,56 @@ services:
         condition: service_healthy
     networks:
       - job-search-network
+      - data-network
 
   company-service:
-    build:
-      context: .
-      dockerfile: services/company-service/Dockerfile
-    container_name: jobloria-staging-company
+    image: ${COMPANY_SERVICE_IMAGE:?Set COMPANY_SERVICE_IMAGE to a release digest}
+    logging: *rotated-logs
     restart: unless-stopped
-    ports:
-      - "5004:5004"
     extra_hosts:
       - "host.docker.internal:host-gateway"
     environment:
       PORT: 5004
-      NODE_ENV: staging
-      CORS_ORIGIN: "*"
-      DATABASE_URL: ${COMPANY_DATABASE_URL:-postgresql://postgres:123456@host.docker.internal:5432/job_search_company?schema=public}
-      JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:-jwt_access_secret_super_secure_staging_2026}
-      RABBITMQ_URL: amqp://${RABBITMQ_USER:-guest}:${RABBITMQ_PASS:-guest}@rabbitmq:5672
+      NODE_ENV: production
+      CORS_ORIGIN: "${CLIENT_URL:?Set CLIENT_URL},${ADMIN_URL:?Set ADMIN_URL}"
+      DATABASE_URL: ${COMPANY_DATABASE_URL:?Set COMPANY_DATABASE_URL}
+      R2_ENDPOINT: ${R2_ENDPOINT:-}
+      R2_ACCESS_KEY: ${R2_ACCESS_KEY:-}
+      R2_SECRET_KEY: ${R2_SECRET_KEY:-}
+      R2_PRIVATE_BUCKET: ${R2_PRIVATE_BUCKET:-}
+      R2_BUCKET: ${R2_BUCKET:-job-search-storage}
+      R2_PUBLIC_URL: ${R2_PUBLIC_URL:-}
+      JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:?Set JWT_ACCESS_SECRET}
+      RABBITMQ_URL: amqp://${RABBITMQ_USER:?Set RABBITMQ_USER}:${RABBITMQ_PASS:?Set RABBITMQ_PASS}@rabbitmq:5672
       JOB_SERVICE_URL: http://job-service:5003
-      INTERNAL_SERVICE_KEY: ${INTERNAL_SERVICE_KEY:-job_search_internal_super_secret_key_2026}
+      INTERNAL_SERVICE_KEY: ${INTERNAL_SERVICE_KEY:?Set INTERNAL_SERVICE_KEY}
     depends_on:
       rabbitmq:
         condition: service_healthy
     networks:
       - job-search-network
+      - data-network
 
   job-service:
-    build:
-      context: .
-      dockerfile: services/job-service/Dockerfile
-    container_name: jobloria-staging-job
+    image: ${JOB_SERVICE_IMAGE:?Set JOB_SERVICE_IMAGE to a release digest}
+    logging: *rotated-logs
     restart: unless-stopped
-    ports:
-      - "5003:5003"
     extra_hosts:
       - "host.docker.internal:host-gateway"
     environment:
       PORT: 5003
-      NODE_ENV: staging
-      CORS_ORIGIN: "*"
-      DATABASE_URL: ${JOB_DATABASE_URL:-postgresql://postgres:123456@host.docker.internal:5432/job_search_job?schema=public}
-      JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:-jwt_access_secret_super_secure_staging_2026}
-      RABBITMQ_URL: amqp://${RABBITMQ_USER:-guest}:${RABBITMQ_PASS:-guest}@rabbitmq:5672
-      REDIS_URL: redis://redis:6379
+      NODE_ENV: production
+      CORS_ORIGIN: "${CLIENT_URL:?Set CLIENT_URL},${ADMIN_URL:?Set ADMIN_URL}"
+      DATABASE_URL: ${JOB_DATABASE_URL:?Set JOB_DATABASE_URL}
+      JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:?Set JWT_ACCESS_SECRET}
+      RABBITMQ_URL: amqp://${RABBITMQ_USER:?Set RABBITMQ_USER}:${RABBITMQ_PASS:?Set RABBITMQ_PASS}@rabbitmq:5672
+      REDIS_URL: redis://:${REDIS_PASSWORD:?Set REDIS_PASSWORD}@redis:6379
       COMPANY_SERVICE_URL: http://company-service:5004
       USER_SERVICE_URL: http://user-service:5002
+      ELASTICSEARCH_USERNAME: ${ELASTICSEARCH_USERNAME:-elastic}
+      ELASTICSEARCH_PASSWORD: ${ELASTICSEARCH_PASSWORD:-${ELASTIC_PASSWORD:?Set ELASTIC_PASSWORD}}
       ELASTICSEARCH_NODE: http://elasticsearch:9200
-      INTERNAL_SERVICE_KEY: ${INTERNAL_SERVICE_KEY:-job_search_internal_super_secret_key_2026}
+      INTERNAL_SERVICE_KEY: ${INTERNAL_SERVICE_KEY:?Set INTERNAL_SERVICE_KEY}
     depends_on:
       rabbitmq:
         condition: service_healthy
@@ -252,86 +328,68 @@ services:
         condition: service_healthy
     networks:
       - job-search-network
+      - data-network
 
   application-service:
-    build:
-      context: .
-      dockerfile: services/application-service/Dockerfile
-    container_name: jobloria-staging-application
+    image: ${APPLICATION_SERVICE_IMAGE:?Set APPLICATION_SERVICE_IMAGE to a release digest}
+    logging: *rotated-logs
     restart: unless-stopped
-    ports:
-      - "5005:5005"
     extra_hosts:
       - "host.docker.internal:host-gateway"
     environment:
       PORT: 5005
-      NODE_ENV: staging
-      CORS_ORIGIN: "*"
-      DATABASE_URL: ${APPLICATION_DATABASE_URL:-postgresql://postgres:123456@host.docker.internal:5432/job_search_application?schema=public}
-      JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:-jwt_access_secret_super_secure_staging_2026}
-      RABBITMQ_URL: amqp://${RABBITMQ_USER:-guest}:${RABBITMQ_PASS:-guest}@rabbitmq:5672
-      INTERNAL_SERVICE_KEY: ${INTERNAL_SERVICE_KEY:-job_search_internal_super_secret_key_2026}
+      NODE_ENV: production
+      CORS_ORIGIN: "${CLIENT_URL:?Set CLIENT_URL},${ADMIN_URL:?Set ADMIN_URL}"
+      DATABASE_URL: ${APPLICATION_DATABASE_URL:?Set APPLICATION_DATABASE_URL}
+      JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:?Set JWT_ACCESS_SECRET}
+      RABBITMQ_URL: amqp://${RABBITMQ_USER:?Set RABBITMQ_USER}:${RABBITMQ_PASS:?Set RABBITMQ_PASS}@rabbitmq:5672
+      INTERNAL_SERVICE_KEY: ${INTERNAL_SERVICE_KEY:?Set INTERNAL_SERVICE_KEY}
     depends_on:
       rabbitmq:
         condition: service_healthy
     networks:
       - job-search-network
+      - data-network
 
   notification-service:
-    build:
-      context: .
-      dockerfile: services/notification-service/Dockerfile
-    container_name: jobloria-staging-notification
+    image: ${NOTIFICATION_SERVICE_IMAGE:?Set NOTIFICATION_SERVICE_IMAGE to a release digest}
+    logging: *rotated-logs
     restart: unless-stopped
-    ports:
-      - "5007:5007"
     extra_hosts:
       - "host.docker.internal:host-gateway"
     environment:
       PORT: 5007
-      NODE_ENV: staging
-      CORS_ORIGIN: "*"
-      DATABASE_URL: ${NOTIFICATION_DATABASE_URL:-postgresql://postgres:123456@host.docker.internal:5432/job_search_notification?schema=public}
-      JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:-jwt_access_secret_super_secure_staging_2026}
-      RABBITMQ_URL: amqp://${RABBITMQ_USER:-guest}:${RABBITMQ_PASS:-guest}@rabbitmq:5672
-      INTERNAL_SERVICE_KEY: ${INTERNAL_SERVICE_KEY:-job_search_internal_super_secret_key_2026}
+      NODE_ENV: production
+      CORS_ORIGIN: "${CLIENT_URL:?Set CLIENT_URL},${ADMIN_URL:?Set ADMIN_URL}"
+      DATABASE_URL: ${NOTIFICATION_DATABASE_URL:?Set NOTIFICATION_DATABASE_URL}
+      JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:?Set JWT_ACCESS_SECRET}
+      RABBITMQ_URL: amqp://${RABBITMQ_USER:?Set RABBITMQ_USER}:${RABBITMQ_PASS:?Set RABBITMQ_PASS}@rabbitmq:5672
+      INTERNAL_SERVICE_KEY: ${INTERNAL_SERVICE_KEY:?Set INTERNAL_SERVICE_KEY}
     depends_on:
       rabbitmq:
         condition: service_healthy
     networks:
       - job-search-network
+      - data-network
 
-  # ==========================================
-  # 4. FRONTEND & ADMIN WEB CLIENTS
-  # ==========================================
   frontend:
-    build:
-      context: .
-      dockerfile: frontend/Dockerfile
-      args:
-        VITE_API_URL: ${VITE_API_URL:-/api/v1}
-        VITE_SOCKET_URL: ${VITE_SOCKET_URL:-/}
-        VITE_GOOGLE_CLIENT_ID: ${VITE_GOOGLE_CLIENT_ID:-880727329369-5m49dh6fl6cu1ocnamlhn6am5be4u4ug.apps.googleusercontent.com}
-        VITE_FACEBOOK_APP_ID: ${VITE_FACEBOOK_APP_ID:-1116586794420440}
-    container_name: jobloria-staging-frontend
-    restart: unless-stopped
+    image: ${FRONTEND_IMAGE:?Set FRONTEND_IMAGE to a release digest}
     ports:
-      - "3000:80"
+      - "127.0.0.1:${FRONTEND_HOST_PORT:-3000}:80"
+    logging: *rotated-logs
+    restart: unless-stopped
     networks:
       - job-search-network
     depends_on:
       - gateway
+      - notification-service
 
   admin:
-    build:
-      context: .
-      dockerfile: admin/Dockerfile
-      args:
-        VITE_API_URL: ${VITE_API_URL:-/api/v1}
-    container_name: jobloria-staging-admin
-    restart: unless-stopped
+    image: ${ADMIN_IMAGE:?Set ADMIN_IMAGE to a release digest}
     ports:
-      - "3001:80"
+      - "127.0.0.1:${ADMIN_HOST_PORT:-3001}:80"
+    logging: *rotated-logs
+    restart: unless-stopped
     networks:
       - job-search-network
     depends_on:
