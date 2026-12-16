@@ -161,12 +161,12 @@ export const JobListItemCard = ({
                 {job.title}
               </h2>
               {isUrgent ? (
-                <span className="px-2 py-0.5 rounded-[4px] bg-[#D98218] text-[#152329] text-[11px] font-semibold shrink-0 mt-0.5">
+                <span className="text-[#9A5506] text-[12px] leading-[23px] font-semibold shrink-0">
                   Gấp
                 </span>
               ) : (
                 posted === 'Cập nhật hôm nay' && (
-                  <span className="px-2 py-0.5 rounded-[4px] bg-[#E5F2F6] text-[#005F78] text-[12px] leading-[15px] font-medium shrink-0 mt-0.5">
+                  <span className="text-[#005F78] text-[12px] leading-[23px] font-medium shrink-0">
                     Mới
                   </span>
                 )
@@ -214,14 +214,9 @@ export const JobListItemCard = ({
 
         <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-200/60">
           <div className="flex flex-wrap items-center gap-1.5">
-            {skills.map((sk) => (
-              <span
-                key={sk}
-                className="px-2 py-0.5 rounded-[4px] bg-[#E2E8F0]/60 text-[#465860] text-[12px] leading-[18px]"
-              >
-                {sk}
-              </span>
-            ))}
+            {skills.length > 0 && (
+              <span className="text-[#465860] text-[12px] leading-[18px]">{skills.join(' · ')}</span>
+            )}
             {posted && (
               <span className="inline-flex items-center gap-1 text-[12px] text-[#4F616A] ml-1">
                 <Clock className="w-3.5 h-3.5" />

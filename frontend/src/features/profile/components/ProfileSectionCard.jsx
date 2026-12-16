@@ -26,7 +26,8 @@ export const ProfileSectionCard = ({
     <SectionCard
       title={title}
       size="md"
-      bodyClassName="p-5 sm:p-6"
+      headerClassName="max-sm:px-4"
+      bodyClassName="mx-4 border-t border-[#E5E7EB] pb-5 pt-4 sm:mx-6 sm:pb-6"
       rightAction={
         onAdd ? (
           <button

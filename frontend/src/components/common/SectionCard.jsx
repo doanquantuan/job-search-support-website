@@ -12,10 +12,6 @@ const HEADER_PAD = {
   lg: 'min-h-[66px] px-6 py-4',
 };
 
-/**
- * Khung thẻ chuẩn phong cách HomePage: bo góc sắc 4px, viền #D5E2E7,
- * thanh tiêu đề nền #EFF6F8 kèm thanh nhấn chéo hai màu (#D98218 / #005F78).
- */
 export const SectionCard = ({
   title,
   subtitle,
@@ -32,7 +28,7 @@ export const SectionCard = ({
     >
       {title && (
         <div
-          className={`bg-[#EFF6F8] border-b border-[#D5E2E7] rounded-t-[3px] flex items-center justify-between gap-3 ${HEADER_PAD[size] || HEADER_PAD.md} ${headerClassName}`}
+          className={`flex items-center justify-between gap-3 ${HEADER_PAD[size] || HEADER_PAD.md} ${headerClassName}`}
         >
           <div className="min-w-0">
             <h2 className={`${TITLE_SIZE[size] || TITLE_SIZE.md} text-[#152329] truncate`}>

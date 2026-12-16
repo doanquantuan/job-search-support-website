@@ -87,12 +87,11 @@ export const CompanyCard = ({ company }) => {
         </div>
       </div>
 
-      {/* Chân thẻ: Badge số lượng việc làm + link Xem hồ sơ */}
-      <div className="px-5 py-3.5 border-t border-[#E5E9F0] bg-[#FAFBFD] flex items-center justify-between text-[13px]">
+      <div className="px-5 py-3.5 border-t border-[#E5E9F0] flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-[13px]">
         <span
           className={
             jobsCount > 0
-              ? 'px-2.5 py-0.5 rounded-[4px] bg-[#E5F2F6] text-[#005F78] font-semibold'
+              ? 'text-[#005F78] font-semibold tabular-nums'
               : 'text-[#4F616A]'
           }
         >

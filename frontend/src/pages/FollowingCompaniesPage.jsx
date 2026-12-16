@@ -125,9 +125,9 @@ export const FollowingCompaniesPage = () => {
                       onClick={(e) => e.stopPropagation()}
                     >
                       <span
-                        className={`text-[12px] font-semibold tabular-nums px-2.5 py-0.5 rounded-[4px] ${
+                        className={`text-[12px] font-semibold tabular-nums ${
                           jobsCount > 0
-                            ? "bg-[#E5F2F6] text-[#005F78]"
+                            ? "text-[#005F78]"
                             : "text-[#4F616A]"
                         }`}
                       >

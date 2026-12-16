@@ -286,7 +286,7 @@ export const CvManagementPage = () => {
                                     </h3>
 
                                     {cv.isDefault && (
-                                      <span className="px-2 py-0.5 rounded-[4px] text-[11px] font-semibold bg-[#E5F2F6] text-[#005F78] border border-[#B8D7E2]">
+                                      <span className="text-[12px] font-semibold text-[#005F78]">
                                         Mặc định
                                       </span>
                                     )}

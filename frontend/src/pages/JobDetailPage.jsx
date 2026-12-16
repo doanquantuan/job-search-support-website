@@ -145,7 +145,7 @@ export const JobDetailPage = () => {
 
   const handleApplySuccess = (jobTitle) => {
     setHasApplied(true);
-    setToastMessage(`Đã nộp đơn ứng tuyển vị trí: ${jobTitle}. Theo dõi tại Đơn của tôi.`);
+    setToastMessage(`Đã nộp đơn ứng tuyển vị trí: ${jobTitle}. Theo dõi tại Việc làm đã ứng tuyển.`);
     setTimeout(() => setToastMessage(''), 4500);
   };
 
@@ -225,12 +225,12 @@ export const JobDetailPage = () => {
               <div className="space-y-2">
                 <div className="flex items-center gap-2 flex-wrap">
                   {job.industry && (
-                    <span className="px-2.5 py-0.5 rounded-[4px] bg-[#E5F2F6] text-[#005F78] text-[12px] font-medium">
+                    <span className="text-[#005F78] text-[12px] font-medium">
                       {job.industry}
                     </span>
                   )}
                   {job.isHot && (
-                    <span className="px-2 py-0.5 rounded-[4px] bg-[#FEF5E7] text-[#9A5506] text-[12px] font-semibold">
+                    <span className="text-[#9A5506] text-[12px] font-semibold">
                       Tuyển gấp
                     </span>
                   )}

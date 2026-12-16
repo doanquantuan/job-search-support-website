@@ -161,12 +161,12 @@ export const CompanyDetailPage = () => {
     size = 'Đang cập nhật',
     description = '',
     website = '',
-    founded = company.foundedYear ? String(company.foundedYear) : company.founded || 'Chưa cập nhật',
     tags = [],
     jobs = [],
     cultureGallery = [],
   } = company;
 
+  const foundedYear = company.foundedYear || company.founded;
   const displayedJobs = showAllJobs ? jobs : jobs.slice(0, 5);
 
   const activityFields =
@@ -333,19 +333,6 @@ export const CompanyDetailPage = () => {
                   </p>
                 </SectionCard>
 
-                <SectionCard title="Lĩnh vực hoạt động" size="md" bodyClassName="p-5 sm:p-6">
-                  <div className="flex flex-wrap gap-2">
-                    {activityFields.map((field, idx) => (
-                      <span
-                        key={idx}
-                        className="px-3 py-1.5 rounded-[4px] bg-[#EFF6F8] border border-[#D5E2E7] text-[#005F78] text-[13px] font-medium"
-                      >
-                        {field}
-                      </span>
-                    ))}
-                  </div>
-                </SectionCard>
-
                 {jobs.length > 0 && (
                   <SectionCard
                     title="Vị trí đang tuyển dụng"
@@ -381,7 +368,7 @@ export const CompanyDetailPage = () => {
                 size="md"
                 bodyClassName="p-5"
                 rightAction={
-                  <span className="px-2.5 py-0.5 rounded-[4px] bg-white border border-[#D5E2E7] text-[#005F78] text-[12px] font-semibold">
+                  <span className="text-[#005F78] text-[12px] font-semibold tabular-nums">
                     {jobs.length} vị trí đang mở
                   </span>
                 }
@@ -482,9 +469,18 @@ export const CompanyDetailPage = () => {
                 </div>
 
                 <div>
-                  <dt className="text-[12px] text-[#4F616A] font-semibold">Thành lập</dt>
-                  <dd className="font-semibold text-[#152329] mt-0.5">{founded}</dd>
+                  <dt className="text-[12px] text-[#4F616A] font-semibold">Lĩnh vực hoạt động</dt>
+                  <dd className="mt-0.5 break-words font-medium leading-5 text-[#152329]">
+                    {activityFields.join(' · ')}
+                  </dd>
                 </div>
+
+                {foundedYear && (
+                  <div>
+                    <dt className="text-[12px] text-[#4F616A] font-semibold">Thành lập</dt>
+                    <dd className="font-semibold text-[#152329] mt-0.5">{foundedYear}</dd>
+                  </div>
+                )}
 
                 {website && (
                   <div>

@@ -85,8 +85,8 @@ export const AppHeader = () => {
   const initials = getInitials(user?.fullName);
 
   return (
-    <header className="h-[56px] bg-[#003B4C] text-white sticky top-0 z-40 border-b border-white/10">
-      <div className="max-w-[1384px] mx-auto px-4 sm:px-6 h-full flex items-center justify-between gap-6">
+    <header className="bg-[#003B4C] text-white sticky top-0 z-40 border-b border-white/10">
+      <div className="max-w-[1384px] mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-6">
         {/* Left: Wordmark + Pill Nav (Xanh Than Chì #003B4C / #005F78 + Đỏ Gạch #D98218) */}
         <div className="flex items-center gap-6">
           <Link
@@ -103,7 +103,7 @@ export const AppHeader = () => {
 
           <nav className="hidden md:flex items-center gap-2" aria-label="Điều hướng chính">
             {NAV_ITEMS.map(({ label, to }) => {
-              const active = location.pathname.startsWith(to);
+              const active = location.pathname.startsWith(to) && location.pathname !== "/jobs/match";
               return (
                 <Link
                   key={to}
@@ -118,16 +118,16 @@ export const AppHeader = () => {
                 </Link>
               );
             })}
-            {user && !isRecruiter && (
+            {!isRecruiter && (
               <Link
-                to="/my-applications"
+                to="/jobs/match"
                 className={`h-10 px-3.5 rounded-full inline-flex items-center text-[14px] font-medium transition-colors ${
-                  location.pathname.startsWith("/my-applications")
+                  location.pathname === "/jobs/match"
                     ? "bg-[#005F78] text-white shadow-[inset_0_0.5px_8px_rgba(255,255,255,0.08)]"
                     : "text-slate-200 hover:bg-[#005F78]/80 hover:text-white"
                 }`}
               >
-                Đơn của tôi
+                Tìm việc theo CV
               </Link>
             )}
           </nav>
@@ -249,7 +249,7 @@ export const AppHeader = () => {
                             className="flex items-center gap-2.5 px-3.5 py-2 text-[13px] text-[#465860] hover:bg-[#EFF6F8] hover:text-[#005F78] transition-colors"
                           >
                             <Briefcase className="w-4 h-4 text-[#6A7C85]" />
-                            <span>Đơn của tôi</span>
+                            <span>Việc làm đã ứng tuyển</span>
                           </Link>
                           <Link
                             to="/saved"
@@ -303,6 +303,14 @@ export const AppHeader = () => {
           )}
         </div>
       </div>
+      {!isRecruiter && (
+        <nav className="px-4 sm:px-6 pb-2 md:hidden" aria-label="Tìm việc theo CV">
+          <Link to="/jobs/match" aria-current={location.pathname === "/jobs/match" ? "page" : undefined}
+            className="inline-flex items-center rounded-[4px] px-2 py-1.5 text-sm font-medium hover:bg-[#005F78] aria-[current=page]:bg-[#005F78]">
+            Tìm việc theo CV
+          </Link>
+        </nav>
+      )}
     </header>
   );
 };

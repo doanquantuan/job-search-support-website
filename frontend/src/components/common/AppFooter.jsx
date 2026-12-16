@@ -42,7 +42,7 @@ export const AppFooter = () => {
               </li>
               <li>
                 <Link to="/my-applications" className="hover:text-white transition-colors">
-                  Theo dõi đơn ứng tuyển
+                  Việc làm đã ứng tuyển
                 </Link>
               </li>
               <li>

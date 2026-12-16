@@ -91,7 +91,7 @@ export const ProfileSidebar = ({
     {
       title: "Việc làm của tôi",
       items: [
-        { key: "my-jobs", label: "Đơn của tôi", icon: Briefcase, path: "/my-applications", badge: null },
+        { key: "my-jobs", label: "Việc làm đã ứng tuyển", icon: Briefcase, path: "/my-applications", badge: null },
         { key: "saved-jobs", label: "Việc làm đã lưu", icon: Bookmark, path: "/saved", badge: savedJobIds?.length > 0 ? savedJobIds.length : null },
         { key: "job-alerts", label: "Thông báo việc làm", icon: Bell, path: "/jobs/alerts", badge: unreadCount > 0 ? unreadCount : null },
         { key: "following-companies", label: "Công ty theo dõi", icon: Building2, path: "/companies/following", badge: followedCompanyIds?.length > 0 ? followedCompanyIds.length : null },

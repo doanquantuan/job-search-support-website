@@ -22,6 +22,7 @@ const CompanyListPage = lazy(() => import("./pages/CompanyListPage"));
 const CompanyDetailPage = lazy(() => import("./pages/CompanyDetailPage"));
 const JobListPage = lazy(() => import("./pages/JobListPage"));
 const JobDetailPage = lazy(() => import("./pages/JobDetailPage"));
+const JobMatchPage = lazy(() => import("./pages/JobMatchPage"));
 const HomePage = lazy(() => import("./pages/HomePage"));
 const PrivacyPolicyPage = lazy(() => import("./pages/PrivacyPolicyPage"));
 const TermsOfServicePage = lazy(() => import("./pages/TermsOfServicePage"));
@@ -52,6 +53,7 @@ const ROUTE_TITLES = [
   { path: "/forgot-password", title: "Quên mật khẩu - Jobloria" },
   { path: "/reset-password", title: "Đặt lại mật khẩu - Jobloria" },
   { path: "/jobs", title: "Tìm việc làm - Jobloria" },
+  { path: "/jobs/match", title: "Tìm việc theo CV - Jobloria" },
   { path: "/jobs/:id", title: "Chi tiết việc làm - Jobloria" },
   { path: "/companies/following", title: "Công ty đang theo dõi - Jobloria" },
   { path: "/companies", title: "Danh sách công ty - Jobloria" },
@@ -113,6 +115,7 @@ export const App = () => {
 
             {/* Public Jobs Routes */}
             <Route path="/jobs"            element={<JobListPage />} />
+            <Route path="/jobs/match"      element={<JobMatchPage />} />
             <Route path="/jobs/:id"        element={<JobDetailPage />} />
 
             {/* Job Seeker Following Companies Route */}

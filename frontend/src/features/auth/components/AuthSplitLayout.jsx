@@ -66,7 +66,7 @@ const AUTH_PANEL_PRESETS = {
       {
         icon: Bell,
         title: 'Theo dõi tiến trình phản hồi từ doanh nghiệp',
-        desc: 'Toàn bộ lịch sử ứng tuyển và lịch hẹn phỏng vấn được đồng bộ trong mục Đơn của tôi.',
+        desc: 'Toàn bộ lịch sử ứng tuyển và lịch hẹn phỏng vấn được đồng bộ trong mục Việc làm đã ứng tuyển.',
       },
     ],
     footerLeft: 'Xác thực tài khoản qua mã OTP',

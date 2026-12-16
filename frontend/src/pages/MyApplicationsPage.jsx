@@ -1040,7 +1040,7 @@ export const MyApplicationsPage = () => {
                                           />
                                           <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
                                             {isLatest && (
-                                              <span className="inline-flex items-center px-1.5 py-0.5 rounded-[4px] text-[11px] font-semibold bg-[#E5F2F6] text-[#005F78]">
+                                              <span className="text-[12px] font-semibold text-[#005F78]">
                                                 Mới nhất
                                               </span>
                                             )}

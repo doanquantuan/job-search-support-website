@@ -91,7 +91,7 @@ export const JobListPage = () => {
         return next;
       });
     }
-    setToastMessage(`Đã nộp đơn vị trí: ${jobTitle}. Theo dõi tại Đơn của tôi.`);
+    setToastMessage(`Đã nộp đơn vị trí: ${jobTitle}. Theo dõi tại Việc làm đã ứng tuyển.`);
     setTimeout(() => {
       setToastMessage('');
     }, 4000);
@@ -188,13 +188,13 @@ export const JobListPage = () => {
             <div className="bg-[#003B4C] text-white rounded-[4px] p-5 space-y-3">
               <h2 className="text-[15px] font-semibold">Theo dõi hồ sơ ứng tuyển</h2>
               <p className="text-[13px] text-[#DCECF1] leading-relaxed">
-                Xem trạng thái nhà tuyển dụng đã mở CV, đang xét duyệt hay mời phỏng vấn ngay tại Đơn của tôi.
+                Xem trạng thái nhà tuyển dụng đã mở CV, đang xét duyệt hay mời phỏng vấn ngay tại Việc làm đã ứng tuyển.
               </p>
               <Link
                 to="/my-applications"
                 className="w-full h-9 rounded-[4px] bg-[#D98218] hover:bg-[#BF6F0E] text-[#152329] text-[13px] font-semibold inline-flex items-center justify-center transition-colors"
               >
-                Mở Đơn của tôi
+                Xem việc làm đã ứng tuyển
               </Link>
             </div>
           </aside>

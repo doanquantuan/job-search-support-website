@@ -448,7 +448,7 @@ export const ApplyJobModal = ({ job, company, isOpen, onClose, onApplySuccess })
                   Ứng tuyển thành công!
                 </h4>
                 <p className="text-[14px] text-[#465860] max-w-sm mx-auto">
-                  Hồ sơ ứng tuyển của bạn đã được gửi trực tiếp đến nhà tuyển dụng. Bạn có thể theo dõi tiến độ xét duyệt tại mục Đơn của tôi.
+                  Hồ sơ ứng tuyển của bạn đã được gửi trực tiếp đến nhà tuyển dụng. Bạn có thể theo dõi tiến độ xét duyệt tại mục Việc làm đã ứng tuyển.
                 </p>
               </div>
 
