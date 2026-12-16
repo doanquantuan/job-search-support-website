@@ -36,6 +36,8 @@ router.delete('/me/avatar', authenticate, authorize('JOB_SEEKER'), profileContro
 
 // CV Management
 router.get('/me/cvs', authenticate, authorize('JOB_SEEKER'), cvController.getMyCvs);
+router.get('/me/recommendation-context', authenticate, authorize('JOB_SEEKER'), cvController.getRecommendationContext);
+router.get('/me/cvs/:cvId/content', authenticate, authorize('JOB_SEEKER'), validateCvIdParam, cvController.downloadOwnedCv);
 router.post('/me/cvs', authenticate, authorize('JOB_SEEKER'), uploadSingleCv('cv'), cvController.uploadCv);
 router.put('/me/cvs/:cvId', authenticate, authorize('JOB_SEEKER'), validateCvIdParam, cvController.updateCv);
 router.delete('/me/cvs/:cvId', authenticate, authorize('JOB_SEEKER'), validateCvIdParam, cvController.deleteCv);

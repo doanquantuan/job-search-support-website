@@ -1,17 +1,13 @@
 import sys
 from pathlib import Path
 
+from dotenv import load_dotenv
+
 ROOT_DIR = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT_DIR))
 
-from dotenv import load_dotenv
-
 load_dotenv(ROOT_DIR / ".env")
 
-from app.core.config import settings
-from app.messaging.rabbitmq_consumer import build_jd_text
-from app.models.bi_encoder import BiEncoder
-from app.repositories.qdrant_repository import QdrantRepository
 
 SAMPLE_JOBS = [
     {
@@ -458,6 +454,10 @@ SAMPLE_JOBS = [
 
 
 def main():
+    from app.core.config import settings
+    from app.messaging.rabbitmq_consumer import build_jd_text
+    from app.models.bi_encoder import BiEncoder
+    from app.repositories.qdrant_repository import QdrantRepository
     bi_encoder = BiEncoder(settings.BI_ENCODER_PATH)
     qdrant = QdrantRepository(
         url=settings.QDRANT_URL,

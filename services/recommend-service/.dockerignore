@@ -7,3 +7,7 @@ venv/
 .pytest_cache/
 .git/
 tests/
+
+.env.*
+coverage/
+.ruff_cache/

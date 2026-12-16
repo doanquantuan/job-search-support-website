@@ -9,6 +9,7 @@ from aio_pika.abc import AbstractIncomingMessage
 from app.utils.text_cleaner import clean_text
 
 logger = logging.getLogger(__name__)
+JOB_EVENTS = ("job.created", "job.updated", "job.status_changed", "job.deleted")
 
 
 def _format_value(value: Any) -> str:
@@ -50,14 +51,12 @@ class JobRabbitMQConsumer:
         rabbitmq_url: str,
         exchange_name: str,
         queue_name: str,
-        bi_encoder,
-        qdrant_repository,
+        job_catalog,
     ):
         self.rabbitmq_url = rabbitmq_url
         self.exchange_name = exchange_name
         self.queue_name = queue_name
-        self.bi_encoder = bi_encoder
-        self.qdrant = qdrant_repository
+        self.job_catalog = job_catalog
         self.connection = None
         self.channel = None
         self._stop_event = asyncio.Event()
@@ -78,33 +77,8 @@ class JobRabbitMQConsumer:
                 logger.warning("Skipping message without jobId (routing_key=%s)", routing_key)
                 return
 
-            if routing_key in ("job.created", "job.updated"):
-                status = job_data.get("status", "PUBLISHED")
-                if status != "PUBLISHED":
-                    await asyncio.to_thread(self.qdrant.delete_job, job_id)
-                    logger.info("Removed non-published job %s (status=%s) from Qdrant", job_id, status)
-                    return
-
-                jd_text = build_jd_text(job_data)
-                if not jd_text:
-                    logger.warning("Empty JD text for job %s, skipping upsert", job_id)
-                    return
-
-                vector = await asyncio.to_thread(self.bi_encoder.encode, jd_text)
-                await asyncio.to_thread(
-                    self.qdrant.upsert_job,
-                    job_id,
-                    vector,
-                    {
-                        "jd_id": job_id,
-                        "jd_text": jd_text,
-                        "status": status,
-                    },
-                )
-                logger.info("Indexed job %s into Qdrant (routing_key=%s)", job_id, routing_key)
-
-            elif routing_key == "job.deleted":
-                await asyncio.to_thread(self.qdrant.delete_job, job_id)
+            if routing_key in JOB_EVENTS:
+                await asyncio.to_thread(self.job_catalog.sync, [job_id])
                 logger.info("Deleted job %s from Qdrant", job_id)
 
     async def start(self) -> None:
@@ -121,7 +95,7 @@ class JobRabbitMQConsumer:
                 )
                 queue = await self.channel.declare_queue(self.queue_name, durable=True)
 
-                for key in ("job.created", "job.updated", "job.deleted"):
+                for key in JOB_EVENTS:
                     await queue.bind(exchange, routing_key=key)
 
                 await queue.consume(self.handle_message)
