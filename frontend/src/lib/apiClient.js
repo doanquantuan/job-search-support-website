@@ -51,8 +51,8 @@ apiClient.interceptors.response.use(
       return Promise.reject(error);
     }
 
-    // Không retry cho chính request /auth/refresh, /auth/login, /auth/register
-    const skipPaths = ["/auth/refresh", "/auth/login", "/auth/register"];
+    // Không retry cho chính request /auth/refresh, /auth/login, /auth/register, /auth/logout
+    const skipPaths = ["/auth/refresh", "/auth/login", "/auth/register", "/auth/logout"];
     if (skipPaths.some((path) => originalRequest.url?.includes(path))) {
       return Promise.reject(error);
     }
@@ -102,12 +102,26 @@ apiClient.interceptors.response.use(
       originalRequest.headers.Authorization = `Bearer ${accessToken}`;
       return apiClient(originalRequest);
     } catch (refreshError) {
-      // Refresh thất bại → logout
+      // Refresh thất bại → logout đồng bộ xóa token ngay lập tức
       processQueue(refreshError, null);
 
-      // Clear auth state và redirect về login
+      localStorage.removeItem("user");
+      localStorage.removeItem("accessToken");
       useAuthStore.getState().logout();
-      window.location.href = "/login";
+
+      const authPaths = [
+        "/login",
+        "/recruiter/login",
+        "/register",
+        "/recruiter/register",
+        "/verify-otp",
+        "/forgot-password",
+        "/reset-password",
+      ];
+      const currentPath = window.location.pathname;
+      if (!authPaths.some((p) => currentPath.startsWith(p))) {
+        window.location.href = "/login";
+      }
 
       return Promise.reject(refreshError);
     } finally {

@@ -46,8 +46,8 @@ export const getNotificationVisualMeta = (notification) => {
         return {
           label: "Xác thực công ty",
           Icon: ShieldCheck,
-          iconWrapClass: "bg-success/15 text-success border border-success/25",
-          badgeClass: "badge-success text-white",
+          iconWrapClass: "bg-[#ECFDF5] text-[#1E7B44] border border-[#A7F3D0]",
+          badgeClass: "bg-[#ECFDF5] text-[#1E7B44] border-[#A7F3D0]",
           toastType: "success",
         };
       }
@@ -55,16 +55,16 @@ export const getNotificationVisualMeta = (notification) => {
         return {
           label: "Xác thực công ty",
           Icon: ShieldAlert,
-          iconWrapClass: "bg-warning/15 text-warning border border-warning/30",
-          badgeClass: "badge-warning",
+          iconWrapClass: "bg-[#FEF5E7] text-[#9A5506] border border-[#F3D19E]",
+          badgeClass: "bg-[#FEF5E7] text-[#9A5506] border-[#F3D19E]",
           toastType: "warning",
         };
       }
       return {
         label: "Công ty",
         Icon: ShieldCheck,
-        iconWrapClass: "bg-primary/10 text-primary border border-primary/20",
-        badgeClass: "badge-primary text-white",
+        iconWrapClass: "bg-[#E5F2F6] text-[#005F78] border border-[#B8D7E2]",
+        badgeClass: "bg-[#E5F2F6] text-[#005F78] border-[#B8D7E2]",
         toastType: "info",
       };
     }
@@ -73,8 +73,8 @@ export const getNotificationVisualMeta = (notification) => {
       return {
         label: "Ứng tuyển",
         Icon: Users,
-        iconWrapClass: "bg-info/15 text-info border border-info/25",
-        badgeClass: "badge-info text-white",
+        iconWrapClass: "bg-[#E5F2F6] text-[#005F78] border border-[#B8D7E2]",
+        badgeClass: "bg-[#E5F2F6] text-[#005F78] border-[#B8D7E2]",
         toastType: "info",
       };
 
@@ -82,8 +82,8 @@ export const getNotificationVisualMeta = (notification) => {
       return {
         label: "Tin tuyển dụng",
         Icon: Briefcase,
-        iconWrapClass: "bg-warning/15 text-warning border border-warning/30",
-        badgeClass: "badge-warning",
+        iconWrapClass: "bg-[#FEF5E7] text-[#9A5506] border border-[#F3D19E]",
+        badgeClass: "bg-[#FEF5E7] text-[#9A5506] border-[#F3D19E]",
         toastType: "warning",
       };
 
@@ -91,8 +91,8 @@ export const getNotificationVisualMeta = (notification) => {
       return {
         label: "Bảo mật",
         Icon: AlertTriangle,
-        iconWrapClass: "bg-error/15 text-error border border-error/25",
-        badgeClass: "badge-error text-white",
+        iconWrapClass: "bg-[#FEF2F2] text-[#C83E2B] border border-[#FECACA]",
+        badgeClass: "bg-[#FEF2F2] text-[#C83E2B] border-[#FECACA]",
         toastType: "warning",
       };
 
@@ -100,8 +100,8 @@ export const getNotificationVisualMeta = (notification) => {
       return {
         label: "Tin nhắn",
         Icon: MessageSquare,
-        iconWrapClass: "bg-secondary/15 text-secondary border border-secondary/25",
-        badgeClass: "badge-secondary text-white",
+        iconWrapClass: "bg-[#FEF5E7] text-[#9A5506] border border-[#F3D19E]",
+        badgeClass: "bg-[#FEF5E7] text-[#9A5506] border-[#F3D19E]",
         toastType: "info",
       };
 
@@ -110,8 +110,8 @@ export const getNotificationVisualMeta = (notification) => {
       return {
         label: "Hệ thống",
         Icon: Bell,
-        iconWrapClass: "bg-base-200 text-base-content/70 border border-base-300",
-        badgeClass: "badge-ghost",
+        iconWrapClass: "bg-[#F7FAFB] text-[#4F616A] border border-[#D5E2E7]",
+        badgeClass: "bg-[#F7FAFB] text-[#4F616A] border-[#D5E2E7]",
         toastType: "info",
       };
   }

@@ -35,3 +35,12 @@ yarn-error.log*
 .temp/
 .cache/
 
+
+# Local CI reports
+coverage/
+reports/
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+.venv/
+!.env.staging.example

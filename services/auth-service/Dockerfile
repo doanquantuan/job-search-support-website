@@ -2,6 +2,7 @@
 # Multi-stage Dockerfile: Auth Service
 # ==========================================
 FROM node:22-alpine AS builder
+RUN apk add --no-cache openssl
 WORKDIR /app
 
 # 1. Cài đặt dependency cho thư viện shared dùng chung
@@ -14,13 +15,20 @@ RUN cd services/auth-service && npm ci
 
 # 3. Sao chép mã nguồn & generate Prisma Client
 COPY shared/ ./shared/
-COPY services/auth-service/ ./services/auth-service/
-RUN cd services/auth-service && npm run db:generate --if-present
+COPY services/auth-service/server.js services/auth-service/prisma.config.ts services/auth-service/worker.js ./services/auth-service/
+COPY services/auth-service/src/ ./services/auth-service/src/
+COPY services/auth-service/prisma/ ./services/auth-service/prisma/
+RUN cd services/auth-service && npm run db:generate && npm prune --omit=dev
 
 # ==========================================
 # Production Runtime Stage (Non-root user)
 # ==========================================
 FROM node:22-alpine AS runner
+# Runtime and migrations invoke node directly.
+RUN rm -rf /usr/local/lib/node_modules /usr/local/share/.cache/yarn \
+    && rm -f /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack /usr/local/bin/yarn /usr/local/bin/yarnpkg \
+    && rm -rf /opt/yarn-v*
+RUN apk add --no-cache openssl
 WORKDIR /app
 ENV NODE_ENV=production
 

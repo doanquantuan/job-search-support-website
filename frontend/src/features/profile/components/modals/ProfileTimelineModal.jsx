@@ -331,22 +331,22 @@ export const ProfileTimelineModal = ({
         </div>
 
         {/* Footer */}
-        <div className="flex items-center justify-end gap-3 pt-4 border-t border-base-200">
+        <div className="flex items-center justify-end gap-2.5 pt-4 border-t border-[#E5E9F0]">
           <button
             type="button"
             disabled={isSubmitting}
             onClick={onClose}
-            className="btn btn-outline border-base-300 h-10 min-h-10 px-4 text-sm font-medium"
+            className="h-10 px-4 rounded-[4px] border border-[#D5E2E7] bg-white hover:border-[#005F78] hover:text-[#005F78] text-[#465860] text-[14px] font-medium transition-colors cursor-pointer"
           >
             Hủy
           </button>
           <button
             type="submit"
             disabled={isSubmitting}
-            className="btn btn-primary h-10 min-h-10 px-5 text-sm font-semibold text-white gap-2"
+            className="h-10 px-5 rounded-[4px] bg-[#005F78] hover:bg-[#004457] disabled:opacity-50 text-white text-[14px] font-semibold inline-flex items-center gap-2 transition-colors cursor-pointer"
           >
-            {isSubmitting && <span className="loading loading-spinner loading-xs" />}
-            {mode === "create" ? "Thêm mới" : "Lưu thay đổi"}
+            {isSubmitting && <Loader2 className="w-4 h-4 animate-spin" />}
+            <span>{mode === "create" ? "Thêm mới" : "Lưu thay đổi"}</span>
           </button>
         </div>
       </form>

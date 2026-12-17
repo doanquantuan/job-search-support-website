@@ -62,7 +62,8 @@ export const setupProxies = (app) => {
 
   // 4. Job Service (/api/v1/jobs, /api/v1/occupations, /api/v1/specializations, /api/v1/saved-jobs, /api/v1/job-views, /api/v1/job-reports)
   const jobEndpoints = [
-    '/api/v1/jobs',
+    (pathname) => /^\/api\/v1\/jobs(?:\/|$)/.test(pathname)
+      && !/^\/api\/v1\/jobs\/internal\/recommendation-index(?:\/|$)/i.test(pathname),
     '/api/v1/occupations',
     '/api/v1/specializations',
     '/api/v1/saved-jobs',
@@ -81,6 +82,13 @@ export const setupProxies = (app) => {
   // 6. Notification Service (/api/v1/notifications)
   app.use(
     createServiceProxy(config.services.notification, 'Notification Service', '/api/v1/notifications')
+  );
+
+  app.use(
+    createServiceProxy(config.services.recommend, 'Recommend Service', [
+      '/api/v1/recommendations/match',
+      '/api/v1/recommendations/upload',
+    ], { proxyTimeout: 60000, timeout: 60000 })
   );
 
 };

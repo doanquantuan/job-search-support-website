@@ -66,7 +66,8 @@ class OTPService {
      * Băm OTP bằng HMAC-SHA256 để lưu trữ và so sánh an toàn
      */
     #hashOTP(otp, type, email) {
-        const secret = process.env.OTP_SECRET || 'default_otp_secret';
+        const secret = process.env.OTP_SECRET;
+        if (!secret) throw new Error('OTP_SECRET is required');
         return crypto
             .createHmac('sha256', secret)
             .update(`${type}:${email}:${otp}`)

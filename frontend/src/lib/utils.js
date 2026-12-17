@@ -129,8 +129,8 @@ export const APPLICATION_STATUS_CONFIG = {
   },
   VIEWED: {
     label: "NTD đã xem hồ sơ",
-    badgeClass: "bg-purple-50 text-purple-700 border-purple-200 ring-1 ring-purple-500/20",
-    dotClass: "bg-purple-500",
+    badgeClass: "bg-[#E5F2F6] text-[#005F78] border-[#B8D7E2]",
+    dotClass: "bg-[#005F78]",
     description: "Nhà tuyển dụng đã mở và xem chi tiết hồ sơ ứng tuyển của bạn.",
   },
   REVIEWING: {

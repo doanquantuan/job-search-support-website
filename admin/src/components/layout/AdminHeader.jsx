@@ -54,7 +54,7 @@ export function AdminHeader() {
   };
 
   return (
-    <header className="sticky top-0 z-20 flex h-16 w-full items-center justify-between border-b bg-card/80 px-4 sm:px-6 backdrop-blur-md">
+    <header className="sticky top-0 z-20 flex h-16 w-full items-center justify-between border-b bg-card px-4 sm:px-6">
       {/* Left: Sidebar Toggle Button */}
       <div className="flex items-center gap-2">
         <Button
@@ -95,17 +95,14 @@ export function AdminHeader() {
             >
               <Bell className="h-4 w-4" />
               {totalNotifications > 0 && (
-                <span className="absolute top-1.5 right-1.5 flex h-2 w-2">
-                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-destructive opacity-75"></span>
-                  <span className="relative inline-flex rounded-full h-2 w-2 bg-destructive"></span>
-                </span>
+                <span className="absolute top-1.5 right-1.5 h-2 w-2 rounded-full bg-destructive" />
               )}
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-80 p-2">
             <div className="flex items-center justify-between pb-2 border-b px-2">
               <span className="font-semibold text-xs">Thông báo cần xử lý</span>
-              <Badge variant="secondary" className="text-[10px]">
+              <Badge variant="secondary" className="text-[12px]">
                 {totalNotifications} mới
               </Badge>
             </div>
@@ -114,10 +111,10 @@ export function AdminHeader() {
                 <DropdownMenuItem asChild>
                   <Link to="/companies" className="flex flex-col items-start gap-1 p-2 rounded-md cursor-pointer">
                     <span className="font-medium text-xs text-foreground flex items-center gap-1.5">
-                      <Building2 className="h-3.5 w-3.5 text-amber-500" />
+                      <Building2 className="h-3.5 w-3.5 text-[#9A5506] dark:text-amber-400" />
                       Hồ sơ công ty chờ xác thực GPKD ({pendingCompaniesCount})
                     </span>
-                    <span className="text-[10px] text-muted-foreground">Nhấn để mở danh sách xác thực công ty</span>
+                    <span className="text-[12px] text-muted-foreground">Nhấn để mở danh sách xác thực công ty</span>
                   </Link>
                 </DropdownMenuItem>
               )}
@@ -128,7 +125,7 @@ export function AdminHeader() {
                       <AlertTriangle className="h-3.5 w-3.5 text-destructive" />
                       Báo cáo tin tuyển dụng nghi vấn vi phạm ({pendingReportsCount})
                     </span>
-                    <span className="text-[10px] text-muted-foreground">Nhấn để mở trang xử lý khiếu nại</span>
+                    <span className="text-[12px] text-muted-foreground">Nhấn để mở trang xử lý khiếu nại</span>
                   </Link>
                 </DropdownMenuItem>
               )}
@@ -152,7 +149,7 @@ export function AdminHeader() {
             >
               <Avatar className="h-8 w-8 border border-border">
                 <AvatarImage src={adminUser?.avatar} />
-                <AvatarFallback className="bg-primary/10 text-primary font-bold text-xs">
+                <AvatarFallback className="bg-primary/10 text-primary font-semibold text-xs">
                   {getInitials(adminUser?.fullName)}
                 </AvatarFallback>
               </Avatar>
@@ -160,7 +157,7 @@ export function AdminHeader() {
                 <span className="text-xs font-semibold text-foreground leading-tight">
                   {adminUser?.fullName || "Quản trị viên"}
                 </span>
-                <span className="text-[10px] text-muted-foreground font-mono">
+                <span className="text-[12px] text-muted-foreground">
                   Quản trị viên
                 </span>
               </div>
@@ -169,7 +166,7 @@ export function AdminHeader() {
           <DropdownMenuContent align="end" className="w-56">
             <div className="p-2 border-b">
               <p className="text-xs font-semibold text-foreground">{adminUser?.fullName || "Admin"}</p>
-              <p className="text-[11px] text-muted-foreground truncate">{adminUser?.email || "admin@joblink.vn"}</p>
+              <p className="text-[12px] text-muted-foreground truncate">{adminUser?.email || "admin@joblink.vn"}</p>
             </div>
             <div className="p-1">
               <DropdownMenuItem onClick={() => navigate("/settings")}>

@@ -43,8 +43,6 @@ export const authenticate = (req, res, next) => {
     console.error(' [Auth Middleware Error Details]:', {
       name: error.name,
       message: error.message,
-      secretUsed: process.env.JWT_ACCESS_SECRET,
-      tokenReceived: req.headers.authorization?.slice(0, 30) + '...',
     });
 
     if (error.name === 'JsonWebTokenError' || error.name === 'TokenExpiredError') {

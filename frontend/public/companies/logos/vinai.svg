@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 80" fill="none">
+  <defs>
+    <linearGradient id="vinaiGrad" x1="8" y1="12" x2="64" y2="68" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#187CFA"/>
+      <stop offset="100%" stop-color="#001355"/>
+    </linearGradient>
+  </defs>
+  <!-- Geometric V-Wing Mark -->
+  <path d="M12 14L34 66H44L66 14H53.5L39 50.5L24.5 14H12Z" fill="url(#vinaiGrad)"/>
+  <circle cx="39" cy="18" r="5" fill="#187CFA"/>
+  <!-- VinAI Wordmark -->
+  <text x="78" y="53" font-family="Inter, 'Be Vietnam Pro', system-ui, -apple-system, sans-serif" font-size="40" font-weight="800" letter-spacing="-0.8" fill="#001355">Vin<tspan fill="#187CFA">AI</tspan></text>
+</svg>

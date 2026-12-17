@@ -1,8 +1,10 @@
+import prisma from '../config/prisma.js';
 import jobPostRepository from '../repositories/jobPost.repository.js';
 import jobViewHistoryRepository from '../repositories/jobViewHistory.repository.js';
 import companyMessageBroker from '../rabbitmq/companyConsumer.js';
 import {
   publishJobCreated,
+  publishJobDeleted,
   publishJobUpdated,
   publishJobStatusChanged,
   matchAndNotifyCandidates,
@@ -123,9 +125,48 @@ class JobPostService {
     return null;
   }
 
+  async _resolveSpecializationIdsFromIndustry(industryName) {
+    if (!industryName || typeof industryName !== 'string' || !industryName.trim()) {
+      return undefined;
+    }
+    const cleanName = industryName.trim();
+    try {
+      const occupation = await prisma.occupation.upsert({
+        where: { occupationName: cleanName },
+        update: {},
+        create: { occupationName: cleanName },
+      });
+
+      let specialization = await prisma.specialization.findFirst({
+        where: { occupationId: occupation.occupationId },
+        orderBy: { specializationName: 'asc' },
+      });
+
+      if (!specialization) {
+        specialization = await prisma.specialization.create({
+          data: {
+            occupationId: occupation.occupationId,
+            specializationName: cleanName,
+          },
+        });
+      }
+
+      return [specialization.specializationId];
+    } catch (err) {
+      console.warn('[JobPostService] Không thể map industry sang specializationIds:', err.message);
+      return undefined;
+    }
+  }
+
   async createJobPost(userId, data) {
     const { specializationIds = [], ...rawFields } = data;
     const jobFields = sanitizeJobFields(rawFields);
+
+    let resolvedSpecializationIds = Array.isArray(specializationIds) ? specializationIds : [];
+    if (resolvedSpecializationIds.length === 0 && rawFields.industry) {
+      const mappedIds = await this._resolveSpecializationIdsFromIndustry(rawFields.industry);
+      if (mappedIds) resolvedSpecializationIds = mappedIds;
+    }
 
     let companyId = jobFields.companyId;
 
@@ -150,7 +191,7 @@ class JobPostService {
       jobData.deadline = null;
     }
 
-    const newJob = await jobPostRepository.create(jobData, specializationIds);
+    const newJob = await jobPostRepository.create(jobData, resolvedSpecializationIds);
 
     // Gửi sự kiện job.created qua Message Broker
     publishJobCreated(newJob).catch(() => {});
@@ -570,6 +611,48 @@ class JobPostService {
     };
   }
 
+  async getRecommendationJobs({ ids, after, cards }) {
+    const validId = /^[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}$/i;
+    const byId = ids !== undefined;
+    if ((byId && (typeof ids !== 'string' || ids.length > 3700))
+      || (after !== undefined && (typeof after !== 'string' || !validId.test(after)))) {
+      throw new BadRequestError('Tham số danh sách việc làm không hợp lệ');
+    }
+    const jobIds = byId ? [...new Set(ids.split(',').filter((id) => validId.test(id)))] : [];
+    const jobs = await prisma.jobPost.findMany({
+      where: {
+        status: 'PUBLISHED',
+        OR: [{ deadline: null }, { deadline: { gte: new Date() } }],
+        ...(byId ? { jobId: { in: jobIds } } : after ? { jobId: { gt: after } } : {}),
+      },
+      orderBy: { jobId: 'asc' },
+      take: 100,
+      select: {
+        jobId: true, companyId: true, title: true, description: true, requirements: true,
+        province: true, deadline: true, publishedAt: true, status: true,
+        skills: true, jobLevel: true, experienceMin: true, experienceMax: true,
+        workMode: true, employmentType: true, salaryMin: true, salaryMax: true, salaryType: true,
+      },
+    });
+    if (!byId || cards !== '1' || jobs.length === 0) {
+      return { jobs, nextCursor: !byId && jobs.length === 100 ? jobs.at(-1).jobId : null };
+    }
+
+    const companyIds = [...new Set(jobs.map((job) => job.companyId).filter(Boolean))];
+    const companies = companyIds.length
+      ? await companyMessageBroker.getCompaniesBatch(companyIds).catch(() => [])
+      : [];
+    const companyMap = new Map((companies || []).map((company) => [company.companyId, company]));
+    return {
+      jobs: jobs.map(({ description, requirements, ...job }) => ({
+        ...job,
+        companyName: companyMap.get(job.companyId)?.companyName || null,
+        logo: companyMap.get(job.companyId)?.logo || null,
+      })),
+      nextCursor: null,
+    };
+  }
+
   async _verifyJobOwnership(job, userId, defaultMessage = 'Bạn không có quyền thực hiện thao tác trên tin tuyển dụng này') {
     if (job.userId === userId) {
       return true;
@@ -788,6 +871,15 @@ class JobPostService {
     const { specializationIds, ...rawFields } = updateData;
     const jobFields = sanitizeJobFields(rawFields);
 
+    let resolvedSpecializationIds = specializationIds;
+    if (
+      (!Array.isArray(resolvedSpecializationIds) || resolvedSpecializationIds.length === 0) &&
+      rawFields.industry !== undefined
+    ) {
+      const mappedIds = await this._resolveSpecializationIdsFromIndustry(rawFields.industry);
+      if (mappedIds) resolvedSpecializationIds = mappedIds;
+    }
+
     delete jobFields.jobId;
     delete jobFields.userId;
     delete jobFields.companyId;
@@ -801,7 +893,7 @@ class JobPostService {
       }
     }
 
-    const updatedJob = await jobPostRepository.update(jobId, jobFields, specializationIds);
+    const updatedJob = await jobPostRepository.update(jobId, jobFields, resolvedSpecializationIds);
 
     // Publish event job.updated
     publishJobUpdated(updatedJob).catch(() => {});
@@ -833,6 +925,7 @@ class JobPostService {
     }
 
     const deleted = await jobPostRepository.delete(jobId);
+    publishJobDeleted(jobId).catch(() => {});
 
     // Xóa khỏi Elasticsearch
     deleteJobFromES(jobId).catch(() => {});

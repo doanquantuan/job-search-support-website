@@ -180,6 +180,121 @@ test('PATCH /api/v1/applications/:id/withdraw - 200 seeker withdraws application
   }
 });
 
+function localApplicationApi(t) {
+  const server = app.listen(0);
+  t.after(() => new Promise((resolve) => server.close(resolve)));
+  const { port } = server.address();
+  return async (path, token, options = {}) => {
+    const headers = { ...(token && { Authorization: `Bearer ${token}` }), ...options.headers };
+    const response = await fetch(`http://127.0.0.1:${port}/api/v1/applications${path}`, { ...options, headers });
+    return { status: response.status, body: await response.json() };
+  };
+}
+
+test('candidate lists submitted applications without recruiter-only notes', async (t) => {
+  const record = {
+    applicationId: APP_ID, jobId: JOB_ID, jobSeekerId: SEEKER_ID, applicationStatus: 'INTERVIEW',
+    statusHistories: [{ applicationStatus: 'INTERVIEW', note: 'Interview at 10 AM\n[Nội bộ] Recruiter notes' }],
+  };
+  const list = t.mock.method(applicationRepository, 'findApplicationsByJobSeeker', async () => ({
+    data: [record], pagination: { total: 1 },
+  }));
+  const api = localApplicationApi(t);
+
+  const result = await api('/me?status=interview', seekerToken);
+
+  assert.equal(result.status, 200);
+  assert.deepEqual(list.mock.calls[0].arguments, [SEEKER_ID, { status: 'INTERVIEW' }]);
+  assert.equal(result.body.data.data[0].lastNote, 'Interview at 10 AM');
+  assert.equal(result.body.data.data[0].statusHistories[0].note, 'Interview at 10 AM');
+  assert.equal((await api('/me?status=invalid', seekerToken)).status, 400);
+});
+
+test('only permits application detail for the candidate or authorized recruiter', async (t) => {
+  const data = {
+    applicationId: APP_ID, jobSeekerId: SEEKER_ID, applicationStatus: 'APPLIED',
+    jobPost: { recruiterId: RECRUITER_ID, title: 'Engineer' },
+  };
+  t.mock.method(applicationRepository, 'findApplicationById', async () => data);
+  const update = t.mock.method(applicationRepository, 'updateApplicationStatus', async () => ({
+    ...data, applicationStatus: 'VIEWED',
+  }));
+  const otherCandidate = jwt.sign({
+    id: '99999999-9999-9999-9999-999999999999', role: 'JOB_SEEKER',
+  }, config.JWT.ACCESS_SECRET);
+  const api = localApplicationApi(t);
+
+  const owned = await api(`/${APP_ID}`, seekerToken);
+  assert.equal(owned.status, 200);
+  assert.equal(owned.body.data.applicationStatus, 'APPLIED');
+  assert.equal((await api(`/${APP_ID}`, otherCandidate)).status, 403);
+  assert.equal(update.mock.callCount(), 0);
+
+  const recruiterView = await api(`/${APP_ID}`, recruiterToken);
+  assert.equal(recruiterView.status, 200);
+  assert.equal(recruiterView.body.data.applicationStatus, 'VIEWED');
+  assert.equal(update.mock.calls[0].arguments[1].changedBy, RECRUITER_ID);
+});
+
+test('withdrawn applications do not count as already applied', async (t) => {
+  const jobId = '33333333-3333-3333-3333-333333333333';
+  const lookup = t.mock.method(applicationRepository, 'findApplicationBySeekerAndJob', async () => ({
+    applicationId: APP_ID, applicationStatus: 'WITHDRAWN',
+  }));
+  const api = localApplicationApi(t);
+
+  const result = await api(`/check/${jobId}`, seekerToken);
+
+  assert.equal(result.status, 200);
+  assert.equal(result.body.data.hasApplied, false);
+  assert.equal(result.body.data.status, 'WITHDRAWN');
+  assert.deepEqual(lookup.mock.calls[0].arguments, [SEEKER_ID, jobId]);
+});
+
+test('returns recruiter-scoped applications and leaves recruiter notes visible to that role', async (t) => {
+  const fetchApplications = t.mock.method(applicationRepository, 'findApplicationsByRecruiter', async () => ({
+    data: [{ applicationId: APP_ID, jobSeekerId: SEEKER_ID, statusHistories: [{ note: '[Nội bộ] Recruiter notes' }] }],
+    pagination: { total: 1 },
+  }));
+  const api = localApplicationApi(t);
+
+  const result = await api('/recruiter/all?status=VIEWED', recruiterToken);
+
+  assert.equal(result.status, 200);
+  const [ownerId, query, companyId, isAdmin] = fetchApplications.mock.calls[0].arguments;
+  assert.deepEqual([ownerId, { ...query }, companyId, isAdmin], [RECRUITER_ID, { status: 'VIEWED' }, null, false]);
+  assert.equal(result.body.data.data[0].lastNote, '[Nội bộ] Recruiter notes');
+  assert.equal((await api('/recruiter/all?status=VIEWED', seekerToken)).status, 403);
+});
+
+test('preserves interview details and separates recruiter-only notes', async (t) => {
+  const application = {
+    applicationId: APP_ID, jobSeekerId: SEEKER_ID, applicationStatus: 'VIEWED',
+    jobPost: { recruiterId: RECRUITER_ID, title: 'Engineer' },
+  };
+  t.mock.method(applicationRepository, 'findApplicationById', async () => application);
+  const update = t.mock.method(applicationRepository, 'updateApplicationStatus', async (_id, { status, note }) => ({
+    ...application, applicationStatus: status, statusHistories: [{ applicationStatus: status, note }],
+  }));
+  const api = localApplicationApi(t);
+  const options = {
+    method: 'PATCH', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      status: 'interview', note: 'Private context',
+      interviewDetails: { date: '2026-12-17T09:00:00Z', location: ' Example office ', interviewer: ' Recruiter ' },
+    }),
+  };
+
+  const result = await api(`/${APP_ID}/status`, recruiterToken, options);
+
+  assert.equal(result.status, 200);
+  const [id, mutation] = update.mock.calls[0].arguments;
+  assert.equal(id, APP_ID);
+  assert.equal(mutation.status, 'INTERVIEW');
+  assert.match(mutation.note, /Example office.*Recruiter/);
+  assert.ok(mutation.note.endsWith('\n[Nội bộ] Private context'));
+});
+
 test.after(async () => {
   await closeRabbitMQ();
 });

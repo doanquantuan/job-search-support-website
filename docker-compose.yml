@@ -1,14 +1,45 @@
 services:
+  qdrant:
+    image: qdrant/qdrant:v1.15.5
+    restart: unless-stopped
+    volumes:
+      - qdrant_data:/qdrant/storage
+
+  recommend-service:
+    build: ./services/recommend-service
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:5006:5006"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    environment:
+      QDRANT_URL: http://qdrant:6333
+      USER_SERVICE_URL: http://host.docker.internal:5002
+      JOB_SERVICE_URL: http://host.docker.internal:5003
+      RABBITMQ_URL: amqp://${RABBITMQ_USER:?Set a local RabbitMQ username}:${RABBITMQ_PASS:?Set a local RabbitMQ password}@rabbitmq:5672/
+      REDIS_URL: redis://redis:6379
+      HF_HOME: /models
+      OMP_NUM_THREADS: "2"
+      MKL_NUM_THREADS: "2"
+      BI_ENCODER_PATH: ${BI_ENCODER_PATH:-tuann2k5/job-bi-encoder}
+      CROSS_ENCODER_PATH: ${CROSS_ENCODER_PATH:-tuann2k5/job-cross-encoder}
+    volumes:
+      - recommend_models:/models
+    depends_on:
+      - qdrant
+      - rabbitmq
+      - redis
+
   rabbitmq:
     image: rabbitmq:3.13-management-alpine
     container_name: job-search-rabbitmq
     restart: always
     ports:
-      - "5672:5672"     # AMQP Protocol
-      - "15672:15672"   # RabbitMQ Management Web UI
+      - "127.0.0.1:5672:5672"     # AMQP Protocol
+      - "127.0.0.1:15672:15672"   # RabbitMQ Management Web UI
     environment:
-      RABBITMQ_DEFAULT_USER: guest
-      RABBITMQ_DEFAULT_PASS: guest
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER:?Set a local RabbitMQ username}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASS:?Set a local RabbitMQ password}
     volumes:
       - rabbitmq_data:/var/lib/rabbitmq
 
@@ -17,7 +48,7 @@ services:
     container_name: job-search-redis
     restart: always
     ports:
-      - "6379:6379"     # Redis Port
+      - "127.0.0.1:6379:6379"     # Redis Port
     volumes:
       - redis_data:/data
 
@@ -37,8 +68,8 @@ services:
         soft: -1
         hard: -1
     ports:
-      - "9200:9200"     # Elasticsearch REST API
-      - "9300:9300"     # Elasticsearch Transport
+      - "127.0.0.1:9200:9200"     # Elasticsearch REST API
+      - "127.0.0.1:9300:9300"     # Elasticsearch Transport
     volumes:
       - elasticsearch_data:/usr/share/elasticsearch/data
     healthcheck:
@@ -52,13 +83,15 @@ services:
     container_name: job-search-kibana
     restart: always
     ports:
-      - "5601:5601"     # Kibana Web UI
+      - "127.0.0.1:5601:5601"     # Kibana Web UI
     environment:
       - ELASTICSEARCH_HOSTS=http://elasticsearch:9200
     depends_on:
       - elasticsearch
 
 volumes:
+  qdrant_data:
+  recommend_models:
   rabbitmq_data:
   redis_data:
   elasticsearch_data:

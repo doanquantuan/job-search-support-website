@@ -1,6 +1,8 @@
 import { describe, test, expect, beforeAll, afterAll, jest } from '@jest/globals';
 jest.unstable_mockModule('#shared/rabbitmq/publisher.js', () => ({ publish: jest.fn().mockResolvedValue(true) }));
 import jwt from 'jsonwebtoken';
+import { randomBytes } from 'node:crypto';
+process.env.JWT_ACCESS_SECRET ??= randomBytes(32).toString('hex');
 const { default: app } = await import('../../src/app.js');
 import adminUserRepository from '../../src/repositories/adminUser.repository.js';
 
@@ -9,12 +11,12 @@ const TARGET_USER_ID = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa';
 
 const adminToken = jwt.sign(
   { id: ADMIN_ID, email: 'admin@jobsearch.com', role: 'ADMIN' },
-  (process.env.JWT_ACCESS_SECRET || 'dev_jwt_access_secret_key_123456789')
+  process.env.JWT_ACCESS_SECRET
 );
 
 const seekerToken = jwt.sign(
   { id: TARGET_USER_ID, email: 'seeker@jobsearch.com', role: 'JOB_SEEKER' },
-  (process.env.JWT_ACCESS_SECRET || 'dev_jwt_access_secret_key_123456789')
+  process.env.JWT_ACCESS_SECRET
 );
 
 describe('Admin APIs', () => {

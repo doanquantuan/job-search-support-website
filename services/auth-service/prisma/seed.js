@@ -6,15 +6,20 @@ import 'dotenv/config';
 import bcrypt from 'bcryptjs';
 import pg from 'pg';
 
+if (process.env.NODE_ENV === 'production' || process.env.NODE_ENV === 'staging') {
+  throw new Error('Development seed is disabled for staging and production');
+}
+if (!process.env.DATABASE_URL || !process.env.USER_DATABASE_URL) {
+  throw new Error('DATABASE_URL and USER_DATABASE_URL are required for development seeding');
+}
+
 const { Pool } = pg;
 
 const authPool = new Pool({
-  connectionString: process.env.DATABASE_URL || 'postgresql://postgres:123456@localhost:5432/job_search_auth'
+  connectionString: process.env.DATABASE_URL
 });
 
-const userDbUrl = process.env.DATABASE_URL
-  ? process.env.DATABASE_URL.replace('job_search_auth', 'job_search_user')
-  : 'postgresql://postgres:123456@localhost:5432/job_search_user';
+const userDbUrl = process.env.USER_DATABASE_URL;
 
 const userPool = new Pool({ connectionString: userDbUrl });
 
@@ -24,7 +29,7 @@ export const SEED_USERS = [
     id: '99999999-9999-9999-9999-999999999999',
     email: 'admin@joblink.vn',
     fullName: 'Quản Trị Viên Hệ Thống',
-    passwordRaw: 'Admin@123456',
+    passwordRaw: process.env.SEED_ADMIN_PASSWORD,
     role: 'ADMIN',
     status: 'ACTIVE',
   },
@@ -34,7 +39,7 @@ export const SEED_USERS = [
     id: 'a1b2c3d4-e5f6-4a7b-8c9d-000000000001',
     email: 'recruiter@joblink.vn',
     fullName: 'Nguyễn HR (FPT Software)',
-    passwordRaw: 'Recruiter@123456',
+    passwordRaw: process.env.SEED_RECRUITER_PASSWORD,
     role: 'RECRUITER',
     status: 'ACTIVE',
   },
@@ -42,7 +47,7 @@ export const SEED_USERS = [
     id: 'a1b2c3d4-e5f6-4a7b-8c9d-000000000002',
     email: 'recruiter.vng@joblink.vn',
     fullName: 'Trần HR (VNG Corporation)',
-    passwordRaw: 'Recruiter@123456',
+    passwordRaw: process.env.SEED_RECRUITER_PASSWORD,
     role: 'RECRUITER',
     status: 'ACTIVE',
   },
@@ -50,7 +55,7 @@ export const SEED_USERS = [
     id: 'a1b2c3d4-e5f6-4a7b-8c9d-000000000003',
     email: 'recruiter.momo@joblink.vn',
     fullName: 'Lê Talent (MoMo Fintech)',
-    passwordRaw: 'Recruiter@123456',
+    passwordRaw: process.env.SEED_RECRUITER_PASSWORD,
     role: 'RECRUITER',
     status: 'ACTIVE',
   },
@@ -58,7 +63,7 @@ export const SEED_USERS = [
     id: 'a1b2c3d4-e5f6-4a7b-8c9d-000000000005',
     email: 'pending.ai@joblink.vn',
     fullName: 'Vũ Sáng Lập (AI Solutions)',
-    passwordRaw: 'Recruiter@123456',
+    passwordRaw: process.env.SEED_RECRUITER_PASSWORD,
     role: 'RECRUITER',
     status: 'ACTIVE',
   },
@@ -66,7 +71,7 @@ export const SEED_USERS = [
     id: 'a1b2c3d4-e5f6-4a7b-8c9d-000000000007',
     email: 'blocked.recruiter@joblink.vn',
     fullName: 'Hoàng Vi Phạm (Doanh nghiệp ảo)',
-    passwordRaw: 'Recruiter@123456',
+    passwordRaw: process.env.SEED_RECRUITER_PASSWORD,
     role: 'RECRUITER',
     status: 'BLOCKED',
     blockReason: 'Spam tin tuyển dụng không đúng sự thật và yêu cầu ứng viên nộp phí đặt cọc.',
@@ -77,7 +82,7 @@ export const SEED_USERS = [
     id: 'c1b2c3d4-e5f6-4a7b-8c9d-000000000001',
     email: 'candidate@joblink.vn',
     fullName: 'Lê Văn Ứng Viên',
-    passwordRaw: 'Candidate@123456',
+    passwordRaw: process.env.SEED_JOB_SEEKER_PASSWORD,
     role: 'JOB_SEEKER',
     status: 'ACTIVE',
   },
@@ -85,7 +90,7 @@ export const SEED_USERS = [
     id: 'c1b2c3d4-e5f6-4a7b-8c9d-000000000002',
     email: 'candidate.frontend@joblink.vn',
     fullName: 'Trần Thị Mai (Senior Frontend)',
-    passwordRaw: 'Candidate@123456',
+    passwordRaw: process.env.SEED_JOB_SEEKER_PASSWORD,
     role: 'JOB_SEEKER',
     status: 'ACTIVE',
   },
@@ -93,7 +98,7 @@ export const SEED_USERS = [
     id: 'c1b2c3d4-e5f6-4a7b-8c9d-000000000003',
     email: 'candidate.backend@joblink.vn',
     fullName: 'Phạm Hoàng Long (Java Engineer)',
-    passwordRaw: 'Candidate@123456',
+    passwordRaw: process.env.SEED_JOB_SEEKER_PASSWORD,
     role: 'JOB_SEEKER',
     status: 'ACTIVE',
   },
@@ -101,12 +106,17 @@ export const SEED_USERS = [
     id: 'c1b2c3d4-e5f6-4a7b-8c9d-000000000005',
     email: 'blocked.candidate@joblink.vn',
     fullName: 'Đặng Văn Vi Phạm',
-    passwordRaw: 'Candidate@123456',
+    passwordRaw: process.env.SEED_JOB_SEEKER_PASSWORD,
     role: 'JOB_SEEKER',
     status: 'BLOCKED',
     blockReason: 'Tải lên CV chứa liên kết mã độc và nội dung vi phạm tiêu chuẩn cộng đồng.',
   },
 ];
+
+if (SEED_USERS.some(({ passwordRaw }) => !passwordRaw)) {
+  throw new Error('Set development-only seed passwords for all seed roles');
+}
+
 
 async function seed() {
   console.log('--- Đang bắt đầu seed tài khoản mẫu (Auth Service & User Service) ---');

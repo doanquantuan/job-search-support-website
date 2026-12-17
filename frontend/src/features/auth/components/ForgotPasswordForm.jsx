@@ -71,10 +71,10 @@ export function ForgotPasswordForm() {
           <span className="text-xs font-semibold text-base-content/70">Khôi phục tài khoản</span>
         </div>
 
-        <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-base-content pt-1">
+        <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight text-base-content pt-1">
           Quên mật khẩu?
         </h1>
-        <p className="text-xs sm:text-sm text-base-content/60 leading-relaxed">
+        <p className="text-xs sm:text-sm text-[#4F616A] leading-relaxed">
           Nhập địa chỉ email đăng ký của bạn. Chúng tôi sẽ gửi mã OTP xác thực để hỗ trợ bạn đặt lại mật khẩu.
         </p>
       </div>
@@ -134,7 +134,7 @@ export function ForgotPasswordForm() {
       </form>
 
       {/* Footer Link */}
-      <p className="text-center text-xs text-base-content/60 pt-5">
+      <p className="text-center text-xs text-[#4F616A] pt-5">
         Quay lại{' '}
         <Link
           to="/login"

@@ -64,6 +64,11 @@ const mockOAuthRepository = {
   createUserWithOAuth: jest.fn(),
 };
 
+const mockVerifyOAuthToken = jest.fn();
+jest.unstable_mockModule('../../src/strategies/oauth/index.js', () => ({
+  getOAuthStrategy: () => ({ name: 'google', verifyToken: mockVerifyOAuthToken }),
+}));
+
 jest.unstable_mockModule('../../src/repositories/oauth.repository.js', () => ({
   default: mockOAuthRepository,
 }));
@@ -106,6 +111,98 @@ const {
   ConflictError,
   BadRequestError,
 } = await import('#shared/utils/errors.util.js');
+
+describe('Session and recovery flows', () => {
+  const email = 'candidate@example.com';
+  const user = { id: 'user-1', email, fullName: 'Candidate', role: 'JOB_SEEKER', status: 'ACTIVE' };
+  const refreshToken = 'test-refresh-token';
+
+  beforeEach(() => {
+    jest.resetAllMocks();
+  });
+
+  test('refreshes an active session using the current user data', async () => {
+    mockTokenService.findRefreshToken.mockResolvedValue({ userId: user.id, expiresAt: new Date('2099-01-01') });
+    mockUserRepository.findById.mockResolvedValue(user);
+    mockTokenService.generateAccessTokens.mockReturnValue('test-access-token');
+
+    const result = await authService.refreshAccessToken(refreshToken);
+
+    expect(result).toEqual({
+      accessToken: 'test-access-token',
+      user: { id: user.id, email, fullName: user.fullName, role: user.role },
+    });
+    expect(mockTokenService.verifyRefreshToken).toHaveBeenCalledWith(refreshToken);
+    expect(mockTokenService.generateAccessTokens).toHaveBeenCalledWith({ id: user.id, email, role: user.role });
+  });
+
+  test.each([
+    ['missing', null],
+    ['revoked', { isRevoked: true, expiresAt: new Date('2099-01-01') }],
+    ['expired', { expiresAt: new Date('2000-01-01') }],
+  ])('rejects a %s refresh token', async (_reason, record) => {
+    mockTokenService.findRefreshToken.mockResolvedValue(record);
+
+    await expect(authService.refreshAccessToken(refreshToken)).rejects.toBeInstanceOf(UnauthorizedError);
+    expect(mockTokenService.generateAccessTokens).not.toHaveBeenCalled();
+  });
+
+  test('revokes the stored refresh token on logout', async () => {
+    mockTokenService.findRefreshToken.mockResolvedValue({ token: refreshToken });
+
+    await expect(authService.logout(refreshToken)).resolves.toBe(true);
+    expect(mockTokenService.revokeRefreshToken).toHaveBeenCalledWith(refreshToken);
+  });
+
+  test('normalizes the email before dispatching a password-recovery OTP', async () => {
+    mockUserRepository.findByEmail.mockResolvedValue(user);
+
+    await expect(authService.forgotPassword(' Candidate@Example.com ')).resolves.toBe(true);
+    expect(mockEmailService.sendOTP).toHaveBeenCalledWith('forgot-password', email);
+  });
+
+  test('updates the password, revokes existing sessions and consumes the reset token', async () => {
+    mockRedis.get.mockResolvedValue(email);
+    mockUserRepository.findByEmail.mockResolvedValue(user);
+    mockHashPassword.mockResolvedValue('new-password-hash');
+    mockTokenService.findRefreshTokensByUserId.mockResolvedValue([{ token: 'session-a' }, { token: 'session-b' }]);
+
+    await expect(authService.resetPassword('test-reset-token', 'ChangedPassword123!')).resolves.toBe(true);
+    expect(mockUserRepository.update).toHaveBeenCalledWith(user.id, { passwordHash: 'new-password-hash' });
+    expect(mockTokenService.revokeRefreshToken.mock.calls).toEqual([['session-a'], ['session-b']]);
+    expect(mockRedis.del).toHaveBeenCalledWith('reset_token:test-reset-token');
+  });
+
+  test('rejects an absent reset token before changing any state', async () => {
+    mockRedis.get.mockResolvedValue(null);
+
+    await expect(authService.resetPassword('expired-token', 'ChangedPassword123!')).rejects.toBeInstanceOf(BadRequestError);
+    expect(mockUserRepository.update).not.toHaveBeenCalled();
+    expect(mockTokenService.revokeRefreshToken).not.toHaveBeenCalled();
+  });
+
+  test('links a verified OAuth identity to an existing account', async () => {
+    mockVerifyOAuthToken.mockResolvedValue({
+      providerUserId: 'provider-user-1', email, fullName: user.fullName,
+      avatar: 'https://example.com/avatar.png', isEmailVerified: true,
+    });
+    mockOAuthRepository.findByProviderAndId.mockResolvedValue(null);
+    mockUserRepository.findByEmail.mockResolvedValue({ ...user, isVerified: false });
+    mockUserRepository.updateVerified.mockResolvedValue({ ...user, isVerified: true });
+    mockTokenService.generateAccessTokens.mockReturnValue('test-access-token');
+    mockTokenService.generateRefreshToken.mockReturnValue(refreshToken);
+
+    const result = await authService.oauthLogin({ provider: 'google', token: 'test-provider-token' });
+
+    expect(result).toMatchObject({ accessToken: 'test-access-token', refreshToken, user: { id: user.id, email } });
+    expect(mockOAuthRepository.linkOAuthAccount).toHaveBeenCalledWith({
+      userId: user.id, provider: 'google', providerUserId: 'provider-user-1',
+    });
+    expect(mockUserRepository.updateVerified).toHaveBeenCalledWith(user.id, true);
+    expect(mockTokenService.saveRefreshToken).toHaveBeenCalledWith(user.id, refreshToken);
+    expect(mockOAuthRepository.createUserWithOAuth).not.toHaveBeenCalled();
+  });
+});
 
 describe('AuthService - Unit Tests (Core Logic)', () => {
   beforeEach(() => {

@@ -132,7 +132,7 @@ const getCompaniesQuerySchema = z.object({
   size: companySizeEnum.optional(),
   companySize: companySizeEnum.optional(),
   verificationStatus: z.enum(['PENDING', 'APPROVED', 'REJECTED', 'ADDITIONAL_INFO_REQUIRED', 'ALL']).optional(),
-  sortBy: z.enum(['createdAt', 'companyName', 'name', 'default']).default('default'),
+  sortBy: z.enum(['createdAt', 'companyName', 'name', 'views', 'default']).default('default'),
   order: z.enum(['asc', 'desc']).default('desc'),
 });
 

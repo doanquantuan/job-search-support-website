@@ -105,6 +105,17 @@ class CompanyController {
     }
   }
 
+  async recordCompanyView(req, res, next) {
+    try {
+      const { id } = req.params;
+      const result = await companyService.recordCompanyView(id);
+
+      return successResponse(res, 'Ghi nhận lượt xem doanh nghiệp thành công.', result, 200);
+    } catch (error) {
+      next(error);
+    }
+  }
+
   async updateMyCompany(req, res, next) {
     try {
       const recruiterId = req.user.userId || req.user.id;

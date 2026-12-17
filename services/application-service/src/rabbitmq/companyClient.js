@@ -1,20 +1,14 @@
-import crypto from 'crypto';
-import { publish } from '#shared/rabbitmq/publisher.js';
-import { consume } from '#shared/rabbitmq/consumer.js';
 import prisma from '../config/prisma.js';
+import { RequestReplyClient } from './request-reply.client.js';
 
-const isTestEnv = () =>
-  process.env.NODE_ENV === 'test' ||
-  process.env.npm_lifecycle_event === 'test' ||
-  process.execArgv.includes('--test');
-
-class CompanyClient {
+class CompanyClient extends RequestReplyClient {
   constructor() {
-    this.exchange = 'company_exchange';
-    this.responseQueue = 'application_service_company_response_queue';
-    this.replyTo = 'application.company.response';
-    this.pendingRequests = new Map(); // correlationId -> { resolve, reject, timer }
-    this.isConsumerStarted = false;
+    super({
+      exchange: 'company_exchange',
+      responseQueue: 'application_service_company_response_queue',
+      replyTo: 'application.company.response',
+      serviceName: 'company-service',
+    });
     this.cache = new Map(); // key -> { value, expiresAt }
     this.cacheTtlMs = 10 * 60 * 1000; // 10 phút
   }
@@ -33,93 +27,6 @@ class CompanyClient {
     this.cache.set(key, {
       value,
       expiresAt: Date.now() + this.cacheTtlMs,
-    });
-  }
-
-  /**
-   * Khởi tạo Consumer lắng nghe các message phản hồi từ company-service
-   */
-  async initConsumer(retryCount = 0) {
-    if (this.isConsumerStarted || isTestEnv()) return;
-
-    try {
-      await consume({
-        exchange: this.exchange,
-        exchangeType: 'topic',
-        queue: this.responseQueue,
-        routingKeys: [this.replyTo],
-        handler: async (event) => {
-          this.handleResponse(event);
-        },
-      });
-
-      this.isConsumerStarted = true;
-      console.log(`[application-service] CompanyClient response consumer ready on queue: ${this.responseQueue}`);
-    } catch (error) {
-      console.warn(`[application-service] Không thể khởi tạo CompanyClient consumer (lần ${retryCount + 1}):`, error.message);
-      if (!isTestEnv()) {
-        setTimeout(() => this.initConsumer(retryCount + 1), 3000);
-      }
-    }
-  }
-
-  /**
-   * Xử lý message phản hồi nhận được từ company-service
-   */
-  handleResponse(event) {
-    const payload = event?.data && typeof event.data === 'object' ? event.data : event;
-    const { correlationId, success, data, error } = payload || {};
-
-    if (!correlationId || !this.pendingRequests.has(correlationId)) {
-      return;
-    }
-
-    const { resolve, reject, timer } = this.pendingRequests.get(correlationId);
-    clearTimeout(timer);
-    this.pendingRequests.delete(correlationId);
-
-    if (success === false) {
-      reject(new Error(error || 'Không thể lấy thông tin từ company-service'));
-    } else {
-      resolve(data);
-    }
-  }
-
-  /**
-   * Gửi message qua Publisher và chờ Consumer nhận phản hồi (Request-Reply RPC qua RabbitMQ)
-   */
-  async sendRequest(routingKey, messageData, timeoutMs = 2500) {
-    if (isTestEnv()) {
-      return null;
-    }
-
-    await this.initConsumer();
-
-    const correlationId = crypto.randomUUID();
-
-    return new Promise((resolve, reject) => {
-      const timer = setTimeout(() => {
-        if (this.pendingRequests.has(correlationId)) {
-          this.pendingRequests.delete(correlationId);
-          reject(new Error(`Timeout: company-service không phản hồi sự kiện ${routingKey} sau ${timeoutMs}ms`));
-        }
-      }, timeoutMs);
-
-      this.pendingRequests.set(correlationId, { resolve, reject, timer });
-
-      publish({
-        exchange: this.exchange,
-        routingKey,
-        data: {
-          ...messageData,
-          correlationId,
-          replyTo: this.replyTo,
-        },
-      }).catch((err) => {
-        clearTimeout(timer);
-        this.pendingRequests.delete(correlationId);
-        reject(err);
-      });
     });
   }
 

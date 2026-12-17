@@ -29,7 +29,6 @@ export const useCompanyStore = create((set, get) => ({
   activeTab: 'all',
   selectedIndustries: [],
   selectedSizes: [],
-  selectedMinRating: 0,
   sortBy: 'default',
 
   // ── 3. Chi tiết công ty ──
@@ -56,7 +55,6 @@ export const useCompanyStore = create((set, get) => ({
   },
   setSelectedIndustries: (selectedIndustries) => set({ selectedIndustries, currentPage: 1 }),
   setSelectedSizes: (selectedSizes) => set({ selectedSizes, currentPage: 1 }),
-  setSelectedMinRating: (selectedMinRating) => set({ selectedMinRating, currentPage: 1 }),
   setSortBy: (sortBy) => set({ sortBy, currentPage: 1 }),
   setCurrentPage: (currentPage) => set({ currentPage }),
 
@@ -72,7 +70,6 @@ export const useCompanyStore = create((set, get) => ({
     activeTab: 'all',
     selectedIndustries: [],
     selectedSizes: [],
-    selectedMinRating: 0,
     sortBy: 'default',
     currentPage: 1,
   }),
@@ -85,7 +82,6 @@ export const useCompanyStore = create((set, get) => ({
       activeTab,
       selectedIndustries,
       selectedSizes,
-      selectedMinRating,
       sortBy,
       currentPage,
       itemsPerPage,
@@ -107,7 +103,6 @@ export const useCompanyStore = create((set, get) => ({
         location: effectiveLocation,
         industry: selectedIndustries,
         size: selectedSizes,
-        minRating: selectedMinRating,
         sortBy,
         filterTag: effectiveFilterTag,
         page: currentPage,

@@ -1,277 +1,65 @@
-import React, { useState, useEffect, useCallback } from "react";
-import { useNavigate } from "react-router-dom";
-import { motion, AnimatePresence } from "framer-motion";
+import { useNotificationInbox } from "@/features/notification/hooks/useNotificationInbox";
 import {
-  Bell,
   Check,
   CheckCheck,
   Trash2,
   RefreshCw,
   Inbox,
-  ChevronLeft,
-  ChevronRight,
-  Wifi,
-  WifiOff,
   ExternalLink,
 } from "lucide-react";
-import { useAuthStore } from "@/store/useAuthStore";
-import { useNotificationStore } from "@/store/useNotificationStore";
-import { toast } from "@/store/useToastStore";
-import notificationApi from "@/features/notification/services/notificationApi";
 import {
   formatRelativeTime,
   getNotificationVisualMeta,
   resolveNotificationTargetUrl,
 } from "@/features/notification/utils/notificationHelpers";
-import {
-  fadeInUp,
-  staggerContainer,
-  listItemEnter,
-} from "@/lib/motionVariants";
-
-const FILTER_TABS = [
-  { key: "ALL", label: "Tất cả" },
-  { key: "UNREAD", label: "Chưa đọc" },
-  { key: "APPLICATION", label: "Ứng tuyển" },
-  { key: "COMPANY", label: "Công ty & Xác thực" },
-  { key: "JOB", label: "Tin tuyển dụng" },
-  { key: "SYSTEM", label: "Hệ thống" },
-];
-
-const PAGE_LIMIT = 10;
+import { FilterTabs } from "@/components/common/FilterTabs";
+import { Pagination } from "@/components/common/Pagination";
 
 export const RecruiterNotificationsPage = () => {
-  const navigate = useNavigate();
-  const user = useAuthStore((state) => state.user);
+  const {
+    activeTab, page, setPage, items, pagination, loading, refreshing, markingAll, unreadCount, isSocketConnected,
+    handleTabChange, handleRefresh, handleMarkAsRead, handleMarkAllAsRead, handleDelete, handleOpenNotification,
+    user,
+  } = useNotificationInbox({ path: "/recruiter/notifications", showDeleteToast: true });
 
-  const unreadCount = useNotificationStore((state) => state.unreadCount);
-  const isSocketConnected = useNotificationStore(
-    (state) => state.isSocketConnected
-  );
-  const lastRealtimeNotification = useNotificationStore(
-    (state) => state.lastRealtimeNotification
-  );
-  const storeMarkAsRead = useNotificationStore((state) => state.markAsRead);
-  const storeMarkAllAsRead = useNotificationStore(
-    (state) => state.markAllAsRead
-  );
-  const storeDeleteNotification = useNotificationStore(
-    (state) => state.deleteNotification
-  );
-  const fetchUnreadCount = useNotificationStore(
-    (state) => state.fetchUnreadCount
-  );
-
-  const [activeTab, setActiveTab] = useState("ALL");
-  const [page, setPage] = useState(1);
-  const [items, setItems] = useState([]);
-  const [pagination, setPagination] = useState({
-    totalCount: 0,
-    totalPages: 1,
-    currentPage: 1,
-    limit: PAGE_LIMIT,
-  });
-  const [loading, setLoading] = useState(true);
-  const [refreshing, setRefreshing] = useState(false);
-  const [markingAll, setMarkingAll] = useState(false);
-
-  const loadNotifications = useCallback(
-    async ({ targetPage = page, tab = activeTab, silent = false } = {}) => {
-      if (!silent) setLoading(true);
-      else setRefreshing(true);
-
-      try {
-        const params = { page: targetPage, limit: PAGE_LIMIT };
-        if (tab === "UNREAD") {
-          params.isRead = false;
-        } else if (tab !== "ALL") {
-          params.type = tab;
-        }
-
-        const result = await notificationApi.getNotifications(params);
-        setItems(result.items);
-        setPagination(result.pagination);
-      } catch (err) {
-        toast.error(
-          "Không thể tải thông báo",
-          err.response?.data?.message || "Vui lòng thử lại sau."
-        );
-      } finally {
-        setLoading(false);
-        setRefreshing(false);
-      }
-    },
-    [page, activeTab]
-  );
-
-  useEffect(() => {
-    loadNotifications({ targetPage: page, tab: activeTab });
-  }, [page, activeTab, loadNotifications]);
-
-  // Tự động chèn thông báo realtime mới vào đầu danh sách khi đang ở trang 1
-  useEffect(() => {
-    if (!lastRealtimeNotification) return;
-    const matchesTab =
-      activeTab === "ALL" ||
-      (activeTab === "UNREAD" && !lastRealtimeNotification.isRead) ||
-      activeTab === lastRealtimeNotification.type;
-
-    if (page === 1 && matchesTab) {
-      setItems((prev) => {
-        if (
-          prev.some(
-            (n) => n.notificationId === lastRealtimeNotification.notificationId
-          )
-        ) {
-          return prev;
-        }
-        return [lastRealtimeNotification, ...prev].slice(0, PAGE_LIMIT);
-      });
-      setPagination((prev) => ({
-        ...prev,
-        totalCount: prev.totalCount + 1,
-      }));
-    }
-  }, [lastRealtimeNotification, page, activeTab]);
-
-  const handleTabChange = (tabKey) => {
-    setActiveTab(tabKey);
-    setPage(1);
-  };
-
-  const handleRefresh = async () => {
-    await Promise.all([
-      loadNotifications({ targetPage: page, tab: activeTab, silent: true }),
-      fetchUnreadCount(),
-    ]);
-  };
-
-  const handleMarkAsRead = async (e, notif) => {
-    if (e) e.stopPropagation();
-    if (notif.isRead) return;
-
-    setItems((prev) => {
-      if (activeTab === "UNREAD") {
-        return prev.filter((item) => item.notificationId !== notif.notificationId);
-      }
-      return prev.map((item) =>
-        item.notificationId === notif.notificationId
-          ? { ...item, isRead: true }
-          : item
-      );
-    });
-
-    await storeMarkAsRead(notif.notificationId);
-  };
-
-  const handleMarkAllAsRead = async () => {
-    if (unreadCount === 0 || markingAll) return;
-    setMarkingAll(true);
-    try {
-      await storeMarkAllAsRead();
-      if (activeTab === "UNREAD") {
-        setItems([]);
-        setPagination((prev) => ({ ...prev, totalCount: 0, totalPages: 1 }));
-      } else {
-        setItems((prev) => prev.map((item) => ({ ...item, isRead: true })));
-      }
-      toast.success("Hoàn tất", "Đã đánh dấu tất cả thông báo là đã đọc.");
-    } catch {
-      toast.error("Có lỗi xảy ra", "Không thể đánh dấu tất cả thông báo.");
-    } finally {
-      setMarkingAll(false);
-    }
-  };
-
-  const handleDelete = async (e, notificationId) => {
-    e.stopPropagation();
-    setItems((prev) =>
-      prev.filter((item) => item.notificationId !== notificationId)
-    );
-    setPagination((prev) => ({
-      ...prev,
-      totalCount: Math.max(0, prev.totalCount - 1),
-    }));
-
-    try {
-      await storeDeleteNotification(notificationId);
-      toast.success("Đã xóa thông báo", "");
-    } catch {
-      toast.error("Không thể xóa thông báo", "Vui lòng thử lại sau.");
-      loadNotifications({ targetPage: page, tab: activeTab, silent: true });
-    }
-  };
-
-  const handleOpenNotification = async (notif) => {
-    if (!notif.isRead) {
-      await handleMarkAsRead(null, notif);
-    }
-    const targetUrl = resolveNotificationTargetUrl(notif, user?.role);
-    if (targetUrl && targetUrl !== "/recruiter/notifications") {
-      navigate(targetUrl);
-    }
-  };
+  const filterTabs = [
+    { id: "ALL", label: "Tất cả" },
+    { id: "UNREAD", label: "Chưa đọc", count: unreadCount > 0 ? unreadCount : undefined },
+    { id: "APPLICATION", label: "Ứng tuyển" },
+    { id: "COMPANY", label: "Công ty & Xác thực" },
+    { id: "JOB", label: "Tin tuyển dụng" },
+    { id: "SYSTEM", label: "Hệ thống" },
+  ];
 
   return (
-    <motion.div
-      initial="hidden"
-      animate="visible"
-      variants={fadeInUp}
-      className="space-y-5 max-w-5xl mx-auto"
-    >
-      {/* Header Banner */}
-      <div className="bg-base-100 rounded-2xl border border-base-300 p-5 sm:p-6 shadow-2xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div className="flex items-start gap-3.5">
-          <div className="w-11 h-11 rounded-2xl bg-primary/10 text-primary border border-primary/20 flex items-center justify-center shrink-0">
-            <Bell className="w-5 h-5" />
-          </div>
-          <div>
-            <div className="flex flex-wrap items-center gap-2">
-              <h1 className="text-lg sm:text-xl font-extrabold text-base-content">
-                Trung tâm thông báo
-              </h1>
-              {unreadCount > 0 && (
-                <span className="badge badge-primary badge-sm font-bold text-white">
-                  {unreadCount} chưa đọc
-                </span>
-              )}
+    <div className="space-y-5 pb-12">
+      {/* Header Bar (directly on canvas) */}
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div>
+          <div className="flex flex-wrap items-center gap-3">
+            <h1 className="text-[22px] leading-[28px] font-semibold text-[#152329] tracking-tight">
+              Trung tâm thông báo
+            </h1>
+            <span className="inline-flex items-center gap-1.5 text-[13px] font-medium text-[#152329]">
               <span
-                className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium border ${
-                  isSocketConnected
-                    ? "bg-success/10 text-success border-success/25"
-                    : "bg-base-200 text-base-content/50 border-base-300"
+                className={`w-2 h-2 rounded-full ${
+                  isSocketConnected ? "bg-[#1E7B44]" : "bg-[#9FB3BC]"
                 }`}
-                title={
-                  isSocketConnected
-                    ? "Đang kết nối nhận thông báo trực tiếp"
-                    : "Đang kết nối lại máy chủ realtime"
-                }
-              >
-                {isSocketConnected ? (
-                  <>
-                    <Wifi className="w-3 h-3" />
-                    <span>Trực tuyến</span>
-                  </>
-                ) : (
-                  <>
-                    <WifiOff className="w-3 h-3" />
-                    <span>Ngoại tuyến</span>
-                  </>
-                )}
-              </span>
-            </div>
-            <p className="text-xs sm:text-sm text-base-content/60 mt-1">
-              Theo dõi realtime kết quả xác thực công ty, hồ sơ ứng viên mới nộp và cảnh báo tin tuyển dụng.
-            </p>
+              />
+              <span>{isSocketConnected ? "Đang kết nối trực tuyến" : "Đang kết nối lại"}</span>
+            </span>
           </div>
+          <p className="text-[13px] text-[#4F616A] mt-1">
+            Theo dõi trực tiếp kết quả xác thực công ty, hồ sơ ứng viên mới nộp và cập nhật tin tuyển dụng.
+          </p>
         </div>
 
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
           <button
             type="button"
             onClick={handleRefresh}
             disabled={refreshing}
-            className="btn btn-outline btn-sm border-base-300 hover:border-primary hover:bg-primary/5 hover:text-primary gap-1.5 text-xs font-semibold rounded-xl"
+            className="h-9 px-3.5 rounded-[4px] border border-[#D5E2E7] bg-white hover:border-[#005F78] hover:text-[#005F78] text-[13px] font-semibold text-[#465860] inline-flex items-center gap-1.5 transition-colors cursor-pointer"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? "animate-spin" : ""}`} />
             <span>Làm mới</span>
@@ -281,7 +69,7 @@ export const RecruiterNotificationsPage = () => {
             type="button"
             onClick={handleMarkAllAsRead}
             disabled={unreadCount === 0 || markingAll}
-            className="btn btn-primary btn-sm text-white gap-1.5 text-xs font-semibold rounded-xl"
+            className="h-9 px-3.5 rounded-[4px] bg-[#005F78] hover:bg-[#004457] disabled:opacity-50 text-white text-[13px] font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
           >
             <CheckCheck className="w-4 h-4" />
             <span>Đánh dấu tất cả đã đọc</span>
@@ -289,226 +77,165 @@ export const RecruiterNotificationsPage = () => {
         </div>
       </div>
 
-      {/* Filter Tabs */}
-      <div className="bg-base-100 rounded-2xl border border-base-300 p-2 shadow-2xs flex items-center gap-1.5 overflow-x-auto">
-        {FILTER_TABS.map((tab) => {
-          const isActive = activeTab === tab.key;
-          return (
-            <button
-              key={tab.key}
-              type="button"
-              onClick={() => handleTabChange(tab.key)}
-              className={`px-3.5 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition-all cursor-pointer ${
-                isActive
-                  ? "bg-primary text-white shadow-xs"
-                  : "text-base-content/70 hover:text-base-content hover:bg-base-200/70"
-              }`}
-            >
-              {tab.label}
-              {tab.key === "UNREAD" && unreadCount > 0 && (
-                <span
-                  className={`ml-1.5 px-1.5 py-0.5 rounded-full text-[10px] font-bold ${
-                    isActive
-                      ? "bg-white/20 text-white"
-                      : "bg-error/15 text-error"
-                  }`}
-                >
-                  {unreadCount}
-                </span>
-              )}
-            </button>
-          );
-        })}
-      </div>
+      {/* Unified Filter Tabs + Notification List + Pagination */}
+      <div className="bg-white rounded-[4px] border border-[#D5E2E7] overflow-hidden">
+        <div className="px-4 sm:px-5 py-3 border-b border-[#E5E9F0]">
+          <FilterTabs
+            tabs={filterTabs}
+            activeTab={activeTab}
+            onTabChange={handleTabChange}
+          />
+        </div>
 
-      {/* Notification List Container */}
-      <div className="bg-base-100 rounded-2xl border border-base-300 shadow-2xs overflow-hidden">
         {loading ? (
           <div className="p-5 space-y-3">
             {[1, 2, 3, 4].map((idx) => (
               <div
                 key={idx}
-                className="flex items-start gap-3.5 p-3 rounded-xl bg-base-200/40 animate-pulse"
+                className="flex items-start gap-3.5 p-3 rounded-[4px] bg-[#FAFBFD]"
               >
-                <div className="w-10 h-10 rounded-xl bg-base-300 shrink-0" />
+                <div className="w-9 h-9 rounded-[4px] bg-[#E5E9F0] shrink-0" />
                 <div className="flex-1 space-y-2">
-                  <div className="h-3.5 bg-base-300 rounded w-1/3" />
-                  <div className="h-3 bg-base-300 rounded w-3/4" />
-                  <div className="h-2.5 bg-base-300 rounded w-1/5" />
+                  <div className="h-3.5 bg-[#E5E9F0] rounded-[4px] w-1/3" />
+                  <div className="h-3 bg-[#EFF6F8] rounded-[4px] w-3/4" />
                 </div>
               </div>
             ))}
           </div>
         ) : items.length === 0 ? (
-          <div className="py-16 px-6 flex flex-col items-center justify-center text-center">
-            <div className="w-14 h-14 rounded-2xl bg-base-200 flex items-center justify-center text-base-content/40 mb-3">
-              <Inbox className="w-7 h-7" />
-            </div>
-            <h3 className="text-base font-bold text-base-content">
+          <div className="py-14 px-6 flex flex-col items-center justify-center text-center">
+            <Inbox className="w-8 h-8 text-[#4F616A] mb-3" />
+            <h3 className="text-[16px] font-semibold text-[#152329]">
               {activeTab === "UNREAD"
-                ? "Tuyệt vời! Bạn đã đọc hết thông báo"
+                ? "Bạn đã đọc hết thông báo"
                 : "Chưa có thông báo nào trong mục này"}
             </h3>
-            <p className="text-xs sm:text-sm text-base-content/60 max-w-md mt-1">
-              Khi có ứng viên nộp hồ sơ, rút đơn hoặc quản trị viên cập nhật trạng thái xác thực công ty, thông báo sẽ được gửi ngay tại đây.
+            <p className="text-[13px] text-[#4F616A] max-w-md mt-1">
+              Khi có ứng viên nộp hồ sơ, rút đơn hoặc quản trị viên cập nhật trạng thái xác thực công ty, thông báo sẽ hiển thị tại đây.
             </p>
           </div>
         ) : (
-          <motion.div
-            variants={staggerContainer(0.04, 0.02)}
-            initial="hidden"
-            animate="visible"
-            className="divide-y divide-base-200"
-          >
-            <AnimatePresence initial={false}>
-              {items.map((notif) => {
-                const { label, Icon, iconWrapClass, badgeClass } =
-                  getNotificationVisualMeta(notif);
-                const targetUrl = resolveNotificationTargetUrl(notif, user?.role);
-                const hasNavTarget =
-                  Boolean(targetUrl) && targetUrl !== "/recruiter/notifications";
+          <div className="divide-y divide-[#E5E9F0]">
+            {items.map((notif) => {
+              const { label, Icon } = getNotificationVisualMeta(notif);
+              const targetUrl = resolveNotificationTargetUrl(notif, user?.role);
+              const hasNavTarget =
+                Boolean(targetUrl) && targetUrl !== "/recruiter/notifications";
 
-                return (
-                  <motion.div
-                    key={notif.notificationId}
-                    variants={listItemEnter}
-                    layout
-                    exit="exit"
-                    onClick={() => handleOpenNotification(notif)}
-                    role="button"
-                    tabIndex={0}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter" || e.key === " ") {
-                        e.preventDefault();
-                        handleOpenNotification(notif);
-                      }
-                    }}
-                    className={`group p-4 sm:p-5 flex items-start gap-3.5 sm:gap-4 transition-colors cursor-pointer ${
-                      notif.isRead
-                        ? "bg-base-100 hover:bg-base-200/50"
-                        : "bg-primary/[0.035] hover:bg-primary/[0.07]"
-                    }`}
-                  >
-                    {/* Icon */}
-                    <div
-                      className={`w-10 h-10 sm:w-11 sm:h-11 rounded-xl flex items-center justify-center shrink-0 mt-0.5 ${iconWrapClass}`}
-                    >
-                      <Icon className="w-5 h-5" />
+              return (
+                <div
+                  key={notif.notificationId}
+                  onClick={() => handleOpenNotification(notif)}
+                  role="button"
+                  tabIndex={0}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" || e.key === " ") {
+                      e.preventDefault();
+                      handleOpenNotification(notif);
+                    }
+                  }}
+                  className={`group p-4 sm:p-5 flex items-start gap-3.5 transition-colors cursor-pointer ${
+                    notif.isRead
+                      ? "bg-white hover:bg-[#FAFBFD]"
+                      : "bg-[#F5FAFC] hover:bg-[#EFF6F8]"
+                  }`}
+                >
+                  <div className="w-9 h-9 rounded-[4px] bg-[#EFF6F8] text-[#005F78] flex items-center justify-center shrink-0 mt-0.5">
+                    <Icon className="w-4 h-4" />
+                  </div>
+
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="px-2 py-0.5 rounded-[4px] bg-[#F4F7F9] text-[12px] font-medium text-[#465860]">
+                        {label}
+                      </span>
+                      {!notif.isRead && (
+                        <span className="inline-flex items-center gap-1 text-[12px] font-semibold text-[#005F78]">
+                          <span className="w-1.5 h-1.5 rounded-full bg-[#005F78]" />
+                          <span>Mới</span>
+                        </span>
+                      )}
+                      <span
+                        className="text-[12px] text-[#4F616A] ml-auto tabular-nums"
+                        title={
+                          notif.createdAt
+                            ? new Date(notif.createdAt).toLocaleString("vi-VN")
+                            : ""
+                        }
+                      >
+                        {formatRelativeTime(notif.createdAt)}
+                      </span>
                     </div>
 
-                    {/* Content */}
-                    <div className="min-w-0 flex-1">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span
-                          className={`badge badge-xs font-semibold px-2 py-2 ${badgeClass}`}
-                        >
-                          {label}
+                    <h3
+                      className={`text-[14px] mt-1.5 leading-snug ${
+                        notif.isRead
+                          ? "font-medium text-[#152329]"
+                          : "font-semibold text-[#152329]"
+                      }`}
+                    >
+                      {notif.title}
+                    </h3>
+
+                    <p className="text-[13px] text-[#465860] mt-1 leading-relaxed whitespace-pre-line">
+                      {notif.content}
+                    </p>
+
+                    <div className="flex items-center justify-between gap-2 mt-3">
+                      {hasNavTarget ? (
+                        <span className="inline-flex items-center gap-1 text-[12px] font-semibold text-[#005F78] group-hover:text-[#9A5506] transition-colors">
+                          <span>Xem chi tiết</span>
+                          <ExternalLink className="w-3 h-3" />
                         </span>
+                      ) : (
+                        <span />
+                      )}
+
+                      <div className="flex items-center gap-1">
                         {!notif.isRead && (
-                          <span className="inline-flex items-center gap-1 text-[11px] font-bold text-primary">
-                            <span className="w-1.5 h-1.5 rounded-full bg-primary" />
-                            Mới
-                          </span>
-                        )}
-                        <span
-                          className="text-[11px] text-base-content/50 ml-auto"
-                          title={
-                            notif.createdAt
-                              ? new Date(notif.createdAt).toLocaleString("vi-VN")
-                              : ""
-                          }
-                        >
-                          {formatRelativeTime(notif.createdAt)}
-                        </span>
-                      </div>
-
-                      <h3
-                        className={`text-sm mt-1.5 leading-snug ${
-                          notif.isRead
-                            ? "font-semibold text-base-content/85"
-                            : "font-bold text-base-content"
-                        }`}
-                      >
-                        {notif.title}
-                      </h3>
-
-                      <p className="text-xs sm:text-sm text-base-content/70 mt-1 leading-relaxed whitespace-pre-line">
-                        {notif.content}
-                      </p>
-
-                      <div className="flex items-center justify-between gap-2 mt-3">
-                        {hasNavTarget ? (
-                          <span className="inline-flex items-center gap-1 text-xs font-semibold text-primary group-hover:underline">
-                            <span>Xem chi tiết</span>
-                            <ExternalLink className="w-3 h-3" />
-                          </span>
-                        ) : (
-                          <span />
-                        )}
-
-                        <div className="flex items-center gap-1">
-                          {!notif.isRead && (
-                            <button
-                              type="button"
-                              onClick={(e) => handleMarkAsRead(e, notif)}
-                              className="btn btn-ghost btn-xs text-primary hover:bg-primary/10 gap-1 font-medium"
-                              title="Đánh dấu đã đọc"
-                            >
-                              <Check className="w-3.5 h-3.5" />
-                              <span className="hidden sm:inline">Đã đọc</span>
-                            </button>
-                          )}
                           <button
                             type="button"
-                            onClick={(e) => handleDelete(e, notif.notificationId)}
-                            className="btn btn-ghost btn-xs text-base-content/50 hover:text-error hover:bg-error/10 gap-1 font-medium"
-                            title="Xóa thông báo"
+                            onClick={(e) => handleMarkAsRead(e, notif)}
+                            className="h-7 px-2.5 rounded-[4px] hover:bg-[#EFF6F8] text-[#005F78] text-[12px] font-medium inline-flex items-center gap-1 transition-colors cursor-pointer"
+                            title="Đánh dấu đã đọc"
                           >
-                            <Trash2 className="w-3.5 h-3.5" />
-                            <span className="hidden sm:inline">Xóa</span>
+                            <Check className="w-3.5 h-3.5" />
+                            <span className="hidden sm:inline">Đã đọc</span>
                           </button>
-                        </div>
+                        )}
+                        <button
+                          type="button"
+                          onClick={(e) => handleDelete(e, notif.notificationId)}
+                          className="h-7 px-2.5 rounded-[4px] hover:bg-red-50 text-[#4F616A] hover:text-[#C83E2B] text-[12px] font-medium inline-flex items-center gap-1 transition-colors cursor-pointer"
+                          title="Xóa thông báo"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                          <span className="hidden sm:inline">Xóa</span>
+                        </button>
                       </div>
                     </div>
-                  </motion.div>
-                );
-              })}
-            </AnimatePresence>
-          </motion.div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
         )}
 
-        {/* Pagination */}
         {!loading && pagination.totalPages > 1 && (
-          <div className="px-5 py-3.5 border-t border-base-200 bg-base-200/30 flex items-center justify-between gap-3">
-            <span className="text-xs text-base-content/60">
-              Hiển thị trang{" "}
-              <strong className="text-base-content">{pagination.currentPage}</strong>{" "}
-              / {pagination.totalPages} ({pagination.totalCount} thông báo)
+          <div className="px-5 py-3.5 border-t border-[#E5E9F0] bg-[#FAFBFD] flex flex-wrap items-center justify-between gap-3">
+            <span className="text-[12px] text-[#4F616A] tabular-nums">
+              Trang <strong className="text-[#152329]">{pagination.currentPage}</strong> /{" "}
+              {pagination.totalPages} ({pagination.totalCount} thông báo)
             </span>
-            <div className="join">
-              <button
-                type="button"
-                disabled={page <= 1}
-                onClick={() => setPage((p) => Math.max(1, p - 1))}
-                className="join-item btn btn-xs sm:btn-sm btn-outline border-base-300"
-              >
-                <ChevronLeft className="w-4 h-4" />
-              </button>
-              <button
-                type="button"
-                disabled={page >= pagination.totalPages}
-                onClick={() =>
-                  setPage((p) => Math.min(pagination.totalPages, p + 1))
-                }
-                className="join-item btn btn-xs sm:btn-sm btn-outline border-base-300"
-              >
-                <ChevronRight className="w-4 h-4" />
-              </button>
-            </div>
+            <Pagination
+              currentPage={page}
+              totalPages={pagination.totalPages}
+              onPageChange={(p) => setPage(p)}
+            />
           </div>
         )}
       </div>
-    </motion.div>
+    </div>
   );
 };
 

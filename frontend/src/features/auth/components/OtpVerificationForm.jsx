@@ -147,10 +147,10 @@ export function OtpVerificationForm({ email, purpose = 'REGISTER', role = 'JOB_S
             <span className="text-xs font-semibold text-base-content/70">Hoàn tất</span>
           </div>
 
-          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-base-content pt-1">
+          <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight text-base-content pt-1">
             Đăng ký thành công
           </h1>
-          <p className="text-xs sm:text-sm text-base-content/60 leading-relaxed">
+          <p className="text-xs sm:text-sm text-[#4F616A] leading-relaxed">
             Email của bạn đã được xác thực thành công. Bây giờ bạn có thể đăng nhập để bắt đầu trải nghiệm Jobloria.
           </p>
         </div>
@@ -165,8 +165,8 @@ export function OtpVerificationForm({ email, purpose = 'REGISTER', role = 'JOB_S
           </button>
         </div>
 
-        <p className="text-center text-xs text-base-content/50 pt-4">
-          Email đã xác thực: <span className="font-medium text-base-content/80">{maskEmail(email)}</span>
+        <p className="text-center text-xs text-[#4F616A] pt-4">
+          Email đã xác thực: <span className="font-medium text-base-content">{maskEmail(email)}</span>
         </p>
       </div>
     );
@@ -176,10 +176,10 @@ export function OtpVerificationForm({ email, purpose = 'REGISTER', role = 'JOB_S
   return (
     <div className="w-full max-w-[440px] mx-auto py-2">
       {/* Back button */}
-      <div className="flex items-center justify-between text-xs text-base-content/60 mb-6">
+      <div className="flex items-center justify-between text-xs text-[#4F616A] mb-6">
         <Link
           to={purpose === 'REGISTER' ? (role === 'RECRUITER' ? '/recruiter/register' : '/register') : '/forgot-password'}
-          className="link link-hover flex items-center gap-1 font-medium text-base-content/70 hover:text-primary transition-colors"
+          className="link link-hover flex items-center gap-1 font-medium text-[#465860] hover:text-primary transition-colors"
         >
           <span>←</span>
           <span>{purpose === 'REGISTER' ? 'Quay lại đăng ký' : 'Quay lại quên mật khẩu'}</span>
@@ -198,13 +198,13 @@ export function OtpVerificationForm({ email, purpose = 'REGISTER', role = 'JOB_S
               <path d="M18 8.118l-8 4-8-4V14a2 2 0 002 2h12a2 2 0 002-2V8.118z" />
             </svg>
           </div>
-          <span className="text-xs font-semibold text-base-content/70">Xác thực OTP</span>
+          <span className="text-xs font-semibold text-[#465860]">Xác thực OTP</span>
         </div>
 
-        <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-base-content pt-1">
+        <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight text-base-content pt-1">
           Kiểm tra email của bạn
         </h1>
-        <p className="text-xs sm:text-sm text-base-content/60 leading-relaxed">
+        <p className="text-xs sm:text-sm text-[#4F616A] leading-relaxed">
           Chúng tôi đã gửi mã xác thực 6 chữ số đến{' '}
           <span className="font-semibold text-base-content">{maskEmail(email)}</span>. Vui lòng nhập mã bên dưới để tiếp tục.
         </p>

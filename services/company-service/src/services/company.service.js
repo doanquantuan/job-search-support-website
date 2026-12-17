@@ -55,6 +55,7 @@ class CompanyService {
       foundedYear: company.foundedYear || null,
       founded: company.foundedYear ? String(company.foundedYear) : null,
       verificationStatus: company.verificationStatus,
+      viewCount: company.viewCount ?? 0,
       documents: company.documents || [],
       latestDocument: latestLicense || null,
       verificationHistory: company.verifications || [],
@@ -329,6 +330,8 @@ class CompanyService {
     let orderBy = { createdAt: order };
     if (sortBy === 'companyName' || sortBy === 'name') {
       orderBy = { companyName: order };
+    } else if (sortBy === 'views') {
+      orderBy = { viewCount: 'desc' };
     } else if (sortBy === 'createdAt') {
       orderBy = { createdAt: order };
     }
@@ -347,7 +350,8 @@ class CompanyService {
     if (companies.length > 0) {
       try {
         const cIds = companies.map((c) => c.companyId).join(',');
-        const countsRes = await fetch(`http://localhost:5003/api/v1/jobs/internal/company-counts?companyIds=${cIds}`);
+        const jobServiceBaseUrl = process.env.JOB_SERVICE_URL || 'http://localhost:5003';
+        const countsRes = await fetch(`${jobServiceBaseUrl}/api/v1/jobs/internal/company-counts?companyIds=${cIds}`);
         if (countsRes.ok) {
           const countsJson = await countsRes.json();
           countsMap = countsJson.data || {};
@@ -363,6 +367,8 @@ class CompanyService {
       name: c.companyName,
       companyName: c.companyName,
       logo: c.logo,
+      environmentImages: Array.isArray(c.environmentImages) ? c.environmentImages : [],
+      coverImage: Array.isArray(c.environmentImages) && c.environmentImages.length > 0 ? c.environmentImages[0] : null,
       industry: c.industry,
       size: c.companySize,
       companySize: c.companySize,
@@ -376,6 +382,7 @@ class CompanyService {
       foundedYear: c.foundedYear || null,
       founded: c.foundedYear ? String(c.foundedYear) : null,
       verificationStatus: c.verificationStatus,
+      viewCount: c.viewCount ?? 0,
       activeJobsCount: countsMap[c.companyId] || 0,
       createdAt: c.createdAt,
       updatedAt: c.updatedAt,
@@ -391,6 +398,17 @@ class CompanyService {
         totalPages,
       },
     };
+  }
+
+  async recordCompanyView(companyId) {
+    try {
+      return await companyRepository.incrementViewCount(companyId);
+    } catch (error) {
+      if (error.code === 'P2025') {
+        throw new NotFoundError('Không tìm thấy hồ sơ doanh nghiệp');
+      }
+      throw error;
+    }
   }
 
   // Xem hồ sơ công khai

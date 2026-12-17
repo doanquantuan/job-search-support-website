@@ -38,14 +38,14 @@ export const RecruiterProfile = ({
       {/* 2. Main Card: Hồ sơ nhà tuyển dụng */}
       <div className="card bg-base-100 p-6 sm:p-7 border border-base-200 shadow-sm space-y-6">
         <div>
-          <h2 className="text-base sm:text-lg font-bold text-base-content tracking-tight">
+          <h2 className="text-base sm:text-lg font-semibold text-base-content tracking-tight">
             Hồ sơ nhà tuyển dụng
           </h2>
         </div>
 
         {/* Thông tin nghề nghiệp */}
         <div className="p-5 rounded-box border border-base-200 bg-base-200/40 space-y-3.5">
-          <h3 className="font-bold text-sm text-base-content flex items-center gap-2">
+          <h3 className="font-semibold text-sm text-base-content flex items-center gap-2">
             <Briefcase className="w-4 h-4 text-secondary" />
             Thông tin nghề nghiệp
           </h3>
@@ -72,7 +72,7 @@ export const RecruiterProfile = ({
         {recruiterInfo?.companyId ? (
           <div className="p-5 rounded-box border border-base-200 bg-base-200/40 space-y-3.5">
             <div className="flex items-center justify-between">
-              <h3 className="font-bold text-sm text-base-content flex items-center gap-2">
+              <h3 className="font-semibold text-sm text-base-content flex items-center gap-2">
                 <Building2 className="w-4 h-4 text-accent" />
                 Thông tin công ty
               </h3>
@@ -128,7 +128,7 @@ export const RecruiterProfile = ({
               </div>
 
               <div className="text-xs sm:text-sm">
-                <h4 className="font-bold mb-1">Chưa liên kết công ty</h4>
+                <h4 className="font-semibold mb-1">Chưa liên kết công ty</h4>
                 <p className="opacity-90 leading-relaxed">
                   Tài khoản của bạn chưa được liên kết với doanh nghiệp nào. Vui lòng thiết lập hồ sơ công ty để bắt đầu đăng tin tuyển dụng.
                 </p>

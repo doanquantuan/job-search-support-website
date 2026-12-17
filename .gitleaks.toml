@@ -1,0 +1,11 @@
+title = "Jobloria secret detection"
+
+[extend]
+useDefault = true
+
+[[rules]]
+id = "jobloria-env-signing-key"
+description = "Literal JWT, OTP or internal service signing key in a dotenv file"
+path = '''(^|/)\.env(?:\.[^/]+)?$'''
+regex = '''(?m)^[ \t]*(?:JWT_(?:ACCESS|REFRESH)_SECRET|OTP_SECRET|INTERNAL_SERVICE_KEY)[ \t]*=[ \t]*["']?([A-Za-z0-9_+./=-]{12,})'''
+secretGroup = 1

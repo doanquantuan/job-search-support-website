@@ -3,6 +3,12 @@ import companyClient from '../rabbitmq/companyClient.js';
 import jobClient from '../rabbitmq/jobClient.js';
 
 class AnalyticsService {
+  constructor({ database = prisma, companies = companyClient, jobs = jobClient } = {}) {
+    this.database = database;
+    this.companies = companies;
+    this.jobs = jobs;
+  }
+
   /**
    * Tính toán phân tích & thống kê tuyển dụng cho Recruiter
    */
@@ -11,7 +17,7 @@ class AnalyticsService {
     if (!isAdmin) {
       let companyId = null;
       try {
-        companyId = await companyClient.getCompanyIdByRecruiter(recruiterId);
+        companyId = await this.companies.getCompanyIdByRecruiter(recruiterId);
       } catch (_e) {}
 
       // Lấy danh sách tin tuyển dụng thuộc về Recruiter / Công ty
@@ -24,7 +30,7 @@ class AnalyticsService {
       jobWhere.jobId = jobId;
     }
 
-    const recruiterJobs = await prisma.jobPost.findMany({
+    const recruiterJobs = await this.database.jobPost.findMany({
       where: jobWhere,
       select: {
         jobId: true,
@@ -150,7 +156,7 @@ class AnalyticsService {
     };
 
     try {
-      viewsData = await jobClient.getJobViewsAnalytics(recruiterId, timeRange);
+      viewsData = await this.jobs.getJobViewsAnalytics(recruiterId, timeRange);
     } catch (err) {
       console.warn('[AnalyticsService] Không thể kết nối tới job-service lấy views qua RabbitMQ, fallback 0:', err.message);
     }
@@ -166,21 +172,21 @@ class AnalyticsService {
       appsGroupedByJob,
     ] = await Promise.all([
       // Tổng đơn trong kỳ hiện tại
-      prisma.application.count({
+      this.database.application.count({
         where: {
           ...appWhere,
           appliedAt: { gte: startDate, lte: now },
         },
       }),
       // Tổng đơn trong kỳ trước
-      prisma.application.count({
+      this.database.application.count({
         where: {
           ...appWhere,
           appliedAt: { gte: prevStartDate, lte: prevEndDate },
         },
       }),
       // Chi tiết đơn nộp trong kỳ hiện tại (để gom vào chart)
-      prisma.application.findMany({
+      this.database.application.findMany({
         where: {
           ...appWhere,
           appliedAt: { gte: startDate, lte: now },
@@ -188,7 +194,7 @@ class AnalyticsService {
         select: { applicationId: true, appliedAt: true, jobId: true },
       }),
       // Toàn bộ đơn của các tin tuyển dụng (kèm lịch sử để tính phễu ATS)
-      prisma.application.findMany({
+      this.database.application.findMany({
         where: appWhere,
         select: {
           applicationId: true,
@@ -200,7 +206,7 @@ class AnalyticsService {
         },
       }),
       // Đếm số đơn theo từng jobId
-      prisma.application.groupBy({
+      this.database.application.groupBy({
         by: ['jobId'],
         where: appWhere,
         _count: { applicationId: true },
@@ -241,8 +247,9 @@ class AnalyticsService {
     const convGrowthNum = convRateNum - prevConvRateNum;
     const conversionGrowth = `${convGrowthNum >= 0 ? '+' : ''}${convGrowthNum.toFixed(1)}%`;
 
-    // 6. Tính toán Phễu Tuyển dụng ATS (Theo Lựa Chọn 1 - Chuẩn hóa theo Schema hiện có)
+    // 6. Tính toán Phễu Tuyển dụng ATS theo đúng trạng thái hiện tại của từng hồ sơ
     const totalAppsAll = allAppsInJobs.length;
+    let appliedCount = 0;
     let viewedCount = 0;
     let reviewingCount = 0;
     let interviewCount = 0;
@@ -250,19 +257,16 @@ class AnalyticsService {
 
     for (const app of allAppsInJobs) {
       const status = app.applicationStatus;
-      const historyStatuses = (app.statusHistories || []).map((h) => h.applicationStatus);
-      const allReached = new Set([status, ...historyStatuses]);
 
-      if (allReached.has('VIEWED') || allReached.has('REVIEWING') || allReached.has('INTERVIEW') || allReached.has('HIRED')) {
+      if (status === 'APPLIED') {
+        appliedCount++;
+      } else if (status === 'VIEWED') {
         viewedCount++;
-      }
-      if (allReached.has('REVIEWING') || allReached.has('INTERVIEW') || allReached.has('HIRED')) {
+      } else if (status === 'REVIEWING') {
         reviewingCount++;
-      }
-      if (allReached.has('INTERVIEW') || allReached.has('HIRED')) {
+      } else if (status === 'INTERVIEW') {
         interviewCount++;
-      }
-      if (status === 'HIRED') {
+      } else if (status === 'HIRED') {
         hiredCount++;
       }
     }
@@ -270,7 +274,7 @@ class AnalyticsService {
     const calcPct = (count) => (totalAppsAll > 0 ? Math.round((count / totalAppsAll) * 100) : 0);
 
     const funnel = [
-      { stage: 'APPLIED', label: '1. Hồ sơ mới nộp (Applied)', count: totalAppsAll, pct: totalAppsAll > 0 ? 100 : 0, color: 'bg-sky-500' },
+      { stage: 'APPLIED', label: '1. Hồ sơ mới nộp (Applied)', count: appliedCount, pct: calcPct(appliedCount), color: 'bg-sky-500' },
       { stage: 'VIEWED', label: '2. Đã xem xét / Thẩm định (Viewed)', count: viewedCount, pct: calcPct(viewedCount), color: 'bg-indigo-500' },
       { stage: 'REVIEWING', label: '3. Đang đánh giá chuyên môn (Reviewing)', count: reviewingCount, pct: calcPct(reviewingCount), color: 'bg-purple-500' },
       { stage: 'INTERVIEW', label: '4. Mời phỏng vấn (Interview)', count: interviewCount, pct: calcPct(interviewCount), color: 'bg-amber-500' },
@@ -304,6 +308,7 @@ class AnalyticsService {
 
     const jobPerformances = recruiterJobs.map((job) => {
       const views = viewsData.viewsPerJob?.[job.jobId] || 0;
+      const meta = viewsData.jobMetaPerJob?.[job.jobId];
       const apps = appsPerJobMap[job.jobId] || 0;
       const convRate = views > 0 ? parseFloat(((apps / views) * 100).toFixed(1)) : 0.0;
       const rating = convRate >= 8.0 ? 'Rất tốt' : convRate >= 4.0 ? 'Đạt yêu cầu' : 'Cần tối ưu';
@@ -311,8 +316,8 @@ class AnalyticsService {
       return {
         id: job.jobId,
         title: job.title,
-        industry: 'Công nghệ thông tin',
-        status: job.status,
+        industry: meta?.industry || 'Chưa phân loại',
+        status: meta?.status || job.status,
         views,
         apps,
         convRate,
@@ -341,3 +346,4 @@ class AnalyticsService {
 }
 
 export default new AnalyticsService();
+export { AnalyticsService };

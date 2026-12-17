@@ -18,6 +18,7 @@ jest.unstable_mockModule('../../src/repositories/jobPost.repository.js', () => (
 jest.unstable_mockModule('../../src/rabbitmq/jobPublisher.js', () => ({
   publishJobCreated: jest.fn().mockResolvedValue(true),
   publishJobUpdated: jest.fn().mockResolvedValue(true),
+  publishJobDeleted: jest.fn().mockResolvedValue(true),
   publishJobStatusChanged: jest.fn().mockResolvedValue(true),
   matchAndNotifyCandidates: jest.fn().mockResolvedValue(true),
   notifyCompanyFollowers: jest.fn().mockResolvedValue(true),

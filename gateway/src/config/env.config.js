@@ -24,6 +24,7 @@ export const config = {
     company: process.env.COMPANY_SERVICE_URL || 'http://localhost:5004',
     application: process.env.APPLICATION_SERVICE_URL || 'http://localhost:5005',
     notification: process.env.NOTIFICATION_SERVICE_URL || 'http://localhost:5007',
+    recommend: process.env.RECOMMEND_SERVICE_URL || 'http://localhost:5006',
   },
 };
 

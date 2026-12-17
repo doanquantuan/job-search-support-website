@@ -4,7 +4,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useGoogleLogin } from '@react-oauth/google';
-import { Building2, User, ArrowLeft } from 'lucide-react';
+import { Building2, User, ArrowLeft, CircleAlert, Check, Loader2 } from 'lucide-react';
 
 import { authApi } from '@/features/auth/services/authApi';
 import { loginSchema } from '@/features/auth/schemas/loginSchema';
@@ -13,7 +13,6 @@ import { useFacebookLogin } from '@/features/auth/hooks/useFacebookLogin';
 import { FormInput } from './common/FormInput';
 import { PasswordInput } from './common/PasswordInput';
 import { FieldError } from './common/FieldError';
-import { CircleAlert, Check } from "lucide-react";
 import { FcGoogle } from "react-icons/fc";
 import { FaFacebook } from "react-icons/fa";
 
@@ -65,7 +64,7 @@ export function LoginForm({ mode = 'candidate' }) {
         setError(
           <span>
             Tài khoản này là <strong>Nhà tuyển dụng</strong>. Vui lòng chuyển sang{' '}
-            <Link to="/recruiter/login" className="underline font-bold text-white hover:text-base-100">
+            <Link to="/recruiter/login" className="underline font-semibold text-[#005F78] hover:text-[#004457]">
               Cổng đăng nhập Nhà tuyển dụng
             </Link>!
           </span>
@@ -77,7 +76,7 @@ export function LoginForm({ mode = 'candidate' }) {
         setError(
           <span>
             Tài khoản này là <strong>Người tìm việc</strong>. Vui lòng chuyển sang{' '}
-            <Link to="/login" className="underline font-bold text-white hover:text-base-100">
+            <Link to="/login" className="underline font-semibold text-[#005F78] hover:text-[#004457]">
               Cổng đăng nhập Người tìm việc
             </Link>!
           </span>
@@ -110,7 +109,7 @@ export function LoginForm({ mode = 'candidate' }) {
         setError(
           <span>
             {message}{' '}
-            <Link to={targetLink} className="underline font-bold text-white hover:text-base-100">
+            <Link to={targetLink} className="underline font-semibold text-[#005F78] hover:text-[#004457]">
               [Chuyển sang {targetText}]
             </Link>
           </span>
@@ -161,7 +160,7 @@ export function LoginForm({ mode = 'candidate' }) {
         setError(
           <span>
             Tài khoản {provider} này đã đăng ký vai trò <strong>Nhà tuyển dụng</strong>. Vui lòng chuyển sang{' '}
-            <Link to="/recruiter/login" className="underline font-bold text-white hover:text-base-100">
+            <Link to="/recruiter/login" className="underline font-semibold text-[#005F78] hover:text-[#004457]">
               Cổng đăng nhập Nhà tuyển dụng
             </Link>!
           </span>
@@ -173,7 +172,7 @@ export function LoginForm({ mode = 'candidate' }) {
         setError(
           <span>
             Tài khoản {provider} này đã đăng ký vai trò <strong>Người tìm việc</strong>. Vui lòng chuyển sang{' '}
-            <Link to="/login" className="underline font-bold text-white hover:text-base-100">
+            <Link to="/login" className="underline font-semibold text-[#005F78] hover:text-[#004457]">
               Cổng đăng nhập Người tìm việc
             </Link>!
           </span>
@@ -200,7 +199,7 @@ export function LoginForm({ mode = 'candidate' }) {
         setError(
           <span>
             {message}{' '}
-            <Link to={targetLink} className="underline font-bold text-white hover:text-base-100">
+            <Link to={targetLink} className="underline font-semibold text-[#005F78] hover:text-[#004457]">
               [Chuyển sang {targetText}]
             </Link>
           </span>
@@ -263,22 +262,21 @@ export function LoginForm({ mode = 'candidate' }) {
       {/* Header */}
       <div className="space-y-1.5 mb-6">
         <div className="flex items-center gap-2">
-          <div className="badge badge-primary badge-sm p-2 rounded-md text-primary-content shadow-xs">
+          <div className="w-7 h-7 rounded-[4px] bg-[#005F78] text-white inline-flex items-center justify-center shrink-0">
             {isRecruiter ? (
               <Building2 className="h-3.5 w-3.5" />
             ) : (
               <User className="h-3.5 w-3.5" />
             )}
           </div>
-          <span className="text-xs font-semibold text-base-content/70">
+          <span className="text-[13px] font-semibold text-[#4F616A]">
             {isRecruiter ? 'Dành cho Nhà tuyển dụng' : 'Dành cho Người tìm việc'}
           </span>
         </div>
 
-        <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-base-content pt-1">
+        <h1 className="text-[24px] sm:text-[28px] leading-[1.25] font-semibold tracking-tight text-[#152329] pt-1">
           {isRecruiter ? 'Đăng nhập tuyển dụng' : 'Đăng nhập'}
         </h1>
-
       </div>
 
       {/* Thông báo lỗi */}
@@ -288,10 +286,10 @@ export function LoginForm({ mode = 'candidate' }) {
             initial={{ opacity: 0, y: -6, height: 0 }}
             animate={{ opacity: 1, y: 0, height: 'auto' }}
             exit={{ opacity: 0, y: -6, height: 0 }}
-            className="alert alert-error mb-4 py-2.5 px-3 text-xs font-medium rounded-btn shadow-xs flex items-center justify-between gap-2"
+            className="mb-4 p-3 rounded-[4px] bg-[#FEF2F2] border border-[#FECACA] text-[13px] font-medium text-[#991B1B] flex items-center justify-between gap-2"
           >
             <div className="flex items-center gap-2">
-              <CircleAlert className="h-4 w-4 shrink-0" />
+              <CircleAlert className="h-4 w-4 text-[#C83E2B] shrink-0" />
               <span>{error}</span>
             </div>
             {unverifiedEmail && (
@@ -299,11 +297,11 @@ export function LoginForm({ mode = 'candidate' }) {
                 type="button"
                 onClick={handleVerifyNow}
                 disabled={isResendingOtp}
-                className="btn btn-xs bg-white/20 hover:bg-white/30 text-white border-white/40 shrink-0"
+                className="h-7 px-2.5 rounded-[4px] bg-[#C83E2B] hover:bg-[#A63222] text-white text-[12px] font-semibold inline-flex items-center gap-1.5 shrink-0 transition-colors cursor-pointer"
               >
                 {isResendingOtp ? (
                   <>
-                    <span className="loading loading-spinner loading-xs" />
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
                     <span>Đang gửi...</span>
                   </>
                 ) : (
@@ -322,9 +320,9 @@ export function LoginForm({ mode = 'candidate' }) {
             initial={{ opacity: 0, y: -6, height: 0 }}
             animate={{ opacity: 1, y: 0, height: 'auto' }}
             exit={{ opacity: 0, y: -6, height: 0 }}
-            className="alert alert-success mb-4 py-2.5 px-3 text-xs font-medium text-white rounded-btn shadow-xs flex items-center gap-2"
+            className="mb-4 p-3 rounded-[4px] bg-[#F0F9F3] border border-[#B7E1C4] text-[13px] font-medium text-[#166534] flex items-center gap-2"
           >
-            <Check className="h-4 w-4 shrink-0" />
+            <Check className="h-4 w-4 text-[#1E7B44] shrink-0" />
             <span>{success}</span>
           </motion.div>
         )}
@@ -332,11 +330,9 @@ export function LoginForm({ mode = 'candidate' }) {
 
       <form id={formId} onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-4">
         {/* Email */}
-        <div className="form-control w-full space-y-1">
-          <label htmlFor="email" className="label py-0">
-            <span className="label-text text-xs font-semibold text-base-content/80">
-              {isRecruiter ? 'Email công việc' : 'Email'}
-            </span>
+        <div className="w-full space-y-1.5">
+          <label htmlFor="email" className="block text-[13px] font-semibold text-[#152329]">
+            {isRecruiter ? 'Email công việc' : 'Email'}
           </label>
           <FormInput
             id="email"
@@ -351,14 +347,14 @@ export function LoginForm({ mode = 'candidate' }) {
         </div>
 
         {/* Password */}
-        <div className="form-control w-full space-y-1">
+        <div className="w-full space-y-1.5">
           <div className="flex items-center justify-between">
-            <label htmlFor="password" className="label py-0">
-              <span className="label-text text-xs font-semibold text-base-content/80">Mật khẩu</span>
+            <label htmlFor="password" className="block text-[13px] font-semibold text-[#152329]">
+              Mật khẩu
             </label>
             <Link
               to="/forgot-password"
-              className="text-xs text-primary font-medium hover:underline"
+              className="text-[12px] text-[#005F78] font-semibold hover:underline"
             >
               Quên mật khẩu?
             </Link>
@@ -374,7 +370,11 @@ export function LoginForm({ mode = 'candidate' }) {
         </div>
 
         {/* Social Login Divider */}
-        <div className="divider text-xs text-base-content/40 my-3">Hoặc</div>
+        <div className="flex items-center gap-3 my-3">
+          <div className="h-px flex-1 bg-[#E5E9F0]" />
+          <span className="text-[12px] font-medium text-[#4F616A]">Hoặc</span>
+          <div className="h-px flex-1 bg-[#E5E9F0]" />
+        </div>
 
         {/* Social Login Buttons */}
         <div className="grid grid-cols-2 gap-3">
@@ -382,28 +382,28 @@ export function LoginForm({ mode = 'candidate' }) {
             type="button"
             disabled={isOAuthLoading || isSubmitting}
             onClick={() => handleOAuthLogin('Google')}
-            className="btn btn-outline btn-sm h-10 min-h-10 text-xs font-medium gap-2 border-base-300 hover:bg-base-200 hover:text-base-content hover:border-base-300"
+            className="h-10 px-3 rounded-[4px] border border-[#D5E2E7] bg-white hover:border-[#005F78] hover:bg-[#FAFBFD] disabled:opacity-50 text-[13px] font-medium text-[#152329] inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
           >
             {isOAuthLoading && oauthProvider === 'Google' ? (
-              <span className="loading loading-spinner loading-xs" />
+              <Loader2 className="h-4 w-4 animate-spin text-[#005F78]" />
             ) : (
               <FcGoogle className="h-4 w-4 shrink-0" />
             )}
-            Google
+            <span>Google</span>
           </button>
 
           <button
             type="button"
             disabled={isOAuthLoading || isSubmitting}
             onClick={() => handleOAuthLogin('Facebook')}
-            className="btn btn-outline btn-sm h-10 min-h-10 text-xs font-medium gap-2 border-base-300 hover:bg-base-200 hover:text-base-content hover:border-base-300"
+            className="h-10 px-3 rounded-[4px] border border-[#D5E2E7] bg-white hover:border-[#005F78] hover:bg-[#FAFBFD] disabled:opacity-50 text-[13px] font-medium text-[#152329] inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
           >
             {isOAuthLoading && oauthProvider === 'Facebook' ? (
-              <span className="loading loading-spinner loading-xs" />
+              <Loader2 className="h-4 w-4 animate-spin text-[#005F78]" />
             ) : (
               <FaFacebook className="h-4 w-4 shrink-0 text-[#1877F2]" />
             )}
-            Facebook
+            <span>Facebook</span>
           </button>
         </div>
 
@@ -412,11 +412,11 @@ export function LoginForm({ mode = 'candidate' }) {
           <button
             type="submit"
             disabled={isSubmitting}
-            className="btn btn-primary w-full h-10 min-h-10 text-sm font-semibold text-white shadow-xs"
+            className="w-full h-10 px-4 rounded-[4px] bg-[#005F78] hover:bg-[#004457] disabled:opacity-60 text-white text-[14px] font-semibold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
           >
             {isSubmitting ? (
               <>
-                <span className="loading loading-spinner loading-xs" />
+                <Loader2 className="h-4 w-4 animate-spin" />
                 <span>Đang xử lý...</span>
               </>
             ) : (
@@ -427,33 +427,33 @@ export function LoginForm({ mode = 'candidate' }) {
       </form>
 
       {/* Footer Links */}
-      <div className="pt-4 space-y-2 text-center text-xs">
-        <p className="text-base-content/60">
+      <div className="pt-5 space-y-2.5 text-center text-[13px]">
+        <p className="text-[#4F616A]">
           {isRecruiter ? 'Chưa có tài khoản tuyển dụng? ' : 'Chưa có tài khoản? '}
           <Link
             to={isRecruiter ? '/recruiter/register' : '/register'}
-            className="link link-primary link-hover font-semibold"
+            className="text-[#005F78] hover:underline font-semibold"
           >
             Đăng ký ngay
           </Link>
         </p>
 
         {/* Chuyển đổi giữa 2 vai trò để tránh nhầm lẫn */}
-        <div className="pt-1.5 border-t border-base-200">
+        <div className="pt-2 border-t border-[#E5E9F0]">
           {isRecruiter ? (
             <Link
               to="/login"
-              className="inline-flex items-center gap-1.5 text-base-content/60 hover:text-primary transition-colors font-medium py-0.5"
+              className="inline-flex items-center gap-1.5 text-[#4F616A] hover:text-[#005F78] transition-colors font-medium py-0.5"
             >
-              <User className="w-3.5 h-3.5 text-primary" />
+              <User className="w-3.5 h-3.5 text-[#005F78]" />
               <span>Bạn là Người tìm việc? Đăng nhập tại đây</span>
             </Link>
           ) : (
             <Link
               to="/recruiter/login"
-              className="inline-flex items-center gap-1.5 text-base-content/60 hover:text-primary transition-colors font-medium py-0.5"
+              className="inline-flex items-center gap-1.5 text-[#4F616A] hover:text-[#005F78] transition-colors font-medium py-0.5"
             >
-              <Building2 className="w-3.5 h-3.5 text-primary" />
+              <Building2 className="w-3.5 h-3.5 text-[#005F78]" />
               <span>Bạn là Nhà tuyển dụng? Đăng nhập Cổng Doanh nghiệp</span>
             </Link>
           )}
@@ -463,7 +463,7 @@ export function LoginForm({ mode = 'candidate' }) {
           <div className="pt-0.5">
             <Link
               to="/recruiter"
-              className="inline-flex items-center gap-1.5 text-base-content/50 hover:text-primary transition-colors font-medium text-xs"
+              className="inline-flex items-center gap-1.5 text-[#4F616A] hover:text-[#005F78] transition-colors font-medium text-[12px]"
             >
               <ArrowLeft className="w-3.5 h-3.5" />
               <span>Quay lại Cổng giải pháp tuyển dụng</span>

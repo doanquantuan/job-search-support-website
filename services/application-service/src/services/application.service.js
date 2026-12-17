@@ -73,9 +73,21 @@ class ApplicationService {
   }
 
   /**
+   * Lọc bỏ ghi chú nội bộ của nhà tuyển dụng trước khi trả về cho Ứng viên
+   */
+  _sanitizeNoteForJobSeeker(rawNote) {
+    if (!rawNote || typeof rawNote !== 'string') return null;
+    const publicLines = rawNote
+      .split('\n')
+      .map((line) => line.trim())
+      .filter((line) => line && !line.startsWith('[Nội bộ]'));
+    return publicLines.length > 0 ? publicLines.join('\n') : null;
+  }
+
+  /**
    * Helper format đơn ứng tuyển đồng bộ với giao diện Recruiter ATS
    */
-  _formatApplicationResponse(app) {
+  _formatApplicationResponse(app, { forJobSeeker = false } = {}) {
     if (!app) return null;
     let rawHistories = app.statusHistories || [];
 
@@ -111,7 +123,9 @@ class ApplicationService {
       updatedAt: app.updatedAt,
       lastRemindedAt: app.lastRemindedAt || null,
       reminderCount: app.reminderCount || 0,
-      lastNote: latestHistory?.note || null,
+      lastNote: forJobSeeker
+        ? this._sanitizeNoteForJobSeeker(latestHistory?.note)
+        : (latestHistory?.note || null),
       statusHistories: rawHistories.map((h) => ({
         historyId: h.historyId,
         applicationId: h.applicationId || app.applicationId,
@@ -119,7 +133,7 @@ class ApplicationService {
         applicationStatus: h.applicationStatus || h.status,
         changedAt: h.changedAt,
         changedBy: h.changedBy,
-        note: h.note,
+        note: forJobSeeker ? this._sanitizeNoteForJobSeeker(h.note) : h.note,
       })),
       jobPost: app.jobPost,
     };
@@ -300,7 +314,9 @@ class ApplicationService {
 
     if (result && Array.isArray(result.data)) {
       result.data = await this._enrichCompanyInfo(result.data);
-      result.data = result.data.map((app) => this._formatApplicationResponse(app));
+      result.data = result.data.map((app) =>
+        this._formatApplicationResponse(app, { forJobSeeker: true })
+      );
     }
 
     return result;
@@ -375,7 +391,8 @@ class ApplicationService {
       return this._formatApplicationResponse(updated);
     }
 
-    return this._formatApplicationResponse(application);
+    const isJobSeeker = currentUser?.role === 'JOB_SEEKER';
+    return this._formatApplicationResponse(application, { forJobSeeker: isJobSeeker });
   }
 
   /**
@@ -438,6 +455,74 @@ class ApplicationService {
   }
 
   /**
+   * Đồng bộ tên, email, avatar thật từ user-service cho các hồ sơ đang lưu user placeholder
+   */
+  async _hydratePlaceholderSeekers(apps = []) {
+    if (!Array.isArray(apps) || apps.length === 0 || process.env.NODE_ENV === 'test') {
+      return;
+    }
+
+    const missingIds = [
+      ...new Set(
+        apps
+          .filter((app) => {
+            const u = app.jobSeeker?.user;
+            return !u || !u.fullName || !u.email || u.email.endsWith('@placeholder.local');
+          })
+          .map((app) => app.jobSeekerId)
+          .filter(Boolean)
+      ),
+    ];
+
+    if (missingIds.length === 0) return;
+
+    try {
+      const userBaseUrl = process.env.USER_SERVICE_URL || 'http://localhost:5002';
+      const res = await fetch(
+        `${userBaseUrl}/api/v1/users/internal/basic-batch?ids=${encodeURIComponent(missingIds.join(','))}`
+      );
+      if (!res.ok) return;
+
+      const json = await res.json();
+      const users = Array.isArray(json?.data) ? json.data : [];
+      if (users.length === 0) return;
+
+      const userMap = new Map(users.map((u) => [u.id, u]));
+
+      for (const app of apps) {
+        const realUser = userMap.get(app.jobSeekerId);
+        if (!realUser) continue;
+
+        if (!app.jobSeeker) app.jobSeeker = { user: {} };
+        if (!app.jobSeeker.user) app.jobSeeker.user = {};
+
+        app.jobSeeker.user.fullName = realUser.fullName || app.jobSeeker.user.fullName;
+        app.jobSeeker.user.email = realUser.email || app.jobSeeker.user.email;
+        app.jobSeeker.user.avatar = realUser.avatar ?? app.jobSeeker.user.avatar;
+        app.jobSeeker.user.phone = realUser.phone || app.jobSeeker.user.phone;
+      }
+
+      // Backfill vào bảng User replica của application-service để lần sau không cần gọi lại
+      Promise.all(
+        users.map((u) =>
+          prisma.user
+            .update({
+              where: { id: u.id },
+              data: {
+                fullName: u.fullName || undefined,
+                email: u.email || undefined,
+                avatar: u.avatar ?? undefined,
+              },
+            })
+            .catch(() => {})
+        )
+      ).catch(() => {});
+    } catch (err) {
+      console.warn('[ApplicationService] Không thể đồng bộ tên ứng viên từ user-service:', err.message);
+    }
+  }
+
+  /**
    * Nhà tuyển dụng xem danh sách ứng viên theo tin tuyển dụng (CompanyId-Scope)
    */
   async getJobApplications(recruiterId, jobId, query = {}) {
@@ -477,6 +562,7 @@ class ApplicationService {
     }
 
     const result = await applicationRepository.findApplicationsByJobId(jobId, query);
+    await this._hydratePlaceholderSeekers(result.data);
     return {
       ...result,
       data: result.data.map((app) => this._formatApplicationResponse(app)),
@@ -497,6 +583,7 @@ class ApplicationService {
 
     const companyId = isAdmin ? null : await this._getCompanyIdByRecruiter(recruiterId);
     const result = await applicationRepository.findApplicationsByRecruiter(recruiterId, query, companyId, isAdmin);
+    await this._hydratePlaceholderSeekers(result.data);
     return {
       ...result,
       data: result.data.map((app) => this._formatApplicationResponse(app)),
@@ -506,7 +593,7 @@ class ApplicationService {
   /**
    * Nhà tuyển dụng cập nhật trạng thái đơn ứng tuyển (CompanyId-Scope)
    */
-  async updateApplicationStatus(recruiterId, applicationId, { status, note }) {
+  async updateApplicationStatus(recruiterId, applicationId, { status, note, interviewDetails }) {
     if (!applicationId || !status) {
       throw new BadRequestError('ID đơn ứng tuyển và trạng thái mới là bắt buộc');
     }
@@ -541,10 +628,40 @@ class ApplicationService {
       throw new BadRequestError('Ứng viên đã rút đơn, không thể cập nhật trạng thái');
     }
 
+    let interviewSummary = '';
+    if (normalizedStatus === 'INTERVIEW' && interviewDetails && typeof interviewDetails === 'object') {
+      const parts = [];
+      if (interviewDetails.date) {
+        const d = new Date(interviewDetails.date);
+        const formattedDate = !isNaN(d.getTime())
+          ? d.toLocaleString('vi-VN', {
+              hour: '2-digit',
+              minute: '2-digit',
+              day: '2-digit',
+              month: '2-digit',
+              year: 'numeric',
+            })
+          : interviewDetails.date;
+        parts.push(`Thời gian: ${formattedDate}`);
+      }
+      if (interviewDetails.location?.trim()) {
+        parts.push(`Địa điểm: ${interviewDetails.location.trim()}`);
+      }
+      if (interviewDetails.interviewer?.trim()) {
+        parts.push(`Người phụ trách: ${interviewDetails.interviewer.trim()}`);
+      }
+      if (parts.length > 0) {
+        interviewSummary = `Lịch hẹn phỏng vấn - ${parts.join(' | ')}`;
+      }
+    }
+
+    const cleanInternalNote = note && note.trim() ? `[Nội bộ] ${note.trim()}` : '';
+    const combinedHistoryNote = [interviewSummary, cleanInternalNote].filter(Boolean).join('\n') || null;
+
     const updated = await applicationRepository.updateApplicationStatus(applicationId, {
       status: normalizedStatus,
       changedBy: recruiterId,
-      note: note ? note.trim() : null,
+      note: combinedHistoryNote,
     });
 
     // Phát event thông báo trạng thái nội bộ
@@ -552,10 +669,10 @@ class ApplicationService {
       applicationId,
       status: normalizedStatus,
       changedBy: recruiterId,
-      note,
+      note: combinedHistoryNote,
     });
 
-    // Phát thông báo cho Ứng viên (Job Seeker) qua NOTIFICATION_EXCHANGE
+    // Phát thông báo cho Ứng viên (Job Seeker) — chỉ gửi lịch phỏng vấn, KHÔNG gửi ghi chú nội bộ
     await publishNotificationEvent('application.status_changed', {
       eventId: `app-status-${applicationId}-${normalizedStatus}-${Date.now()}`,
       recipientId: application.jobSeekerId,
@@ -563,7 +680,7 @@ class ApplicationService {
       jobId: application.jobId,
       jobTitle: application.jobPost?.title || 'Tin tuyển dụng',
       status: normalizedStatus,
-      note: note ? note.trim() : null,
+      note: interviewSummary || null,
     });
 
     return this._formatApplicationResponse(updated);
