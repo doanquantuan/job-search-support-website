@@ -1,36 +1,10 @@
-import { describe, test, expect, jest, beforeEach } from '@jest/globals';
+import { describe, test, expect, jest, beforeEach, beforeAll, afterAll } from '@jest/globals';
 import request from 'supertest';
 import jwt from 'jsonwebtoken';
+import { ensureTestJwtSecret, mockRedisAndBullMQ } from '../helpers/mockInfra.js';
 
-process.env.JWT_ACCESS_SECRET = process.env.JWT_ACCESS_SECRET || 'dev_jwt_access_secret_key_123456789';
-
-jest.unstable_mockModule('ioredis', () => ({
-  Redis: class {
-    on() {}
-    get() {}
-    setex() {}
-    del() {}
-    quit() {}
-  },
-  default: class {
-    on() {}
-    get() {}
-    setex() {}
-    del() {}
-    quit() {}
-  },
-}));
-
-jest.unstable_mockModule('bullmq', () => ({
-  Queue: class {
-    add() {}
-    close() {}
-  },
-  Worker: class {
-    on() {}
-    close() {}
-  },
-}));
+ensureTestJwtSecret();
+mockRedisAndBullMQ(jest);
 
 const mockUserService = {
   getProfile: jest.fn(),
@@ -63,6 +37,16 @@ function makeToken(role, userId = 'usr_101') {
 }
 
 describe('User Service - API Tests (3 Roles: JOB_SEEKER, RECRUITER, ADMIN)', () => {
+  let consoleErrorSpy;
+
+  beforeAll(() => {
+    consoleErrorSpy = jest.spyOn(console, 'error').mockImplementation(() => {});
+  });
+
+  afterAll(() => {
+    consoleErrorSpy.mockRestore();
+  });
+
   beforeEach(() => {
     jest.clearAllMocks();
   });

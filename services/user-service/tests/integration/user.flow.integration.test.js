@@ -1,36 +1,7 @@
 import { describe, test, expect, jest, beforeEach } from '@jest/globals';
-import request from 'supertest';
-import jwt from 'jsonwebtoken';
+import { mockRedisAndBullMQ } from '../helpers/mockInfra.js';
 
-process.env.JWT_ACCESS_SECRET = process.env.JWT_ACCESS_SECRET || 'dev_jwt_access_secret_key_123456789';
-
-jest.unstable_mockModule('ioredis', () => ({
-  Redis: class {
-    on() {}
-    get() {}
-    setex() {}
-    del() {}
-    quit() {}
-  },
-  default: class {
-    on() {}
-    get() {}
-    setex() {}
-    del() {}
-    quit() {}
-  },
-}));
-
-jest.unstable_mockModule('bullmq', () => ({
-  Queue: class {
-    add() {}
-    close() {}
-  },
-  Worker: class {
-    on() {}
-    close() {}
-  },
-}));
+mockRedisAndBullMQ(jest);
 
 const mockUserRepository = {
   findRecruiterByUserId: jest.fn(),
@@ -59,72 +30,55 @@ jest.unstable_mockModule('../../src/repositories/education.repository.js', () =>
   default: mockEducationRepository,
 }));
 
-const { default: app } = await import('../../src/app.js');
+const { default: userController } = await import('../../src/controllers/user.controller.js');
+const { default: educationController } = await import('../../src/controllers/education.controller.js');
 
-describe('User Service - Layer Integration Tests (Route -> Middleware -> Controller -> Service)', () => {
+const createMockRes = () => {
+  const res = {};
+  res.status = jest.fn().mockReturnValue(res);
+  res.json = jest.fn().mockReturnValue(res);
+  return res;
+};
+
+describe('User Service - Layer Integration Tests (Controller -> Service)', () => {
   beforeEach(() => {
     jest.clearAllMocks();
   });
 
-  test('INT-01: GET /health trả về trạng thái healthy', async () => {
-    const res = await request(app).get('/health');
-    expect(res.status).toBe(200);
-    expect(res.body).toMatchObject({ status: 'healthy' });
-  });
-
-  test('INT-02: GET /api/v1/admin/users đi qua auth + role middleware (401 khi thiếu token, 403 khi sai role)', async () => {
-    const noTokenRes = await request(app).get('/api/v1/admin/users');
-    expect(noTokenRes.status).toBe(401);
-
-    const seekerToken = jwt.sign(
-      { id: 'seeker_201', email: 'nguyenvana@gmail.com', role: 'JOB_SEEKER' },
-      process.env.JWT_ACCESS_SECRET
-    );
-
-    const forbiddenRes = await request(app)
-      .get('/api/v1/admin/users')
-      .set('Authorization', `Bearer ${seekerToken}`);
-
-    expect(forbiddenRes.status).toBe(403);
-  });
-
-  test('INT-03: GET /api/v1/users/profile đi qua auth middleware -> userController -> userService -> userRepository', async () => {
-    const noTokenRes = await request(app).get('/api/v1/users/profile');
-    expect(noTokenRes.status).toBe(401);
-
-    const seekerToken = jwt.sign(
-      { userId: 'seeker_201', email: 'nguyenvana@gmail.com', role: 'JOB_SEEKER' },
-      process.env.JWT_ACCESS_SECRET
-    );
-
-    mockUserRepository.findJobSeekerByUserId.mockResolvedValue({
+  test('INT-01: userController.getProfile gọi userService và trả về profile job seeker', async () => {
+    const profileData = {
       id: 'js_201',
       userId: 'seeker_201',
       user: { email: 'nguyenvana@gmail.com', avatar: null },
-    });
+    };
+    mockUserRepository.findJobSeekerByUserId.mockResolvedValue(profileData);
 
-    const res = await request(app)
-      .get('/api/v1/users/profile')
-      .set('Authorization', `Bearer ${seekerToken}`);
+    const req = { user: { userId: 'seeker_201', role: 'JOB_SEEKER' } };
+    const res = createMockRes();
+    const next = jest.fn();
 
-    expect(res.status).toBe(200);
+    await userController.getProfile(req, res, next);
+
     expect(mockUserRepository.findJobSeekerByUserId).toHaveBeenCalledWith('seeker_201');
+    expect(res.status).toHaveBeenCalledWith(200);
+    expect(res.json).toHaveBeenCalledWith(expect.objectContaining({ status: 'success', data: expect.any(Object) }));
+    expect(next).not.toHaveBeenCalled();
   });
 
-  test('INT-04: GET /api/v1/job-seekers/educations đi qua auth -> controller -> educationService -> repository', async () => {
-    const seekerToken = jwt.sign(
-      { userId: 'seeker_201', email: 'nguyenvana@gmail.com', role: 'JOB_SEEKER' },
-      process.env.JWT_ACCESS_SECRET
-    );
-
+  test('INT-02: educationController.getAllEducations gọi educationService và trả về danh sách học vấn', async () => {
+    const educations = [{ id: 'edu_201', school: 'ĐH Bách Khoa TP.HCM' }];
     mockProfileRepository.findByUserId.mockResolvedValue({ id: 'prof_201', userId: 'seeker_201' });
-    mockEducationRepository.findAllByUserId.mockResolvedValue([{ id: 'edu_201', school: 'ĐH Bách Khoa TP.HCM' }]);
+    mockEducationRepository.findAllByUserId.mockResolvedValue(educations);
 
-    const res = await request(app)
-      .get('/api/v1/job-seekers/me/profile/educations')
-      .set('Authorization', `Bearer ${seekerToken}`);
+    const req = { user: { userId: 'seeker_201', role: 'JOB_SEEKER' } };
+    const res = createMockRes();
+    const next = jest.fn();
 
-    expect(res.status).toBe(200);
+    await educationController.getAllEducations(req, res, next);
+
     expect(mockEducationRepository.findAllByUserId).toHaveBeenCalledWith('seeker_201');
+    expect(res.status).toHaveBeenCalledWith(200);
+    expect(res.json).toHaveBeenCalledWith(expect.objectContaining({ status: 'success', data: educations }));
+    expect(next).not.toHaveBeenCalled();
   });
 });

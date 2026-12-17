@@ -20,8 +20,10 @@ const seekerToken = jwt.sign(
 describe('Admin APIs', () => {
   let server;
   let baseUrl;
+  let consoleErrorSpy;
 
   beforeAll((done) => {
+    consoleErrorSpy = jest.spyOn(console, 'error').mockImplementation(() => {});
     server = app.listen(0, () => {
       const { port } = server.address();
       baseUrl = `http://127.0.0.1:${port}`;
@@ -30,6 +32,7 @@ describe('Admin APIs', () => {
   });
 
   afterAll((done) => {
+    consoleErrorSpy.mockRestore();
     server.close(done);
   });
 
