@@ -110,323 +110,60 @@ const validateProfile = (req, res, next) => {
   next();
 };
 
-const validateEducation = (req, res, next) => {
-  const { institution, major, description } = req.body;
+const isDateOnly = (value) => (
+  typeof value === 'string' &&
+  /^\d{4}-\d{2}-\d{2}$/.test(value) &&
+  !Number.isNaN(Date.parse(value)) &&
+  new Date(value).toISOString().slice(0, 10) === value
+);
 
-  let { startDate, endDate } = req.body;
-  // Kiểm tra institution
-  if (
-    institution === undefined ||
-    institution === null ||
-    typeof institution !== 'string' ||
-    institution.trim().length === 0
-  ) {
-    return next(new BadRequestError('Tên cơ sở giáo dục là bắt buộc và không được để trống'));
-  }
-
-  // Kiểm tra major
-  if (
-    major === undefined ||
-    major === null ||
-    typeof major !== 'string' ||
-    major.trim().length === 0
-  ) {
-    return next(new BadRequestError('Chuyên ngành là bắt buộc và không được để trống'));
-  }
-
-  // Kiểm tra startDate
-  if (
-    startDate === undefined ||
-    startDate === null ||
-    typeof startDate !== 'string' ||
-    !/^\d{4}-\d{2}-\d{2}$/.test(startDate) ||
-    Number.isNaN(Date.parse(startDate)) ||
-    new Date(startDate).toISOString().slice(0, 10) !== startDate
-  ) {
-
-    return next(new BadRequestError('Ngày bắt đầu không hợp lệ'));
-  }
-
-  startDate = new Date(`${startDate}T00:00:00.000Z`);
-
-  // Kiểm tra endDate
-  if (endDate !== undefined && endDate !== null) {
-    if (
-      typeof endDate !== 'string' ||
-      !/^\d{4}-\d{2}-\d{2}$/.test(endDate) ||
-      Number.isNaN(Date.parse(endDate)) ||
-      new Date(endDate).toISOString().slice(0, 10) !== endDate ||
-      new Date(`${endDate}T00:00:00.000Z`) < startDate
-    ) {
-
-      return next(new BadRequestError('Ngày kết thúc không hợp lệ'));
+const validateProfileTimeline = (requiredText, startField, endField, startError, endError, descriptionError) => (req, _res, next) => {
+  const body = req.body ?? {};
+  const data = {};
+  for (const [field, message] of requiredText) {
+    if (typeof body[field] !== 'string' || !body[field].trim()) {
+      return next(new BadRequestError(message));
     }
-
-    endDate = new Date(`${endDate}T00:00:00.000Z`);
-  } else {
-    endDate = null;
+    data[field] = body[field].trim();
   }
 
-  // Kiểm tra description
-  if (
-    description !== undefined &&
-    description !== null &&
-    typeof description !== 'string'
-  ) {
-    return next(new BadRequestError('Mô tả không hợp lệ'));
+  const startDate = body[startField];
+  const endDate = body[endField];
+  if (!isDateOnly(startDate)) return next(new BadRequestError(startError));
+  if (endDate != null && (!isDateOnly(endDate) || endDate < startDate)) {
+    return next(new BadRequestError(endError));
   }
-
-
+  if (body.description != null && typeof body.description !== 'string') {
+    return next(new BadRequestError(descriptionError));
+  }
   req.body = {
-    ...req.body,
-    institution: institution.trim(),
-    major: major.trim(),
-    startDate,
-    endDate,
-    description,
+    ...data,
+    [startField]: new Date(startDate),
+    [endField]: endDate == null ? null : new Date(endDate),
+    description: body.description,
   };
+  return next();
+};
 
-  next();
-}
+const validateEducation = validateProfileTimeline(
+  [['institution', 'Tên cơ sở giáo dục là bắt buộc và không được để trống'], ['major', 'Chuyên ngành là bắt buộc và không được để trống']],
+  'startDate', 'endDate', 'Ngày bắt đầu không hợp lệ', 'Ngày kết thúc không hợp lệ', 'Mô tả không hợp lệ',
+);
 
+const validateExperience = validateProfileTimeline(
+  [['companyName', 'Tên công ty là bắt buộc và không được để trống'], ['position', 'Chức vụ là bắt buộc và không được để trống']],
+  'startDate', 'endDate', 'Ngày bắt đầu không hợp lệ', 'Ngày kết thúc không hợp lệ', 'Mô tả không hợp lệ',
+);
 
-const validateExperience = (req, res, next) => {
-  const { companyName, position, description } = req.body;
+const validateProject = validateProfileTimeline(
+  [['projectName', 'Tên dự án là bắt buộc và không được để trống'], ['position', 'Vị trí là bắt buộc và không được để trống']],
+  'startDate', 'endDate', 'Ngày bắt đầu không hợp lệ', 'Ngày kết thúc không hợp lệ', 'Mô tả không hợp lệ',
+);
 
-  let { startDate, endDate } = req.body;
-  // Kiểm tra companyName
-  if (
-    companyName === undefined ||
-    companyName === null ||
-    typeof companyName !== 'string' ||
-    companyName.trim().length === 0
-  ) {
-    return next(new BadRequestError('Tên công ty là bắt buộc và không được để trống'));
-  }
-
-  // Kiểm tra position
-  if (
-    position === undefined ||
-    position === null ||
-    typeof position !== 'string' ||
-    position.trim().length === 0
-  ) {
-    return next(new BadRequestError('Chức vụ là bắt buộc và không được để trống'));
-  }
-
-  // Kiểm tra startDate
-  if (
-    startDate === undefined ||
-    startDate === null ||
-    typeof startDate !== 'string' ||
-    !/^\d{4}-\d{2}-\d{2}$/.test(startDate) ||
-    Number.isNaN(Date.parse(startDate)) ||
-    new Date(startDate).toISOString().slice(0, 10) !== startDate
-  ) {
-
-    return next(new BadRequestError('Ngày bắt đầu không hợp lệ'));
-  }
-
-  startDate = new Date(`${startDate}T00:00:00.000Z`);
-
-  // Kiểm tra endDate
-  if (endDate !== undefined && endDate !== null) {
-    if (
-      typeof endDate !== 'string' ||
-      !/^\d{4}-\d{2}-\d{2}$/.test(endDate) ||
-      Number.isNaN(Date.parse(endDate)) ||
-      new Date(endDate).toISOString().slice(0, 10) !== endDate ||
-      new Date(`${endDate}T00:00:00.000Z`) < startDate
-    ) {
-
-      return next(new BadRequestError('Ngày kết thúc không hợp lệ'));
-    }
-
-    endDate = new Date(`${endDate}T00:00:00.000Z`);
-  } else {
-    endDate = null;
-  }
-
-  // Kiểm tra description
-  if (
-    description !== undefined &&
-    description !== null &&
-    typeof description !== 'string'
-  ) {
-    return next(new BadRequestError('Mô tả không hợp lệ'));
-  }
-
-
-  req.body = {
-    ...req.body,
-    companyName: companyName.trim(),
-    position: position.trim(),
-    startDate,
-    endDate,
-    description,
-  };
-
-  next();
-}
-
-const validateProject = (req, res, next) => {
-  const { projectName, position, description } = req.body;
-
-  let { startDate, endDate } = req.body;
-  // Kiểm tra projectName
-  if (
-    projectName === undefined ||
-    projectName === null ||
-    typeof projectName !== 'string' ||
-    projectName.trim().length === 0
-  ) {
-    return next(new BadRequestError('Tên dự án là bắt buộc và không được để trống'));
-  }
-
-  // Kiểm tra position
-  if (
-    position === undefined ||
-    position === null ||
-    typeof position !== 'string' ||
-    position.trim().length === 0
-  ) {
-    return next(new BadRequestError('Vị trí là bắt buộc và không được để trống'));
-  }
-
-  // Kiểm tra startDate
-  if (
-    startDate === undefined ||
-    startDate === null ||
-    typeof startDate !== 'string' ||
-    !/^\d{4}-\d{2}-\d{2}$/.test(startDate) ||
-    Number.isNaN(Date.parse(startDate)) ||
-    new Date(startDate).toISOString().slice(0, 10) !== startDate
-  ) {
-
-    return next(new BadRequestError('Ngày bắt đầu không hợp lệ'));
-  }
-
-  startDate = new Date(`${startDate}T00:00:00.000Z`);
-
-  // Kiểm tra endDate
-  if (endDate !== undefined && endDate !== null) {
-    if (
-      typeof endDate !== 'string' ||
-      !/^\d{4}-\d{2}-\d{2}$/.test(endDate) ||
-      Number.isNaN(Date.parse(endDate)) ||
-      new Date(endDate).toISOString().slice(0, 10) !== endDate ||
-      new Date(`${endDate}T00:00:00.000Z`) < startDate
-    ) {
-
-      return next(new BadRequestError('Ngày kết thúc không hợp lệ'));
-    }
-
-    endDate = new Date(`${endDate}T00:00:00.000Z`);
-  } else {
-    endDate = null;
-  }
-
-  // Kiểm tra description
-  if (
-    description !== undefined &&
-    description !== null &&
-    typeof description !== 'string'
-  ) {
-    return next(new BadRequestError('Mô tả không hợp lệ'));
-  }
-
-
-  req.body = {
-    ...req.body,
-    projectName: projectName.trim(),
-    position: position.trim(),
-    startDate,
-    endDate,
-    description,
-  };
-
-  next();
-}
-
-const validateCertificate = (req, res, next) => {
-  const { certificateName, issuer, description } = req.body;
-
-  let { issueDate, expiryDate } = req.body;
-  // Kiểm tra certificateName
-  if (
-    certificateName === undefined ||
-    certificateName === null ||
-    typeof certificateName !== 'string' ||
-    certificateName.trim().length === 0
-  ) {
-    return next(new BadRequestError('Tên chứng chỉ là bắt buộc và không được để trống'));
-  }
-
-  // Kiểm tra issuer
-  if (
-    issuer === undefined ||
-    issuer === null ||
-    typeof issuer !== 'string' ||
-    issuer.trim().length === 0
-  ) {
-    return next(new BadRequestError('Tên cơ quan cấp chứng chỉ là bắt buộc và không được để trống'));
-  }
-
-  // Kiểm tra issueDate
-  if (
-    issueDate === undefined ||
-    issueDate === null ||
-    typeof issueDate !== 'string' ||
-    !/^\d{4}-\d{2}-\d{2}$/.test(issueDate) ||
-    Number.isNaN(Date.parse(issueDate)) ||
-    new Date(issueDate).toISOString().slice(0, 10) !== issueDate
-  ) {
-
-    return next(new BadRequestError('Ngày cấp không hợp lệ'));
-  }
-
-  issueDate = new Date(`${issueDate}T00:00:00.000Z`);
-
-  // Kiểm tra expiryDate
-  if (expiryDate !== undefined && expiryDate !== null) {
-    if (
-      typeof expiryDate !== 'string' ||
-      !/^\d{4}-\d{2}-\d{2}$/.test(expiryDate) ||
-      Number.isNaN(Date.parse(expiryDate)) ||
-      new Date(expiryDate).toISOString().slice(0, 10) !== expiryDate ||
-      new Date(`${expiryDate}T00:00:00.000Z`) < issueDate
-    ) {
-
-      return next(new BadRequestError('Ngày hết hạn không hợp lệ'));
-    }
-
-    expiryDate = new Date(`${expiryDate}T00:00:00.000Z`);
-  } else {
-    expiryDate = null;
-  }
-
-  // Kiểm tra description
-  if (
-    description !== undefined &&
-    description !== null &&
-    typeof description !== 'string'
-  ) {
-    return next(new BadRequestError('Mô tả không hợp lệ'));
-  }
-
-
-  req.body = {
-    ...req.body,
-    certificateName: certificateName.trim(),
-    issuer: issuer.trim(),
-    issueDate,
-    expiryDate,
-    description,
-  };
-
-  next();
-}
-
+const validateCertificate = validateProfileTimeline(
+  [['certificateName', 'Tên chứng chỉ là bắt buộc và không được để trống'], ['issuer', 'Tên cơ quan cấp chứng chỉ là bắt buộc và không được để trống']],
+  'issueDate', 'expiryDate', 'Ngày cấp không hợp lệ', 'Ngày hết hạn không hợp lệ', 'Mô tả không hợp lệ',
+);
 
 const validateAward = (req, res, next) => {
   const { awardName, issuer, description } = req.body;

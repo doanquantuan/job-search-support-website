@@ -27,6 +27,7 @@ jest.unstable_mockModule('../../src/repositories/specialization.repository.js', 
 }));
 
 const { default: occupationService } = await import('../../src/services/occupation.service.js');
+const { default: specializationController } = await import('../../src/controllers/specialization.controller.js');
 
 describe('OccupationService Unit Tests', () => {
   const occId = 'occ-uuid-1';
@@ -67,6 +68,22 @@ describe('OccupationService Unit Tests', () => {
   });
 
   describe('Specialization Operations', () => {
+    it('lists specializations for an existing occupation through the controller', async () => {
+      const entries = [{ specializationId: specId, specializationName: 'Node.js', occupationId: occId }];
+      mockOccupationRepository.findById.mockResolvedValue({ occupationId: occId });
+      mockSpecializationRepository.findAll.mockResolvedValue(entries);
+      const response = { status: jest.fn().mockReturnThis(), json: jest.fn() };
+      const next = jest.fn();
+
+      await specializationController.getAllSpecializations({ query: { occupationId: occId } }, response, next);
+
+      expect(mockOccupationRepository.findById).toHaveBeenCalledWith(occId);
+      expect(mockSpecializationRepository.findAll).toHaveBeenCalledWith(occId);
+      expect(response.status).toHaveBeenCalledWith(200);
+      expect(response.json).toHaveBeenCalledWith(expect.objectContaining({ data: entries }));
+      expect(next).not.toHaveBeenCalled();
+    });
+
     it('createSpecialization should create successfully', async () => {
       mockOccupationRepository.findById.mockResolvedValue({ occupationId: occId });
       mockSpecializationRepository.findByNameAndOccupation.mockResolvedValue(null);
