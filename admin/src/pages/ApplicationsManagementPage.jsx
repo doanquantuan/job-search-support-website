@@ -9,8 +9,6 @@ import {
   XCircle,
   FileText,
   ExternalLink,
-  ChevronLeft,
-  ChevronRight,
   RefreshCw,
   AlertCircle,
   Eye,
@@ -29,6 +27,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { TablePagination } from "@/components/ui/table-pagination";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -511,34 +510,13 @@ export function ApplicationsManagementPage() {
             </TableBody>
           </Table>
 
-          {/* Pagination */}
-          {pagination.totalPages > 1 && (
-            <div className="p-3 border-t border-border/60 flex items-center justify-between">
-              <span className="text-xs text-muted-foreground">
-                Trang {pagination.page} / {pagination.totalPages} ({pagination.total} hồ sơ)
-              </span>
-              <div className="flex items-center gap-1.5">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  disabled={pagination.page <= 1 || loading}
-                  onClick={() => setPagination((p) => ({ ...p, page: p.page - 1 }))}
-                  className="h-7 w-7 p-0"
-                >
-                  <ChevronLeft className="h-3.5 w-3.5" />
-                </Button>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  disabled={pagination.page >= pagination.totalPages || loading}
-                  onClick={() => setPagination((p) => ({ ...p, page: p.page + 1 }))}
-                  className="h-7 w-7 p-0"
-                >
-                  <ChevronRight className="h-3.5 w-3.5" />
-                </Button>
-              </div>
-            </div>
-          )}
+          <TablePagination
+            pagination={pagination}
+            loading={loading}
+            onPageChange={(delta) => setPagination((current) => ({ ...current, page: current.page + delta }))}
+          >
+            Trang {pagination.page} / {pagination.totalPages} ({pagination.total} hồ sơ)
+          </TablePagination>
         </CardContent>
       </Card>
 

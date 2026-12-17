@@ -1,7 +1,11 @@
 import { motion } from 'framer-motion';
 import logoImg from '@/assets/logo.png';
 
-export function AuthIllustration() {
+export function AuthIllustration({
+  caption = 'Kết nối nhân sự Công nghệ Thông tin',
+  topIcon = 'M21 13.255A23.931 23.931 0 0112 15c-3.183 0-6.22-.62-9-1.745M16 6V4a2 2 0 00-2-2h-4a2 2 0 00-2 2v2m4 6h.01M5 20h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z',
+  bottomIcon = 'M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z',
+} = {}) {
   return (
     <div className="relative mx-auto flex w-full max-w-[400px] items-center justify-center py-8 select-none">
       {/* Center Logo Card */}
@@ -17,7 +21,7 @@ export function AuthIllustration() {
           className="w-full h-auto max-h-24 sm:max-h-28 object-contain"
         />
         <p className="text-xs font-medium text-base-content/60 text-center">
-          Kết nối nhân sự Công nghệ Thông tin
+          {caption}
         </p>
       </motion.div>
 
@@ -34,7 +38,7 @@ export function AuthIllustration() {
           <path
             strokeLinecap="round"
             strokeLinejoin="round"
-            d="M21 13.255A23.931 23.931 0 0112 15c-3.183 0-6.22-.62-9-1.745M16 6V4a2 2 0 00-2-2h-4a2 2 0 00-2 2v2m4 6h.01M5 20h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"
+            d={topIcon}
           />
         </svg>
       </div>
@@ -52,7 +56,7 @@ export function AuthIllustration() {
           <path
             strokeLinecap="round"
             strokeLinejoin="round"
-            d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"
+            d={bottomIcon}
           />
         </svg>
       </div>
