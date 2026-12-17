@@ -1,11 +1,11 @@
 import React, { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Plus, Pencil, Trash2 } from "lucide-react";
-import { listItemEnter } from "@/lib/motionVariants";
-import { SectionCard } from "@/components/common/SectionCard";
+import { fadeInUp, listItemEnter } from "@/lib/motionVariants";
 
 export const ProfileSectionCard = ({
   title,
+  icon: Icon,
   items = [],
   emptyText,
   onAdd,
@@ -23,26 +23,34 @@ export const ProfileSectionCard = ({
   };
 
   return (
-    <SectionCard
-      title={title}
-      size="md"
-      headerClassName="max-sm:px-4"
-      bodyClassName="mx-4 border-t border-[#E5E7EB] pb-5 pt-4 sm:mx-6 sm:pb-6"
-      rightAction={
-        onAdd ? (
-          <button
-            type="button"
-            onClick={onAdd}
-            className="h-8 px-3 rounded-[4px] border border-[#005F78] bg-white text-[#005F78] hover:bg-[#005F78] hover:text-white text-[13px] font-semibold inline-flex items-center gap-1 transition-colors cursor-pointer"
-          >
-            <Plus className="w-3.5 h-3.5" />
-            <span>Thêm</span>
-          </button>
-        ) : null
-      }
+    <motion.div
+      variants={fadeInUp}
+      className="card bg-base-100 p-6 border border-base-200 shadow-sm hover:border-primary/20 transition-colors"
     >
+      {/* Header Card */}
+      <div className="flex items-center justify-between mb-5 pb-3 border-b border-base-200">
+        <h3 className="font-semibold text-base-content text-xl sm:text-2xl flex items-center gap-2.5">
+          <div className="w-10 h-10 rounded-btn bg-secondary/10 border border-secondary/20 flex items-center justify-center text-secondary flex-shrink-0">
+            {Icon && <Icon className="w-5 h-5 text-secondary" />}
+          </div>
+          {title}
+        </h3>
+        {onAdd && (
+          <motion.button
+            type="button"
+            whileTap={{ scale: 0.94 }}
+            onClick={onAdd}
+            className="btn btn-ghost btn-sm text-primary font-semibold gap-1"
+          >
+            <Plus className="w-4 h-4 text-primary" />
+            Thêm
+          </motion.button>
+        )}
+      </div>
+
+      {/* Danh sách items */}
       {items.length > 0 ? (
-        <div className="divide-y divide-[#E5E9F0]">
+        <div className="divide-y divide-base-200">
           <AnimatePresence mode="popLayout" initial={false}>
             {items.map((item, idx) => {
               const id = getId(item, idx);
@@ -59,6 +67,7 @@ export const ProfileSectionCard = ({
                   className="py-4 first:pt-0 last:pb-0"
                 >
                   <div className="flex items-start justify-between gap-3">
+                    {/* Nội dung bên trái */}
                     <div className="min-w-0 flex-1">
                       {renderContent(item, {
                         isExpanded,
@@ -66,28 +75,31 @@ export const ProfileSectionCard = ({
                       })}
                     </div>
 
+                    {/* Nút hành động Sửa / Xóa bên phải (luôn hiển thị) */}
                     <div className="flex items-center gap-1 flex-shrink-0">
                       {onEdit && (
-                        <button
+                        <motion.button
                           type="button"
+                          whileTap={{ scale: 0.9 }}
                           onClick={() => onEdit(item)}
-                          className="p-1.5 rounded-[4px] text-[#4F616A] hover:text-[#005F78] hover:bg-[#EFF6F8] transition-colors cursor-pointer"
+                          className="btn btn-ghost btn-xs btn-square text-base-content/50 hover:text-primary"
                           title="Sửa"
                           aria-label="Sửa"
                         >
                           <Pencil className="w-4 h-4" />
-                        </button>
+                        </motion.button>
                       )}
                       {onDelete && (
-                        <button
+                        <motion.button
                           type="button"
+                          whileTap={{ scale: 0.9 }}
                           onClick={() => onDelete(item)}
-                          className="p-1.5 rounded-[4px] text-[#4F616A] hover:text-[#C83E2B] hover:bg-red-50 transition-colors cursor-pointer"
+                          className="btn btn-ghost btn-xs btn-square text-base-content/50 hover:text-error"
                           title="Xóa"
                           aria-label="Xóa"
                         >
                           <Trash2 className="w-4 h-4" />
-                        </button>
+                        </motion.button>
                       )}
                     </div>
                   </div>
@@ -97,10 +109,10 @@ export const ProfileSectionCard = ({
           </AnimatePresence>
         </div>
       ) : (
-        <p className="text-[14px] text-[#4F616A]">
+        <p className="text-sm text-base-content/50">
           {emptyText || `Chưa có thông tin ${title.toLowerCase()}.`}
         </p>
       )}
-    </SectionCard>
+    </motion.div>
   );
 };

@@ -4,20 +4,21 @@
 .github
 
 # Node dependencies & caches
-**/node_modules
+node_modules
 */node_modules
 services/*/node_modules
 .npm
 .cache
 
 # Environment & secrets
-**/.env
-**/.env.*
+.env
+.env.*
+!.env.example
 
 # Build outputs
 dist
 build
-**/coverage
+coverage
 .nyc_output
 
 # Documentation & temporary
@@ -26,10 +27,3 @@ docs
 npm-debug.log*
 .DS_Store
 Thumbs.db
-
-**/.venv
-**/__pycache__
-**/.pytest_cache
-**/.ruff_cache
-**/reports
-*.docx

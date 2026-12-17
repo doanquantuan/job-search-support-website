@@ -1,9 +1,0 @@
-__pycache__/
-*.py[cod]
-.env
-.venv/
-venv/
-.pytest_cache/
-artifacts/*
-!artifacts/bi-encoder/.gitkeep
-!artifacts/cross-encoder/.gitkeep

@@ -47,11 +47,6 @@
     "jsonwebtoken": "^9.0.3"
   },
   "devDependencies": {
-    "@eslint/js": "9.39.4",
-    "concurrently": "^10.0.6",
-    "eslint": "9.39.4",
-    "eslint-plugin-react": "7.37.5",
-    "globals": "16.5.0",
-    "jscpd": "4.0.8"
+    "concurrently": "^10.0.6"
   }
 }

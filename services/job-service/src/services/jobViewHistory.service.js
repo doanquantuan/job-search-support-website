@@ -65,7 +65,6 @@ class JobViewHistoryService {
         viewsGrowth: '+0%',
         chartViews: [],
         viewsPerJob: {},
-        jobMetaPerJob: {},
       };
     }
 
@@ -92,35 +91,8 @@ class JobViewHistoryService {
     const where = companyId ? { OR: [{ companyId }, { userId }] } : { userId };
     const jobs = await prisma.jobPost.findMany({
       where,
-      select: {
-        jobId: true,
-        status: true,
-        jobPostSpecializations: {
-          take: 1,
-          select: {
-            specialization: {
-              select: {
-                specializationName: true,
-                occupation: {
-                  select: {
-                    occupationName: true,
-                  },
-                },
-              },
-            },
-          },
-        },
-      },
+      select: { jobId: true },
     });
-
-    const jobMetaPerJob = {};
-    for (const j of jobs) {
-      const firstSpec = j.jobPostSpecializations?.[0]?.specialization;
-      jobMetaPerJob[j.jobId] = {
-        status: j.status,
-        industry: firstSpec?.occupation?.occupationName || firstSpec?.specializationName || 'Chưa phân loại',
-      };
-    }
 
     const jobIds = jobs.map((j) => j.jobId);
     if (!jobIds.length) {
@@ -130,7 +102,6 @@ class JobViewHistoryService {
         viewsGrowth: '+0%',
         chartViews: [],
         viewsPerJob: {},
-        jobMetaPerJob: {},
       };
     }
 
@@ -261,7 +232,6 @@ class JobViewHistoryService {
       viewsGrowth,
       chartViews: buckets.map((b) => ({ label: b.label, views: b.views })),
       viewsPerJob,
-      jobMetaPerJob,
     };
   }
 }

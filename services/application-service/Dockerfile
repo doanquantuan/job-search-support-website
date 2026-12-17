@@ -2,7 +2,6 @@
 # Multi-stage Dockerfile: Application Service
 # ==========================================
 FROM node:22-alpine AS builder
-RUN apk add --no-cache openssl
 WORKDIR /app
 
 COPY shared/package*.json ./shared/
@@ -12,17 +11,10 @@ COPY services/application-service/package*.json ./services/application-service/
 RUN cd services/application-service && npm ci
 
 COPY shared/ ./shared/
-COPY services/application-service/server.js services/application-service/prisma.config.ts ./services/application-service/
-COPY services/application-service/src/ ./services/application-service/src/
-COPY services/application-service/prisma/ ./services/application-service/prisma/
-RUN cd services/application-service && npm run db:generate && npm prune --omit=dev
+COPY services/application-service/ ./services/application-service/
+RUN cd services/application-service && npm run db:generate --if-present
 
 FROM node:22-alpine AS runner
-# Runtime and migrations invoke node directly.
-RUN rm -rf /usr/local/lib/node_modules /usr/local/share/.cache/yarn \
-    && rm -f /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack /usr/local/bin/yarn /usr/local/bin/yarnpkg \
-    && rm -rf /opt/yarn-v*
-RUN apk add --no-cache openssl
 WORKDIR /app
 ENV NODE_ENV=production
 

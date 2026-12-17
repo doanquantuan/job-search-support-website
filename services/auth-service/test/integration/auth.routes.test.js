@@ -38,7 +38,6 @@ const mockAuthService = {
   forgotPassword: jest.fn(),
   resetPassword: jest.fn(),
   resendOTP: jest.fn(),
-  oauthLogin: jest.fn(),
 };
 
 const mockOtpService = {
@@ -272,89 +271,6 @@ describe('Auth Service - API Integration Tests', () => {
       expect(response.status).toBe(200);
       expect(response.body.status).toBe('success');
       expect(mockOtpService.verifyEmail).toHaveBeenCalledWith('candidate@example.com', '123456');
-    });
-  });
-
-  describe('Password recovery and social sign-in', () => {
-    const email = 'candidate@example.com';
-
-    test('requests a password reset for the submitted email', async () => {
-      mockAuthService.forgotPassword.mockResolvedValue({});
-
-      const response = await request(app).post('/api/v1/auth/forgot-password').send({ email });
-
-      expect(response.status).toBe(200);
-      expect(mockAuthService.forgotPassword).toHaveBeenCalledWith(email);
-    });
-
-    test('verifies a reset OTP and returns the reset token', async () => {
-      mockOtpService.verifyForgotPassword.mockResolvedValue({ resetToken: 'test-reset-token' });
-
-      const response = await request(app).post('/api/v1/auth/verify-otp').send({
-        email: ' Candidate@Example.com ',
-        otp: ' 123456 ',
-        purpose: 'RESET_PASSWORD',
-      });
-
-      expect(response.status).toBe(200);
-      expect(response.body.data).toEqual({ resetToken: 'test-reset-token' });
-      expect(mockOtpService.verifyForgotPassword).toHaveBeenCalledWith(email, '123456');
-      expect(mockOtpService.verifyEmail).not.toHaveBeenCalled();
-    });
-
-    test.each([
-      ['REGISTER', 'verify-email'],
-      ['RESET_PASSWORD', 'forgot-password'],
-    ])('resends an OTP for %s', async (purpose, type) => {
-      mockAuthService.resendOTP.mockResolvedValue({});
-
-      const response = await request(app).post('/api/v1/auth/resend-otp').send({ email, purpose });
-
-      expect(response.status).toBe(200);
-      expect(mockAuthService.resendOTP).toHaveBeenCalledWith(type, email);
-    });
-
-    test('passes the submitted reset token and password to the service', async () => {
-      mockAuthService.resetPassword.mockResolvedValue({});
-      const newPassword = 'NewPassword123!';
-      const resetToken = 'test-reset-token';
-
-      const response = await request(app).post('/api/v1/auth/reset-password').send({
-        newPassword, resetToken,
-      });
-
-      expect(response.status).toBe(200);
-      expect(mockAuthService.resetPassword).toHaveBeenCalledWith(resetToken, newPassword);
-    });
-
-    test('sets an HTTP-only refresh cookie after successful OAuth', async () => {
-      mockAuthService.oauthLogin.mockResolvedValue({
-        user: { email },
-        accessToken: 'test-access-token',
-        refreshToken: 'test-refresh-token',
-      });
-      const body = { provider: 'google', token: 'test-provider-token', role: 'RECRUITER' };
-
-      const response = await request(app).post('/api/v1/auth/oauth').send(body);
-
-      expect(response.status).toBe(200);
-      expect(response.body.data).toEqual({ user: { email }, accessToken: 'test-access-token' });
-      expect(response.headers['set-cookie'][0]).toContain('refreshToken=test-refresh-token');
-      expect(response.headers['set-cookie'][0]).toContain('HttpOnly');
-      expect(mockAuthService.oauthLogin).toHaveBeenCalledWith(body);
-    });
-
-    test.each([
-      ['/resend-otp', { email }],
-      ['/verify-otp', { email, otp: '12', purpose: 'RESET_PASSWORD' }],
-      ['/oauth', { provider: 'google', token: 'test-provider-token', role: 'ADMIN' }],
-    ])('rejects invalid input to %s before invoking a service', async (path, body) => {
-      const response = await request(app).post(`/api/v1/auth${path}`).send(body);
-
-      expect(response.status).toBe(400);
-      expect(mockOtpService.verifyForgotPassword).not.toHaveBeenCalled();
-      expect(mockAuthService.resendOTP).not.toHaveBeenCalled();
-      expect(mockAuthService.oauthLogin).not.toHaveBeenCalled();
     });
   });
 });

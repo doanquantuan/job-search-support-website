@@ -45,12 +45,13 @@ export const formatCompanyData = (raw) => {
     verificationStatus: raw.verificationStatus || 'NOT_REGISTERED',
     isVerified,
     isFeatured,
-    viewCount: typeof raw.viewCount === 'number' ? raw.viewCount : 0,
+    rating: typeof raw.rating === 'number' ? raw.rating : 4.8,
+    reviewCount: typeof raw.reviewCount === 'number' ? raw.reviewCount : 0,
     activeJobsCount: typeof raw.activeJobsCount === 'number' ? raw.activeJobsCount : (raw.jobs ? raw.jobs.length : 0),
     tags: raw.tags && Array.isArray(raw.tags) && raw.tags.length > 0
       ? raw.tags
       : [industry, province].filter(Boolean),
-    coverImage: raw.coverImage || environmentImages[0] || null,
+    coverImage: raw.coverImage || null,
     workingDays: raw.workingDays || 'Thứ 2 - Thứ 6',
     companyType: raw.companyType || 'Doanh nghiệp',
     founded: raw.foundedYear ? String(raw.foundedYear) : (raw.founded ? String(raw.founded) : null),
@@ -130,26 +131,6 @@ export const companyApi = {
     } catch (err) {
       console.error('Lỗi khi tải chi tiết công ty từ API:', err.message);
       throw err;
-    }
-  },
-
-  // Ghi nhận lượt xem thực tế cho hồ sơ công ty (chống spam trong cùng phiên trình duyệt)
-  async recordCompanyView(id) {
-    if (!id) return null;
-    const sessionKey = `viewed_company_${id}`;
-    try {
-      if (sessionStorage.getItem(sessionKey)) {
-        return null;
-      }
-      sessionStorage.setItem(sessionKey, '1');
-    } catch {
-      // Bỏ qua nếu trình duyệt chặn sessionStorage
-    }
-    try {
-      const response = await apiClient.post(`/companies/${id}/view`);
-      return response.data?.data || response.data;
-    } catch {
-      return null;
     }
   },
 

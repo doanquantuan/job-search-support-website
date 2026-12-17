@@ -49,7 +49,6 @@ model Company {
   address       String
 
   verificationStatus VerificationStatus @default(PENDING)
-  viewCount          Int                @default(0)
 
   documents     CompanyDocument[]
   verifications CompanyVerification[]

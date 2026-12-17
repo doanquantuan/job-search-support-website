@@ -2,7 +2,6 @@
 # Multi-stage Dockerfile: Company Service
 # ==========================================
 FROM node:22-alpine AS builder
-RUN apk add --no-cache openssl
 WORKDIR /app
 
 COPY shared/package*.json ./shared/
@@ -12,17 +11,10 @@ COPY services/company-service/package*.json ./services/company-service/
 RUN cd services/company-service && npm ci
 
 COPY shared/ ./shared/
-COPY services/company-service/server.js services/company-service/prisma.config.ts ./services/company-service/
-COPY services/company-service/src/ ./services/company-service/src/
-COPY services/company-service/prisma/ ./services/company-service/prisma/
-RUN cd services/company-service && npm run db:generate && npm prune --omit=dev
+COPY services/company-service/ ./services/company-service/
+RUN cd services/company-service && npm run db:generate --if-present
 
 FROM node:22-alpine AS runner
-# Runtime and migrations invoke node directly.
-RUN rm -rf /usr/local/lib/node_modules /usr/local/share/.cache/yarn \
-    && rm -f /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack /usr/local/bin/yarn /usr/local/bin/yarnpkg \
-    && rm -rf /opt/yarn-v*
-RUN apk add --no-cache openssl
 WORKDIR /app
 ENV NODE_ENV=production
 

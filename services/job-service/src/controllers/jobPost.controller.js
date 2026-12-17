@@ -2,15 +2,6 @@ import jobPostService from '../services/jobPost.service.js';
 import { successResponse } from '#shared/utils/response.util.js';
 
 class JobPostController {
-  async getRecommendationJobs(req, res, next) {
-    try {
-      const result = await jobPostService.getRecommendationJobs(req.query);
-      return successResponse(res, 'Tin tuyển dụng đang mở', result);
-    } catch (error) {
-      next(error);
-    }
-  }
-
   async createJobPost(req, res, next) {
     try {
       const userId = req.user.userId || req.user.id;

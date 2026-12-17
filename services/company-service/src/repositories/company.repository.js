@@ -58,17 +58,6 @@ class CompanyRepository {
     });
   }
 
-  async incrementViewCount(companyId) {
-    return prisma.company.update({
-      where: { companyId },
-      data: { viewCount: { increment: 1 } },
-      select: {
-        companyId: true,
-        viewCount: true,
-      },
-    });
-  }
-
   async createCompany({ companyData, documentData }) {
     return prisma.$transaction(async (tx) => {
       const company = await tx.company.create({

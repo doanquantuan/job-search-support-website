@@ -16,19 +16,15 @@
     "db:migrate": "prisma migrate dev",
     "test": "node --experimental-vm-modules node_modules/jest/bin/jest.js",
     "test:watch": "node --experimental-vm-modules node_modules/jest/bin/jest.js --watch",
-    "test:coverage": "npm run test:ci -- --coverage",
+    "test:coverage": "node --experimental-vm-modules node_modules/jest/bin/jest.js --coverage",
     "lint": "eslint .",
-    "db:seed": "node --env-file=.env prisma/seed.js",
-    "test:ci": "node --require ../../scripts/test-env.cjs --experimental-vm-modules node_modules/jest/bin/jest.js --ci --runInBand --json --outputFile=coverage/test-results.json",
-    "db:validate": "prisma validate",
-    "db:deploy": "prisma migrate deploy",
-    "pretest:ci": "node -e \"require('node:fs').mkdirSync('coverage', { recursive: true })\""
+    "db:seed": "node --env-file=.env prisma/seed.js"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1152.0",
     "@aws-sdk/s3-request-presigner": "^3.1152.0",
-    "@prisma/adapter-pg": "7.10.1",
-    "@prisma/client": "7.10.1",
+    "@prisma/adapter-pg": "^7.10.0",
+    "@prisma/client": "^7.10.0",
     "body-parser": "^2.3.0",
     "cookie-parser": "^1.4.7",
     "cors": "^2.8.6",
@@ -38,10 +34,9 @@
     "jsonwebtoken": "^9.0.3",
     "multer": "^2.4.0",
     "pg": "^8.23.1",
-    "prisma": "7.10.1",
+    "zod": "^4.6.5",
     "shared": "file:../../shared",
-    "sharp": "^0.35.5",
-    "zod": "^4.6.5"
+    "sharp": "^0.35.5"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
@@ -53,9 +48,7 @@
     "globals": "^17.13.0",
     "jest": "^30.5.2",
     "nodemon": "^3.1.14",
+    "prisma": "^7.10.0",
     "supertest": "^7.3.1"
-  },
-  "overrides": {
-    "effect": "3.22.1"
   }
 }

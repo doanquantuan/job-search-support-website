@@ -53,19 +53,22 @@ export function AdminLoginPage() {
 
   return (
     <div className="min-h-screen w-full flex items-center justify-center p-4 bg-muted/40 relative">
+      {/* Decorative background grid pattern */}
+      <div className="absolute inset-0 bg-[linear-gradient(to_right,#8080800a_1px,transparent_1px),linear-gradient(to_bottom,#8080800a_1px,transparent_1px)] bg-[size:24px_24px] pointer-events-none" />
+
       <div className="w-full max-w-sm space-y-6 relative z-10">
         {/* Brand Header */}
         <div className="flex flex-col items-center text-center space-y-2">
-          <div className="flex items-center justify-center px-5 py-3 rounded-[4px] bg-[#002F3D] border border-white/10 shadow-sm">
-            <img src={logo} alt="Jobloria" className="h-10 w-auto object-contain" />
+          <div className="flex items-center justify-center p-2 rounded-2xl bg-card border border-border/80 shadow-sm">
+            <img src={logo} alt="Jobloria" className="h-12 w-auto object-contain" />
           </div>
-          <div className="flex items-center gap-2 pt-1">
-            <h1 className="text-xl font-semibold tracking-tight text-foreground">Quản trị Jobloria</h1>
+          <div className="flex items-center gap-1.5 pt-1">
+            <h1 className="text-xl font-bold tracking-tight text-foreground">Jobloria Control Center</h1>
             <Badge
               variant="secondary"
-              className="text-[12px] py-0.5 px-2 font-semibold bg-primary/10 text-primary border-primary/20"
+              className="text-[10px] font-mono py-0 px-1.5 h-4 font-bold bg-primary/10 text-primary border-primary/20"
             >
-              Quản trị viên
+              ADMIN
             </Badge>
           </div>
           <p className="text-xs text-muted-foreground">
@@ -74,7 +77,7 @@ export function AdminLoginPage() {
         </div>
 
         {/* Login Form Card */}
-        <Card className="shadow-sm border-border/80 bg-card">
+        <Card className="shadow-xl border-border/80 bg-card">
           <CardHeader className="space-y-1 pb-4">
             <CardTitle className="text-base font-semibold">Đăng nhập tài khoản</CardTitle>
             <CardDescription className="text-xs">
@@ -99,7 +102,7 @@ export function AdminLoginPage() {
                   <Mail className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                   <Input
                     type="email"
-                    placeholder="admin@jobloria.vn"
+                    placeholder="name@joblink.vn"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     className="pl-9 h-10 text-xs"
@@ -181,17 +184,17 @@ export function AdminLoginPage() {
 
         {/* Security Notice & Back link */}
         <div className="space-y-3 text-center">
-          <p className="text-[12px] text-muted-foreground leading-relaxed px-2">
+          <p className="text-[11px] text-muted-foreground/80 leading-relaxed px-2">
             Hệ thống nội bộ được bảo vệ nghiêm ngặt. Mọi hoạt động đăng nhập trái phép đều bị ghi nhận và xử lý theo quy định bảo mật.
           </p>
 
           <div>
             <a
               href="http://localhost:3000"
-              className="inline-flex items-center gap-1.5 text-xs text-foreground/75 hover:text-foreground transition-colors font-medium"
+              className="inline-flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground transition-colors font-medium"
             >
               <ArrowLeft className="h-3 w-3" />
-              <span>Quay lại cổng người dùng</span>
+              <span>Quay lại cổng người dùng (Port 3000)</span>
             </a>
           </div>
         </div>

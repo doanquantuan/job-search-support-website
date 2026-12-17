@@ -15,9 +15,8 @@ export const SkillsModal = ({
   const [error, setError] = useState(null);
 
   useEffect(() => {
-    const normalized = (initialSkills || []).map((s) =>
-      typeof s === "string" ? s : s.skillName || s.name || "",
-    );
+    // initialSkills can be strings or objects { skillName: "..." }
+    const normalized = (initialSkills || []).map((s) => (typeof s === "string" ? s : s.skillName || s.name || ""));
     setSkills(normalized.filter(Boolean));
     setInputValue("");
     setError(null);
@@ -79,6 +78,7 @@ export const SkillsModal = ({
       maxWidth="max-w-lg"
     >
       <form onSubmit={handleSubmit} className="space-y-4">
+        {/* Input area */}
         <div className="flex gap-2">
           <input
             type="text"
@@ -89,41 +89,41 @@ export const SkillsModal = ({
             }}
             onKeyDown={handleKeyDown}
             placeholder="Nhập tên kỹ năng và nhấn Enter..."
-            className="flex-1 h-10 px-3 rounded-[4px] border border-[#D5E2E7] bg-white text-[14px] text-[#152329] placeholder:text-[#4F616A] focus:outline-none focus:border-[#005F78]"
+            className="input input-bordered flex-1 h-10 text-sm focus:input-primary"
           />
           <button
             type="button"
             onClick={() => addSkill()}
-            className="h-10 px-4 rounded-[4px] border border-[#005F78] bg-white text-[#005F78] hover:bg-[#005F78] hover:text-white text-[14px] font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+            className="btn btn-primary btn-outline h-10 min-h-10 px-4 text-sm font-semibold gap-1.5"
           >
             <Plus className="w-4 h-4" />
-            <span>Thêm</span>
+            Thêm
           </button>
         </div>
 
-        {error && <p className="text-[12px] text-[#C83E2B]">{error}</p>}
+        {error && <p className="text-xs text-error">{error}</p>}
 
+        {/* Selected skills list */}
         <div>
-          <label className="block text-[13px] font-semibold text-[#152329] mb-2">
+          <label className="block text-sm font-semibold text-base-content mb-2">
             Kỹ năng đã chọn ({skills.length}/30)
           </label>
-          <div className="flex flex-wrap gap-2 p-3 bg-[#F7FAFB] rounded-[4px] min-h-[90px] max-h-40 overflow-y-auto border border-[#D5E2E7]">
+          <div className="flex flex-wrap gap-2 p-3 bg-base-200/60 rounded-box min-h-[90px] max-h-40 overflow-y-auto border border-base-200">
             {skills.length === 0 ? (
-              <span className="text-[13px] text-[#4F616A] italic m-auto">
+              <span className="text-sm text-base-content/40 italic m-auto">
                 Chưa có kỹ năng nào. Nhập phía trên để thêm.
               </span>
             ) : (
               skills.map((skill, index) => (
                 <span
                   key={index}
-                  className="inline-flex h-8 items-center gap-1.5 px-2.5 bg-[#E5F2F6] border border-[#B8D7E2] text-[#005F78] rounded-[4px] text-[12px] font-semibold"
+                  className="inline-flex h-8 items-center gap-1.5 px-3 bg-base-100 border border-primary/20 text-primary rounded-btn text-xs font-semibold shadow-2xs"
                 >
                   {skill}
                   <button
                     type="button"
                     onClick={() => removeSkill(index)}
-                    className="hover:text-[#C83E2B] transition-colors p-0.5 cursor-pointer"
-                    aria-label={`Xóa ${skill}`}
+                    className="hover:text-error transition-colors p-0.5 rounded-full"
                   >
                     <X className="w-3 h-3" />
                   </button>
@@ -133,13 +133,14 @@ export const SkillsModal = ({
           </div>
         </div>
 
+        {/* Suggestions */}
         <div>
-          <label className="block text-[12px] font-semibold text-[#4F616A] mb-2">
+          <label className="block text-xs font-semibold text-base-content/60 mb-1.5">
             Gợi ý phổ biến
           </label>
           <div className="flex flex-wrap gap-1.5">
             {POPULAR_SKILLS.filter(
-              (p) => !skills.some((s) => s.toLowerCase() === p.toLowerCase()),
+              (p) => !skills.some((s) => s.toLowerCase() === p.toLowerCase())
             )
               .slice(0, 8)
               .map((suggest) => (
@@ -147,7 +148,7 @@ export const SkillsModal = ({
                   key={suggest}
                   type="button"
                   onClick={() => addSkill(suggest)}
-                  className="h-7 px-2.5 rounded-[4px] bg-[#F7FAFB] hover:bg-[#EFF6F8] text-[#465860] hover:text-[#005F78] border border-[#D5E2E7] hover:border-[#005F78] text-[12px] font-medium transition-colors cursor-pointer"
+                  className="btn btn-xs btn-ghost bg-base-200 hover:bg-primary/10 text-base-content/70 hover:text-primary border border-base-300 font-normal"
                 >
                   + {suggest}
                 </button>
@@ -155,22 +156,23 @@ export const SkillsModal = ({
           </div>
         </div>
 
-        <div className="flex items-center justify-end gap-2.5 pt-4 border-t border-[#E5E9F0]">
+        {/* Buttons */}
+        <div className="flex items-center justify-end gap-3 pt-4 border-t border-base-200">
           <button
             type="button"
             disabled={loading}
             onClick={onClose}
-            className="h-10 px-4 rounded-[4px] border border-[#D5E2E7] bg-white hover:border-[#005F78] hover:text-[#005F78] text-[#465860] text-[14px] font-medium transition-colors cursor-pointer"
+            className="btn btn-outline border-base-300 h-10 min-h-10 px-4 text-sm font-medium"
           >
             Hủy
           </button>
           <button
             type="submit"
             disabled={loading}
-            className="h-10 px-5 rounded-[4px] bg-[#005F78] hover:bg-[#004457] disabled:opacity-50 text-white text-[14px] font-semibold inline-flex items-center gap-2 transition-colors cursor-pointer"
+            className="btn btn-primary h-10 min-h-10 px-5 text-sm font-semibold text-white gap-2"
           >
-            {loading && <Loader2 className="w-4 h-4 animate-spin" />}
-            <span>Lưu thay đổi</span>
+            {loading && <span className="loading loading-spinner loading-xs" />}
+            Lưu thay đổi
           </button>
         </div>
       </form>

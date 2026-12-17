@@ -2,7 +2,6 @@
 # Multi-stage Dockerfile: Job Service
 # ==========================================
 FROM node:22-alpine AS builder
-RUN apk add --no-cache openssl
 WORKDIR /app
 
 COPY shared/package*.json ./shared/
@@ -12,18 +11,10 @@ COPY services/job-service/package*.json ./services/job-service/
 RUN cd services/job-service && npm ci
 
 COPY shared/ ./shared/
-COPY services/job-service/server.js services/job-service/prisma.config.ts ./services/job-service/
-COPY services/job-service/src/ ./services/job-service/src/
-COPY services/job-service/prisma/ ./services/job-service/prisma/
-COPY services/job-service/scripts/ ./services/job-service/scripts/
-RUN cd services/job-service && npm run db:generate && npm prune --omit=dev
+COPY services/job-service/ ./services/job-service/
+RUN cd services/job-service && npm run db:generate --if-present
 
 FROM node:22-alpine AS runner
-# Runtime and migrations invoke node directly.
-RUN rm -rf /usr/local/lib/node_modules /usr/local/share/.cache/yarn \
-    && rm -f /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack /usr/local/bin/yarn /usr/local/bin/yarnpkg \
-    && rm -rf /opt/yarn-v*
-RUN apk add --no-cache openssl
 WORKDIR /app
 ENV NODE_ENV=production
 

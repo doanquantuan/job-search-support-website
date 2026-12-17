@@ -44,6 +44,11 @@ export const useAuthStore = create((set) => ({
   },
 
   logout: async () => {
+    try {
+      await apiClient.post("/auth/logout");
+    } catch {
+      // Bỏ qua lỗi mạng/token hết hạn để vẫn dọn dẹp phiên ở client
+    }
     localStorage.removeItem("user");
     localStorage.removeItem("accessToken");
 
@@ -52,11 +57,5 @@ export const useAuthStore = create((set) => ({
       accessToken: null,
       isAuthenticated: false,
     });
-
-    try {
-      await apiClient.post("/auth/logout");
-    } catch {
-      // Bỏ qua lỗi mạng/token hết hạn để vẫn dọn dẹp phiên ở client
-    }
   },
 }));

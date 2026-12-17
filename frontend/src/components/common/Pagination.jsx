@@ -11,9 +11,10 @@ export const Pagination = ({
 }) => {
   if (totalPages <= 1) return null;
 
+  // Thuật toán hiển thị số trang thông minh kèm dấu ba chấm (...)
   const getPageNumbers = () => {
     const pages = [];
-    const delta = 1;
+    const delta = 1; // số trang hiển thị liền kề trang hiện tại
 
     for (let i = 1; i <= totalPages; i++) {
       if (
@@ -39,45 +40,46 @@ export const Pagination = ({
   };
 
   return (
-    <div
-      className={`flex flex-col sm:flex-row items-center justify-between gap-4 pt-5 pb-2 border-t border-[#D5E2E7] font-sans ${className}`}
-    >
-      <div className="text-[13px] text-[#465860] order-2 sm:order-1 tabular-nums">
+    <div className={`flex flex-col sm:flex-row items-center justify-between gap-4 pt-6 pb-2 border-t border-base-200/90 ${className}`}>
+      {/* Thông tin tổng quan trang */}
+      <div className="text-xs sm:text-sm text-base-content/70 font-medium order-2 sm:order-1">
         {totalItems !== undefined ? (
           <span>
-            Trang <strong className="text-[#152329] font-semibold">{currentPage}</strong> /{' '}
-            <strong className="text-[#152329] font-semibold">{totalPages}</strong> ({totalItems}{' '}
-            {itemName})
+            Trang <span className="font-bold text-base-content">{currentPage}</span> /{' '}
+            <span className="font-bold text-base-content">{totalPages}</span> ({totalItems} {itemName})
           </span>
         ) : (
           <span>
-            Trang <strong className="text-[#152329] font-semibold">{currentPage}</strong> /{' '}
-            <strong className="text-[#152329] font-semibold">{totalPages}</strong>
+            Trang <span className="font-bold text-base-content">{currentPage}</span> trên{' '}
+            <span className="font-bold text-base-content">{totalPages}</span>
           </span>
         )}
       </div>
 
+      {/* Cụm nút chuyển trang hiện đại */}
       <nav aria-label="Pagination" className="flex items-center gap-1.5 order-1 sm:order-2">
+        {/* Nút Trước (Previous) */}
         <button
           type="button"
           disabled={currentPage === 1}
           onClick={() => handleSelectPage(currentPage - 1)}
-          className="h-9 px-3 bg-white hover:border-[#005F78] hover:text-[#005F78] border border-[#D5E2E7] text-[#465860] rounded-[4px] inline-flex items-center gap-1 text-[13px] font-medium disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
+          className="btn btn-sm h-9 min-h-9 px-3 bg-base-100 hover:bg-base-200 hover:text-primary border border-base-200 text-base-content/80 rounded-xl gap-1 text-xs font-semibold disabled:opacity-35 disabled:cursor-not-allowed shadow-2xs transition-all cursor-pointer"
           title="Trang trước"
         >
           <ChevronLeft className="w-4 h-4" />
           <span className="hidden sm:inline">Trước</span>
         </button>
 
-        <div className="flex items-center gap-1 bg-white p-1 rounded-[4px] border border-[#D5E2E7]">
+        {/* Khung chứa các nút số trang */}
+        <div className="flex items-center gap-1 bg-base-100 p-1 rounded-xl border border-base-200 shadow-2xs">
           {pages.map((item, idx) => {
             if (item === '...') {
               return (
                 <span
                   key={`ellipsis-${idx}`}
-                  className="w-8 h-8 flex items-center justify-center text-[12px] text-[#4F616A] select-none"
+                  className="w-8 h-8 flex items-center justify-center text-xs text-base-content/40 select-none font-bold"
                 >
-                  ...
+                  •••
                 </span>
               );
             }
@@ -91,10 +93,10 @@ export const Pagination = ({
                 type="button"
                 onClick={() => handleSelectPage(pageNum)}
                 aria-current={isActive ? 'page' : undefined}
-                className={`w-8 h-8 text-[13px] font-semibold rounded-[4px] transition-colors flex items-center justify-center cursor-pointer tabular-nums ${
+                className={`w-8 h-8 min-h-8 text-xs font-bold rounded-lg transition-all flex items-center justify-center cursor-pointer ${
                   isActive
-                    ? 'bg-[#005F78] text-white'
-                    : 'text-[#465860] hover:bg-[#EFF6F8] hover:text-[#005F78]'
+                    ? 'bg-primary text-white shadow-sm ring-2 ring-primary/25 scale-105'
+                    : 'text-base-content/70 hover:bg-base-200 hover:text-primary'
                 }`}
               >
                 {pageNum}
@@ -103,11 +105,12 @@ export const Pagination = ({
           })}
         </div>
 
+        {/* Nút Sau (Next) */}
         <button
           type="button"
           disabled={currentPage === totalPages}
           onClick={() => handleSelectPage(currentPage + 1)}
-          className="h-9 px-3 bg-white hover:border-[#005F78] hover:text-[#005F78] border border-[#D5E2E7] text-[#465860] rounded-[4px] inline-flex items-center gap-1 text-[13px] font-medium disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
+          className="btn btn-sm h-9 min-h-9 px-3 bg-base-100 hover:bg-base-200 hover:text-primary border border-base-200 text-base-content/80 rounded-xl gap-1 text-xs font-semibold disabled:opacity-35 disabled:cursor-not-allowed shadow-2xs transition-all cursor-pointer"
           title="Trang sau"
         >
           <span className="hidden sm:inline">Sau</span>
@@ -119,3 +122,4 @@ export const Pagination = ({
 };
 
 export default Pagination;
+

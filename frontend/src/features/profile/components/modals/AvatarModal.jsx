@@ -86,8 +86,9 @@ export const AvatarModal = ({
       maxWidth="max-w-md"
     >
       <form onSubmit={handleSubmit} className="flex flex-col items-center">
-        <div className="mb-6">
-          <div className="w-28 h-28 rounded-full ring-4 ring-[#EFF6F8] border border-[#D5E2E7] overflow-hidden bg-[#003B4C] flex items-center justify-center text-white text-[28px] font-bold">
+        {/* Preview circle */}
+        <div className="avatar placeholder mb-6">
+          <div className="w-28 h-28 rounded-full ring-4 ring-primary/15 overflow-hidden bg-gradient-to-tr from-primary to-secondary flex items-center justify-center text-white text-3xl font-bold shadow-md">
             {displayImage ? (
               <img
                 src={displayImage}
@@ -101,15 +102,16 @@ export const AvatarModal = ({
           </div>
         </div>
 
+        {/* Drag & drop or select button */}
         <div
           onClick={() => fileInputRef.current?.click()}
-          className="w-full border-2 border-dashed border-[#D5E2E7] hover:border-[#005F78] rounded-[4px] p-5 flex flex-col items-center justify-center cursor-pointer transition-colors bg-[#F7FAFB] hover:bg-[#EFF6F8]/60 mb-4"
+          className="w-full border-2 border-dashed border-base-300 hover:border-primary rounded-box p-5 flex flex-col items-center justify-center cursor-pointer transition-colors bg-base-200/50 hover:bg-primary/5 mb-4"
         >
-          <UploadCloud className="w-8 h-8 text-[#005F78] mb-2" />
-          <p className="text-[14px] font-medium text-[#152329] text-center truncate max-w-full">
+          <UploadCloud className="w-8 h-8 text-primary mb-2" />
+          <p className="text-sm font-medium text-base-content">
             {selectedFile ? selectedFile.name : "Nhấn để chọn ảnh mới"}
           </p>
-          <p className="text-[12px] text-[#4F616A] mt-1">PNG, JPG, WEBP tối đa 5MB</p>
+          <p className="text-xs text-base-content/50 mt-1">PNG, JPG, WEBP tối đa 5MB</p>
           <input
             ref={fileInputRef}
             type="file"
@@ -120,21 +122,22 @@ export const AvatarModal = ({
         </div>
 
         {error && (
-          <div className="p-2.5 rounded-[4px] bg-red-50 border border-red-200 text-[#C83E2B] w-full mb-4 text-[13px] text-center">
-            {error}
+          <div className="alert alert-error p-2.5 rounded-btn w-full mb-4 text-xs text-center justify-center">
+            <span>{error}</span>
           </div>
         )}
 
-        <div className="flex items-center gap-2.5 w-full border-t border-[#E5E9F0] pt-4">
+        {/* Buttons */}
+        <div className="flex items-center gap-3 w-full border-t border-base-200 pt-4">
           {currentAvatar && (
             <button
               type="button"
               disabled={loading}
               onClick={handleDelete}
-              className="h-10 px-4 rounded-[4px] border border-red-200 bg-white hover:bg-red-50 text-[#C83E2B] text-[13px] font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+              className="btn btn-error btn-outline h-10 min-h-10 px-4 text-sm font-medium gap-1.5"
             >
               <Trash2 className="w-4 h-4" />
-              <span>Xóa ảnh</span>
+              Xóa ảnh
             </button>
           )}
 
@@ -142,7 +145,7 @@ export const AvatarModal = ({
             type="button"
             disabled={loading}
             onClick={handleClose}
-            className="flex-1 h-10 px-4 rounded-[4px] border border-[#D5E2E7] bg-white hover:border-[#005F78] hover:text-[#005F78] text-[#465860] text-[14px] font-medium transition-colors cursor-pointer"
+            className="btn btn-outline border-base-300 flex-1 h-10 min-h-10 px-4 text-sm font-medium"
           >
             Hủy
           </button>
@@ -150,10 +153,10 @@ export const AvatarModal = ({
           <button
             type="submit"
             disabled={loading || !selectedFile}
-            className="flex-1 h-10 px-4 rounded-[4px] bg-[#005F78] hover:bg-[#004457] disabled:opacity-45 text-white text-[14px] font-semibold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
+            className="btn btn-primary flex-1 h-10 min-h-10 px-4 text-sm font-semibold text-white gap-2"
           >
-            {loading && <Loader2 className="w-4 h-4 animate-spin" />}
-            <span>Tải ảnh</span>
+            {loading && <span className="loading loading-spinner loading-xs" />}
+            Tải ảnh
           </button>
         </div>
       </form>

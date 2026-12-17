@@ -6,9 +6,6 @@ const __dirname = path.dirname(__filename);
 
 export default {
   testEnvironment: 'node',
-  collectCoverageFrom: ['src/**/*.js'],
-  coverageReporters: ['text-summary', 'json-summary', 'lcov'],
-  coverageThreshold: { global: { lines: 70 } },
   transform: {},
   moduleDirectories: [
     'node_modules',

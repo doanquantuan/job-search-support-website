@@ -18,7 +18,6 @@ router.get('/my-jobs', authenticate, authorize('RECRUITER'), jobPostController.g
 router.get('/my-jobs/metrics', authenticate, authorize('RECRUITER'), jobPostController.getRecruiterJobMetrics);
 router.get('/internal/company-counts', jobPostController.getCompanyJobCountsInternal);
 router.get('/internal/company/:companyId/count', jobPostController.getSingleCompanyJobCountInternal);
-router.get('/internal/recommendation-index', jobPostController.getRecommendationJobs);
 router.get('/:jobId', validateJobIdParam, jobPostController.getJobPostById);
 router.post('/', authenticate, authorize('RECRUITER'), validateCreateJobPost, jobPostController.createJobPost);
 router.patch('/:jobId', authenticate, authorize('RECRUITER'), validateJobIdParam, validateUpdateJobPost, jobPostController.updateJobPost);

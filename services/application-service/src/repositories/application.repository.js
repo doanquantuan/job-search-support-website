@@ -1,29 +1,7 @@
 import prisma from '../config/prisma.js';
 import { parsePagination, formatPaginationResponse } from '#shared/utils/pagination.util.js';
 
-const applicationDetails = {
-  jobPost: true,
-  jobSeeker: { include: { user: true } },
-  statusHistories: { orderBy: { changedAt: 'desc' } },
-};
-
 class ApplicationRepository {
-  constructor(database = prisma) {
-    this.database = database;
-  }
-
-  async findPage(where, query, include) {
-    const { page, limit, skip, take } = parsePagination(query);
-    const [total, data] = await Promise.all([
-      this.database.application.count({ where }),
-      this.database.application.findMany({
-        where, skip, take, include, orderBy: { appliedAt: 'desc' },
-      }),
-    ]);
-
-    return formatPaginationResponse({ data, total, page, limit });
-  }
-
   /**
    * Tạo đơn ứng tuyển mới và tạo bản ghi lịch sử trạng thái ban đầu (APPLIED)
    */
@@ -38,7 +16,7 @@ class ApplicationRepository {
     recruiterId,
     companyId,
   }) {
-    return this.database.$transaction(async (tx) => {
+    return prisma.$transaction(async (tx) => {
       await tx.jobPost.upsert({
         where: { jobId },
         update: {
@@ -86,7 +64,7 @@ class ApplicationRepository {
    * Đảm bảo JobSeeker tồn tại trước khi tạo CV hoặc thực hiện thao tác phụ thuộc
    */
   async ensureJobSeekerExists(jobSeekerId) {
-    return this.database.$transaction(async (tx) => {
+    return prisma.$transaction(async (tx) => {
       await tx.user.upsert({
         where: { id: jobSeekerId },
         update: {},
@@ -104,9 +82,19 @@ class ApplicationRepository {
    * Tìm đơn ứng tuyển theo applicationId kèm chi tiết Job và lịch sử trạng thái
    */
   async findApplicationById(applicationId) {
-    return this.database.application.findUnique({
+    return prisma.application.findUnique({
       where: { applicationId },
-      include: applicationDetails,
+      include: {
+        jobPost: true,
+        jobSeeker: {
+          include: {
+            user: true,
+          },
+        },
+        statusHistories: {
+          orderBy: { changedAt: 'desc' },
+        },
+      },
     });
   }
 
@@ -115,7 +103,7 @@ class ApplicationRepository {
    */
   async findApplicationBySeekerAndJob(jobSeekerId, jobId) {
     if (!jobSeekerId || !jobId) return null;
-    return this.database.application.findFirst({
+    return prisma.application.findFirst({
       where: {
         jobSeekerId,
         jobId,
@@ -130,14 +118,34 @@ class ApplicationRepository {
    * Lấy danh sách đơn ứng tuyển của ứng viên (có phân trang & lọc trạng thái)
    */
   async findApplicationsByJobSeeker(jobSeekerId, query = {}) {
+    const { page, limit, skip, take } = parsePagination(query);
+
     const where = { jobSeekerId };
     if (query.status) {
       where.applicationStatus = query.status;
     }
 
-    return this.findPage(where, query, {
-      jobPost: true,
-      statusHistories: applicationDetails.statusHistories,
+    const [totalItems, applications] = await Promise.all([
+      prisma.application.count({ where }),
+      prisma.application.findMany({
+        where,
+        skip,
+        take,
+        orderBy: { appliedAt: 'desc' },
+        include: {
+          jobPost: true,
+          statusHistories: {
+            orderBy: { changedAt: 'desc' },
+          },
+        },
+      }),
+    ]);
+
+    return formatPaginationResponse({
+      data: applications,
+      total: totalItems,
+      page,
+      limit,
     });
   }
 
@@ -145,18 +153,48 @@ class ApplicationRepository {
    * Lấy danh sách đơn ứng tuyển của một tin tuyển dụng (Dành cho nhà tuyển dụng)
    */
   async findApplicationsByJobId(jobId, query = {}) {
+    const { page, limit, skip, take } = parsePagination(query);
+
     const where = { jobId };
     if (query.status && query.status !== 'ALL') {
       where.applicationStatus = query.status.toUpperCase();
     }
 
-    return this.findPage(where, query, applicationDetails);
+    const [totalItems, applications] = await Promise.all([
+      prisma.application.count({ where }),
+      prisma.application.findMany({
+        where,
+        skip,
+        take,
+        orderBy: { appliedAt: 'desc' },
+        include: {
+          jobPost: true,
+          jobSeeker: {
+            include: {
+              user: true,
+            },
+          },
+          statusHistories: {
+            orderBy: { changedAt: 'desc' },
+          },
+        },
+      }),
+    ]);
+
+    return formatPaginationResponse({
+      data: applications,
+      total: totalItems,
+      page,
+      limit,
+    });
   }
 
   /**
    * Lấy danh sách toàn bộ hồ sơ ứng viên của các tin tuyển dụng thuộc về nhà tuyển dụng
    */
   async findApplicationsByRecruiter(recruiterId, query = {}, companyId = null, isAdmin = false) {
+    const { page, limit, skip, take } = parsePagination(query);
+
     const where = {};
     if (!isAdmin) {
       const jobCondition = companyId
@@ -178,14 +216,40 @@ class ApplicationRepository {
       where.jobId = query.jobId;
     }
 
-    return this.findPage(where, query, applicationDetails);
+    const [totalItems, applications] = await Promise.all([
+      prisma.application.count({ where }),
+      prisma.application.findMany({
+        where,
+        skip,
+        take,
+        orderBy: { appliedAt: 'desc' },
+        include: {
+          jobPost: true,
+          jobSeeker: {
+            include: {
+              user: true,
+            },
+          },
+          statusHistories: {
+            orderBy: { changedAt: 'desc' },
+          },
+        },
+      }),
+    ]);
+
+    return formatPaginationResponse({
+      data: applications,
+      total: totalItems,
+      page,
+      limit,
+    });
   }
 
   /**
    * Cập nhật trạng thái đơn ứng tuyển và thêm lịch sử trạng thái
    */
   async updateApplicationStatus(applicationId, { status, changedBy, note }) {
-    return this.database.$transaction(async (tx) => {
+    return prisma.$transaction(async (tx) => {
       await tx.application.update({
         where: { applicationId },
         data: {
@@ -204,7 +268,17 @@ class ApplicationRepository {
 
       return tx.application.findUnique({
         where: { applicationId },
-        include: applicationDetails,
+        include: {
+          jobPost: true,
+          jobSeeker: {
+            include: {
+              user: true,
+            },
+          },
+          statusHistories: {
+            orderBy: { changedAt: 'desc' },
+          },
+        },
       });
     });
   }
@@ -224,7 +298,7 @@ class ApplicationRepository {
    * Cập nhật thông tin nhắc nhở NTD xem hồ sơ
    */
   async updateApplicationReminder(applicationId) {
-    return this.database.application.update({
+    return prisma.application.update({
       where: { applicationId },
       data: {
         lastRemindedAt: new Date(),
@@ -238,4 +312,3 @@ class ApplicationRepository {
 }
 
 export default new ApplicationRepository();
-export { ApplicationRepository };

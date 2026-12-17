@@ -3,12 +3,6 @@ import config from './env.config.js';
 
 const client = new Client({
   node: config.ELASTICSEARCH_NODE,
-  ...(process.env.ELASTICSEARCH_USERNAME && {
-    auth: {
-      username: process.env.ELASTICSEARCH_USERNAME,
-      password: process.env.ELASTICSEARCH_PASSWORD,
-    },
-  }),
   requestTimeout: 10000,
   pingTimeout: 3000,
 });
