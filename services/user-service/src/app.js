@@ -13,7 +13,6 @@ const allowedOrigins = config.CORS_ORIGIN
   ? config.CORS_ORIGIN.split(',').map((o) => o.trim())
   : ['http://localhost:3000', 'http://localhost:3001', 'http://localhost:5173'];
 
-// Middlewares
 app.use(
   cors({
     origin: (origin, callback) => {
@@ -35,7 +34,6 @@ app.use(bodyParser.json());
 app.use(bodyParser.urlencoded({ extended: true }));
 app.use(cookieParser());
 
-// Health Check Endpoint
 app.get('/health', (req, res) => {
   res.status(200).json({
     status: 'healthy',
@@ -44,15 +42,12 @@ app.get('/health', (req, res) => {
   });
 });
 
-// API Routes
 app.use('/api/v1', routes);
 
-// Handle 404 Undefined Routes
 app.use((req, res, next) => {
   next(new NotFoundError(`Không tìm thấy tuyến đường (route): ${req.originalUrl}`));
 });
 
-// Global Error Handler
 app.use(errorHandler);
 
 export default app;

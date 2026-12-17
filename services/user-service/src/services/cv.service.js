@@ -53,8 +53,8 @@ class CvService {
       if (file.path && fs.existsSync(file.path)) {
         try {
           fs.unlinkSync(file.path);
-        } catch {
-          // Bỏ qua lỗi xóa file tạm
+        } catch (err) {
+          console.warn(err.message);
         }
       }
     }

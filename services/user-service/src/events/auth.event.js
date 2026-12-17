@@ -6,10 +6,6 @@ const EXCHANGE_NAME = 'auth_events';
 const QUEUE_NAME = 'user_service_auth_events';
 const ROUTING_KEYS = ['user.verified', 'user.created'];
 
-/**
- * Xử lý sự kiện tạo/đồng bộ người dùng dựa vào Role tương ứng
- * Đảm bảo tính Idempotency (không bị lỗi nếu event được gửi nhiều lần)
- */
 export async function handleUserEvent({ userId, email, fullName, avatar, role, isVerified = true, status = 'ACTIVE' }) {
   if (!userId) {
     console.warn('[user-service] Bỏ qua event: userId bị thiếu');
@@ -20,7 +16,7 @@ export async function handleUserEvent({ userId, email, fullName, avatar, role, i
   const safeFullName = fullName?.trim() || email?.split('@')[0] || 'User';
 
   await prisma.$transaction(async (tx) => {
-    // 1. Đồng bộ bản ghi User cơ bản (CQRS / Data Replication)
+
     await tx.user.upsert({
       where: { id: userId },
       update: {
@@ -41,7 +37,6 @@ export async function handleUserEvent({ userId, email, fullName, avatar, role, i
       },
     });
 
-    // 2. Khởi tạo cấu trúc phân hệ dựa theo Role tương ứng (Đảm bảo Idempotent)
     switch (normalizedRole) {
       case 'JOB_SEEKER': {
         const existing = await tx.jobSeeker.findUnique({
@@ -111,9 +106,6 @@ export async function handleUserEvent({ userId, email, fullName, avatar, role, i
   });
 }
 
-/**
- * Khởi chạy RabbitMQ Consumer lắng nghe các auth events
- */
 export async function startAuthEventConsumer() {
   return consume({
     exchange: EXCHANGE_NAME,
@@ -127,7 +119,6 @@ export async function startAuthEventConsumer() {
   });
 }
 
-// Đăng ký tự động lắng nghe lại khi RabbitMQ bị rớt mạng và kết nối lại
 onRabbitMQReconnect(async () => {
   console.log('[user-service] Đang khởi động lại AuthEventConsumer sau khi RabbitMQ reconnect...');
   await startAuthEventConsumer();

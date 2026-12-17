@@ -49,6 +49,21 @@ class ProfileController {
       next(error);
     }
   }
+
+  async updateJobSeekingStatus(req, res, next) {
+    try {
+      const { id, role } = req.user;
+      const { jobSeekingStatus } = req.body;
+      const result = await profileService.updateJobSeekingStatus({
+        userId: id,
+        role,
+        jobSeekingStatus,
+      });
+      return successResponse(res, 'Cập nhật trạng thái tìm việc thành công', result);
+    } catch (error) {
+      next(error);
+    }
+  }
 }
 
 export default new ProfileController();

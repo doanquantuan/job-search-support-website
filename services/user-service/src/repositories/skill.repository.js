@@ -85,7 +85,6 @@ class SkillRepository {
       take: limit,
     });
 
-    // Nếu không có ứng viên nào match chính xác skill, fallback lấy danh sách gần nhất
     if (!profileSkills.length) {
       const fallbackSeekers = await prisma.jobSeeker.findMany({
         take: limit,

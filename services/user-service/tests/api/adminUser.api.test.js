@@ -66,7 +66,7 @@ describe('Admin APIs', () => {
         data: [
           {
             id: TARGET_USER_ID,
-            email: 'developer@example.com',
+            email: 'developer@gmail.com',
             fullName: 'Nguyen Van Dev',
             role: 'JOB_SEEKER',
             status: 'ACTIVE',
@@ -98,7 +98,7 @@ describe('Admin APIs', () => {
       expect(res.status).toBe(200);
       expect(json.status).toBe('success');
       expect(json.data.data.length).toBe(1);
-      expect(json.data.data[0].email).toBe('developer@example.com');
+      expect(json.data.data[0].email).toBe('developer@gmail.com');
       expect(json.data.pagination.totalItems).toBe(1);
     } finally {
       adminUserRepository.findAllUsers = originalFindAll;
@@ -111,7 +111,7 @@ describe('Admin APIs', () => {
       if (id === TARGET_USER_ID) {
         return {
           id,
-          email: 'developer@example.com',
+          email: 'developer@gmail.com',
           fullName: 'Nguyen Van Dev',
           role: 'JOB_SEEKER',
           status: 'ACTIVE',
@@ -151,7 +151,7 @@ describe('Admin APIs', () => {
         Authorization: `Bearer ${adminToken}`,
         'Content-Type': 'application/json',
       },
-      body: JSON.stringify({ status: 'BLOCKED' }), // Thiếu reason
+      body: JSON.stringify({ status: 'BLOCKED' }),
     });
     const json = await res.json();
 
@@ -182,13 +182,13 @@ describe('Admin APIs', () => {
 
     adminUserRepository.findUserDetailById = async (id) => ({
       id,
-      email: 'violator@example.com',
+      email: 'violator@gmail.com',
       status: 'ACTIVE',
     });
 
     adminUserRepository.updateUserStatus = async (id, data) => ({
       id,
-      email: 'violator@example.com',
+      email: 'violator@gmail.com',
       status: data.status,
       blockReason: data.blockReason,
       blockedAt: data.blockedAt,
@@ -257,6 +257,4 @@ describe('Admin APIs', () => {
     }
   });
 });
-
-
 

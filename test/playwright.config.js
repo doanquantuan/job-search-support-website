@@ -14,7 +14,7 @@ export default defineConfig({
     trace: 'on-first-retry',
     screenshot: 'only-on-failure',
     launchOptions: {
-      slowMo: 2000,
+      slowMo: 500,
     },
   },
   projects: [

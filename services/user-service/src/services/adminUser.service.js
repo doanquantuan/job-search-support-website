@@ -3,16 +3,11 @@ import { publish } from '#shared/rabbitmq/publisher.js';
 import { NotFoundError, BadRequestError } from '#shared/utils/errors.util.js';
 
 class AdminUserService {
-  /**
-   * Lấy danh sách người dùng có phân trang, tìm kiếm và lọc
-   */
+
   async getUsersList(query) {
     return adminUserRepository.findAllUsers(query);
   }
 
-  /**
-   * Xem chi tiết người dùng
-   */
   async getUserDetail(id) {
     if (!id) {
       throw new BadRequestError('ID người dùng không được để trống');
@@ -26,9 +21,6 @@ class AdminUserService {
     return user;
   }
 
-  /**
-   * Khóa hoặc mở khóa tài khoản người dùng kèm lý do
-   */
   async changeUserStatus(currentAdminId, targetUserId, { status, reason }) {
     if (!targetUserId) {
       throw new BadRequestError('ID người dùng không được để trống');
@@ -42,7 +34,6 @@ class AdminUserService {
       throw new BadRequestError('Bạn không thể tự khóa tài khoản quản trị viên của chính mình');
     }
 
-    // Khi khóa tài khoản: bắt buộc phải có lý do
     if (status === 'BLOCKED' && (!reason || !reason.trim())) {
       throw new BadRequestError('Vui lòng cung cấp lý do khi khóa tài khoản');
     }
@@ -64,7 +55,6 @@ class AdminUserService {
 
     const updatedUser = await adminUserRepository.updateUserStatus(targetUserId, updateData);
 
-    // Phát event đồng bộ sang auth-service để thu hồi token và cập nhật status
     await publish({
       exchange: 'auth_events',
       routingKey: 'user.status_changed',
@@ -82,9 +72,6 @@ class AdminUserService {
     };
   }
 
-  /**
-   * Cập nhật trạng thái xác minh tài khoản hoặc doanh nghiệp
-   */
   async changeVerificationStatus(userId, { type = 'ACCOUNT', isVerified }) {
     if (!userId) {
       throw new BadRequestError('ID người dùng không được để trống');

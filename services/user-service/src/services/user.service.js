@@ -38,7 +38,6 @@ class UserService {
       };
     }
 
-    // Mặc định hoặc role JOB_SEEKER
     const seekerData = await userRepository.findJobSeekerByUserId(userId);
     if (seekerData) {
       if (seekerData.user?.avatar) {
@@ -50,7 +49,6 @@ class UserService {
       };
     }
 
-    // Kiểm tra trực tiếp bảng profile nếu jobSeeker chưa liên kết
     const profileData = await userRepository.findProfileByUserId(userId);
     if (profileData) {
       return {
@@ -60,7 +58,6 @@ class UserService {
       };
     }
 
-    // Trường hợp token không gửi kèm role hoặc role khác, thử tìm trong recruiter/admin
     const recruiterData = await userRepository.findRecruiterByUserId(userId);
     if (recruiterData) {
       if (recruiterData.user?.avatar) {

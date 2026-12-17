@@ -11,7 +11,6 @@ const validateProfile = (req, res, next) => {
   } = req.body;
   let { dateOfBirth } = req.body;
 
-  // Kiểm tra fullName
   if (
     fullName !== undefined &&
     (typeof fullName !== 'string' || fullName.trim().length === 0)
@@ -19,7 +18,6 @@ const validateProfile = (req, res, next) => {
     return next(new BadRequestError('Tên đầy đủ không hợp lệ'));
   }
 
-  // Kiểm tra avatar
   if (
     avatar !== undefined &&
     avatar !== null &&
@@ -28,7 +26,6 @@ const validateProfile = (req, res, next) => {
     return next(new BadRequestError('Avatar không hợp lệ'));
   }
 
-  // Kiểm tra contactEmail
   if (
     contactEmail !== undefined &&
     contactEmail !== null &&
@@ -37,7 +34,6 @@ const validateProfile = (req, res, next) => {
     return next(new BadRequestError('Email liên hệ không hợp lệ'));
   }
 
-  // Kiểm tra phone
   if (
     phone !== undefined &&
     phone !== null &&
@@ -46,7 +42,6 @@ const validateProfile = (req, res, next) => {
     return next(new BadRequestError('Số điện thoại không hợp lệ'));
   }
 
-  // Kiểm tra dateOfBirth
   if (dateOfBirth !== undefined && dateOfBirth !== null) {
     if (
       typeof dateOfBirth !== 'string' ||
@@ -61,7 +56,6 @@ const validateProfile = (req, res, next) => {
     dateOfBirth = new Date(`${dateOfBirth}T00:00:00.000Z`);
   }
 
-  // Kiểm tra gender
   if (
     gender !== undefined &&
     gender !== null &&
@@ -70,7 +64,6 @@ const validateProfile = (req, res, next) => {
     return next(new BadRequestError('Giới tính không hợp lệ'));
   }
 
-  // Kiểm tra address
   if (
     address !== undefined &&
     address !== null &&
@@ -79,7 +72,6 @@ const validateProfile = (req, res, next) => {
     return next(new BadRequestError('Địa chỉ không hợp lệ'));
   }
 
-  // Kiểm tra githubUrl
   if (githubUrl !== undefined && githubUrl !== null) {
     try {
       const url = new URL(githubUrl);
@@ -114,7 +106,7 @@ const validateEducation = (req, res, next) => {
   const { institution, major, description } = req.body;
 
   let { startDate, endDate } = req.body;
-  // Kiểm tra institution
+
   if (
     institution === undefined ||
     institution === null ||
@@ -124,7 +116,6 @@ const validateEducation = (req, res, next) => {
     return next(new BadRequestError('Tên cơ sở giáo dục là bắt buộc và không được để trống'));
   }
 
-  // Kiểm tra major
   if (
     major === undefined ||
     major === null ||
@@ -134,7 +125,6 @@ const validateEducation = (req, res, next) => {
     return next(new BadRequestError('Chuyên ngành là bắt buộc và không được để trống'));
   }
 
-  // Kiểm tra startDate
   if (
     startDate === undefined ||
     startDate === null ||
@@ -149,7 +139,6 @@ const validateEducation = (req, res, next) => {
 
   startDate = new Date(`${startDate}T00:00:00.000Z`);
 
-  // Kiểm tra endDate
   if (endDate !== undefined && endDate !== null) {
     if (
       typeof endDate !== 'string' ||
@@ -167,7 +156,6 @@ const validateEducation = (req, res, next) => {
     endDate = null;
   }
 
-  // Kiểm tra description
   if (
     description !== undefined &&
     description !== null &&
@@ -175,7 +163,6 @@ const validateEducation = (req, res, next) => {
   ) {
     return next(new BadRequestError('Mô tả không hợp lệ'));
   }
-
 
   req.body = {
     ...req.body,
@@ -189,12 +176,11 @@ const validateEducation = (req, res, next) => {
   next();
 }
 
-
 const validateExperience = (req, res, next) => {
   const { companyName, position, description } = req.body;
 
   let { startDate, endDate } = req.body;
-  // Kiểm tra companyName
+
   if (
     companyName === undefined ||
     companyName === null ||
@@ -204,7 +190,6 @@ const validateExperience = (req, res, next) => {
     return next(new BadRequestError('Tên công ty là bắt buộc và không được để trống'));
   }
 
-  // Kiểm tra position
   if (
     position === undefined ||
     position === null ||
@@ -214,7 +199,6 @@ const validateExperience = (req, res, next) => {
     return next(new BadRequestError('Chức vụ là bắt buộc và không được để trống'));
   }
 
-  // Kiểm tra startDate
   if (
     startDate === undefined ||
     startDate === null ||
@@ -229,7 +213,6 @@ const validateExperience = (req, res, next) => {
 
   startDate = new Date(`${startDate}T00:00:00.000Z`);
 
-  // Kiểm tra endDate
   if (endDate !== undefined && endDate !== null) {
     if (
       typeof endDate !== 'string' ||
@@ -247,7 +230,6 @@ const validateExperience = (req, res, next) => {
     endDate = null;
   }
 
-  // Kiểm tra description
   if (
     description !== undefined &&
     description !== null &&
@@ -255,7 +237,6 @@ const validateExperience = (req, res, next) => {
   ) {
     return next(new BadRequestError('Mô tả không hợp lệ'));
   }
-
 
   req.body = {
     ...req.body,
@@ -273,7 +254,7 @@ const validateProject = (req, res, next) => {
   const { projectName, position, description } = req.body;
 
   let { startDate, endDate } = req.body;
-  // Kiểm tra projectName
+
   if (
     projectName === undefined ||
     projectName === null ||
@@ -283,7 +264,6 @@ const validateProject = (req, res, next) => {
     return next(new BadRequestError('Tên dự án là bắt buộc và không được để trống'));
   }
 
-  // Kiểm tra position
   if (
     position === undefined ||
     position === null ||
@@ -293,7 +273,6 @@ const validateProject = (req, res, next) => {
     return next(new BadRequestError('Vị trí là bắt buộc và không được để trống'));
   }
 
-  // Kiểm tra startDate
   if (
     startDate === undefined ||
     startDate === null ||
@@ -308,7 +287,6 @@ const validateProject = (req, res, next) => {
 
   startDate = new Date(`${startDate}T00:00:00.000Z`);
 
-  // Kiểm tra endDate
   if (endDate !== undefined && endDate !== null) {
     if (
       typeof endDate !== 'string' ||
@@ -326,7 +304,6 @@ const validateProject = (req, res, next) => {
     endDate = null;
   }
 
-  // Kiểm tra description
   if (
     description !== undefined &&
     description !== null &&
@@ -334,7 +311,6 @@ const validateProject = (req, res, next) => {
   ) {
     return next(new BadRequestError('Mô tả không hợp lệ'));
   }
-
 
   req.body = {
     ...req.body,
@@ -352,7 +328,7 @@ const validateCertificate = (req, res, next) => {
   const { certificateName, issuer, description } = req.body;
 
   let { issueDate, expiryDate } = req.body;
-  // Kiểm tra certificateName
+
   if (
     certificateName === undefined ||
     certificateName === null ||
@@ -362,7 +338,6 @@ const validateCertificate = (req, res, next) => {
     return next(new BadRequestError('Tên chứng chỉ là bắt buộc và không được để trống'));
   }
 
-  // Kiểm tra issuer
   if (
     issuer === undefined ||
     issuer === null ||
@@ -372,7 +347,6 @@ const validateCertificate = (req, res, next) => {
     return next(new BadRequestError('Tên cơ quan cấp chứng chỉ là bắt buộc và không được để trống'));
   }
 
-  // Kiểm tra issueDate
   if (
     issueDate === undefined ||
     issueDate === null ||
@@ -387,7 +361,6 @@ const validateCertificate = (req, res, next) => {
 
   issueDate = new Date(`${issueDate}T00:00:00.000Z`);
 
-  // Kiểm tra expiryDate
   if (expiryDate !== undefined && expiryDate !== null) {
     if (
       typeof expiryDate !== 'string' ||
@@ -405,7 +378,6 @@ const validateCertificate = (req, res, next) => {
     expiryDate = null;
   }
 
-  // Kiểm tra description
   if (
     description !== undefined &&
     description !== null &&
@@ -413,7 +385,6 @@ const validateCertificate = (req, res, next) => {
   ) {
     return next(new BadRequestError('Mô tả không hợp lệ'));
   }
-
 
   req.body = {
     ...req.body,
@@ -427,11 +398,10 @@ const validateCertificate = (req, res, next) => {
   next();
 }
 
-
 const validateAward = (req, res, next) => {
   const { awardName, issuer, description } = req.body;
   let issueDate = req.body.issueDate || req.body.awardDate;
-  // Kiểm tra awardName
+
   if (
     awardName === undefined ||
     awardName === null ||
@@ -441,7 +411,6 @@ const validateAward = (req, res, next) => {
     return next(new BadRequestError('Tên giải thưởng là bắt buộc và không được để trống'));
   }
 
-  // Kiểm tra issuer
   if (
     issuer === undefined ||
     issuer === null ||
@@ -451,7 +420,6 @@ const validateAward = (req, res, next) => {
     return next(new BadRequestError('Tên cơ quan cấp giải thưởng là bắt buộc và không được để trống'));
   }
 
-  // Kiểm tra issueDate
   if (
     issueDate === undefined ||
     issueDate === null ||
@@ -466,7 +434,6 @@ const validateAward = (req, res, next) => {
 
   issueDate = new Date(`${issueDate}T00:00:00.000Z`);
 
-  // Kiểm tra description
   if (
     description !== undefined &&
     description !== null &&
@@ -474,7 +441,6 @@ const validateAward = (req, res, next) => {
   ) {
     return next(new BadRequestError('Mô tả không hợp lệ'));
   }
-
 
   const cleanBody = {
     awardName: awardName.trim(),
@@ -490,7 +456,6 @@ const validateAward = (req, res, next) => {
 const validateCareerPreference = (req, res, next) => {
   const { expectedSalaryMin, expectedSalaryMax, preferredLocation, careerGoal } = req.body;
 
-  // Kiểm tra expectedSalaryMin Decimal(12, 2)
   if (
     expectedSalaryMin === undefined ||
     expectedSalaryMin === null ||
@@ -500,7 +465,6 @@ const validateCareerPreference = (req, res, next) => {
     return next(new BadRequestError('Mức lương tối thiểu mong muốn là bắt buộc và phải là một số dương'));
   }
 
-  // Kiểm tra expectedSalaryMax Decimal(12, 2)
   if (
     expectedSalaryMax === undefined ||
     expectedSalaryMax === null ||
@@ -511,7 +475,6 @@ const validateCareerPreference = (req, res, next) => {
     return next(new BadRequestError('Mức lương tối đa mong muốn là bắt buộc và phải là một số dương lớn hơn mức lương tối thiểu'));
   }
 
-  // Kiểm tra preferredLocation
   if (
     preferredLocation === undefined ||
     preferredLocation === null ||
@@ -521,7 +484,6 @@ const validateCareerPreference = (req, res, next) => {
     return next(new BadRequestError('Vị trí ưa thích là bắt buộc và không được để trống'));
   }
 
-  // Kiểm tra careerGoal
   if (
     careerGoal === undefined ||
     careerGoal === null ||
@@ -530,7 +492,6 @@ const validateCareerPreference = (req, res, next) => {
   ) {
     return next(new BadRequestError('Mục tiêu nghề nghiệp là bắt buộc và không được để trống'));
   }
-
 
   req.body = {
     ...req.body,
@@ -549,7 +510,6 @@ const validateSkills = (req, res, next) => {
   if (!skills || !Array.isArray(skills)) {
     return next(new BadRequestError('Danh sách skills phải là một mảng'));
   }
-
 
   const isActionFormat =
     skills.length > 0 &&
@@ -596,7 +556,7 @@ const validateSkills = (req, res, next) => {
       }
     }
   } else {
-    // Mảng tên kỹ năng
+
     for (let i = 0; i < skills.length; i++) {
       const item = skills[i];
       if (typeof item === 'string') {
@@ -635,6 +595,20 @@ const validateUuidParam = (paramName, entityName = 'Mã định danh') => (req, 
   next();
 };
 
+const VALID_JOB_SEEKING_STATUSES = ['LOOKING', 'OPEN_TO_OFFER', 'NOT_LOOKING'];
+
+const validateJobSeekingStatus = (req, res, next) => {
+  const { jobSeekingStatus } = req.body || {};
+  if (!jobSeekingStatus || !VALID_JOB_SEEKING_STATUSES.includes(jobSeekingStatus)) {
+    return next(
+      new BadRequestError(
+        'Trạng thái tìm việc không hợp lệ (chỉ chấp nhận LOOKING, OPEN_TO_OFFER, NOT_LOOKING)'
+      )
+    );
+  }
+  next();
+};
+
 const validateEducationIdParam = validateUuidParam('educationId', 'Mã học vấn');
 const validateExperienceIdParam = validateUuidParam('experienceId', 'Mã kinh nghiệm');
 const validateProjectIdParam = validateUuidParam('projectId', 'Mã dự án');
@@ -651,6 +625,7 @@ export {
   validateAward,
   validateCareerPreference,
   validateSkills,
+  validateJobSeekingStatus,
   validateEducationIdParam,
   validateExperienceIdParam,
   validateProjectIdParam,

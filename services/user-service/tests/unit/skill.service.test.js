@@ -1,5 +1,3 @@
-// Unit tests for SkillService
-// Language: Vietnamese
 import { jest } from '@jest/globals';
 
 jest.unstable_mockModule('../../src/repositories/skill.repository.js', () => ({
@@ -20,7 +18,7 @@ jest.unstable_mockModule('../../src/repositories/profile.repository.js', () => (
   },
 }));
 
-let SkillService;
+let skillService;
 let skillRepo;
 let profileRepo;
 
@@ -30,10 +28,10 @@ beforeAll(async () => {
   const profileRepoMod = await import('../../src/repositories/profile.repository.js');
   profileRepo = profileRepoMod.default;
   const skillServiceImport = await import('../../src/services/skill.service.js');
-  SkillService = skillServiceImport.default;
+  skillService = skillServiceImport.default;
 });
 
-describe('SkillService', () => {
+describe('skillService', () => {
   beforeEach(() => {
     jest.clearAllMocks();
   });
@@ -43,7 +41,7 @@ describe('SkillService', () => {
     const fakeSkills = [{ skillId: 's1' }, { skillId: 's2' }];
     skillRepo.findAllByUserId.mockResolvedValue(fakeSkills);
 
-    const result = await SkillService.getSkillsByUserId('u1');
+    const result = await skillService.getSkillsByUserId('u1');
     expect(profileRepo.findByUserId).toHaveBeenCalledWith('u1');
     expect(skillRepo.findAllByUserId).toHaveBeenCalledWith('u1');
     expect(result).toBe(fakeSkills);
@@ -51,20 +49,20 @@ describe('SkillService', () => {
 
   test('getSkillsByUserId khi profile không tồn tại ném NotFoundError', async () => {
     profileRepo.findByUserId.mockResolvedValue(null);
-    await expect(SkillService.getSkillsByUserId('u2')).rejects.toThrow();
+    await expect(skillService.getSkillsByUserId('u2')).rejects.toThrow();
   });
 
   test('getSkillsById trả về skill khi tồn tại', async () => {
     const skill = { skillId: 's1', name: 'JS' };
     skillRepo.findById.mockResolvedValue(skill);
-    const result = await SkillService.getSkillsById('s1');
+    const result = await skillService.getSkillsById('s1');
     expect(skillRepo.findById).toHaveBeenCalledWith('s1');
     expect(result).toBe(skill);
   });
 
   test('getSkillsById khi không tìm thấy ném NotFoundError', async () => {
     skillRepo.findById.mockResolvedValue(null);
-    await expect(SkillService.getSkillsById('s2')).rejects.toThrow();
+    await expect(skillService.getSkillsById('s2')).rejects.toThrow();
   });
 
   test('updateSkillsByUserId thêm skill mới và trả về danh sách cập nhật', async () => {
@@ -77,7 +75,7 @@ describe('SkillService', () => {
     skillRepo.findAllByUserId.mockResolvedValue([skill]);
 
     const actions = [{ action: 'ADD', skillName: 'Node' }];
-    const result = await SkillService.updateSkillsByUserId('u3', actions);
+    const result = await skillService.updateSkillsByUserId('u3', actions);
     expect(skillRepo.findByName).toHaveBeenCalledWith('Node');
     expect(skillRepo.createSkill).toHaveBeenCalledWith('Node');
     expect(skillRepo.addProfileSkill).toHaveBeenCalledWith('u3', skill.skillId);
@@ -88,9 +86,9 @@ describe('SkillService', () => {
     profileRepo.findByUserId.mockResolvedValue({ userId: 'u4' });
     skillRepo.removeProfileSkill.mockResolvedValue(undefined);
     const actions = [{ action: 'REMOVE', skillId: 'sDel' }];
-    const result = await SkillService.updateSkillsByUserId('u4', actions);
+    const result = await skillService.updateSkillsByUserId('u4', actions);
     expect(skillRepo.removeProfileSkill).toHaveBeenCalledWith('u4', 'sDel');
-    // final list fetched
+
     expect(skillRepo.findAllByUserId).toHaveBeenCalledWith('u4');
     expect(result).toBeDefined();
   });
