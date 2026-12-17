@@ -818,21 +818,95 @@ export const MyCompanyManagementPage = () => {
                       <span>Đã xác thực</span>
                     </span>
                   )}
-                </label>
-                <input
-                  type="text"
-                  value={companyData.taxCode}
-                  disabled={isVerified}
-                  onChange={(e) => handleInputChange("taxCode", e.target.value)}
-                  placeholder="Ví dụ: 0316892345"
-                  className={`${inputClass} tabular-nums ${
-                    isVerified ? "bg-[#F7FAFB] text-[#6A7C85] cursor-not-allowed" : ""
-                  }`}
-                />
-                <p className="text-[12px] text-[#6A7C85]">
-                  {isVerified
-                    ? "Mã số thuế đã được quản trị viên xác thực, không thể chỉnh sửa trực tiếp."
-                    : "Vui lòng nhập đúng MST để được duyệt xác thực nhanh chóng."}
+                </div>
+
+                {/* Lĩnh vực hoạt động */}
+                <div className="space-y-1.5">
+                  <label className="text-sm font-semibold text-base-content">
+                    Lĩnh vực hoạt động chính <span className="text-error">*</span>
+                  </label>
+                  <input
+                    type="text"
+                    value={companyData.industry}
+                    onChange={(e) => handleInputChange("industry", e.target.value)}
+                    placeholder="Ví dụ: Công nghệ thông tin"
+                    className="input input-bordered w-full focus:input-primary"
+                  />
+                </div>
+
+                {/* Quy mô nhân sự */}
+                <div className="space-y-1.5">
+                  <label className="text-sm font-semibold text-base-content">
+                    Quy mô nhân sự <span className="text-error">*</span>
+                  </label>
+                  <select
+                    value={companyData.companySize}
+                    onChange={(e) => handleInputChange("companySize", e.target.value)}
+                    className="select select-bordered w-full focus:select-primary"
+                  >
+                    {COMPANY_SIZES.map((size) => (
+                      <option key={size.value} value={size.value}>
+                        {size.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                {/* Năm thành lập */}
+                <div className="space-y-1.5">
+                  <label className="text-sm font-semibold text-base-content">
+                    Năm thành lập
+                  </label>
+                  <div className="relative">
+                    <Calendar className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-base-content/40" />
+                    <input
+                      type="number"
+                      min="1900"
+                      max={new Date().getFullYear()}
+                      value={companyData.founded}
+                      onChange={(e) => handleInputChange("founded", e.target.value)}
+                      placeholder="2020"
+                      className="input input-bordered w-full pl-10 focus:input-primary"
+                    />
+                  </div>
+                </div>
+
+                {/* Thời gian làm việc */}
+                <div className="space-y-1.5 md:col-span-2">
+                  <label className="text-sm font-semibold text-base-content">
+                    Thời gian làm việc tiêu chuẩn
+                  </label>
+                  <div className="relative">
+                    <Clock className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-base-content/40" />
+                    <input
+                      type="text"
+                      value={companyData.workingDays}
+                      onChange={(e) => handleInputChange("workingDays", e.target.value)}
+                      placeholder="Ví dụ: Thứ 2 - Thứ 6 (08:30 - 17:30)"
+                      className="input input-bordered w-full pl-10 focus:input-primary"
+                    />
+                  </div>
+                </div>
+              </div>
+            </motion.div>
+          )}
+
+          {activeTab === "contact" && (
+            <motion.div
+              key="contact"
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -10 }}
+              transition={{ duration: 0.2 }}
+              className="bg-base-100 rounded-2xl border border-base-300 p-6 sm:p-8 space-y-6 shadow-xs"
+            >
+              <div>
+                <h3 className="text-lg font-bold text-base-content flex items-center gap-2">
+                  <MapPin className="w-5 h-5 text-primary" />
+                  Địa chỉ trụ sở & Kênh liên lạc
+                </h3>
+                <p className="text-sm text-base-content/60 mt-1">
+                  Giúp ứng viên dễ dàng định vị địa điểm làm việc và gửi phản hồi tuyển dụng.
                 </p>
               </div>
 
