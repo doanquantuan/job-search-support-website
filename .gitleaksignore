@@ -1,0 +1,19 @@
+# Historical example values and retired local development fixtures.
+# Keep exceptions scoped to these commits so reintroducing a value still fails CI.
+0225ae3cd69a2869d04f4df528b80e027c63f00a:services/application-service/.env.example:jobloria-env-signing-key:8
+0225ae3cd69a2869d04f4df528b80e027c63f00a:services/chat-service/.env.example:jobloria-env-signing-key:8
+0225ae3cd69a2869d04f4df528b80e027c63f00a:services/company-service/.env.example:jobloria-env-signing-key:8
+0225ae3cd69a2869d04f4df528b80e027c63f00a:services/job-service/.env.example:jobloria-env-signing-key:8
+0225ae3cd69a2869d04f4df528b80e027c63f00a:services/notification-service/.env.example:jobloria-env-signing-key:8
+0225ae3cd69a2869d04f4df528b80e027c63f00a:services/report-service/.env.example:jobloria-env-signing-key:8
+0225ae3cd69a2869d04f4df528b80e027c63f00a:services/user-service/.env.example:jobloria-env-signing-key:8
+0cdb06d85ef926e7f8309e126786b3ea12c22271:services/company-service/.env.example:jobloria-env-signing-key:8
+4b10f806a85c342a9425381ca08e2eea8440d56c:services/application-service/.env.example:jobloria-env-signing-key:8
+745ee00b164293ef9550f9edbc3eac213cb54b9d:.env:jobloria-env-signing-key:1
+745ee00b164293ef9550f9edbc3eac213cb54b9d:.env:jobloria-env-signing-key:2
+7bcbda1799b7eb2b4f267b1615c042f58ed5086a:services/auth-service/.env.example:jobloria-env-signing-key:8
+7bcbda1799b7eb2b4f267b1615c042f58ed5086a:services/auth-service/.env.example:jobloria-env-signing-key:9
+99a27dcd393e6ab2368aa26a3db55cf549c14528:services/application-service/.env.example:jobloria-env-signing-key:8
+df960cf99bdfa22bbeda09e38198355dc53d7fdf:.env:jobloria-env-signing-key:1
+df960cf99bdfa22bbeda09e38198355dc53d7fdf:.env:jobloria-env-signing-key:2
+faaa3bd078fd561c1efe6f6ae197b15cd86ca26b:services/user-service/.env.example:jobloria-env-signing-key:8
