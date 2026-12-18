@@ -132,7 +132,6 @@ model JobPost {
     jobPostSpecializations JobPostSpecialization[]
 
     savedJobs        SavedJob[]
-    viewHistories    JobViewHistory[]
     jobReports       JobReport[]
     jobReportSummary JobReportSummary?
 
@@ -174,20 +173,6 @@ model SavedJob {
   @@index([jobId])
 
   @@map("saved_jobs")
-}
-
-model JobViewHistory {
-  jobId    String   @db.Uuid
-  userId   String   @db.Uuid
-  viewedAt DateTime @default(now())
-
-  jobPost JobPost @relation(fields: [jobId], references: [jobId], onDelete: Cascade)
-
-  @@id([jobId, userId])
-  @@index([userId])
-  @@index([jobId])
-
-  @@map("job_view_histories")
 }
 
 model JobReport {

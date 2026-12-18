@@ -1,7 +1,5 @@
 import { jest } from '@jest/globals';
 
-// ─── 1. MOCK CÁC DEPENDENCIES ───────────────────────────────────────────────
-
 const mockJobPostRepository = {
   create: jest.fn(),
   findById: jest.fn(),
@@ -34,7 +32,6 @@ jest.unstable_mockModule('../../src/rabbitmq/companyConsumer.js', () => ({
   default: mockCompanyConsumer,
 }));
 
-// Mock Elasticsearch Search Module
 const mockSearchJobsInES = jest.fn();
 const mockAutocompleteJobsInES = jest.fn();
 const mockIndexJob = jest.fn().mockResolvedValue(true);
@@ -49,10 +46,7 @@ jest.unstable_mockModule('../../src/search/jobIndex.js', () => ({
   deleteJobFromES: mockDeleteJobFromES,
 }));
 
-// Dynamic import sau khi unstable_mockModule đã đăng ký
 const { default: jobService } = await import('../../src/services/jobPost.service.js');
-
-// ─── 2. TEST SUITES ──────────────────────────────────────────────────────────
 
 describe('JobPostService Unit Tests', () => {
   const userId = 'user-123-uuid';
@@ -64,7 +58,6 @@ describe('JobPostService Unit Tests', () => {
     jest.clearAllMocks();
   });
 
-  // ─── CREATE JOB POST ──────────────────────────────────────────────────────
   describe('createJobPost', () => {
     it('should create job post successfully when companyId is provided', async () => {
       const inputData = {
@@ -149,7 +142,6 @@ describe('JobPostService Unit Tests', () => {
     });
   });
 
-  // ─── SEARCH & GET JOB POSTS ───────────────────────────────────────────────
   describe('searchJobs (Elasticsearch & NLP)', () => {
     it('should search jobs via Elasticsearch and return structured results with scores', async () => {
       const mockHits = [
@@ -249,7 +241,6 @@ describe('JobPostService Unit Tests', () => {
     });
   });
 
-  // ─── AUTOCOMPLETE ─────────────────────────────────────────────────────────
   describe('autocompleteJobs', () => {
     it('should return empty array if prefix is empty or whitespace', async () => {
       const res1 = await jobService.autocompleteJobs('');
@@ -273,7 +264,6 @@ describe('JobPostService Unit Tests', () => {
     });
   });
 
-  // ─── GET JOB POST BY ID ───────────────────────────────────────────────────
   describe('getJobPostById', () => {
     it('should return job detail when job exists and merge company info', async () => {
       const mockJob = { jobId, title: 'Job 1', companyId };
@@ -299,7 +289,6 @@ describe('JobPostService Unit Tests', () => {
     });
   });
 
-  // ─── UPDATE JOB POST ──────────────────────────────────────────────────────
   describe('updateJobPost', () => {
     it('should throw NotFoundError if job does not exist', async () => {
       mockJobPostRepository.findById.mockResolvedValue(null);
@@ -350,7 +339,6 @@ describe('JobPostService Unit Tests', () => {
     });
   });
 
-  // ─── DELETE JOB POST ──────────────────────────────────────────────────────
   describe('deleteJobPost', () => {
     it('should throw ForbiddenError if user is not owner', async () => {
       mockJobPostRepository.findById.mockResolvedValue({ jobId, userId: otherUserId });
@@ -369,7 +357,6 @@ describe('JobPostService Unit Tests', () => {
     });
   });
 
-  // ─── UPDATE JOB POST STATUS ───────────────────────────────────────────────
   describe('updateJobPostStatus', () => {
     it('should throw ForbiddenError if user is not owner', async () => {
       mockJobPostRepository.findById.mockResolvedValue({ jobId, userId: otherUserId });

@@ -164,7 +164,7 @@ export const validateSearchJobsQuery = (req, res, next) => {
 };
 
 export const validateCreateJobPost = (req, res, next) => {
-  // Gán giá trị mặc định cho các trường có thể thiếu từ client
+
   if (!req.body.educationLevel) {
     req.body.educationLevel = 'NO_REQUIREMENT';
   }
@@ -461,7 +461,6 @@ export const validateCreateReport = (req, res, next) => {
     return next(new BadRequestError('description phải là chuỗi ký tự'));
   }
 
-  // Chống XSS cho trường description
   if (description) {
     req.body.description = sanitizeHtml(description.trim());
   }

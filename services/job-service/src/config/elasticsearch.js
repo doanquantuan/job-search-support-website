@@ -13,10 +13,6 @@ const client = new Client({
   pingTimeout: 3000,
 });
 
-/**
- * Ping Elasticsearch để kiểm tra kết nối.
- * @returns {Promise<boolean>}
- */
 export async function pingElasticsearch() {
   try {
     await client.ping();

@@ -10,7 +10,6 @@ export async function publishJobCreated(jobData) {
     });
     console.log(`[RabbitMQ Publisher] Đã publish event job.created cho jobId: ${jobData.jobId}`);
 
-    // Chỉ kích hoạt quét và gửi thông báo tới ứng viên khi tin tuyển dụng ở trạng thái PUBLISHED (không gửi khi là DRAFT)
     if (jobData?.status === 'PUBLISHED') {
       matchAndNotifyCandidates(jobData).catch((err) => {
         console.warn('[Job Matcher] Bỏ qua lỗi ngầm khi match ứng viên:', err.message);
@@ -28,7 +27,7 @@ export async function publishJobCreated(jobData) {
 
 export async function matchAndNotifyCandidates(jobData) {
   try {
-    // Chặn tuyệt đối nếu tin tuyển dụng không ở trạng thái PUBLISHED (ví dụ DRAFT, CLOSED, AUTO_HIDDEN)
+
     if (!jobData || jobData.status !== 'PUBLISHED') {
       console.log(`[Job Matcher] Tin tuyển dụng ${jobData?.jobId} ở trạng thái "${jobData?.status}", không gửi thông báo gợi ý tới ứng viên.`);
       return;
@@ -36,17 +35,15 @@ export async function matchAndNotifyCandidates(jobData) {
     const exchangeName = process.env.RABBITMQ_EXCHANGE || 'job_search_topic_exchange';
     const skills = Array.isArray(jobData.skills) ? jobData.skills.join(',') : '';
 
-    // Lấy tên công ty từ company-service qua RabbitMQ Message Broker
     let companyName = '';
     if (jobData.companyId) {
       try {
         companyName = (await companyMessageBroker.getCompanyName(jobData.companyId)) || '';
-      } catch {
-        // bỏ qua lỗi nếu service không phản hồi
+      } catch (err) {
+        console.warn(err.message);
       }
     }
 
-    // Gọi user-service để tìm ứng viên phù hợp kỹ năng
     const userSvcUrl = `http://localhost:5002/api/v1/job-seekers/internal/match-candidates${skills ? `?skills=${encodeURIComponent(skills)}` : ''}`;
     const res = await fetch(userSvcUrl);
     if (!res.ok) return;
@@ -54,11 +51,9 @@ export async function matchAndNotifyCandidates(jobData) {
     const json = await res.json();
     const userIds = json?.data?.userIds || [];
 
-    // Bắn thông báo job.matched cho từng ứng viên phù hợp
     for (const userId of userIds) {
       if (userId === jobData.userId) continue;
 
-      // Không gửi gợi ý việc làm nếu ứng viên đã nộp đơn vào tin tuyển dụng này
       try {
         const appRes = await fetch(`http://localhost:5005/api/v1/applications/internal/check/${jobData.jobId}/${userId}`);
         if (appRes.ok) {
@@ -68,8 +63,8 @@ export async function matchAndNotifyCandidates(jobData) {
             continue;
           }
         }
-      } catch {
-        // Bỏ qua lỗi ngầm nếu application-service tạm thời không phản hồi
+      } catch (err) {
+        console.warn(err.message);
       }
 
       await publish({
@@ -103,7 +98,6 @@ export async function notifyCompanyFollowers(jobData) {
     }
     const exchangeName = process.env.RABBITMQ_EXCHANGE || 'job_search_topic_exchange';
 
-    // 1. Lấy thông tin công ty và danh sách người theo dõi từ company-service
     let companyName = '';
     let followerUserIds = [];
 
@@ -125,7 +119,6 @@ export async function notifyCompanyFollowers(jobData) {
       return;
     }
 
-    // 2. Bắn sự kiện company.job_posted đến từng người theo dõi
     for (const followerId of followerUserIds) {
       if (followerId === jobData.userId) continue;
 

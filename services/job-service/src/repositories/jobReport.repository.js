@@ -5,7 +5,7 @@ class JobReportRepository {
     const { jobId, weight = 1.0, snapshot = null } = data;
 
     return await prisma.$transaction(async (tx) => {
-      // 1. Tạo bản ghi JobReport kèm Snapshot nội dung tại thời điểm report
+
       const createdReport = await tx.jobReport.create({
         data: {
           ...data,
@@ -16,7 +16,6 @@ class JobReportRepository {
         },
       });
 
-      // 2. Atomic Upsert trên bảng JobReportSummary (chống Race Condition hoàn toàn)
       const summary = await tx.jobReportSummary.upsert({
         where: { jobId },
         create: {
@@ -35,8 +34,6 @@ class JobReportRepository {
 
       let autoHiddenTriggered = false;
 
-      // 3. Cơ chế Ngắt mạch tự động (Auto-Hide Threshold) với Atomic Condition Check
-      // Chỉ 1 request đầu tiên thỏa mãn chuyển từ NORMAL/FLAGGED_UNDER_REVIEW -> AUTO_HIDDEN mới trigger alert
       if (summary.riskScore >= 10.0) {
         const updateResult = await tx.jobReportSummary.updateMany({
           where: {

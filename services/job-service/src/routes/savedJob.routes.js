@@ -5,10 +5,8 @@ import { validateJobIdParam, validateJobIdsArray } from '../middlewares/validate
 
 const router = express.Router();
 
-// Lấy số lượt lưu tin (Công khai hoặc tuyển dụng xem)
 router.get('/count/:jobId', validateJobIdParam, savedJobController.getSavedCount);
 
-// Các endpoint yêu cầu đăng nhập của người dùng
 router.use(authenticate);
 
 router.get('/', savedJobController.getSavedJobs);
