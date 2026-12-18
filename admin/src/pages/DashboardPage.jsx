@@ -76,7 +76,7 @@ export function DashboardPage() {
     try {
       const [usersRes, companiesRes, jobsRes, reportsRes] = await Promise.allSettled([
         apiClient.get("/admin/users", { params: { limit: 1 } }),
-        apiClient.get("/companies", { params: { verificationStatus: "PENDING", limit: 5 } }),
+        apiClient.get("/companies/admin", { params: { verificationStatus: "PENDING", limit: 5 } }),
         apiClient.get("/jobs", { params: { limit: 1 } }),
         apiClient.get("/job-reports", { params: { limit: 1 } }),
       ]);

@@ -49,6 +49,12 @@ export function CompanyApprovalPage() {
   const [statusFilter, setStatusFilter] = useState(searchParams.get("status") || "ALL");
   const [searchTerm, setSearchTerm] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
+  const [statusStats, setStatusStats] = useState({
+    ALL: 0,
+    PENDING: 0,
+    APPROVED: 0,
+    REJECTED: 0,
+  });
   const [pagination, setPagination] = useState({
     page: 1,
     limit: 10,
@@ -76,27 +82,26 @@ export function CompanyApprovalPage() {
     return () => clearTimeout(timer);
   }, [searchTerm]);
 
-  // Fetch Companies from Real Backend
-  const fetchCompanies = useCallback(async () => {
+  // Fetch Companies from Real Backend (Admin endpoint)
+  const fetchCompanies = useCallback(async (signal) => {
     setLoading(true);
     setError(null);
     try {
       const params = {
         page: pagination.page,
         limit: pagination.limit,
+        verificationStatus: statusFilter || "ALL",
       };
-      if (statusFilter !== "ALL") {
-        params.verificationStatus = statusFilter;
-      } else {
-        params.verificationStatus = "ALL";
-      }
       if (debouncedSearch.trim()) params.search = debouncedSearch.trim();
 
-      const res = await apiClient.get("/companies", { params });
+      const res = await apiClient.get("/companies/admin", { params, signal });
       const data = res.data?.data;
 
       if (data) {
         setCompanies(data.companies || data.data || []);
+        if (data.stats) {
+          setStatusStats(data.stats);
+        }
         if (data.pagination) {
           setPagination((prev) => ({
             ...prev,
@@ -107,18 +112,25 @@ export function CompanyApprovalPage() {
         }
       }
     } catch (err) {
+      if (err?.name === "CanceledError" || err?.code === "ERR_CANCELED") {
+        return;
+      }
       console.error("Lỗi khi tải danh sách doanh nghiệp:", err);
       setError(
         err.response?.data?.message ||
         "Không thể kết nối đến máy chủ. Vui lòng kiểm tra lại kết nối và thử lại."
       );
     } finally {
-      setLoading(false);
+      if (!signal?.aborted) {
+        setLoading(false);
+      }
     }
   }, [pagination.page, pagination.limit, statusFilter, debouncedSearch]);
 
   useEffect(() => {
-    fetchCompanies();
+    const abortController = new AbortController();
+    fetchCompanies(abortController.signal);
+    return () => abortController.abort();
   }, [fetchCompanies]);
 
   // Xem GPKD bằng Presigned URL
@@ -172,6 +184,7 @@ export function CompanyApprovalPage() {
       setActionSuccess(res.data?.message || `Thao tác thành công!`);
 
       // Update local state
+      const prevStatus = selectedCompany.verificationStatus;
       setCompanies((prev) =>
         prev.map((c) =>
           (c.companyId || c.id) === (selectedCompany.companyId || selectedCompany.id)
@@ -179,6 +192,13 @@ export function CompanyApprovalPage() {
             : c
         )
       );
+      if (prevStatus && prevStatus !== targetStatus) {
+        setStatusStats((prev) => ({
+          ...prev,
+          [prevStatus]: Math.max(0, (prev[prevStatus] || 0) - 1),
+          [targetStatus]: (prev[targetStatus] || 0) + 1,
+        }));
+      }
 
       // Close modal
       setSelectedCompany(null);
@@ -253,7 +273,7 @@ export function CompanyApprovalPage() {
           <Button
             variant="outline"
             size="sm"
-            onClick={fetchCompanies}
+            onClick={() => fetchCompanies()}
             disabled={loading}
             className="h-9 gap-1.5 text-xs shadow-xs"
           >
@@ -278,7 +298,7 @@ export function CompanyApprovalPage() {
             <AlertCircle className="h-4 w-4 shrink-0" />
             <span>{error}</span>
           </div>
-          <Button variant="outline" size="sm" onClick={fetchCompanies} className="h-7 text-xs">
+          <Button variant="outline" size="sm" onClick={() => fetchCompanies()} className="h-7 text-xs">
             Thử lại
           </Button>
         </div>
@@ -291,7 +311,7 @@ export function CompanyApprovalPage() {
             <div className="relative flex-1">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
               <Input
-                placeholder="Tìm kiếm theo tên công ty, mã số thuế, tỉnh thành..."
+                placeholder="Tìm kiếm theo tên công ty, mã số thuế, email, tỉnh thành..."
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
                 className="pl-9 h-9 text-xs"
@@ -302,10 +322,10 @@ export function CompanyApprovalPage() {
               <span className="text-xs text-muted-foreground font-medium shrink-0">Trạng thái:</span>
               <div className="flex items-center gap-1 bg-card p-1 rounded-lg border border-border text-xs">
                 {[
-                  { key: "ALL", label: "Tất cả" },
-                  { key: "PENDING", label: "Chờ xác thực" },
-                  { key: "APPROVED", label: "Đã xác thực (Tick xanh)" },
-                  { key: "REJECTED", label: "Từ chối" },
+                  { key: "ALL", label: `Tất cả (${statusStats.ALL || 0})` },
+                  { key: "PENDING", label: `Chờ xác thực (${statusStats.PENDING || 0})` },
+                  { key: "APPROVED", label: `Đã xác thực (${statusStats.APPROVED || 0})` },
+                  { key: "REJECTED", label: `Từ chối (${statusStats.REJECTED || 0})` },
                 ].map((item) => (
                   <button
                     key={item.key}
