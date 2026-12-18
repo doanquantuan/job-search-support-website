@@ -1,4 +1,5 @@
 import prisma from '../config/prisma.js';
+import { PUBLIC_COMPANY_SELECT } from './company.repository.js';
 
 class CompanyFollowerRepository {
   async follow(companyId, userId) {
@@ -51,7 +52,9 @@ class CompanyFollowerRepository {
         take: limitNum,
         orderBy: { followedAt: 'desc' },
         include: {
-          company: true,
+          company: {
+            select: PUBLIC_COMPANY_SELECT,
+          },
         },
       }),
       prisma.companyFollower.count({ where: { userId } }),

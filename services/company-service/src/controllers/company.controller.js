@@ -94,10 +94,32 @@ class CompanyController {
     }
   }
 
+  async getCompaniesForAdmin(req, res, next) {
+    try {
+      const query = req.validatedQuery || req.query;
+      const result = await companyService.getCompaniesForAdmin(query);
+
+      return successResponse(res, 'Lấy danh sách doanh nghiệp quản trị thành công.', result, 200);
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  async suggestCompanies(req, res, next) {
+    try {
+      const { q, limit } = req.validatedQuery || req.query;
+      const suggestions = await companyService.suggestCompanies(q, limit);
+
+      return successResponse(res, 'Gợi ý doanh nghiệp thành công.', suggestions, 200);
+    } catch (error) {
+      next(error);
+    }
+  }
+
   async getPublicCompanyProfile(req, res, next) {
     try {
       const { id } = req.params;
-      const result = await companyService.getPublicCompanyProfile(id);
+      const result = await companyService.getPublicCompanyProfile(id, req.user || null);
 
       return successResponse(res, 'Lấy hồ sơ doanh nghiệp thành công.', result, 200);
     } catch (error) {

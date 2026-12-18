@@ -52,6 +52,35 @@ export const authenticate = (req, res, next) => {
   }
 };
 
+export const optionalAuthenticate = (req, _res, next) => {
+  try {
+    let token = null;
+    const authHeader = req.headers.authorization;
+
+    if (authHeader && authHeader.startsWith('Bearer ')) {
+      token = authHeader.split(' ')[1];
+    } else if (req.cookies && req.cookies.accessToken) {
+      token = req.cookies.accessToken;
+    }
+
+    const secret = process.env.JWT_ACCESS_SECRET;
+    if (!token || !secret) {
+      req.user = null;
+      return next();
+    }
+
+    const decoded = jwt.verify(token, secret);
+    req.user = {
+      ...decoded,
+      userId: decoded.userId || decoded.id,
+      id: decoded.id || decoded.userId,
+    };
+  } catch {
+    req.user = null;
+  }
+  return next();
+};
+
 export const authorize = (...allowedRoles) => {
   const roles = allowedRoles.flat();
   return (req, res, next) => {
@@ -64,5 +93,6 @@ export const authorize = (...allowedRoles) => {
 
 export default {
   authenticate,
+  optionalAuthenticate,
   authorize,
 };
