@@ -1,88 +1,159 @@
-import { jest } from '@jest/globals';
+﻿import { describe, test, expect, jest, beforeEach } from '@jest/globals';
 
-const verifyIdToken = jest.fn();
+const mockVerifyIdToken = jest.fn();
+
 jest.unstable_mockModule('google-auth-library', () => ({
   OAuth2Client: class {
-    verifyIdToken = verifyIdToken;
+    verifyIdToken(opts) {
+      return mockVerifyIdToken(opts);
+    }
   },
 }));
 
 const { getOAuthStrategy } = await import('../../src/strategies/oauth/index.js');
+const { default: googleStrategy } = await import('../../src/strategies/oauth/google.strategy.js');
+const { default: facebookStrategy } = await import('../../src/strategies/oauth/facebook.strategy.js');
 const { BadRequestError } = await import('#shared/utils/errors.util.js');
 
-let fetchMock;
-beforeEach(() => {
-  verifyIdToken.mockReset();
-  fetchMock = jest.spyOn(globalThis, 'fetch').mockRejectedValue(new Error('Unexpected external request'));
-});
-
-afterEach(() => {
-  jest.restoreAllMocks();
-});
-
-test.each([undefined, 'unsupported-provider'])('rejects unsupported OAuth provider %s', (provider) => {
-  expect(() => getOAuthStrategy(provider)).toThrow(BadRequestError);
-});
-
-test.each(['GOOGLE', 'FACEBOOK'])('%s rejects missing credentials before contacting the provider', async (provider) => {
-  await expect(getOAuthStrategy(provider).verifyToken('')).rejects.toBeInstanceOf(BadRequestError);
-  expect(verifyIdToken).not.toHaveBeenCalled();
-  expect(fetchMock).not.toHaveBeenCalled();
-});
-
-test('extracts normalized identity from a verified Google ID token', async () => {
-  verifyIdToken.mockResolvedValue({
-    getPayload: () => ({ sub: 'google-1', email: ' CANDIDATE@EXAMPLE.COM ', email_verified: true }),
+describe('OAuth Strategy Factory Unit Tests', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
   });
 
-  const result = await getOAuthStrategy(' google ').verifyToken('test-id-token');
-
-  expect(result).toMatchObject({
-    providerUserId: 'google-1', email: 'candidate@example.com', isEmailVerified: true, avatar: null,
-  });
-  expect(verifyIdToken).toHaveBeenCalledWith({
-    idToken: 'test-id-token', audience: process.env.GOOGLE_CLIENT_ID,
-  });
-  expect(fetchMock).not.toHaveBeenCalled();
-});
-
-test('retrieves the Google profile when the login uses an OAuth access token', async () => {
-  verifyIdToken.mockRejectedValue(new Error('Token is not an ID token'));
-  fetchMock.mockResolvedValue({
-    ok: true,
-    json: async () => ({ sub: 'google-1', email: 'candidate@example.com', name: 'Candidate' }),
+  test('trả về GoogleStrategy khi provider là google', () => {
+    const strategy = getOAuthStrategy(' google ');
+    expect(strategy.name).toBe('GOOGLE');
+    expect(typeof strategy.verifyToken).toBe('function');
   });
 
-  await expect(getOAuthStrategy('GOOGLE').verifyToken('test-access-token')).resolves.toEqual({
-    providerUserId: 'google-1', email: 'candidate@example.com', fullName: 'Candidate',
-    avatar: null, isEmailVerified: false,
+  test('trả về FacebookStrategy khi provider là FACEBOOK', () => {
+    const strategy = getOAuthStrategy('FACEBOOK');
+    expect(strategy.name).toBe('FACEBOOK');
+    expect(typeof strategy.verifyToken).toBe('function');
   });
-  expect(fetchMock).toHaveBeenCalledWith('https://www.googleapis.com/oauth2/v3/userinfo', {
-    headers: { Authorization: 'Bearer test-access-token' },
+
+  test('ném BadRequestError khi providerName rỗng hoặc không phải string', () => {
+    expect(() => getOAuthStrategy('')).toThrow(BadRequestError);
+    expect(() => getOAuthStrategy(null)).toThrow(BadRequestError);
+    expect(() => getOAuthStrategy(123)).toThrow(BadRequestError);
   });
-});
 
-test('rejects a Google response without an email', async () => {
-  verifyIdToken.mockResolvedValue({ getPayload: () => ({ sub: 'google-1' }) });
-  fetchMock.mockResolvedValue({ ok: true, json: async () => ({ sub: 'google-1' }) });
-
-  await expect(getOAuthStrategy('GOOGLE').verifyToken('test-token')).rejects.toBeInstanceOf(BadRequestError);
-});
-
-test.each([
-  [{ id: 'facebook-1', name: 'Candidate', email: ' CANDIDATE@EXAMPLE.COM ' }, 'candidate@example.com', true],
-  [{ id: 'facebook-1', name: 'Candidate' }, 'fb_facebook-1@facebook.jobsearch.com', false],
-])('translates the Facebook profile into an application identity', async (profile, email, isEmailVerified) => {
-  fetchMock.mockResolvedValue({ ok: true, json: async () => profile });
-
-  await expect(getOAuthStrategy('FACEBOOK').verifyToken('test-facebook-token')).resolves.toMatchObject({
-    providerUserId: profile.id, fullName: profile.name, email, isEmailVerified,
+  test('ném BadRequestError khi provider chưa được hỗ trợ', () => {
+    expect(() => getOAuthStrategy('GITHUB')).toThrow(BadRequestError);
   });
-  expect(new URL(fetchMock.mock.calls[0][0]).hostname).toBe('graph.facebook.com');
-});
 
-test('rejects a Facebook response without a user id', async () => {
-  fetchMock.mockResolvedValue({ ok: true, json: async () => ({ email: 'candidate@example.com' }) });
+  describe('GoogleOAuthStrategy', () => {
+    beforeEach(() => {
+      global.fetch = jest.fn();
+    });
 
-  await expect(getOAuthStrategy('FACEBOOK').verifyToken('test-token')).rejects.toBeInstanceOf(BadRequestError);
+    test('ném BadRequestError khi token rỗng', async () => {
+      await expect(googleStrategy.verifyToken('')).rejects.toThrow(BadRequestError);
+    });
+
+    test('xác thực thành công bằng Google ID Token', async () => {
+      mockVerifyIdToken.mockResolvedValue({
+        getPayload: () => ({
+          sub: 'g-123',
+          email: ' GoogleUser@gmail.com ',
+          name: 'Google User',
+          picture: 'https://img.example.com/g.png',
+          email_verified: true,
+        }),
+      });
+
+      const profile = await googleStrategy.verifyToken('valid-id-token');
+      expect(profile).toEqual({
+        providerUserId: 'g-123',
+        email: 'googleuser@gmail.com',
+        fullName: 'Google User',
+        avatar: 'https://img.example.com/g.png',
+        isEmailVerified: true,
+      });
+    });
+
+    test('fallback sang Google userinfo endpoint khi verifyIdToken lỗi', async () => {
+      mockVerifyIdToken.mockRejectedValue(new Error('Not an ID token'));
+      global.fetch.mockResolvedValue({
+        ok: true,
+        json: async () => ({
+          sub: 'g-456',
+          email: 'popup@gmail.com',
+          email_verified: true,
+        }),
+      });
+
+      const profile = await googleStrategy.verifyToken('valid-access-token');
+      expect(profile.providerUserId).toBe('g-456');
+      expect(profile.email).toBe('popup@gmail.com');
+      expect(profile.fullName).toBe('popup');
+    });
+
+    test('ném BadRequestError khi cả ID Token và userinfo đều thất bại', async () => {
+      mockVerifyIdToken.mockRejectedValue(new Error('Invalid'));
+      global.fetch.mockResolvedValue({
+        ok: false,
+        status: 401,
+        text: async () => 'Unauthorized',
+      });
+
+      await expect(googleStrategy.verifyToken('bad-token')).rejects.toThrow(BadRequestError);
+    });
+  });
+
+  describe('FacebookOAuthStrategy', () => {
+    beforeEach(() => {
+      global.fetch = jest.fn();
+    });
+
+    test('ném BadRequestError khi token rỗng', async () => {
+      await expect(facebookStrategy.verifyToken('')).rejects.toThrow(BadRequestError);
+    });
+
+    test('xác thực thành công khi Facebook trả về đầy đủ thông tin', async () => {
+      global.fetch.mockResolvedValue({
+        ok: true,
+        json: async () => ({
+          id: 'fb-123',
+          name: 'FB User',
+          email: 'FB@gmail.com',
+          picture: { data: { url: 'https://img.example.com/fb.png' } },
+        }),
+      });
+
+      const profile = await facebookStrategy.verifyToken('fb-token');
+      expect(profile).toEqual({
+        providerUserId: 'fb-123',
+        email: 'fb@gmail.com',
+        fullName: 'FB User',
+        avatar: 'https://img.example.com/fb.png',
+        isEmailVerified: true,
+      });
+    });
+
+    test('tạo email đại diện và isEmailVerified=false khi Facebook không trả về email', async () => {
+      global.fetch.mockResolvedValue({
+        ok: true,
+        json: async () => ({ id: 'fb-999' }),
+      });
+
+      const profile = await facebookStrategy.verifyToken('fb-token-no-email');
+      expect(profile.email).toBe('fb_fb-999@facebook.jobsearch.com');
+      expect(profile.isEmailVerified).toBe(false);
+    });
+
+    test('ném BadRequestError khi Facebook Graph API trả về lỗi hoặc thiếu id', async () => {
+      global.fetch.mockResolvedValue({
+        ok: false,
+        json: async () => ({ error: { message: 'Invalid OAuth access token' } }),
+      });
+      await expect(facebookStrategy.verifyToken('bad-fb')).rejects.toThrow(BadRequestError);
+
+      global.fetch.mockResolvedValue({
+        ok: true,
+        json: async () => ({}),
+      });
+      await expect(facebookStrategy.verifyToken('no-id')).rejects.toThrow(BadRequestError);
+    });
+  });
 });

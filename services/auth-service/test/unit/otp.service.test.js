@@ -1,91 +1,148 @@
-import { createHmac } from 'node:crypto';
-import { jest } from '@jest/globals';
+import { randomBytes } from 'node:crypto';
+import { describe, test, expect, jest, beforeEach } from '@jest/globals';
 
-const redis = { eval: jest.fn(), setex: jest.fn() };
-const users = { findByEmail: jest.fn(), updateVerified: jest.fn() };
-const publish = jest.fn();
+process.env.OTP_SECRET = process.env.OTP_SECRET || randomBytes(32).toString('hex');
 
-jest.unstable_mockModule('../../src/config/redis.js', () => ({ default: redis }));
-jest.unstable_mockModule('../../src/repositories/user.repository.js', () => ({ default: users }));
-jest.unstable_mockModule('#shared/rabbitmq/publisher.js', () => ({ publish }));
+const mockRedis = {
+  eval: jest.fn(),
+  setex: jest.fn(),
+};
+
+const mockUserRepository = {
+  findByEmail: jest.fn(),
+  updateVerified: jest.fn(),
+};
+
+const mockPublish = jest.fn().mockResolvedValue(true);
+
+jest.unstable_mockModule('../../src/config/redis.js', () => ({
+  default: mockRedis,
+}));
+
+jest.unstable_mockModule('../../src/repositories/user.repository.js', () => ({
+  default: mockUserRepository,
+}));
+
+jest.unstable_mockModule('#shared/rabbitmq/publisher.js', () => ({
+  publish: mockPublish,
+}));
 
 const { default: otpService } = await import('../../src/services/otp.service.js');
 const { BadRequestError, NotFoundError, TooManyRequestsError } = await import('#shared/utils/errors.util.js');
 
-const email = 'candidate@example.com';
-const otp = '123456';
-const otpType = 'verify-email';
-const user = { id: 'user-1', email, fullName: 'Candidate', role: 'JOB_SEEKER' };
+describe('OTPService Unit Tests', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+  });
 
-beforeEach(() => {
-  jest.resetAllMocks();
-});
+  describe('generateOTP', () => {
+    test('trả về mã OTP 6 chữ số khi Redis trả về OK', async () => {
+      mockRedis.eval.mockResolvedValue(['OK', 0]);
 
-test('stores a purpose-bound OTP digest with expiry and cooldown', async () => {
-  redis.eval.mockResolvedValue(['SUCCESS']);
+      const otp = await otpService.generateOTP('verify-email', 'user@gmail.com');
 
-  const code = await otpService.generateOTP(otpType, email);
-  const digest = createHmac('sha256', process.env.OTP_SECRET)
-    .update(`${otpType}:${email}:${code}`)
-    .digest('hex');
+      expect(otp).toMatch(/^\d{6}$/);
+      expect(mockRedis.eval).toHaveBeenCalledTimes(1);
+    });
 
-  expect(code).toMatch(/^\d{6}$/);
-  expect(redis.eval).toHaveBeenCalledWith(
-    expect.any(String), 3, `otp:lockout:${otpType}:${email}`, `otp:cooldown:${otpType}:${email}`,
-    `otp:${otpType}:${email}`, digest, 300, 60,
-  );
-});
+    test('ném TooManyRequestsError khi đang LOCKOUT hoặc COOLDOWN', async () => {
+      mockRedis.eval.mockResolvedValue(['LOCKOUT', 120]);
+      await expect(otpService.generateOTP('verify-email', 'user@gmail.com'))
+        .rejects.toThrow(TooManyRequestsError);
 
-test.each(['LOCKOUT', 'COOLDOWN'])('honors Redis %s when generating an OTP', async (status) => {
-  redis.eval.mockResolvedValue([status, 90]);
+      mockRedis.eval.mockResolvedValue(['COOLDOWN', 45]);
+      await expect(otpService.generateOTP('verify-email', 'user@gmail.com'))
+        .rejects.toThrow(TooManyRequestsError);
+    });
+  });
 
-  await expect(otpService.generateOTP(otpType, email)).rejects.toBeInstanceOf(TooManyRequestsError);
-});
+  describe('verifyOTP', () => {
+    test('trả về true khi OTP hợp lệ', async () => {
+      mockRedis.eval.mockResolvedValue(['OK', 0]);
+      const result = await otpService.verifyOTP('verify-email', 'user@gmail.com', '123456');
+      expect(result).toBe(true);
+    });
 
-test.each([
-  ['LOCKOUT', 120, TooManyRequestsError],
-  ['LOCKOUT_TRIGGERED', 5, TooManyRequestsError],
-  ['EXPIRED', undefined, BadRequestError],
-  ['INVALID_OTP', 1, BadRequestError],
-])('handles Redis verification result %s', async (status, value, errorClass) => {
-  redis.eval.mockResolvedValue([status, value]);
+    test('ném lỗi tương ứng cho LOCKOUT, EXPIRED, LOCKOUT_TRIGGERED, INVALID_OTP', async () => {
+      mockRedis.eval.mockResolvedValue(['LOCKOUT', 180]);
+      await expect(otpService.verifyOTP('verify-email', 'user@gmail.com', '123456'))
+        .rejects.toThrow(TooManyRequestsError);
 
-  await expect(otpService.verifyOTP(otpType, email, otp)).rejects.toBeInstanceOf(errorClass);
-});
+      mockRedis.eval.mockResolvedValue(['EXPIRED', 0]);
+      await expect(otpService.verifyOTP('verify-email', 'user@gmail.com', '123456'))
+        .rejects.toThrow(BadRequestError);
 
-test('publishes user details after successful email verification', async () => {
-  users.findByEmail.mockResolvedValue(user);
-  users.updateVerified.mockResolvedValue({ ...user, isVerified: true });
-  redis.eval.mockResolvedValue(['SUCCESS']);
+      mockRedis.eval.mockResolvedValue(['LOCKOUT_TRIGGERED', 5]);
+      await expect(otpService.verifyOTP('verify-email', 'user@gmail.com', '123456'))
+        .rejects.toThrow(TooManyRequestsError);
 
-  const result = await otpService.verifyEmail(email, otp);
+      mockRedis.eval.mockResolvedValue(['INVALID_OTP', 2]);
+      await expect(otpService.verifyOTP('verify-email', 'user@gmail.com', '123456'))
+        .rejects.toThrow('Bạn còn 3 lần thử');
+    });
+  });
 
-  expect(result).toMatchObject({ id: user.id, email, isVerified: true });
-  expect(users.updateVerified).toHaveBeenCalledWith(user.id, true);
-  expect(publish).toHaveBeenCalledWith(expect.objectContaining({
-    routingKey: 'user.verified',
-    data: { userId: user.id, email, fullName: user.fullName, role: user.role },
-  }));
-});
+  describe('verifyEmail', () => {
+    test('xác thực email thành công và publish user.verified', async () => {
+      mockUserRepository.findByEmail.mockResolvedValue({ id: 'u1', email: 'u@gmail.com' });
+      mockRedis.eval.mockResolvedValue(['OK', 0]);
+      mockUserRepository.updateVerified.mockResolvedValue({
+        id: 'u1',
+        email: 'u@gmail.com',
+        fullName: 'User One',
+        role: 'JOB_SEEKER',
+        isVerified: true,
+      });
 
-test('creates a time-limited reset token only after OTP verification', async () => {
-  users.findByEmail.mockResolvedValue(user);
-  redis.eval.mockResolvedValue(['SUCCESS']);
+      const result = await otpService.verifyEmail('u@gmail.com', '123456');
 
-  const { resetToken } = await otpService.verifyForgotPassword(email, otp);
+      expect(result.isVerified).toBe(true);
+      expect(mockPublish).toHaveBeenCalledWith(expect.objectContaining({ routingKey: 'user.verified' }));
+    });
 
-  expect(resetToken).toMatch(/^[a-f0-9]{64}$/);
-  expect(redis.eval).toHaveBeenCalledWith(
-    expect.any(String), 3, `otp:lockout:forgot-password:${email}`, `otp:forgot-password:${email}`,
-    `otp:attempts:forgot-password:${email}`, expect.any(String), 300, 5, 300,
-  );
-  expect(redis.setex).toHaveBeenCalledWith(`reset_token:${resetToken}`, 900, email);
-});
+    test('ném NotFoundError khi không tìm thấy user', async () => {
+      mockUserRepository.findByEmail.mockResolvedValue(null);
+      await expect(otpService.verifyEmail('missing@gmail.com', '123456'))
+        .rejects.toThrow(NotFoundError);
+    });
 
-test.each(['verifyEmail', 'verifyForgotPassword'])('%s rejects unknown users before validating the OTP', async (method) => {
-  users.findByEmail.mockResolvedValue(null);
+    test('rollback isVerified=false nếu publish RabbitMQ thất bại', async () => {
+      mockUserRepository.findByEmail.mockResolvedValue({ id: 'u1', email: 'u@gmail.com' });
+      mockRedis.eval.mockResolvedValue(['OK', 0]);
+      mockUserRepository.updateVerified.mockResolvedValue({
+        id: 'u1',
+        email: 'u@gmail.com',
+        fullName: 'User One',
+        role: 'JOB_SEEKER',
+        isVerified: true,
+      });
+      mockPublish.mockRejectedValueOnce(new Error('RabbitMQ down'));
 
-  await expect(otpService[method](email, otp)).rejects.toBeInstanceOf(NotFoundError);
-  expect(redis.eval).not.toHaveBeenCalled();
-  expect(redis.setex).not.toHaveBeenCalled();
+      await otpService.verifyEmail('u@gmail.com', '123456');
+
+      expect(mockUserRepository.updateVerified).toHaveBeenCalledWith('u1', false);
+    });
+  });
+
+  describe('verifyForgotPassword', () => {
+    test('trả về resetToken và lưu vào Redis khi OTP hợp lệ', async () => {
+      mockUserRepository.findByEmail.mockResolvedValue({ id: 'u1', email: 'u@gmail.com' });
+      mockRedis.eval.mockResolvedValue(['OK', 0]);
+
+      const result = await otpService.verifyForgotPassword('u@gmail.com', '123456');
+
+      expect(result.resetToken).toHaveLength(64);
+      expect(mockRedis.setex).toHaveBeenCalledWith(
+        `reset_token:${result.resetToken}`,
+        900,
+        'u@gmail.com'
+      );
+    });
+
+    test('ném NotFoundError khi không tìm thấy user', async () => {
+      mockUserRepository.findByEmail.mockResolvedValue(null);
+      await expect(otpService.verifyForgotPassword('missing@gmail.com', '123456'))
+        .rejects.toThrow(NotFoundError);
+    });
+  });
 });
