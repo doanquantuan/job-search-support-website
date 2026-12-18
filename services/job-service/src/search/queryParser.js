@@ -13,7 +13,7 @@ const PROVINCE_DICTIONARY = [
       /\bsg\b/i,
     ],
   },
-  { normalized: 'Đà Nẵng', patterns: [/\bđà nẵng\b/i, /\bda nang\b/i, /\bđn\b/i, /\bdn\b/i] },
+  { normalized: 'Đà Nẵng', patterns: [/(?:^|\s)đà nẵng(?=$|\s)/i, /\bda nang\b/i, /(?:^|\s)đn(?=$|\s)/i, /\bdn\b/i] },
   { normalized: 'Hải Phòng', patterns: [/\bhải phòng\b/i, /\bhai phong\b/i, /\bhp\b/i] },
   { normalized: 'Cần Thơ', patterns: [/\bcần thơ\b/i, /\bcan tho\b/i] },
   { normalized: 'Bình Dương', patterns: [/\bbình dương\b/i, /\bbinh duong\b/i] },
@@ -61,8 +61,9 @@ function extractSalary(text) {
 
   const textLower = text.toLowerCase();
 
+  const hasSalaryHint = /(?:triệu|tr\b|vnd|lương|\d\s*m\b)/i.test(textLower);
   const rangeMatch = textLower.match(rangeRegex);
-  if (rangeMatch && (textLower.includes('triệu') || textLower.includes('tr') || textLower.includes('m') || textLower.includes('lương'))) {
+  if (rangeMatch && hasSalaryHint) {
     const v1 = parseFloat(rangeMatch[1].replace(',', '.'));
     const v2 = parseFloat(rangeMatch[2].replace(',', '.'));
     if (!isNaN(v1) && !isNaN(v2) && v1 > 0 && v2 > 0) {
@@ -74,7 +75,7 @@ function extractSalary(text) {
 
   if (!matchedStr) {
     const minMatch = textLower.match(minRegex);
-    if (minMatch && (textLower.includes('triệu') || textLower.includes('tr') || textLower.includes('m') || textLower.includes('lương'))) {
+    if (minMatch && hasSalaryHint) {
       const v = parseFloat(minMatch[1].replace(',', '.'));
       if (!isNaN(v) && v > 0) {
         minSalary = v * 1_000_000;
@@ -85,7 +86,7 @@ function extractSalary(text) {
 
   if (!matchedStr) {
     const maxMatch = textLower.match(maxRegex);
-    if (maxMatch && (textLower.includes('triệu') || textLower.includes('tr') || textLower.includes('m') || textLower.includes('lương'))) {
+    if (maxMatch && hasSalaryHint) {
       const v = parseFloat(maxMatch[1].replace(',', '.'));
       if (!isNaN(v) && v > 0) {
         maxSalary = v * 1_000_000;
