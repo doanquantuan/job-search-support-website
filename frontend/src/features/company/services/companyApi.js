@@ -1,5 +1,4 @@
 import { apiClient } from '@/lib/apiClient';
-import { matchCompanyByIndustry } from '@/constants/categories';
 
 // Helper chuẩn hóa dữ liệu công ty từ backend API thật
 export const formatCompanyData = (raw) => {
@@ -65,17 +64,19 @@ export const formatCompanyData = (raw) => {
 };
 
 export const companyApi = {
-  // Lấy danh sách công ty từ backend API thật với tìm kiếm & phân trang
+  // Lấy danh sách công ty từ backend API thật với tìm kiếm, lọc mảng & phân trang
   async getCompanies({
     search = '',
     location = '',
     industry = [],
     size = [],
-    minRating = 0,
+    industryGroup = '',
     sortBy = 'default',
-    filterTag = 'all',
+    order,
     page = 1,
     limit = 6,
+    signal,
+    throwOnError = false,
   } = {}) {
     try {
       const params = {
@@ -84,15 +85,40 @@ export const companyApi = {
       };
       if (search && search.trim()) params.search = search.trim();
       if (location && location !== 'all') params.location = location;
-      if (industry && industry.length > 0) params.industry = industry[0];
-      if (size && size.length > 0) params.size = size[0];
-      if (sortBy && sortBy !== 'default') params.sortBy = sortBy;
 
-      const response = await apiClient.get('/companies', { params });
+      const industryList = Array.isArray(industry)
+        ? industry.filter(Boolean)
+        : industry
+        ? [industry]
+        : [];
+      if (industryList.length > 0) {
+        params.industries = industryList.join(',');
+      }
+
+      if (industryGroup && industryGroup !== 'all' && industryGroup !== 'most_viewed') {
+        params.industryGroup = industryGroup;
+      }
+
+      const sizeList = Array.isArray(size) ? size.filter(Boolean) : size ? [size] : [];
+      if (sizeList.length > 0) {
+        params.sizes = sizeList.join(',');
+      }
+
+      if (sortBy && sortBy !== 'default') {
+        params.sortBy = sortBy;
+        if (sortBy === 'name' && !order) {
+          params.order = 'asc';
+        }
+      }
+      if (order) {
+        params.order = order;
+      }
+
+      const response = await apiClient.get('/companies', { params, signal });
       const responseData = response.data?.data || response.data;
-      const rawList = Array.isArray(responseData) 
-        ? responseData 
-        : (responseData.companies || responseData.data || []);
+      const rawList = Array.isArray(responseData)
+        ? responseData
+        : responseData.companies || responseData.data || [];
       const pagination = responseData.pagination || {
         total: rawList.length,
         page,
@@ -100,24 +126,43 @@ export const companyApi = {
         totalPages: Math.ceil(rawList.length / limit) || 1,
       };
 
-      let formatted = rawList.map(formatCompanyData);
-
-      if (filterTag === 'featured') {
-        formatted = formatted.filter((c) => c.isFeatured);
-      } else if (filterTag && filterTag !== 'all') {
-        formatted = formatted.filter((c) => matchCompanyByIndustry(c, filterTag));
-      }
+      const formatted = rawList.map(formatCompanyData);
 
       return {
         data: formatted,
         pagination,
       };
     } catch (err) {
+      if (err?.name === 'CanceledError' || err?.code === 'ERR_CANCELED') {
+        throw err;
+      }
       console.error('Lỗi khi tải danh sách công ty từ API:', err.message);
+      if (throwOnError) {
+        throw err;
+      }
       return {
         data: [],
         pagination: { total: 0, page: 1, limit, totalPages: 1 },
       };
+    }
+  },
+
+  // Gợi ý nhanh tên công ty (Autocomplete)
+  async suggestCompanies(q, limit = 5, signal) {
+    const trimmed = String(q || '').trim();
+    if (!trimmed) return [];
+    try {
+      const response = await apiClient.get('/companies/suggest', {
+        params: { q: trimmed, limit },
+        signal,
+      });
+      const data = response.data?.data;
+      return Array.isArray(data) ? data : [];
+    } catch (err) {
+      if (err?.name === 'CanceledError' || err?.code === 'ERR_CANCELED') {
+        throw err;
+      }
+      return [];
     }
   },
 

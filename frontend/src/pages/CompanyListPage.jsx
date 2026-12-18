@@ -1,20 +1,36 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { AppHeader } from '@/components/common/AppHeader';
 import { AppFooter } from '@/components/common/AppFooter';
 import { SelectDropdown } from '@/components/common/SelectDropdown';
 import { CompanyHero } from '@/features/company/components/CompanyHero';
 import { CompanyFilterSidebar } from '@/features/company/components/CompanyFilterSidebar';
 import { CompanyCard } from '@/features/company/components/CompanyCard';
-import { SlidersHorizontal } from 'lucide-react';
+import { AlertCircle, SlidersHorizontal } from 'lucide-react';
 import { Pagination } from '@/components/common/Pagination';
 import { EmptyState } from '@/components/ui';
 import { useCompanyStore } from '@/store/useCompanyStore';
 import { COMPANY_LIST_TABS as CATEGORY_TABS } from '@/constants/categories';
 
+const VALID_TABS = new Set(CATEGORY_TABS.map((t) => t.id));
+const VALID_SORTS = new Set(['default', 'jobs', 'views', 'name']);
+
+const parseArrayParam = (raw) =>
+  raw
+    ? raw
+        .split(',')
+        .map((v) => v.trim())
+        .filter(Boolean)
+    : [];
+
 export const CompanyListPage = () => {
+  const [searchParams, setSearchParams] = useSearchParams();
+  const isHydratedRef = useRef(false);
+
   const {
     companies,
     loading,
+    error,
     totalCount,
     totalPages,
     currentPage,
@@ -31,13 +47,58 @@ export const CompanyListPage = () => {
     setSelectedSizes,
     setSortBy,
     setCurrentPage,
+    hydrateFilters,
     resetFilters,
     fetchCompanies,
   } = useCompanyStore();
 
   const [mobileFilterOpen, setMobileFilterOpen] = useState(false);
 
+  // Hydrate bộ lọc từ URL khi mở trang lần đầu
   useEffect(() => {
+    const urlSearch = searchParams.get('search') || '';
+    const urlLocation = searchParams.get('location') || 'all';
+    const rawTab = searchParams.get('tab') || 'all';
+    const urlTab = VALID_TABS.has(rawTab) ? rawTab : 'all';
+    const urlIndustries = parseArrayParam(searchParams.get('industries'));
+    const urlSizes = parseArrayParam(searchParams.get('sizes'));
+    const rawSort = searchParams.get('sort') || 'default';
+    const urlSort = VALID_SORTS.has(rawSort) ? rawSort : 'default';
+    const parsedPage = parseInt(searchParams.get('page') || '1', 10);
+    const urlPage = Number.isFinite(parsedPage) && parsedPage > 0 ? parsedPage : 1;
+
+    hydrateFilters({
+      searchTerm: urlSearch,
+      location:
+        urlTab === 'Hà Nội' || urlTab === 'TP. Hồ Chí Minh' ? urlTab : urlLocation,
+      activeTab: urlTab,
+      selectedIndustries: urlIndustries,
+      selectedSizes: urlSizes,
+      sortBy: urlSort,
+      currentPage: urlPage,
+    });
+    isHydratedRef.current = true;
+    fetchCompanies();
+  }, []);
+
+  // Đồng bộ URL + gọi API khi bộ lọc hoặc trang thay đổi sau khi hydrate
+  useEffect(() => {
+    if (!isHydratedRef.current) return;
+
+    const nextParams = new URLSearchParams();
+    if (searchTerm && searchTerm.trim()) nextParams.set('search', searchTerm.trim());
+    if (location && location !== 'all') nextParams.set('location', location);
+    if (activeTab && activeTab !== 'all') nextParams.set('tab', activeTab);
+    if (selectedIndustries.length > 0) {
+      nextParams.set('industries', selectedIndustries.join(','));
+    }
+    if (selectedSizes.length > 0) {
+      nextParams.set('sizes', selectedSizes.join(','));
+    }
+    if (sortBy && sortBy !== 'default') nextParams.set('sort', sortBy);
+    if (currentPage > 1) nextParams.set('page', String(currentPage));
+
+    setSearchParams(nextParams, { replace: true });
     fetchCompanies();
   }, [
     searchTerm,
@@ -124,6 +185,7 @@ export const CompanyListPage = () => {
                   options={[
                     { value: 'default', label: 'Phù hợp nhất' },
                     { value: 'jobs', label: 'Nhiều việc tuyển nhất' },
+                    { value: 'views', label: 'Được xem nhiều nhất' },
                     { value: 'name', label: 'Tên doanh nghiệp (A - Z)' },
                   ]}
                   prefixLabel="Sắp xếp:"
@@ -146,6 +208,22 @@ export const CompanyListPage = () => {
               </div>
             )}
 
+            {error && !loading && (
+              <div className="bg-red-50 border border-red-200 rounded-[4px] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-[13px] text-red-700">
+                <div className="flex items-center gap-2">
+                  <AlertCircle className="w-4 h-4 shrink-0" />
+                  <span>{error}</span>
+                </div>
+                <button
+                  type="button"
+                  onClick={fetchCompanies}
+                  className="px-3 py-1.5 rounded-[4px] bg-white border border-red-300 text-red-700 font-semibold hover:bg-red-100 transition-colors cursor-pointer self-start sm:self-auto"
+                >
+                  Thử lại
+                </button>
+              </div>
+            )}
+
             {loading && (
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                 {[1, 2, 3, 4, 5, 6].map((sk) => (
@@ -157,7 +235,7 @@ export const CompanyListPage = () => {
               </div>
             )}
 
-            {!loading && companies.length === 0 && (
+            {!loading && !error && companies.length === 0 && (
               <EmptyState
                 title="Không tìm thấy công ty phù hợp"
                 description="Thử tìm kiếm với từ khóa khác hoặc xóa bớt các tiêu chí lọc."

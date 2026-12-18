@@ -656,7 +656,7 @@ export const COMPANY_SIDEBAR_INDUSTRIES = MASTER_CATEGORIES.filter(
 // 7. Tabs danh mục nhanh cho CompanyListPage
 export const COMPANY_LIST_TABS = [
   { id: 'all', label: 'Tất cả công ty công nghệ' },
-  { id: 'featured', label: '★ Doanh nghiệp IT nổi bật' },
+  { id: 'most_viewed', label: 'Doanh nghiệp xem nhiều' },
   { id: 'it_services_company', label: 'Phần mềm & IT Outsourcing' },
   { id: 'fintech_company', label: 'Fintech & Ngân hàng số' },
   { id: 'product_saas_company', label: 'Sản phẩm công nghệ (Product)' },

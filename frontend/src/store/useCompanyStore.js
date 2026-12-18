@@ -30,6 +30,7 @@ export const useCompanyStore = create((set, get) => ({
   selectedIndustries: [],
   selectedSizes: [],
   sortBy: 'default',
+  _fetchAbortController: null,
 
   // ── 3. Chi tiết công ty ──
   currentCompany: null,
@@ -51,7 +52,14 @@ export const useCompanyStore = create((set, get) => ({
     if (activeTab === 'Hà Nội' || activeTab === 'TP. Hồ Chí Minh') {
       location = activeTab;
     }
-    set({ activeTab, location, currentPage: 1 });
+    const prevSortBy = get().sortBy;
+    let sortBy = prevSortBy;
+    if (activeTab === 'most_viewed') {
+      sortBy = 'views';
+    } else if (prevSortBy === 'views') {
+      sortBy = 'default';
+    }
+    set({ activeTab, location, sortBy, currentPage: 1 });
   },
   setSelectedIndustries: (selectedIndustries) => set({ selectedIndustries, currentPage: 1 }),
   setSelectedSizes: (selectedSizes) => set({ selectedSizes, currentPage: 1 }),
@@ -63,6 +71,11 @@ export const useCompanyStore = create((set, get) => ({
     location: location || 'all',
     currentPage: 1,
   }),
+
+  hydrateFilters: (filters) => set((state) => ({
+    ...state,
+    ...filters,
+  })),
 
   resetFilters: () => set({
     searchTerm: '',
@@ -85,41 +98,63 @@ export const useCompanyStore = create((set, get) => ({
       sortBy,
       currentPage,
       itemsPerPage,
+      _fetchAbortController,
     } = get();
 
-    set({ loading: true, error: null });
+    if (_fetchAbortController) {
+      _fetchAbortController.abort();
+    }
+    const abortController = new AbortController();
+
+    set({ loading: true, error: null, _fetchAbortController: abortController });
 
     try {
       let effectiveLocation = location;
-      let effectiveFilterTag = activeTab;
+      let effectiveIndustryGroup = '';
+      let effectiveSortBy = sortBy;
 
       if (activeTab === 'Hà Nội' || activeTab === 'TP. Hồ Chí Minh') {
         effectiveLocation = activeTab;
-        effectiveFilterTag = 'all';
+      } else if (activeTab === 'most_viewed') {
+        if (effectiveSortBy === 'default') effectiveSortBy = 'views';
+      } else if (activeTab && activeTab !== 'all') {
+        effectiveIndustryGroup = activeTab;
       }
 
       const result = await companyApi.getCompanies({
         search: searchTerm,
         location: effectiveLocation,
         industry: selectedIndustries,
+        industryGroup: effectiveIndustryGroup,
         size: selectedSizes,
-        sortBy,
-        filterTag: effectiveFilterTag,
+        sortBy: effectiveSortBy,
         page: currentPage,
         limit: itemsPerPage,
+        signal: abortController.signal,
+        throwOnError: true,
       });
+
+      if (abortController.signal.aborted) return;
 
       set({
         companies: result.data || [],
         totalCount: result.pagination?.total || 0,
-        totalPages: result.pagination?.totalPages || Math.ceil((result.pagination?.total || 0) / itemsPerPage) || 1,
+        totalPages:
+          result.pagination?.totalPages ||
+          Math.ceil((result.pagination?.total || 0) / itemsPerPage) ||
+          1,
         loading: false,
+        _fetchAbortController: null,
       });
     } catch (err) {
+      if (err?.name === 'CanceledError' || err?.code === 'ERR_CANCELED' || abortController.signal.aborted) {
+        return;
+      }
       console.error('Lỗi khi tải danh sách công ty:', err);
       set({
         error: err?.response?.data?.message || err.message || 'Lỗi khi tải danh sách công ty',
         loading: false,
+        _fetchAbortController: null,
       });
     }
   },

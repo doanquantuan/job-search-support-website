@@ -54,17 +54,17 @@ export const CompanyFilterSidebar = ({
           Lĩnh vực hoạt động
         </h3>
         <div className="space-y-2.5">
-          {INDUSTRIES.map(({ label }) => {
-            const isChecked = selectedIndustries.includes(label);
+          {INDUSTRIES.map(({ id, label }) => {
+            const isChecked = selectedIndustries.includes(id);
             return (
               <label
-                key={label}
+                key={id}
                 className="flex items-center gap-2.5 text-[14px] text-[#465860] hover:text-[#005F78] cursor-pointer select-none"
               >
                 <input
                   type="checkbox"
                   checked={isChecked}
-                  onChange={() => handleToggleIndustry(label)}
+                  onChange={() => handleToggleIndustry(id)}
                   className="w-4 h-4 accent-[#005F78] rounded-[2px] cursor-pointer"
                 />
                 <span className={isChecked ? 'font-semibold text-[#005F78]' : ''}>
