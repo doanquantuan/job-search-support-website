@@ -117,6 +117,7 @@ const INDEX_SETTINGS = {
           },
         },
       },
+      companyLogo: { type: 'keyword', index: false },
       specializationNames: {
         type: 'text',
         analyzer: 'vietnamese_analyzer',
@@ -228,6 +229,7 @@ export function mapJobToESDocument(job, companyInfo = null) {
     benefits: job.benefits || '',
     skills: jobSkills,
     companyName: compName,
+    companyLogo: companyInfo?.logo || null,
 
     specializationIds: [...new Set(specializationIds)],
     specializationNames: specNames.join(' '),
@@ -457,6 +459,17 @@ export async function searchJobsInES(params) {
   }
 
   if (status) filter.push({ term: { status } });
+  if (status === 'PUBLISHED') {
+    filter.push({
+      bool: {
+        should: [
+          { bool: { must_not: [{ exists: { field: 'deadline' } }] } },
+          { range: { deadline: { gte: 'now' } } },
+        ],
+        minimum_should_match: 1,
+      },
+    });
+  }
   if (province) filter.push({ term: { province } });
   if (companyId) filter.push({ term: { companyId } });
   if (salaryType) filter.push({ term: { salaryType } });
@@ -478,10 +491,13 @@ export async function searchJobsInES(params) {
     filter.push({ term: { occupationIds: occupationId } });
   }
 
-  if (salaryType === 'RANGE') {
-    const minVal = minSalary != null && minSalary !== '' ? parseFloat(minSalary) : null;
-    const maxVal = maxSalary != null && maxSalary !== '' ? parseFloat(maxSalary) : null;
+  const minVal = minSalary != null && minSalary !== '' ? parseFloat(minSalary) : null;
+  const maxVal = maxSalary != null && maxSalary !== '' ? parseFloat(maxSalary) : null;
 
+  if (minVal !== null || maxVal !== null) {
+    if (!salaryType) {
+      filter.push({ term: { salaryType: 'RANGE' } });
+    }
     if (minVal !== null) {
       filter.push({ range: { salaryMax: { gte: minVal } } });
     }

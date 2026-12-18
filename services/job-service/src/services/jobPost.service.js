@@ -277,6 +277,20 @@ class JobPostService {
       }
     }
 
+    const resolvedParams = {
+      ...queryParams,
+      keyword: effectiveKeyword,
+      province: effectiveProvince,
+      jobLevel: effectiveJobLevel,
+      workMode: effectiveWorkMode,
+      employmentType: effectiveEmploymentType,
+      salaryType: effectiveSalaryType,
+      minSalary: effectiveMinSalary,
+      maxSalary: effectiveMaxSalary,
+      experienceMin: effectiveExperienceMin,
+      experienceMax: effectiveExperienceMax,
+    };
+
     try {
       const { hits, total } = await searchJobsInES({
         keyword: effectiveKeyword,
@@ -301,11 +315,17 @@ class JobPostService {
         limit: take,
       });
 
-      const uniqueCompanyIds = [...new Set(hits.map((j) => j.companyId).filter(Boolean))];
+      const missingCompanyIds = [
+        ...new Set(
+          hits
+            .filter((j) => j.companyId && (!j.companyName || !j.companyLogo))
+            .map((j) => j.companyId)
+        ),
+      ];
       let companyMap = new Map();
-      if (uniqueCompanyIds.length > 0) {
+      if (missingCompanyIds.length > 0) {
         try {
-          const companies = await companyMessageBroker.getCompaniesBatch(uniqueCompanyIds);
+          const companies = await companyMessageBroker.getCompaniesBatch(missingCompanyIds);
           if (Array.isArray(companies)) {
             companies.forEach((c) => companyMap.set(c.companyId, c));
           }
@@ -344,7 +364,7 @@ class JobPostService {
           title: job.title,
           companyId: job.companyId,
           companyName: companyInfo?.companyName || job.companyName || null,
-          logo: companyInfo?.logo || null,
+          logo: companyInfo?.logo || job.companyLogo || null,
           salary,
           experience,
           jobLevel: job.jobLevel,
@@ -361,7 +381,7 @@ class JobPostService {
 
       if (total === 0 && (!effectiveKeyword || !effectiveKeyword.trim())) {
         console.warn('[JobPostService] Elasticsearch trả về 0 kết quả cho truy vấn chung, fallback sang PostgreSQL');
-        return this._searchJobsFromDB(queryParams);
+        return this._searchJobsFromDB(resolvedParams);
       }
 
       return {
@@ -393,7 +413,7 @@ class JobPostService {
     } catch (esErr) {
 
       console.warn('[JobPostService] Elasticsearch lỗi, fallback sang PostgreSQL:', esErr.message);
-      return this._searchJobsFromDB(queryParams);
+      return this._searchJobsFromDB(resolvedParams);
     }
   }
 
@@ -428,14 +448,23 @@ class JobPostService {
     const where = {};
 
     if (status) where.status = status;
+    if (status === 'PUBLISHED') {
+      where.AND = where.AND || [];
+      where.AND.push({ OR: [{ deadline: null }, { deadline: { gte: new Date() } }] });
+    }
     if (province) where.province = { contains: province, mode: 'insensitive' };
     if (companyId) where.companyId = companyId;
     if (salaryType) where.salaryType = salaryType;
 
-    if (salaryType === 'RANGE') {
+    const hasMinSalary = minSalary != null && minSalary !== '';
+    const hasMaxSalary = maxSalary != null && maxSalary !== '';
+    if (hasMinSalary || hasMaxSalary) {
+      if (!where.salaryType) {
+        where.salaryType = 'RANGE';
+      }
       const salaryConditions = [];
-      if (minSalary != null && minSalary !== '') salaryConditions.push({ salaryMax: { gte: parseFloat(minSalary) } });
-      if (maxSalary != null && maxSalary !== '') salaryConditions.push({ salaryMin: { lte: parseFloat(maxSalary) } });
+      if (hasMinSalary) salaryConditions.push({ salaryMax: { gte: parseFloat(minSalary) } });
+      if (hasMaxSalary) salaryConditions.push({ salaryMin: { lte: parseFloat(maxSalary) } });
       if (salaryConditions.length > 0) {
         where.AND = where.AND || [];
         where.AND.push(...salaryConditions);
