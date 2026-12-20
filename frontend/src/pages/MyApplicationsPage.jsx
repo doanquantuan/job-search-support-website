@@ -626,7 +626,7 @@ export const MyApplicationsPage = () => {
             </SectionCard>
 
             {/* Filter and Search Bar */}
-            <div className="bg-white border border-[#D5E2E7] rounded-[4px] p-4 space-y-3.5">
+            <div className="space-y-3 border-b border-[#D5E2E7] pb-2">
               {/* Search input */}
               <div className="relative">
                 <Search className="w-4 h-4 text-[#4F616A] absolute left-3.5 top-1/2 -translate-y-1/2" />
@@ -648,11 +648,12 @@ export const MyApplicationsPage = () => {
                     <button
                       key={tab.key}
                       type="button"
+                      aria-pressed={isActive}
                       onClick={() => setSelectedStatus(tab.key)}
-                      className={`h-8 px-3 rounded-[4px] text-[12px] font-semibold whitespace-nowrap transition-colors cursor-pointer ${
+                      className={`h-8 px-2.5 border-b-2 text-[12px] font-semibold whitespace-nowrap transition-colors cursor-pointer ${
                         isActive
-                          ? "bg-[#005F78] text-white"
-                          : "bg-[#F7FAFB] border border-[#D5E2E7] text-[#465860] hover:border-[#005F78] hover:text-[#005F78]"
+                          ? "border-[#005F78] text-[#005F78]"
+                          : "border-transparent text-[#465860] hover:text-[#005F78]"
                       }`}
                     >
                       {tab.label}

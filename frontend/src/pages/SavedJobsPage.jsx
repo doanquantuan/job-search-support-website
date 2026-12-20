@@ -169,33 +169,32 @@ export const SavedJobsPage = () => {
     <>
       <Toast toast={toast} onClose={() => setToast(null)} />
       <JobSeekerAccountLayout>
-        <SectionCard
-          title="Việc làm đã lưu"
-          subtitle={`${filteredList.length} vị trí đã đánh dấu để xem lại và ứng tuyển nhanh`}
-          size="md"
-          bodyClassName="p-0"
-          rightAction={
-            <div className="flex items-center gap-2">
-              <input
-                type="text"
-                value={keyword}
-                onChange={(e) => setKeyword(e.target.value)}
-                placeholder="Lọc theo vị trí, công ty..."
-                className="h-9 px-3 rounded-[4px] border border-[#D5E2E7] bg-white text-[13px] text-[#152329] placeholder:text-[#6A7C85] focus:outline-none focus:border-[#005F78] w-44 sm:w-56"
-              />
-              <Button
-                variant="secondary"
-                size="sm"
-                onClick={loadSavedJobs}
-                disabled={loading}
-                className="h-9"
-              >
-                <RefreshCw className={`w-3.5 h-3.5 ${loading ? "animate-spin" : ""}`} />
-                <span className="hidden sm:inline">Làm mới</span>
-              </Button>
-            </div>
-          }
-        >
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 className="text-lg font-semibold text-[#152329]">Việc làm đã lưu</h2>
+            <p className="mt-1 text-[13px] text-[#4F616A]">{`${filteredList.length} vị trí đã đánh dấu để xem lại và ứng tuyển nhanh`}</p>
+          </div>
+          <div className="flex items-center gap-2">
+            <input
+              type="text"
+              value={keyword}
+              onChange={(e) => setKeyword(e.target.value)}
+              placeholder="Lọc theo vị trí, công ty..."
+              className="h-9 px-3 rounded-[4px] border border-[#D5E2E7] bg-white text-[13px] text-[#152329] placeholder:text-[#6A7C85] focus:outline-none focus:border-[#005F78] w-44 sm:w-56"
+            />
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={loadSavedJobs}
+              disabled={loading}
+              className="h-9"
+            >
+              <RefreshCw className={`w-3.5 h-3.5 ${loading ? "animate-spin" : ""}`} />
+              <span className="hidden sm:inline">Làm mới</span>
+            </Button>
+          </div>
+        </div>
+        <SectionCard bodyClassName="p-0">
           {loading ? (
             <JobRowSkeleton count={4} />
           ) : filteredList.length === 0 ? (

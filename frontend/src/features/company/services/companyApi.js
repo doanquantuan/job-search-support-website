@@ -1,5 +1,4 @@
 import { apiClient } from '@/lib/apiClient';
-import { matchCompanyByIndustry } from '@/constants/categories';
 
 // Helper chuẩn hóa dữ liệu công ty từ backend API thật
 export const formatCompanyData = (raw) => {
@@ -65,60 +64,43 @@ export const formatCompanyData = (raw) => {
 };
 
 export const companyApi = {
-  // Lấy danh sách công ty từ backend API thật với tìm kiếm & phân trang
+  async getCompanyFilters(signal) {
+    const response = await apiClient.get('/companies/filters', { signal });
+    return response.data.data;
+  },
+
   async getCompanies({
     search = '',
     location = '',
     industry = [],
     size = [],
-    minRating = 0,
     sortBy = 'default',
-    filterTag = 'all',
     page = 1,
     limit = 6,
+    signal,
   } = {}) {
-    try {
-      const params = {
-        page,
-        limit,
-      };
-      if (search && search.trim()) params.search = search.trim();
-      if (location && location !== 'all') params.location = location;
-      if (industry && industry.length > 0) params.industry = industry[0];
-      if (size && size.length > 0) params.size = size[0];
-      if (sortBy && sortBy !== 'default') params.sortBy = sortBy;
+    const params = new URLSearchParams({ page, limit });
+    if (search.trim()) params.set('search', search.trim());
+    if (location && location !== 'all') params.set('location', location);
+    industry.forEach((value) => params.append('industries', value));
+    size.forEach((value) => params.append('sizes', value));
+    if (sortBy !== 'default') params.set('sortBy', sortBy);
+    if (sortBy === 'name' || sortBy === 'companyName') params.set('order', 'asc');
 
-      const response = await apiClient.get('/companies', { params });
-      const responseData = response.data?.data || response.data;
-      const rawList = Array.isArray(responseData) 
-        ? responseData 
-        : (responseData.companies || responseData.data || []);
-      const pagination = responseData.pagination || {
+    const response = await apiClient.get('/companies', { params, signal });
+    const responseData = response.data?.data || response.data;
+    const rawList = Array.isArray(responseData)
+      ? responseData
+      : (responseData.companies || responseData.data || []);
+    return {
+      data: rawList.map(formatCompanyData),
+      pagination: responseData.pagination || {
         total: rawList.length,
         page,
         limit,
         totalPages: Math.ceil(rawList.length / limit) || 1,
-      };
-
-      let formatted = rawList.map(formatCompanyData);
-
-      if (filterTag === 'featured') {
-        formatted = formatted.filter((c) => c.isFeatured);
-      } else if (filterTag && filterTag !== 'all') {
-        formatted = formatted.filter((c) => matchCompanyByIndustry(c, filterTag));
-      }
-
-      return {
-        data: formatted,
-        pagination,
-      };
-    } catch (err) {
-      console.error('Lỗi khi tải danh sách công ty từ API:', err.message);
-      return {
-        data: [],
-        pagination: { total: 0, page: 1, limit, totalPages: 1 },
-      };
-    }
+      },
+    };
   },
 
   // Lấy chi tiết 1 công ty theo ID từ backend API thật

@@ -1,5 +1,4 @@
-import React, { useState, useEffect, useCallback } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNotificationInbox } from "@/features/notification/hooks/useNotificationInbox";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   Bell,
@@ -19,14 +18,9 @@ import { AppHeader } from "@/components/common/AppHeader";
 import { AppFooter } from "@/components/common/AppFooter";
 import { ProfileSidebar } from "@/components/common/ProfileSidebar";
 import { SectionCard } from "@/components/common/SectionCard";
-import { useAuthStore } from "@/store/useAuthStore";
-import { useNotificationStore } from "@/store/useNotificationStore";
-import { toast } from "@/store/useToastStore";
-import notificationApi from "@/features/notification/services/notificationApi";
 import {
   formatRelativeTime,
   getNotificationVisualMeta,
-  resolveNotificationTargetUrl,
 } from "@/features/notification/utils/notificationHelpers";
 import {
   fadeInUp,
@@ -42,206 +36,11 @@ const FILTER_TABS = [
   { key: "SYSTEM", label: "Hệ thống" },
 ];
 
-const PAGE_LIMIT = 10;
-
 export const JobAlertsPage = () => {
-  const navigate = useNavigate();
-  const user = useAuthStore((state) => state.user);
-
-  const storeNotifications = useNotificationStore((state) => state.notifications);
-  const unreadCount = useNotificationStore((state) => state.unreadCount);
-  const isSocketConnected = useNotificationStore(
-    (state) => state.isSocketConnected
-  );
-  const lastRealtimeNotification = useNotificationStore(
-    (state) => state.lastRealtimeNotification
-  );
-  const storeMarkAsRead = useNotificationStore((state) => state.markAsRead);
-  const storeMarkAllAsRead = useNotificationStore(
-    (state) => state.markAllAsRead
-  );
-  const storeDeleteNotification = useNotificationStore(
-    (state) => state.deleteNotification
-  );
-  const fetchUnreadCount = useNotificationStore(
-    (state) => state.fetchUnreadCount
-  );
-
-  const [activeTab, setActiveTab] = useState("ALL");
-  const [page, setPage] = useState(1);
-  const [items, setItems] = useState(() => storeNotifications || []);
-  const [pagination, setPagination] = useState({
-    totalCount: storeNotifications?.length || 0,
-    totalPages: 1,
-    currentPage: 1,
-    limit: PAGE_LIMIT,
-  });
-  const [loading, setLoading] = useState(
-    !storeNotifications || storeNotifications.length === 0
-  );
-  const [refreshing, setRefreshing] = useState(false);
-  const [markingAll, setMarkingAll] = useState(false);
-
-  const loadNotifications = useCallback(
-    async ({ targetPage = page, tab = activeTab, silent = false } = {}) => {
-      if (!silent) setLoading(true);
-      else setRefreshing(true);
-
-      try {
-        const params = { page: targetPage, limit: PAGE_LIMIT };
-        if (tab === "UNREAD") {
-          params.isRead = false;
-        } else if (tab !== "ALL") {
-          params.type = tab;
-        }
-
-        const result = await notificationApi.getNotifications(params);
-        const fetchedItems = Array.isArray(result.items) ? result.items : [];
-        setItems(fetchedItems);
-        setPagination(
-          result.pagination || {
-            totalCount: fetchedItems.length,
-            totalPages: 1,
-            currentPage: targetPage,
-            limit: PAGE_LIMIT,
-          }
-        );
-
-        // Đồng bộ danh sách mới nhất về store chung nếu đang tải tab Tất cả ở trang 1
-        if (tab === "ALL" && targetPage === 1 && fetchedItems.length > 0) {
-          useNotificationStore.setState({ notifications: fetchedItems });
-        }
-      } catch (err) {
-        console.warn("[JobAlertsPage] Lỗi tải thông báo:", err);
-        const cached = useNotificationStore.getState().notifications;
-        if (cached && cached.length > 0) {
-          setItems(cached);
-          setPagination({
-            totalCount: cached.length,
-            totalPages: 1,
-            currentPage: 1,
-            limit: PAGE_LIMIT,
-          });
-        } else {
-          toast.error(
-            "Không thể tải thông báo",
-            err.response?.data?.message || "Vui lòng thử lại sau."
-          );
-        }
-      } finally {
-        setLoading(false);
-        setRefreshing(false);
-      }
-    },
-    [page, activeTab]
-  );
-
-  useEffect(() => {
-    loadNotifications({ targetPage: page, tab: activeTab });
-  }, [page, activeTab, loadNotifications]);
-
-  // Tự động chèn thông báo realtime mới vào đầu danh sách khi đang ở trang 1
-  useEffect(() => {
-    if (!lastRealtimeNotification) return;
-    const matchesTab =
-      activeTab === "ALL" ||
-      (activeTab === "UNREAD" && !lastRealtimeNotification.isRead) ||
-      activeTab === lastRealtimeNotification.type;
-
-    if (page === 1 && matchesTab) {
-      setItems((prev) => {
-        if (
-          prev.some(
-            (n) => n.notificationId === lastRealtimeNotification.notificationId
-          )
-        ) {
-          return prev;
-        }
-        return [lastRealtimeNotification, ...prev].slice(0, PAGE_LIMIT);
-      });
-      setPagination((prev) => ({
-        ...prev,
-        totalCount: prev.totalCount + 1,
-      }));
-    }
-  }, [lastRealtimeNotification, page, activeTab]);
-
-  const handleTabChange = (tabKey) => {
-    setActiveTab(tabKey);
-    setPage(1);
-  };
-
-  const handleRefresh = async () => {
-    await Promise.all([
-      loadNotifications({ targetPage: page, tab: activeTab, silent: true }),
-      fetchUnreadCount(),
-    ]);
-  };
-
-  const handleMarkAsRead = async (e, notif) => {
-    if (e) e.stopPropagation();
-    if (notif.isRead) return;
-
-    setItems((prev) => {
-      if (activeTab === "UNREAD") {
-        return prev.filter((item) => item.notificationId !== notif.notificationId);
-      }
-      return prev.map((item) =>
-        item.notificationId === notif.notificationId
-          ? { ...item, isRead: true }
-          : item
-      );
-    });
-
-    await storeMarkAsRead(notif.notificationId);
-  };
-
-  const handleMarkAllAsRead = async () => {
-    if (unreadCount === 0 || markingAll) return;
-    setMarkingAll(true);
-    try {
-      await storeMarkAllAsRead();
-      if (activeTab === "UNREAD") {
-        setItems([]);
-        setPagination((prev) => ({ ...prev, totalCount: 0, totalPages: 1 }));
-      } else {
-        setItems((prev) => prev.map((item) => ({ ...item, isRead: true })));
-      }
-      toast.success("Hoàn tất", "Đã đánh dấu tất cả thông báo là đã đọc.");
-    } catch {
-      toast.error("Có lỗi xảy ra", "Không thể đánh dấu tất cả thông báo.");
-    } finally {
-      setMarkingAll(false);
-    }
-  };
-
-  const handleDelete = async (e, notificationId) => {
-    e.stopPropagation();
-    setItems((prev) =>
-      prev.filter((item) => item.notificationId !== notificationId)
-    );
-    setPagination((prev) => ({
-      ...prev,
-      totalCount: Math.max(0, prev.totalCount - 1),
-    }));
-
-    try {
-      await storeDeleteNotification(notificationId);
-    } catch {
-      toast.error("Không thể xóa thông báo", "Vui lòng thử lại sau.");
-      loadNotifications({ targetPage: page, tab: activeTab, silent: true });
-    }
-  };
-
-  const handleOpenNotification = async (notif) => {
-    if (!notif.isRead) {
-      await handleMarkAsRead(null, notif);
-    }
-    const targetUrl = resolveNotificationTargetUrl(notif, user?.role);
-    if (targetUrl && targetUrl !== "/jobs/alerts") {
-      navigate(targetUrl);
-    }
-  };
+  const {
+    activeTab, page, setPage, items, pagination, loading, refreshing, markingAll, unreadCount, isSocketConnected,
+    handleTabChange, handleRefresh, handleMarkAsRead, handleMarkAllAsRead, handleDelete, handleOpenNotification,
+  } = useNotificationInbox({ path: "/jobs/alerts", cacheResults: true });
 
   return (
     <div className="min-h-screen flex flex-col bg-paper text-ink antialiased">
@@ -262,7 +61,7 @@ export const JobAlertsPage = () => {
               title="Thông báo việc làm & hồ sơ"
               subtitle="Cập nhật tiến trình xét duyệt hồ sơ ứng tuyển, lời mời phỏng vấn và gợi ý công việc mới nhất."
               size="md"
-              bodyClassName="p-4 flex flex-wrap items-center justify-between gap-3"
+              bodyClassName="hidden"
               rightAction={
                 <div className="flex items-center gap-2">
                   <button
@@ -287,7 +86,9 @@ export const JobAlertsPage = () => {
                   </button>
                 </div>
               }
-            >
+            />
+
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#D5E2E7] pb-2">
               <div className="flex items-center gap-2 flex-wrap">
                 {FILTER_TABS.map((tab) => {
                   const isActive = activeTab === tab.key;
@@ -295,20 +96,21 @@ export const JobAlertsPage = () => {
                     <button
                       key={tab.key}
                       type="button"
+                      aria-pressed={isActive}
                       onClick={() => handleTabChange(tab.key)}
-                      className={`h-8 px-3 rounded-[4px] text-[12px] font-semibold whitespace-nowrap transition-colors cursor-pointer ${
+                      className={`h-8 px-2.5 border-b-2 text-[12px] font-semibold whitespace-nowrap transition-colors cursor-pointer ${
                         isActive
-                          ? "bg-[#005F78] text-white"
-                          : "bg-[#F7FAFB] border border-[#D5E2E7] text-[#465860] hover:border-[#005F78] hover:text-[#005F78]"
+                          ? "border-[#005F78] text-[#005F78]"
+                          : "border-transparent text-[#465860] hover:text-[#005F78]"
                       }`}
                     >
                       {tab.label}
                       {tab.key === "UNREAD" && unreadCount > 0 && (
                         <span
-                          className={`ml-1.5 px-1.5 py-0.5 rounded-[4px] text-[12px] font-semibold tabular-nums ${
+                          className={`ml-1.5 text-[12px] tabular-nums ${
                             isActive
-                              ? "bg-white/20 text-white"
-                              : "bg-[#FEF5E7] text-[#9A5506]"
+                              ? "text-[#005F78]"
+                              : "text-[#9A5506]"
                           }`}
                         >
                           {unreadCount}
@@ -327,7 +129,7 @@ export const JobAlertsPage = () => {
                 />
                 <span>{isSocketConnected ? "Đang kết nối trực tuyến" : "Ngoại tuyến"}</span>
               </span>
-            </SectionCard>
+            </div>
 
             {/* Notification List Container */}
             <div className="bg-white rounded-[4px] border border-[#D5E2E7] overflow-hidden">

@@ -54,33 +54,32 @@ export const FollowingCompaniesPage = () => {
     <>
       <Toast toast={toast} onClose={() => setToast(null)} />
       <JobSeekerAccountLayout>
-        <SectionCard
-          title="Công ty đang theo dõi"
-          subtitle={`${filteredCompanies.length} doanh nghiệp bạn quan tâm`}
-          size="md"
-          bodyClassName="p-0"
-          rightAction={
-            <div className="flex items-center gap-2">
-              <input
-                type="text"
-                value={keyword}
-                onChange={(e) => setKeyword(e.target.value)}
-                placeholder="Lọc theo tên công ty, lĩnh vực..."
-                className="h-9 px-3 rounded-[4px] border border-[#D5E2E7] bg-white text-[13px] text-[#152329] placeholder:text-[#6A7C85] focus:outline-none focus:border-[#005F78] w-44 sm:w-56"
-              />
-              <Button
-                variant="secondary"
-                size="sm"
-                onClick={loadData}
-                disabled={followingLoading}
-                className="h-9"
-              >
-                <RefreshCw className={`w-3.5 h-3.5 ${followingLoading ? "animate-spin" : ""}`} />
-                <span className="hidden sm:inline">Làm mới</span>
-              </Button>
-            </div>
-          }
-        >
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 className="text-lg font-semibold text-[#152329]">Công ty đang theo dõi</h2>
+            <p className="mt-1 text-[13px] text-[#4F616A]">{`${filteredCompanies.length} doanh nghiệp bạn quan tâm`}</p>
+          </div>
+          <div className="flex items-center gap-2">
+            <input
+              type="text"
+              value={keyword}
+              onChange={(e) => setKeyword(e.target.value)}
+              placeholder="Lọc theo tên công ty, lĩnh vực..."
+              className="h-9 px-3 rounded-[4px] border border-[#D5E2E7] bg-white text-[13px] text-[#152329] placeholder:text-[#6A7C85] focus:outline-none focus:border-[#005F78] w-44 sm:w-56"
+            />
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={loadData}
+              disabled={followingLoading}
+              className="h-9"
+            >
+              <RefreshCw className={`w-3.5 h-3.5 ${followingLoading ? "animate-spin" : ""}`} />
+              <span className="hidden sm:inline">Làm mới</span>
+            </Button>
+          </div>
+        </div>
+        <SectionCard bodyClassName="p-0">
           {followingLoading ? (
             <div className="divide-y divide-[#E5E9F0]">
               {[1, 2, 3].map((i) => (

@@ -26,7 +26,6 @@ export const useCompanyStore = create((set, get) => ({
   itemsPerPage: 6,
   searchTerm: '',
   location: 'all',
-  activeTab: 'all',
   selectedIndustries: [],
   selectedSizes: [],
   sortBy: 'default',
@@ -46,13 +45,6 @@ export const useCompanyStore = create((set, get) => ({
   // ── Actions cập nhật bộ lọc ──
   setSearchTerm: (searchTerm) => set({ searchTerm, currentPage: 1 }),
   setLocation: (location) => set({ location, currentPage: 1 }),
-  setActiveTab: (activeTab) => {
-    let location = 'all';
-    if (activeTab === 'Hà Nội' || activeTab === 'TP. Hồ Chí Minh') {
-      location = activeTab;
-    }
-    set({ activeTab, location, currentPage: 1 });
-  },
   setSelectedIndustries: (selectedIndustries) => set({ selectedIndustries, currentPage: 1 }),
   setSelectedSizes: (selectedSizes) => set({ selectedSizes, currentPage: 1 }),
   setSortBy: (sortBy) => set({ sortBy, currentPage: 1 }),
@@ -67,19 +59,17 @@ export const useCompanyStore = create((set, get) => ({
   resetFilters: () => set({
     searchTerm: '',
     location: 'all',
-    activeTab: 'all',
-    selectedIndustries: [],
+      selectedIndustries: [],
     selectedSizes: [],
     sortBy: 'default',
     currentPage: 1,
   }),
 
   // ── Async Action: Lấy danh sách công ty ──
-  fetchCompanies: async () => {
+  fetchCompanies: async ({ signal } = {}) => {
     const {
       searchTerm,
       location,
-      activeTab,
       selectedIndustries,
       selectedSizes,
       sortBy,
@@ -90,24 +80,17 @@ export const useCompanyStore = create((set, get) => ({
     set({ loading: true, error: null });
 
     try {
-      let effectiveLocation = location;
-      let effectiveFilterTag = activeTab;
-
-      if (activeTab === 'Hà Nội' || activeTab === 'TP. Hồ Chí Minh') {
-        effectiveLocation = activeTab;
-        effectiveFilterTag = 'all';
-      }
-
       const result = await companyApi.getCompanies({
         search: searchTerm,
-        location: effectiveLocation,
+        location,
         industry: selectedIndustries,
         size: selectedSizes,
         sortBy,
-        filterTag: effectiveFilterTag,
         page: currentPage,
         limit: itemsPerPage,
+        signal,
       });
+      if (signal?.aborted) return;
 
       set({
         companies: result.data || [],
@@ -116,9 +99,13 @@ export const useCompanyStore = create((set, get) => ({
         loading: false,
       });
     } catch (err) {
+      if (signal?.aborted) return;
       console.error('Lỗi khi tải danh sách công ty:', err);
       set({
         error: err?.response?.data?.message || err.message || 'Lỗi khi tải danh sách công ty',
+        companies: [],
+        totalCount: 0,
+        totalPages: 1,
         loading: false,
       });
     }

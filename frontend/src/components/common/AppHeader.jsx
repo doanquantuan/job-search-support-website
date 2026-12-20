@@ -1,15 +1,9 @@
+import { HeaderAccountLinks } from "@/components/common/HeaderAccountLinks";
 import React, { useState, useRef, useEffect } from "react";
 import { useNavigate, useLocation, Link } from "react-router-dom";
 import {
   ChevronDown,
   LogOut,
-  User,
-  FileText,
-  Briefcase,
-  Bookmark,
-  Building2,
-  LayoutDashboard,
-  ShieldCheck,
 } from "lucide-react";
 import { useAuthStore } from "../../store/useAuthStore";
 import { getInitials } from "@/lib/utils";
@@ -189,87 +183,7 @@ export const AppHeader = () => {
                       </p>
                     </div>
 
-                    <div className="py-1">
-                      {isRecruiter ? (
-                        <>
-                          <Link
-                            to="/recruiter/dashboard"
-                            onClick={() => setUserMenuOpen(false)}
-                            className="flex items-center gap-2.5 px-3.5 py-2 text-[13px] text-[#465860] hover:bg-[#EFF6F8] hover:text-[#005F78] transition-colors"
-                          >
-                            <LayoutDashboard className="w-4 h-4 text-[#6A7C85]" />
-                            <span>Quản trị tuyển dụng</span>
-                          </Link>
-                          <Link
-                            to="/recruiter/company"
-                            onClick={() => setUserMenuOpen(false)}
-                            className="flex items-center gap-2.5 px-3.5 py-2 text-[13px] text-[#465860] hover:bg-[#EFF6F8] hover:text-[#005F78] transition-colors"
-                          >
-                            <Building2 className="w-4 h-4 text-[#6A7C85]" />
-                            <span>Thông tin công ty</span>
-                          </Link>
-                          <Link
-                            to="/recruiter/verification"
-                            onClick={() => setUserMenuOpen(false)}
-                            className="flex items-center gap-2.5 px-3.5 py-2 text-[13px] text-[#465860] hover:bg-[#EFF6F8] hover:text-[#005F78] transition-colors"
-                          >
-                            <ShieldCheck className="w-4 h-4 text-[#6A7C85]" />
-                            <span>Xác thực công ty</span>
-                          </Link>
-                          <Link
-                            to="/profile"
-                            onClick={() => setUserMenuOpen(false)}
-                            className="flex items-center gap-2.5 px-3.5 py-2 text-[13px] text-[#465860] hover:bg-[#EFF6F8] hover:text-[#005F78] transition-colors"
-                          >
-                            <User className="w-4 h-4 text-[#6A7C85]" />
-                            <span>Hồ sơ tài khoản</span>
-                          </Link>
-                        </>
-                      ) : (
-                        <>
-                          <Link
-                            to="/profile"
-                            onClick={() => setUserMenuOpen(false)}
-                            className="flex items-center gap-2.5 px-3.5 py-2 text-[13px] text-[#465860] hover:bg-[#EFF6F8] hover:text-[#005F78] transition-colors"
-                          >
-                            <User className="w-4 h-4 text-[#6A7C85]" />
-                            <span>Hồ sơ cá nhân</span>
-                          </Link>
-                          <Link
-                            to="/cvs"
-                            onClick={() => setUserMenuOpen(false)}
-                            className="flex items-center gap-2.5 px-3.5 py-2 text-[13px] text-[#465860] hover:bg-[#EFF6F8] hover:text-[#005F78] transition-colors"
-                          >
-                            <FileText className="w-4 h-4 text-[#6A7C85]" />
-                            <span>CV của tôi</span>
-                          </Link>
-                          <Link
-                            to="/my-applications"
-                            onClick={() => setUserMenuOpen(false)}
-                            className="flex items-center gap-2.5 px-3.5 py-2 text-[13px] text-[#465860] hover:bg-[#EFF6F8] hover:text-[#005F78] transition-colors"
-                          >
-                            <Briefcase className="w-4 h-4 text-[#6A7C85]" />
-                            <span>Việc làm đã ứng tuyển</span>
-                          </Link>
-                          <Link
-                            to="/saved"
-                            onClick={() => setUserMenuOpen(false)}
-                            className="flex items-center gap-2.5 px-3.5 py-2 text-[13px] text-[#465860] hover:bg-[#EFF6F8] hover:text-[#005F78] transition-colors"
-                          >
-                            <Bookmark className="w-4 h-4 text-[#6A7C85]" />
-                            <span>Việc làm đã lưu</span>
-                          </Link>
-                          <Link
-                            to="/companies/following"
-                            onClick={() => setUserMenuOpen(false)}
-                            className="flex items-center gap-2.5 px-3.5 py-2 text-[13px] text-[#465860] hover:bg-[#EFF6F8] hover:text-[#005F78] transition-colors"
-                          >
-                            <Building2 className="w-4 h-4 text-[#6A7C85]" />
-                            <span>Công ty đang theo dõi</span>
-                          </Link>
-                        </>
-                      )}
-                    </div>
+                    <HeaderAccountLinks isRecruiter={isRecruiter} onSelect={() => setUserMenuOpen(false)} />
 
                     <div className="border-t border-[#E5E9F0] pt-1">
                       <button
