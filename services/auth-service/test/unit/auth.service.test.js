@@ -1,4 +1,4 @@
-import { describe, test, expect, jest, beforeEach } from '@jest/globals';
+import { describe, test, expect, jest, beforeEach, afterEach } from '@jest/globals';
 
 // 1. Mock các modules bên ngoài & config trước khi dynamic import authService
 jest.unstable_mockModule('#shared/rabbitmq/publisher.js', () => ({
@@ -315,5 +315,57 @@ describe('AuthService - Unit Tests (Core Logic)', () => {
 
       expect(mockUserRepository.update).not.toHaveBeenCalled();
     });
+  });
+});
+
+describe('GitHub sign-in and existing accounts', () => {
+  const existing = { id: 'existing-user', email: 'candidate@example.com', fullName: 'Candidate', role: 'JOB_SEEKER', isVerified: true };
+  const githubProfile = { id: 42, login: 'candidate', name: 'Candidate', avatar_url: 'https://example.com/avatar.png' };
+
+  function mockGitHubEmails(emails) {
+    jest.spyOn(globalThis, 'fetch').mockImplementation(async (url) => ({
+      ok: true,
+      json: async () => url.endsWith('/emails') ? emails : githubProfile,
+    }));
+  }
+
+  beforeEach(() => {
+    jest.resetAllMocks();
+    mockTokenService.generateAccessTokens.mockReturnValue('app-access');
+    mockTokenService.generateRefreshToken.mockReturnValue('app-refresh');
+  });
+
+  afterEach(() => jest.restoreAllMocks());
+
+  test('links verified email to the existing user without replacing its history', async () => {
+    mockGitHubEmails([
+      { email: 'ignore@example.com', primary: true, verified: false },
+      { email: 'candidate@example.com', primary: false, verified: true },
+    ]);
+    mockUserRepository.findByEmail.mockResolvedValue(existing);
+    const result = await authService.oauthLogin({ provider: 'GITHUB', token: 'provider-token' });
+    expect(result.user.id).toBe(existing.id);
+    expect(mockOAuthRepository.linkOAuthAccount).toHaveBeenCalledWith({
+      userId: existing.id, provider: 'GITHUB', providerUserId: '42',
+    });
+    expect(mockOAuthRepository.createUserWithOAuth).not.toHaveBeenCalled();
+  });
+
+  test('rejects an unverified email from GitHub', async () => {
+    mockGitHubEmails([{ email: existing.email, primary: true, verified: false }]);
+    await expect(authService.oauthLogin({ provider: 'GITHUB', token: 'provider-token' }))
+      .rejects.toMatchObject({ statusCode: 400 });
+    expect(mockUserRepository.findByEmail).not.toHaveBeenCalled();
+  });
+
+  test.each([
+    ['wrong role', { role: 'RECRUITER' }],
+    ['unverified account', { isVerified: false }],
+  ])('does not link an existing account with %s', async (_reason, overrides) => {
+    mockGitHubEmails([{ email: existing.email, primary: true, verified: true }]);
+    mockUserRepository.findByEmail.mockResolvedValue({ ...existing, ...overrides });
+    await expect(authService.oauthLogin({ provider: 'GITHUB', token: 'provider-token' }))
+      .rejects.toMatchObject({ statusCode: 403 });
+    expect(mockOAuthRepository.linkOAuthAccount).not.toHaveBeenCalled();
   });
 });

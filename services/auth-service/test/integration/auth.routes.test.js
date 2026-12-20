@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { jest } from '@jest/globals';
 import request from 'supertest';
 
@@ -30,7 +31,20 @@ jest.unstable_mockModule('bullmq', () => ({
   },
 }));
 
+const githubAttempts = new Map();
+jest.unstable_mockModule('../../src/config/redis.js', () => ({
+  default: {
+    setex: jest.fn(async (key, _ttl, value) => { githubAttempts.set(key, value); }),
+    getdel: jest.fn(async (key) => {
+      const value = githubAttempts.get(key) ?? null;
+      githubAttempts.delete(key);
+      return value;
+    }),
+  },
+}));
+
 const mockAuthService = {
+  oauthLogin: jest.fn(),
   register: jest.fn(),
   login: jest.fn(),
   refreshAccessToken: jest.fn(),
@@ -275,3 +289,88 @@ describe('Auth Service - API Integration Tests', () => {
   });
 });
 
+
+describe('GitHub OAuth routes', () => {
+  const savedEnv = process.env;
+
+  beforeEach(() => {
+    process.env = {
+      ...savedEnv,
+      GITHUB_OAUTH_CLIENT_ID: 'test-client-id',
+      GITHUB_OAUTH_CLIENT_SECRET: 'test-client-secret',
+      GITHUB_OAUTH_CALLBACK_URL: 'http://localhost:3000/auth/github/callback',
+    };
+    githubAttempts.clear();
+    mockAuthService.oauthLogin.mockReset();
+  });
+
+  afterEach(() => {
+    process.env = savedEnv;
+    jest.restoreAllMocks();
+  });
+
+  test('exposes availability and disables GitHub without server credentials', async () => {
+    const enabled = await request(app).get('/api/v1/auth/oauth/providers').expect(200);
+    expect(enabled.body.data).toEqual({ github: true, githubOrigin: 'http://localhost:3000' });
+    delete process.env.GITHUB_OAUTH_CLIENT_SECRET;
+    const disabled = await request(app).get('/api/v1/auth/oauth/providers').expect(200);
+    expect(disabled.body.data).toEqual({ github: false, githubOrigin: null });
+    await request(app).post('/api/v1/auth/oauth/github/start').send({}).expect(503);
+  });
+
+  test('requires the configured callback origin and uses Secure state cookies on HTTPS', async () => {
+    process.env.GITHUB_OAUTH_CALLBACK_URL = 'https://jobloria.click/auth/github/callback';
+    const start = '/api/v1/auth/oauth/github/start';
+    await request(app).post(start).send({ origin: 'http://localhost:3000' }).expect(400);
+    expect(githubAttempts.size).toBe(0);
+    const started = await request(app).post(start).send({ origin: 'https://jobloria.click' }).expect(200);
+    expect(started.headers['set-cookie'][0]).toMatch(/; Secure(?:;|$)/);
+  });
+
+  test('exchanges a code once with PKCE, binds the browser and preserves the requested role', async () => {
+    const fetchToken = jest.spyOn(globalThis, 'fetch').mockResolvedValue({
+      ok: true,
+      json: async () => ({ access_token: 'simulated-provider-token' }),
+    });
+    mockAuthService.oauthLogin.mockResolvedValue({
+      user: { id: 'recruiter-id', role: 'RECRUITER' },
+      accessToken: 'app-access',
+      refreshToken: 'app-refresh',
+    });
+    const started = await request(app).post('/api/v1/auth/oauth/github/start').send({ role: 'RECRUITER' }).expect(200);
+    const authorization = new URL(started.body.data.authorizationUrl);
+    const state = authorization.searchParams.get('state');
+    const cookie = started.headers['set-cookie'][0].split(';')[0];
+    expect(started.headers['set-cookie'][0]).toMatch(/HttpOnly/i);
+    expect(authorization.origin).toBe('https://github.com');
+    expect(authorization.searchParams.get('scope')).toBe('read:user user:email');
+
+    const complete = '/api/v1/auth/oauth/github/complete';
+    const payload = { code: 'test-code', state, role: 'JOB_SEEKER' };
+    await request(app).post(complete).send(payload).expect(401);
+    expect(fetchToken).not.toHaveBeenCalled();
+
+    const other = await request(app).post('/api/v1/auth/oauth/github/start').send({ role: 'JOB_SEEKER' }).expect(200);
+    const otherCookie = other.headers['set-cookie'][0].split(';')[0];
+    expect(otherCookie.split('=')[0]).not.toBe(cookie.split('=')[0]);
+
+    const result = await request(app).post(complete).set('Cookie', cookie + '; ' + otherCookie).send(payload).expect(200);
+    expect(result.body.data).toEqual({ user: { id: 'recruiter-id', role: 'RECRUITER' }, accessToken: 'app-access' });
+    expect(result.headers['set-cookie']).toEqual(expect.arrayContaining([expect.stringContaining('refreshToken=app-refresh')]));
+    const tokenRequest = fetchToken.mock.calls[0][1].body;
+    expect(tokenRequest.get('redirect_uri')).toBe(authorization.searchParams.get('redirect_uri'));
+    expect(createHash('sha256').update(tokenRequest.get('code_verifier')).digest('base64url'))
+      .toBe(authorization.searchParams.get('code_challenge'));
+    expect(mockAuthService.oauthLogin).toHaveBeenCalledWith({
+      provider: 'GITHUB', token: 'simulated-provider-token', role: 'RECRUITER',
+    });
+
+    await request(app).post(complete).set('Cookie', cookie).send(payload).expect(401);
+    expect(fetchToken).toHaveBeenCalledTimes(1);
+  });
+
+  test.each(['GITHUB', 'FACEBOOK'])('rejects direct provider tokens for %s', async (provider) => {
+    await request(app).post('/api/v1/auth/oauth').send({ provider, token: 'token' }).expect(400);
+    expect(mockAuthService.oauthLogin).not.toHaveBeenCalled();
+  });
+});
