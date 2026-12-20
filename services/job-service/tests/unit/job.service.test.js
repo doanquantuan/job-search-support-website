@@ -2,6 +2,15 @@ import { jest } from '@jest/globals';
 
 // ─── 1. MOCK CÁC DEPENDENCIES ───────────────────────────────────────────────
 
+const mockOccupationUpsert = jest.fn();
+
+jest.unstable_mockModule('../../src/config/prisma.js', () => ({
+  default: {
+    occupation: { upsert: mockOccupationUpsert },
+    jobPost: { findMany: jest.fn().mockResolvedValue([]) },
+  },
+}));
+
 const mockJobPostRepository = {
   create: jest.fn(),
   findById: jest.fn(),
@@ -126,6 +135,7 @@ describe('JobPostService Unit Tests', () => {
         occupationId: 'it',
       };
 
+      mockOccupationUpsert.mockRejectedValueOnce(new Error('Database unavailable'));
       mockJobPostRepository.create.mockResolvedValue({ jobId, ...inputData, userId });
 
       await jobService.createJobPost(userId, inputData);

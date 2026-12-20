@@ -82,6 +82,8 @@ router.put(
   companyController.updateMyCompany
 );
 
+router.get('/filters', companyController.getCompanyFilters);
+
 // Lấy danh sách doanh nghiệp (công khai, hỗ trợ tìm kiếm, lọc và phân trang)
 router.get(
   '/',

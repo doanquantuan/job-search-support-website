@@ -1,4 +1,5 @@
 import { jest } from '@jest/globals';
+import { getCompaniesQuerySchema } from '../../src/validators/company.validator.js';
 
 const mockCompanyRepository = {
   findById: jest.fn(),
@@ -105,6 +106,49 @@ describe('CompanyService Unit Tests', () => {
   });
 
   describe('getCompanies', () => {
+    it('combines every selected industry and size before paginating and sorts names ascending when requested', async () => {
+      mockCompanyRepository.findAndCountAll.mockResolvedValue({ companies: [], total: 5 });
+      const query = getCompaniesQuerySchema.parse({
+        industries: ['Công nghệ thông tin', 'Fintech & Tài chính'],
+        sizes: ['SIZE_201_500', 'SIZE_501_1000'],
+        location: 'Hà Nội',
+        sortBy: 'name',
+        order: 'asc',
+        page: '2',
+        limit: '2',
+      });
+
+      const result = await companyService.getCompanies(query);
+
+      expect(mockCompanyRepository.findAndCountAll).toHaveBeenCalledWith({
+        where: {
+          verificationStatus: 'APPROVED',
+          province: { contains: 'Hà Nội', mode: 'insensitive' },
+          industry: { in: ['Công nghệ thông tin', 'Fintech & Tài chính'], mode: 'insensitive' },
+          companySize: { in: ['SIZE_201_500', 'SIZE_501_1000'] },
+        },
+        skip: 2,
+        take: 2,
+        orderBy: [{ companyName: 'asc' }, { companyId: 'asc' }],
+      });
+      expect(result.pagination).toEqual({ total: 5, page: 2, limit: 2, totalPages: 3 });
+    });
+
+    it('accepts single query values and keeps the existing singular industry filter compatible', async () => {
+      mockCompanyRepository.findAndCountAll.mockResolvedValue({ companies: [], total: 0 });
+      const query = getCompaniesQuerySchema.parse({ industry: 'Fintech', sizes: 'SIZE_501_1000' });
+
+      await companyService.getCompanies(query);
+
+      expect(mockCompanyRepository.findAndCountAll).toHaveBeenCalledWith(expect.objectContaining({
+        where: {
+          verificationStatus: 'APPROVED',
+          industry: { contains: 'Fintech', mode: 'insensitive' },
+          companySize: { in: ['SIZE_501_1000'] },
+        },
+      }));
+    });
+
     it('should return paginated company list', async () => {
       const mockCompanies = [
         {

@@ -271,6 +271,10 @@ class CompanyService {
     return this._formatCompanyResponse(company);
   }
 
+  async getCompanyFilters() {
+    return companyRepository.findPublicFilterOptions();
+  }
+
   // Lấy danh sách công ty hỗ trợ tìm kiếm, lọc và phân trang
   async getCompanies({
     page = 1,
@@ -279,7 +283,9 @@ class CompanyService {
     province,
     location,
     industry,
+    industries,
     size,
+    sizes,
     companySize,
     verificationStatus,
     sortBy = 'default',
@@ -316,13 +322,17 @@ class CompanyService {
     }
 
     // Lọc theo ngành nghề
-    if (industry && industry.trim()) {
+    if (industries?.length) {
+      where.industry = { in: industries, mode: 'insensitive' };
+    } else if (industry && industry.trim()) {
       where.industry = { contains: industry.trim(), mode: 'insensitive' };
     }
 
     // Lọc theo quy mô
     const effectiveSize = size || companySize;
-    if (effectiveSize) {
+    if (sizes?.length) {
+      where.companySize = { in: sizes };
+    } else if (effectiveSize) {
       where.companySize = effectiveSize;
     }
 
@@ -340,7 +350,7 @@ class CompanyService {
       where,
       skip,
       take: limitNum,
-      orderBy,
+      orderBy: [orderBy, { companyId: 'asc' }],
     });
 
     const totalPages = Math.ceil(total / limitNum) || 1;

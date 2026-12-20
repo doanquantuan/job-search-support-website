@@ -39,7 +39,7 @@ class JobRequestConsumer {
 
   async handleJobRequest(event, message) {
     const payload = event?.data && typeof event.data === 'object' ? event.data : event;
-    const { correlationId, replyTo, jobId, userId, timeRange } = payload || {};
+    const { correlationId, replyTo, jobId, userId, timeRange, jobIds } = payload || {};
     const routingKey = message?.fields?.routingKey;
 
     if (!correlationId || !replyTo) {
@@ -55,7 +55,7 @@ class JobRequestConsumer {
     };
 
     try {
-      if (routingKey === 'job.get_by_id' || jobId) {
+      if (routingKey === 'job.get_by_id' || (!routingKey && jobId)) {
         const job = await prisma.jobPost.findUnique({
           where: { jobId },
           select: {
@@ -85,6 +85,7 @@ class JobRequestConsumer {
       } else if (routingKey === 'job.get_views_analytics' || (userId && routingKey?.includes('analytics'))) {
         const viewsData = await jobViewHistoryService.getRecruiterViewsAnalytics(userId, {
           timeRange: timeRange || '7d',
+          scopedJobIds: jobIds,
         });
         responsePayload.data = viewsData;
       } else {
