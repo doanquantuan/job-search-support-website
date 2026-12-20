@@ -36,6 +36,10 @@ const createServiceProxy = (targetUrl, serviceName, pathFilter, extraOptions = {
 };
 
 export const setupProxies = (app) => {
+  app.use(/^\/api\/v1\/(?:job-seekers|applications)\/internal(?=\/|$)/i, (_req, res) => {
+    res.status(404).json({ status: 'fail', message: 'Không tìm thấy API' });
+  });
+
   // 1. Auth Service (/api/v1/auth/**)
   app.use(
     createServiceProxy(config.services.auth, 'Auth Service', '/api/v1/auth')

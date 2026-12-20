@@ -40,13 +40,6 @@ export const authenticate = (req, res, next) => {
 
     next();
   } catch (error) {
-    console.error(' [Auth Middleware Error Details]:', {
-      name: error.name,
-      message: error.message,
-      secretUsed: process.env.JWT_ACCESS_SECRET,
-      tokenReceived: req.headers.authorization?.slice(0, 30) + '...',
-    });
-
     if (error.name === 'JsonWebTokenError' || error.name === 'TokenExpiredError') {
       return next(new UnauthorizedError(`Token không hợp lệ hoặc đã hết hạn: ${error.message}`));
     }
