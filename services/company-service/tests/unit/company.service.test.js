@@ -11,6 +11,7 @@ const mockCompanyRepository = {
   findAdminList: jest.fn(),
   getVerificationStats: jest.fn(),
   suggestPublicCompanies: jest.fn(),
+  updateVerificationStatus: jest.fn(),
   create: jest.fn(),
   update: jest.fn(),
   updateCompany: jest.fn(),
@@ -29,12 +30,18 @@ const mockFileService = {
   cleanupTempFile: jest.fn(),
 };
 
+const mockPublish = jest.fn();
+
 jest.unstable_mockModule('../../src/repositories/company.repository.js', () => ({
   default: mockCompanyRepository,
 }));
 
 jest.unstable_mockModule('../../src/services/file.service.js', () => ({
   default: mockFileService,
+}));
+
+jest.unstable_mockModule('#shared/rabbitmq/publisher.js', () => ({
+  publish: mockPublish,
 }));
 
 const { default: companyService } = await import('../../src/services/company.service.js');
@@ -106,6 +113,28 @@ describe('CompanyService Unit Tests', () => {
         role: 'ADMIN',
       });
       expect(result.companyName).toBe('Pending Corp');
+    });
+
+    it('should allow owning recruiter but reject other recruiters for non-APPROVED company', async () => {
+      mockCompanyRepository.findById.mockResolvedValue({
+        companyId,
+        recruiterId,
+        companyName: 'Pending Corp',
+        verificationStatus: 'PENDING',
+      });
+
+      const ownerRes = await companyService.getPublicCompanyProfile(companyId, {
+        userId: recruiterId,
+        role: 'RECRUITER',
+      });
+      expect(ownerRes.companyName).toBe('Pending Corp');
+
+      await expect(
+        companyService.getPublicCompanyProfile(companyId, {
+          userId: 'other-recruiter',
+          role: 'RECRUITER',
+        })
+      ).rejects.toThrow('Không tìm thấy thông tin doanh nghiệp');
     });
 
     it('should throw NotFoundError if company does not exist', async () => {
@@ -227,6 +256,60 @@ describe('CompanyService Unit Tests', () => {
 
       expect(result.stats).toMatchObject({ ALL: 3, PENDING: 1, APPROVED: 2 });
       expect(result.data[0]).toMatchObject({ taxCode: '0101234567', email: 'hr@pending.vn' });
+    });
+  });
+
+  describe('verifyCompanyByAdmin', () => {
+    const prevNodeEnv = process.env.NODE_ENV;
+
+    afterEach(() => {
+      process.env.NODE_ENV = prevNodeEnv;
+    });
+
+    it('từ chối trạng thái không hợp lệ hoặc REJECTED thiếu lý do', async () => {
+      await expect(
+        companyService.verifyCompanyByAdmin(companyId, 'admin-1', { status: 'UNKNOWN' })
+      ).rejects.toThrow('Trạng thái xác thực không hợp lệ');
+
+      await expect(
+        companyService.verifyCompanyByAdmin(companyId, 'admin-1', { status: 'REJECTED' })
+      ).rejects.toThrow('nêu rõ lý do');
+    });
+
+    it('phát RabbitMQ event khi duyệt và bỏ qua lỗi broker nếu publish thất bại', async () => {
+      process.env.NODE_ENV = 'development';
+      mockCompanyRepository.findById.mockResolvedValue({
+        companyId,
+        recruiterId,
+        companyName: 'Tech Corp',
+        verificationStatus: 'PENDING',
+      });
+      mockCompanyRepository.updateVerificationStatus.mockResolvedValue({
+        companyId,
+        companyName: 'Tech Corp',
+        verificationStatus: 'APPROVED',
+      });
+      mockPublish.mockRejectedValueOnce(new Error('RabbitMQ down'));
+      const warnSpy = jest.spyOn(console, 'warn').mockImplementation(() => {});
+
+      const res = await companyService.verifyCompanyByAdmin(companyId, 'admin-1', {
+        status: 'APPROVED',
+        adminNote: 'Hợp lệ',
+      });
+
+      expect(mockPublish).toHaveBeenCalledWith(
+        expect.objectContaining({
+          routingKey: 'company.verification.status_changed',
+          data: expect.objectContaining({
+            recipientId: recruiterId,
+            companyId,
+            verificationStatus: 'APPROVED',
+          }),
+        })
+      );
+      expect(warnSpy).toHaveBeenCalled();
+      expect(res.company.verificationStatus).toBe('APPROVED');
+      warnSpy.mockRestore();
     });
   });
 
