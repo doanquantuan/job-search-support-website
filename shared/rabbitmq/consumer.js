@@ -82,19 +82,28 @@ export async function consume(options) {
       } catch (error) {
         console.error(`[RabbitMQ] Consumer xử lý message trên queue ${queue} thất bại:`, error.message);
 
-        // Kiểm tra số lần retry từ x-death header của RabbitMQ
+        const isNonRetryable = error instanceof SyntaxError || error?.nonRetryable === true;
         const xDeath = message.properties.headers?.['x-death'];
         const deathCount = (xDeath && xDeath[0] && xDeath[0].count) ? xDeath[0].count : 0;
         const manualRetryCount = message.properties.headers?.['x-retry-count'] || 0;
-
         const currentRetryCount = Math.max(deathCount, manualRetryCount);
 
-        if (currentRetryCount < maxRetryCount) {
+        if (!isNonRetryable && currentRetryCount < maxRetryCount) {
           console.warn(`[RabbitMQ] Requeue message để thử lại (lần ${currentRetryCount + 1}/${maxRetryCount})...`);
-          // Requeue tạm thời để thử lại
-          activeChannel.nack(message, false, true);
+          // Ack message cũ và publish lại chính queue đó với x-retry-count + giữ nguyên routing key gốc
+          activeChannel.sendToQueue(queue, message.content, {
+            persistent: true,
+            contentType: message.properties.contentType || 'application/json',
+            headers: {
+              ...(message.properties.headers || {}),
+              'x-retry-count': currentRetryCount + 1,
+              'x-original-routing-key':
+                message.properties.headers?.['x-original-routing-key'] || message.fields?.routingKey,
+            },
+          });
+          activeChannel.ack(message);
         } else {
-          console.error(`[RabbitMQ] Đã thử lại quá ${maxRetryCount} lần. Đẩy message vào DLQ: ${dlq}`);
+          console.error(`[RabbitMQ] Đẩy message vào DLQ: ${dlq}`);
           // nack với requeue = false sẽ tự động chuyển message sang Dead Letter Exchange (DLX)
           activeChannel.nack(message, false, false);
         }

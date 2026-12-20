@@ -18,6 +18,9 @@ export function initSocketServer(httpServer) {
   io.on('connection', (socket) => {
     const userRoom = `user:${socket.userId}`;
     socket.join(userRoom);
+    if (socket.userRole === 'ADMIN') {
+      socket.join('admin:room');
+    }
 
     if (process.env.NODE_ENV !== 'test') {
       console.log(`[Socket.IO] Client đã kết nối: ${socket.id} - Đã tham gia room: ${userRoom}`);

@@ -2,6 +2,8 @@ import notificationRepository from '../repositories/notification.repository.js';
 import Notification from '../domain/entities/Notification.js';
 import { NotFoundError, ForbiddenError, BadRequestError } from '../utils/errors.util.js';
 
+const ADMIN_GROUP_UUID = '00000000-0000-0000-0000-000000000000';
+
 let socketIOInstance = null;
 
 class NotificationService {
@@ -137,9 +139,11 @@ class NotificationService {
       throw new BadRequestError('Sự kiện thiếu mã người nhận (recipientId)');
     }
 
+    const dbUserId = recipientId === 'ADMIN_GROUP' ? ADMIN_GROUP_UUID : recipientId;
+
     // Kiểm tra Idempotency
     if (eventId) {
-      const existing = await notificationRepository.findByEventAndUser(eventId, recipientId);
+      const existing = await notificationRepository.findByEventAndUser(eventId, dbUserId);
       if (existing) {
         return { duplicate: true, notification: new Notification(existing).toDTO() };
       }
@@ -308,16 +312,28 @@ class NotificationService {
         break;
     }
 
-    // Lưu vào Database
-    const created = await notificationRepository.create({
-      userId: recipientId,
-      title,
-      content,
-      type,
-      targetUrl,
-      metadata: data,
-      eventId,
-    });
+    // Lưu vào Database (chống race condition khi 2 message trùng eventId+userId đến đồng thời)
+    let created;
+    try {
+      created = await notificationRepository.create({
+        userId: dbUserId,
+        title,
+        content,
+        type,
+        targetUrl,
+        metadata: data,
+        eventId,
+      });
+    } catch (error) {
+      if (error?.code === 'P2002' && eventId) {
+        const existing = await notificationRepository.findByEventAndUser(eventId, dbUserId);
+        return {
+          duplicate: true,
+          notification: existing ? new Notification(existing).toDTO() : null,
+        };
+      }
+      throw error;
+    }
 
     const dto = new Notification(created).toDTO();
 
