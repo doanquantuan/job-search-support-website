@@ -1,33 +1,18 @@
 import { describe, test, expect, jest, beforeAll, afterAll, beforeEach } from '@jest/globals';
 import request from 'supertest';
-import jwt from 'jsonwebtoken';
+import {
+  TEST_IDS,
+  signTestToken,
+  createTestTokens,
+  mockRedisAndBullMQ,
+  createSavedJobServiceMock,
+  createJobReportServiceMock,
+} from '../helpers/testMocks.js';
 
-const JWT_SECRET = process.env.JWT_ACCESS_SECRET || 'dev_jwt_access_secret_key_123456789';
-process.env.JWT_ACCESS_SECRET = JWT_SECRET;
+const { USER_ID, RECRUITER_ID, JOB_ID, REPORT_ID } = TEST_IDS;
+const { seekerToken, recruiterToken, adminToken } = createTestTokens();
 
-const USER_ID = 'a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d';
-const RECRUITER_ID = '99999999-9999-4999-8999-999999999991';
-const ADMIN_ID = '99999999-9999-4999-8999-999999999999';
-const JOB_ID = '11111111-1111-4111-8111-111111111111';
-const REPORT_ID = '22222222-2222-4222-8222-222222222222';
-
-const seekerToken = jwt.sign({ id: USER_ID, userId: USER_ID, role: 'JOB_SEEKER' }, JWT_SECRET);
-const recruiterToken = jwt.sign({ id: RECRUITER_ID, userId: RECRUITER_ID, role: 'RECRUITER' }, JWT_SECRET);
-const adminToken = jwt.sign({ id: ADMIN_ID, userId: ADMIN_ID, role: 'ADMIN' }, JWT_SECRET);
-
-class MockRedis {
-  on() {}
-  get() {}
-  set() {}
-  del() {}
-  quit() {}
-}
-
-jest.unstable_mockModule('ioredis', () => ({ Redis: MockRedis, default: MockRedis }));
-jest.unstable_mockModule('bullmq', () => ({
-  Queue: class { add() {} close() {} },
-  Worker: class { on() {} close() {} },
-}));
+mockRedisAndBullMQ(jest);
 
 const mockJobPostService = {
   getJobPosts: jest.fn(),
@@ -45,23 +30,8 @@ const mockJobPostService = {
   getSingleCompanyJobCountInternal: jest.fn(),
 };
 
-const mockSavedJobService = {
-  saveJob: jest.fn(),
-  unsaveJob: jest.fn(),
-  getSavedJobs: jest.fn(),
-  checkIsJobSaved: jest.fn(),
-  checkBatchSaved: jest.fn(),
-  getSavedCountByJob: jest.fn(),
-};
-
-const mockJobReportService = {
-  createReport: jest.fn(),
-  getReports: jest.fn(),
-  getMyReports: jest.fn(),
-  getReportById: jest.fn(),
-  updateReportStatus: jest.fn(),
-  deleteReport: jest.fn(),
-};
+const mockSavedJobService = createSavedJobServiceMock(jest);
+const mockJobReportService = createJobReportServiceMock(jest);
 
 const mockOccupationService = {
   getAllOccupations: jest.fn(),
@@ -252,5 +222,172 @@ describe('Job Service - API Tests', () => {
     const res = await request(app).get('/api/v1/occupations');
     expect(res.status).toBe(200);
     expect(res.body.data).toHaveLength(1);
+  });
+
+  test('API-JOB-12: GET /api/v1/jobs và /autocomplete trả về 200, /search trả về 400 nếu query không hợp lệ', async () => {
+    mockJobPostService.getJobPosts.mockResolvedValue({
+      jobs: [{ jobId: JOB_ID, title: 'Backend Developer' }],
+      pagination: { page: 1, limit: 10, total: 1, totalPages: 1 },
+    });
+    const listRes = await request(app).get('/api/v1/jobs?page=1&limit=10');
+    expect(listRes.status).toBe(200);
+    expect(mockJobPostService.getJobPosts).toHaveBeenCalledTimes(1);
+
+    mockJobPostService.autocompleteJobs.mockResolvedValue([{ text: 'Backend Developer', type: 'job_title' }]);
+    const autoRes = await request(app).get('/api/v1/jobs/autocomplete?q=back');
+    expect(autoRes.status).toBe(200);
+    expect(autoRes.body.data).toHaveLength(1);
+
+    const invalidSearch = await request(app).get('/api/v1/jobs/search?minSalary=50000000&maxSalary=10000000');
+    expect(invalidSearch.status).toBe(400);
+  });
+
+  test('API-JOB-13: PATCH /api/v1/jobs/:jobId kiểm tra auth, role và cập nhật tin thành công', async () => {
+    const noAuth = await request(app).patch(`/api/v1/jobs/${JOB_ID}`).send({ title: 'Updated' });
+    expect(noAuth.status).toBe(401);
+
+    const forbidden = await request(app)
+      .patch(`/api/v1/jobs/${JOB_ID}`)
+      .set('Authorization', `Bearer ${seekerToken}`)
+      .send({ title: 'Updated' });
+    expect(forbidden.status).toBe(403);
+
+    mockJobPostService.updateJobPost.mockResolvedValue({ jobId: JOB_ID, title: 'Senior Backend Engineer' });
+    const okRes = await request(app)
+      .patch(`/api/v1/jobs/${JOB_ID}`)
+      .set('Authorization', `Bearer ${recruiterToken}`)
+      .send({ title: 'Senior Backend Engineer' });
+    expect(okRes.status).toBe(200);
+    expect(okRes.body.data.title).toBe('Senior Backend Engineer');
+    expect(mockJobPostService.updateJobPost).toHaveBeenCalledTimes(1);
+  });
+
+  test('API-JOB-14: GET /api/v1/jobs/my-jobs và /my-jobs/metrics chỉ cho phép RECRUITER', async () => {
+    const forbidden = await request(app)
+      .get('/api/v1/jobs/my-jobs')
+      .set('Authorization', `Bearer ${seekerToken}`);
+    expect(forbidden.status).toBe(403);
+
+    mockJobPostService.getMyJobs.mockResolvedValue({ jobs: [], pagination: { total: 0 } });
+    const myJobsRes = await request(app)
+      .get('/api/v1/jobs/my-jobs')
+      .set('Authorization', `Bearer ${recruiterToken}`);
+    expect(myJobsRes.status).toBe(200);
+
+    mockJobPostService.getRecruiterJobMetrics.mockResolvedValue({ totalJobs: 3, publishedJobs: 2 });
+    const metricsRes = await request(app)
+      .get('/api/v1/jobs/my-jobs/metrics')
+      .set('Authorization', `Bearer ${recruiterToken}`);
+    expect(metricsRes.status).toBe(200);
+    expect(metricsRes.body.data.totalJobs).toBe(3);
+  });
+
+  test('API-JOB-15: ADMIN được phép xóa job (DELETE /api/v1/jobs/:jobId)', async () => {
+    mockJobPostService.deleteJobPost.mockResolvedValue(true);
+    const res = await request(app)
+      .delete(`/api/v1/jobs/${JOB_ID}`)
+      .set('Authorization', `Bearer ${adminToken}`);
+    expect(res.status).toBe(200);
+    expect(mockJobPostService.deleteJobPost).toHaveBeenCalledTimes(1);
+  });
+
+  test('API-JOB-16: Saved Jobs hỗ trợ lấy danh sách, kiểm tra đơn lẻ và kiểm tra hàng loạt', async () => {
+    mockSavedJobService.getSavedJobs.mockResolvedValue({ data: [{ jobId: JOB_ID }], pagination: { total: 1 } });
+    const listRes = await request(app)
+      .get('/api/v1/saved-jobs')
+      .set('Authorization', `Bearer ${seekerToken}`);
+    expect(listRes.status).toBe(200);
+
+    mockSavedJobService.checkIsJobSaved.mockResolvedValue({ isSaved: true });
+    const checkRes = await request(app)
+      .get(`/api/v1/saved-jobs/check/${JOB_ID}`)
+      .set('Authorization', `Bearer ${seekerToken}`);
+    expect(checkRes.status).toBe(200);
+    expect(checkRes.body.data.isSaved).toBe(true);
+
+    mockSavedJobService.checkBatchSaved.mockResolvedValue({ [JOB_ID]: true });
+    const batchRes = await request(app)
+      .post('/api/v1/saved-jobs/check-batch')
+      .set('Authorization', `Bearer ${seekerToken}`)
+      .send({ jobIds: [JOB_ID] });
+    expect(batchRes.status).toBe(200);
+    expect(batchRes.body.data[JOB_ID]).toBe(true);
+  });
+
+  test('API-JOB-17: Job Reports hỗ trợ my-reports (JOB_SEEKER) và getById, REJECTED, delete (ADMIN)', async () => {
+    mockJobReportService.getMyReports.mockResolvedValue({ data: [{ reportId: REPORT_ID }], pagination: { total: 1 } });
+    const myReportsRes = await request(app)
+      .get('/api/v1/job-reports/my-reports')
+      .set('Authorization', `Bearer ${seekerToken}`);
+    expect(myReportsRes.status).toBe(200);
+
+    mockJobReportService.getReportById.mockResolvedValue({ reportId: REPORT_ID, jobId: JOB_ID });
+    const detailRes = await request(app)
+      .get(`/api/v1/job-reports/${REPORT_ID}`)
+      .set('Authorization', `Bearer ${adminToken}`);
+    expect(detailRes.status).toBe(200);
+
+    mockJobReportService.updateReportStatus.mockResolvedValue({ reportId: REPORT_ID, status: 'REJECTED' });
+    const rejectRes = await request(app)
+      .patch(`/api/v1/job-reports/${REPORT_ID}/status`)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ status: 'REJECTED', adminNote: 'Không đủ căn cứ' });
+    expect(rejectRes.status).toBe(200);
+    expect(rejectRes.body.data.status).toBe('REJECTED');
+
+    mockJobReportService.deleteReport.mockResolvedValue({ reportId: REPORT_ID });
+    const deleteRes = await request(app)
+      .delete(`/api/v1/job-reports/${REPORT_ID}`)
+      .set('Authorization', `Bearer ${adminToken}`);
+    expect(deleteRes.status).toBe(200);
+  });
+
+  test('API-JOB-18: Error Guessing - từ chối JWT hết hạn, sai chữ ký hoặc sai định dạng (401)', async () => {
+    const expiredToken = signTestToken(RECRUITER_ID, 'RECRUITER', { expiresIn: -10 });
+    const wrongSecretToken = signTestToken(RECRUITER_ID, 'RECRUITER', undefined, 'wrong_secret_key');
+
+    const expiredRes = await request(app)
+      .get('/api/v1/jobs/my-jobs')
+      .set('Authorization', `Bearer ${expiredToken}`);
+    expect(expiredRes.status).toBe(401);
+
+    const wrongSigRes = await request(app)
+      .get('/api/v1/jobs/my-jobs')
+      .set('Authorization', `Bearer ${wrongSecretToken}`);
+    expect(wrongSigRes.status).toBe(401);
+
+    const malformedRes = await request(app)
+      .get('/api/v1/jobs/my-jobs')
+      .set('Authorization', 'Bearer malformed.jwt.token');
+    expect(malformedRes.status).toBe(401);
+  });
+
+  test('API-JOB-19: BVA & Error Guessing - check-batch chặn mảng rỗng/vượt 100 và report lọc XSS trước khi vào service', async () => {
+    const emptyBatch = await request(app)
+      .post('/api/v1/saved-jobs/check-batch')
+      .set('Authorization', `Bearer ${seekerToken}`)
+      .send({ jobIds: [] });
+    expect(emptyBatch.status).toBe(400);
+
+    const overLimitBatch = await request(app)
+      .post('/api/v1/saved-jobs/check-batch')
+      .set('Authorization', `Bearer ${seekerToken}`)
+      .send({ jobIds: Array.from({ length: 101 }, () => JOB_ID) });
+    expect(overLimitBatch.status).toBe(400);
+
+    mockJobReportService.createReport.mockResolvedValue({ report: { reportId: REPORT_ID } });
+    const xssRes = await request(app)
+      .post('/api/v1/job-reports')
+      .set('Authorization', `Bearer ${seekerToken}`)
+      .send({
+        jobId: JOB_ID,
+        reason: 'FRAUD',
+        description: '<script>alert("xss")</script>Thu phí phỏng vấn',
+      });
+
+    expect(xssRes.status).toBe(201);
+    const passedPayload = mockJobReportService.createReport.mock.calls[0][1];
+    expect(passedPayload.description).not.toContain('<script>');
+    expect(passedPayload.description).toContain('&lt;script&gt;');
   });
 });

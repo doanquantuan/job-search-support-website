@@ -30,14 +30,20 @@ describe('RateLimiter - Unit Tests', () => {
     expect(res).toEqual({ allowed: true, count: 0, ttl: 0 });
   });
 
-  test('dùng Redis khi trạng thái ready và đặt expire ở lần gọi đầu tiên', async () => {
-    mockRedis.incr.mockResolvedValueOnce(1).mockResolvedValueOnce(6);
+  test('dùng Redis khi trạng thái ready và kiểm tra sát biên 5 (cho phép) vs 6 (chặn)', async () => {
+    mockRedis.incr
+      .mockResolvedValueOnce(1)
+      .mockResolvedValueOnce(5)
+      .mockResolvedValueOnce(6);
     mockRedis.expire.mockResolvedValue(1);
     mockRedis.ttl.mockResolvedValue(120);
 
     const first = await rateLimiter.checkRateLimit('rate:report', 'u1', 5, 3600);
     expect(first).toEqual({ allowed: true, count: 1, ttl: 120 });
     expect(mockRedis.expire).toHaveBeenCalledWith('rate:report:u1', 3600);
+
+    const atLimit = await rateLimiter.checkRateLimit('rate:report', 'u1', 5, 3600);
+    expect(atLimit).toEqual({ allowed: true, count: 5, ttl: 120 });
 
     const exceeded = await rateLimiter.checkRateLimit('rate:report', 'u1', 5, 3600);
     expect(exceeded).toEqual({ allowed: false, count: 6, ttl: 120 });

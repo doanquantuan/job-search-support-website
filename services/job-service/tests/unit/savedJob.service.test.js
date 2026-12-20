@@ -1,13 +1,7 @@
 import { describe, test, expect, jest, beforeAll, beforeEach } from '@jest/globals';
+import { createSavedJobRepoMock } from '../helpers/testMocks.js';
 
-const mockSavedJobRepository = {
-  findByUserAndJob: jest.fn(),
-  create: jest.fn(),
-  delete: jest.fn(),
-  findByUserId: jest.fn(),
-  findSavedJobIdsByUser: jest.fn(),
-  countByJobId: jest.fn(),
-};
+const mockSavedJobRepository = createSavedJobRepoMock(jest);
 
 const mockJobPostRepository = {
   findById: jest.fn(),

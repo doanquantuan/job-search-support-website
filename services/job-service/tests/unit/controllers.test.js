@@ -1,22 +1,8 @@
 import { describe, test, expect, jest, beforeAll, beforeEach } from '@jest/globals';
+import { createSavedJobServiceMock, createJobReportServiceMock } from '../helpers/testMocks.js';
 
-const mockSavedJobService = {
-  saveJob: jest.fn(),
-  unsaveJob: jest.fn(),
-  getSavedJobs: jest.fn(),
-  checkIsJobSaved: jest.fn(),
-  checkBatchSaved: jest.fn(),
-  getSavedCountByJob: jest.fn(),
-};
-
-const mockJobReportService = {
-  createReport: jest.fn(),
-  getReports: jest.fn(),
-  getMyReports: jest.fn(),
-  getReportById: jest.fn(),
-  updateReportStatus: jest.fn(),
-  deleteReport: jest.fn(),
-};
+const mockSavedJobService = createSavedJobServiceMock(jest);
+const mockJobReportService = createJobReportServiceMock(jest);
 
 jest.unstable_mockModule('../../src/services/savedJob.service.js', () => ({
   default: mockSavedJobService,

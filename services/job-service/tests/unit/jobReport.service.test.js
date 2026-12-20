@@ -96,19 +96,43 @@ describe('JobReportService - Unit Tests', () => {
     ).rejects.toThrow('đã gửi báo cáo vi phạm');
   });
 
+  const mockPublishedJobForReport = (title, createResult) => {
+    mockJobPostRepository.findById.mockResolvedValue({
+      jobId: JOB_ID,
+      title,
+      status: 'PUBLISHED',
+      userId: RECRUITER_ID,
+      companyId: 'comp-1',
+    });
+    mockJobReportRepository.findByJobAndReporter.mockResolvedValue(null);
+    mockJobReportRepository.countReportsByReporterAndStatus.mockResolvedValue(0);
+    mockJobReportRepository.create.mockResolvedValue(createResult);
+  };
+
+  test('createReport không ẩn job và không bắn cảnh báo khi chưa vượt ngưỡng riskScore', async () => {
+    mockPublishedJobForReport('Backend Developer', {
+      report: { reportId: REPORT_ID },
+      autoHiddenTriggered: false,
+      summary: { riskScore: 1.9, totalReports: 1, moderationStatus: 'NORMAL' },
+    });
+
+    const res = await jobReportService.createReport(USER_ID, {
+      jobId: JOB_ID,
+      reason: 'FRAUD',
+      description: 'Nghi ngờ thông tin chưa rõ ràng',
+    });
+
+    expect(res.autoHiddenTriggered).toBe(false);
+    expect(mockPublishJobStatusChanged).not.toHaveBeenCalled();
+    expect(mockDeleteJobFromES).not.toHaveBeenCalled();
+    expect(mockPublishJobReportAlert).not.toHaveBeenCalled();
+    expect(mockPublishJobAutoHidden).not.toHaveBeenCalled();
+  });
+
   test('createReport tạo báo cáo và kích hoạt auto-hide khi vượt ngưỡng riskScore', async () => {
     const warnSpy = jest.spyOn(console, 'warn').mockImplementation(() => {});
     try {
-      mockJobPostRepository.findById.mockResolvedValue({
-        jobId: JOB_ID,
-        title: 'Tuyển dụng gấp',
-        status: 'PUBLISHED',
-        userId: RECRUITER_ID,
-        companyId: 'comp-1',
-      });
-      mockJobReportRepository.findByJobAndReporter.mockResolvedValue(null);
-      mockJobReportRepository.countReportsByReporterAndStatus.mockResolvedValue(0);
-      mockJobReportRepository.create.mockResolvedValue({
+      mockPublishedJobForReport('Tuyển dụng gấp', {
         report: { reportId: REPORT_ID },
         autoHiddenTriggered: true,
         summary: { riskScore: 11.2, totalReports: 8 },
@@ -130,13 +154,19 @@ describe('JobReportService - Unit Tests', () => {
     }
   });
 
-  test('getReports và getMyReports phân trang đúng', async () => {
+  test('getReports và getMyReports phân trang đúng và chuẩn hóa giá trị biên page/limit', async () => {
     mockJobReportRepository.findMany.mockResolvedValue({ total: 1, items: [{ reportId: REPORT_ID }] });
 
     const allRes = await jobReportService.getReports({ page: 1, limit: 10, status: 'PENDING' });
     expect(allRes.pagination).toEqual({ total: 1, page: 1, limit: 10, totalPages: 1 });
     expect(mockJobReportRepository.findMany).toHaveBeenCalledWith(
       expect.objectContaining({ where: { status: 'PENDING' } })
+    );
+
+    const cappedRes = await jobReportService.getReports({ page: 0, limit: 101 });
+    expect(cappedRes.pagination).toEqual({ total: 1, page: 1, limit: 100, totalPages: 1 });
+    expect(mockJobReportRepository.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({ skip: 0, take: 100 })
     );
 
     const myRes = await jobReportService.getMyReports(USER_ID, { page: 2, limit: 5 });
@@ -169,6 +199,60 @@ describe('JobReportService - Unit Tests', () => {
       JOB_ID
     );
     expect(res.status).toBe('RESOLVED');
+  });
+
+  test('updateReportStatus không đóng tin khi status là REJECTED và closeJob = false', async () => {
+    mockJobReportRepository.findById.mockResolvedValue({ reportId: REPORT_ID, jobId: JOB_ID });
+    mockJobReportRepository.updateWithJobStatus.mockResolvedValue({ reportId: REPORT_ID, status: 'REJECTED' });
+
+    const res = await jobReportService.updateReportStatus(REPORT_ID, ADMIN_ID, {
+      status: 'REJECTED',
+      adminNote: 'Không đủ bằng chứng vi phạm',
+    });
+
+    expect(mockJobReportRepository.updateWithJobStatus).toHaveBeenCalledWith(
+      REPORT_ID,
+      expect.objectContaining({ status: 'REJECTED', adminNote: 'Không đủ bằng chứng vi phạm', resolvedBy: ADMIN_ID }),
+      false,
+      JOB_ID
+    );
+    expect(res.status).toBe('REJECTED');
+  });
+
+  test('updateReportStatus vẫn đóng tin khi status là REVIEWING nhưng closeJob = true', async () => {
+    mockJobReportRepository.findById.mockResolvedValue({ reportId: REPORT_ID, jobId: JOB_ID });
+    mockJobReportRepository.updateWithJobStatus.mockResolvedValue({ reportId: REPORT_ID, status: 'REVIEWING' });
+
+    await jobReportService.updateReportStatus(REPORT_ID, ADMIN_ID, {
+      status: 'REVIEWING',
+      adminNote: 'Tạm đóng để xác minh',
+      closeJob: true,
+    });
+
+    expect(mockJobReportRepository.updateWithJobStatus).toHaveBeenCalledWith(
+      REPORT_ID,
+      expect.objectContaining({ status: 'REVIEWING', resolvedBy: ADMIN_ID }),
+      true,
+      JOB_ID
+    );
+  });
+
+  test('updateReportStatus vẫn đóng tin khi status là REJECTED nhưng closeJob = true', async () => {
+    mockJobReportRepository.findById.mockResolvedValue({ reportId: REPORT_ID, jobId: JOB_ID });
+    mockJobReportRepository.updateWithJobStatus.mockResolvedValue({ reportId: REPORT_ID, status: 'REJECTED' });
+
+    await jobReportService.updateReportStatus(REPORT_ID, ADMIN_ID, {
+      status: 'REJECTED',
+      adminNote: 'Từ chối lý do nhưng vẫn đóng tin theo yêu cầu khác',
+      closeJob: true,
+    });
+
+    expect(mockJobReportRepository.updateWithJobStatus).toHaveBeenCalledWith(
+      REPORT_ID,
+      expect.objectContaining({ status: 'REJECTED', resolvedBy: ADMIN_ID }),
+      true,
+      JOB_ID
+    );
   });
 
   test('deleteReport xóa báo cáo hoặc báo NotFoundError', async () => {

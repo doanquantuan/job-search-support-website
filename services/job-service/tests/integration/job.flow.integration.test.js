@@ -1,12 +1,21 @@
-import { describe, test, expect, jest, beforeAll, beforeEach } from '@jest/globals';
+import { describe, test, expect, jest, beforeAll, afterAll, beforeEach } from '@jest/globals';
+import request from 'supertest';
+import {
+  TEST_IDS,
+  signTestToken,
+  createTestTokens,
+  mockRedisAndBullMQ,
+  createJobPostRepoMock,
+  createSavedJobRepoMock,
+  createOccupationRepoMock,
+  createReportPrismaMock,
+  createJobPublisherMock,
+} from '../helpers/testMocks.js';
 
-const USER_ID = 'a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d';
-const RECRUITER_ID = '99999999-9999-4999-8999-999999999991';
-const ADMIN_ID = '99999999-9999-4999-8999-999999999999';
-const COMPANY_ID = '88888888-8888-4888-8888-888888888881';
-const JOB_ID = '11111111-1111-4111-8111-111111111111';
-const REPORT_ID = '22222222-2222-4222-8222-222222222222';
-const OCC_ID = '33333333-3333-4333-8333-333333333333';
+const { USER_ID, RECRUITER_ID, COMPANY_ID, JOB_ID, REPORT_ID, OCC_ID } = TEST_IDS;
+const { seekerToken, recruiterToken, adminToken } = createTestTokens();
+
+mockRedisAndBullMQ(jest);
 
 const mockEsClient = {
   search: jest.fn(),
@@ -18,41 +27,10 @@ const mockEsClient = {
   indices: { exists: jest.fn().mockResolvedValue(true), create: jest.fn() },
 };
 
-const mockJobPostRepository = {
-  create: jest.fn(),
-  findById: jest.fn(),
-  findMany: jest.fn(),
-  update: jest.fn(),
-  delete: jest.fn(),
-};
-
-const mockSavedJobRepository = {
-  findByUserAndJob: jest.fn(),
-  create: jest.fn(),
-  delete: jest.fn(),
-  findByUserId: jest.fn(),
-  findSavedJobIdsByUser: jest.fn(),
-  countByJobId: jest.fn(),
-};
-
-const mockJobReportRepository = {
-  findByJobAndReporter: jest.fn(),
-  countReportsByReporterAndStatus: jest.fn(),
-  create: jest.fn(),
-  findMany: jest.fn(),
-  findById: jest.fn(),
-  updateWithJobStatus: jest.fn(),
-  delete: jest.fn(),
-};
-
-const mockOccupationRepository = {
-  findAll: jest.fn(),
-  findById: jest.fn(),
-  findByName: jest.fn(),
-  create: jest.fn(),
-  update: jest.fn(),
-  delete: jest.fn(),
-};
+const mockJobPostRepository = createJobPostRepoMock(jest);
+const mockSavedJobRepository = createSavedJobRepoMock(jest);
+const mockOccupationRepository = createOccupationRepoMock(jest);
+const { mockTx, mockPrisma } = createReportPrismaMock(jest);
 
 const mockCompanyBroker = {
   getCompanyIdByUserId: jest.fn(),
@@ -61,85 +39,110 @@ const mockCompanyBroker = {
   getCompanyName: jest.fn(),
 };
 
-const mockJobPublisher = {
-  publishJobCreated: jest.fn().mockResolvedValue(true),
-  publishJobUpdated: jest.fn().mockResolvedValue(true),
-  publishJobDeleted: jest.fn().mockResolvedValue(true),
-  publishJobStatusChanged: jest.fn().mockResolvedValue(true),
-  publishJobReportAlert: jest.fn().mockResolvedValue(true),
-  publishJobAutoHidden: jest.fn().mockResolvedValue(true),
-  matchAndNotifyCandidates: jest.fn().mockResolvedValue(true),
-  notifyCompanyFollowers: jest.fn().mockResolvedValue(true),
-};
+const mockJobPublisher = createJobPublisherMock(jest);
 
 const mockRateLimiter = {
   checkRateLimit: jest.fn().mockResolvedValue({ allowed: true, count: 1, ttl: 3600 }),
 };
 
 jest.unstable_mockModule('../../src/config/elasticsearch.js', () => ({ default: mockEsClient }));
+jest.unstable_mockModule('../../src/config/prisma.js', () => ({ default: mockPrisma }));
 jest.unstable_mockModule('../../src/repositories/jobPost.repository.js', () => ({ default: mockJobPostRepository }));
 jest.unstable_mockModule('../../src/repositories/savedJob.repository.js', () => ({ default: mockSavedJobRepository }));
-jest.unstable_mockModule('../../src/repositories/jobReport.repository.js', () => ({ default: mockJobReportRepository }));
 jest.unstable_mockModule('../../src/repositories/occupation.repository.js', () => ({ default: mockOccupationRepository }));
 jest.unstable_mockModule('../../src/rabbitmq/companyConsumer.js', () => ({ default: mockCompanyBroker }));
 jest.unstable_mockModule('../../src/rabbitmq/jobPublisher.js', () => mockJobPublisher);
 jest.unstable_mockModule('../../src/utils/rateLimiter.util.js', () => ({ default: mockRateLimiter }));
 
-let jobPostController;
-let savedJobController;
-let jobReportController;
-let occupationController;
+const { default: app } = await import('../../src/app.js');
 
-beforeAll(async () => {
-  jobPostController = (await import('../../src/controllers/jobPost.controller.js')).default;
-  savedJobController = (await import('../../src/controllers/savedJob.controller.js')).default;
-  jobReportController = (await import('../../src/controllers/jobReport.controller.js')).default;
-  occupationController = (await import('../../src/controllers/occupation.controller.js')).default;
-});
-
-beforeEach(() => {
-  jest.clearAllMocks();
-  mockRateLimiter.checkRateLimit.mockResolvedValue({ allowed: true, count: 1, ttl: 3600 });
-});
-
-const createMockRes = () => {
-  const res = {};
-  res.status = jest.fn().mockReturnValue(res);
-  res.json = jest.fn().mockReturnValue(res);
-  return res;
+const VALID_JOB_BODY = {
+  title: 'Backend Node.js Developer',
+  description: 'Phát triển hệ thống microservices với Node.js và PostgreSQL.',
+  requirements: 'Ít nhất 2 năm kinh nghiệm Node.js',
+  benefits: 'Bảo hiểm đầy đủ, thưởng tháng 13',
+  salaryType: 'RANGE',
+  salaryMin: 20000000,
+  salaryMax: 30000000,
+  province: 'Hồ Chí Minh',
+  address: 'Quận 1, TP. Hồ Chí Minh',
+  workMode: 'HYBRID',
+  employmentType: 'FULL_TIME',
+  jobLevel: 'MIDDLE',
+  educationLevel: 'UNIVERSITY',
 };
 
-describe('Job Service - Layer Integration Tests', () => {
-  test('INT-JOB-01: jobPostController.createJobPost tạo tin và gọi repository thành công', async () => {
-    const payload = {
-      title: 'Backend Node.js Developer',
-      description: 'Phát triển microservices',
-      salaryType: 'RANGE',
-      salaryMin: 20000000,
-      salaryMax: 30000000,
-      province: 'Hồ Chí Minh',
-      status: 'PUBLISHED',
-    };
-    mockCompanyBroker.getCompanyIdByUserId.mockResolvedValue(COMPANY_ID);
-    mockCompanyBroker.getCompanyById.mockResolvedValue({ companyId: COMPANY_ID, companyName: 'Tech Corp', logo: 'https://cdn.example.com/logo.png' });
-    mockJobPostRepository.create.mockResolvedValue({
-      jobId: JOB_ID,
-      userId: RECRUITER_ID,
-      companyId: COMPANY_ID,
-      ...payload,
-    });
+describe('Job Service - HTTP Layer Integration Tests', () => {
+  let consoleErrorSpy;
 
-    const res = createMockRes();
-    const next = jest.fn();
-
-    await jobPostController.createJobPost({ user: { id: RECRUITER_ID, role: 'RECRUITER' }, body: payload }, res, next);
-
-    expect(mockJobPostRepository.create).toHaveBeenCalledTimes(1);
-    expect(res.status).toHaveBeenCalledWith(201);
-    expect(next).not.toHaveBeenCalled();
+  beforeAll(() => {
+    consoleErrorSpy = jest.spyOn(console, 'error').mockImplementation(() => {});
   });
 
-  test('INT-JOB-02: jobPostController.searchJobs dùng queryParser và trả kết quả từ Elasticsearch không cần RPC công ty', async () => {
+  afterAll(() => {
+    consoleErrorSpy.mockRestore();
+  });
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    mockPrisma.$transaction.mockImplementation(async (cb) => cb(mockTx));
+    mockRateLimiter.checkRateLimit.mockResolvedValue({ allowed: true, count: 1, ttl: 3600 });
+  });
+
+  test('INT-JOB-01: Recruiter tạo, sửa, đổi trạng thái và xóa tin tuyển dụng qua đầy đủ middleware', async () => {
+    mockCompanyBroker.getCompanyIdByUserId.mockResolvedValue(COMPANY_ID);
+    mockCompanyBroker.getCompanyById.mockResolvedValue({
+      companyId: COMPANY_ID,
+      companyName: 'Tech Corp',
+      logo: 'https://cdn.example.com/logo.png',
+    });
+
+    const createdJob = { jobId: JOB_ID, userId: RECRUITER_ID, companyId: COMPANY_ID, status: 'DRAFT', ...VALID_JOB_BODY };
+    mockJobPostRepository.create.mockResolvedValue(createdJob);
+
+    const createRes = await request(app)
+      .post('/api/v1/jobs')
+      .set('Authorization', `Bearer ${recruiterToken}`)
+      .send(VALID_JOB_BODY);
+
+    expect(createRes.status).toBe(201);
+    expect(mockJobPostRepository.create).toHaveBeenCalledTimes(1);
+
+    mockJobPostRepository.findById.mockResolvedValue(createdJob);
+    mockJobPostRepository.update.mockResolvedValue({ ...createdJob, title: 'Senior Node.js Developer' });
+
+    const updateRes = await request(app)
+      .patch(`/api/v1/jobs/${JOB_ID}`)
+      .set('Authorization', `Bearer ${recruiterToken}`)
+      .send({ title: 'Senior Node.js Developer' });
+
+    expect(updateRes.status).toBe(200);
+    expect(updateRes.body.data.title).toBe('Senior Node.js Developer');
+    expect(mockJobPostRepository.update).toHaveBeenCalledTimes(1);
+
+    mockJobPostRepository.updateStatus.mockResolvedValue({ ...createdJob, status: 'PUBLISHED' });
+
+    const statusRes = await request(app)
+      .patch(`/api/v1/jobs/${JOB_ID}/status`)
+      .set('Authorization', `Bearer ${recruiterToken}`)
+      .send({ status: 'PUBLISHED' });
+
+    expect(statusRes.status).toBe(200);
+    expect(statusRes.body.data.status).toBe('PUBLISHED');
+    expect(mockJobPostRepository.updateStatus).toHaveBeenCalledWith(JOB_ID, 'PUBLISHED');
+
+    mockJobPostRepository.delete.mockResolvedValue({ jobId: JOB_ID });
+
+    const deleteRes = await request(app)
+      .delete(`/api/v1/jobs/${JOB_ID}`)
+      .set('Authorization', `Bearer ${recruiterToken}`);
+
+    expect(deleteRes.status).toBe(200);
+    expect(mockJobPostRepository.delete).toHaveBeenCalledWith(JOB_ID);
+    expect(mockEsClient.delete).toHaveBeenCalled();
+  });
+
+  test('INT-JOB-02: GET /api/v1/jobs/search dùng queryParser và trả kết quả từ Elasticsearch không cần RPC công ty', async () => {
     mockEsClient.search.mockResolvedValue({
       hits: {
         total: { value: 1 },
@@ -165,190 +168,226 @@ describe('Job Service - Layer Integration Tests', () => {
       },
     });
 
-    const res = createMockRes();
-    const next = jest.fn();
+    const res = await request(app).get('/api/v1/jobs/search').query({ keyword: 'Senior Backend remote Hà Nội' });
 
-    await jobPostController.searchJobs({ query: { keyword: 'Senior Backend remote Hà Nội' } }, res, next);
-
+    expect(res.status).toBe(200);
     expect(mockCompanyBroker.getCompaniesBatch).not.toHaveBeenCalled();
-    expect(res.status).toHaveBeenCalledWith(200);
-    expect(res.json).toHaveBeenCalledWith(
-      expect.objectContaining({
-        status: 'success',
-        data: expect.objectContaining({
-          source: 'elasticsearch',
-          filters: expect.objectContaining({ province: 'Hà Nội', jobLevel: 'SENIOR', workMode: 'REMOTE' }),
-        }),
-      })
-    );
-    expect(next).not.toHaveBeenCalled();
+    expect(res.body.data.source).toBe('elasticsearch');
+    expect(res.body.data.filters).toMatchObject({
+      province: 'Hà Nội',
+      jobLevel: 'SENIOR',
+      workMode: 'REMOTE',
+    });
   });
 
-  test('INT-JOB-03: jobPostController.searchJobs fallback sang PostgreSQL khi ES lỗi và giữ nguyên filter đã parse', async () => {
+  test('INT-JOB-03: GET /api/v1/jobs/search fallback sang PostgreSQL khi ES lỗi và giữ nguyên filter đã parse', async () => {
     const warnSpy = jest.spyOn(console, 'warn').mockImplementation(() => {});
-    const errSpy = jest.spyOn(console, 'error').mockImplementation(() => {});
     try {
       mockEsClient.search.mockRejectedValueOnce(new Error('ES unavailable'));
       mockJobPostRepository.findMany.mockResolvedValue({ total: 0, jobs: [] });
 
-      const res = createMockRes();
-      const next = jest.fn();
-
-      await jobPostController.searchJobs({ query: { keyword: 'NodeJS remote Hà Nội', minSalary: 15000000 } }, res, next);
+      const res = await request(app)
+        .get('/api/v1/jobs/search')
+        .query({ keyword: 'NodeJS remote Hà Nội', minSalary: 15000000 });
 
       const dbWhere = mockJobPostRepository.findMany.mock.calls[0][0].where;
       expect(dbWhere.workMode).toBe('REMOTE');
       expect(dbWhere.salaryType).toBe('RANGE');
-      expect(res.status).toHaveBeenCalledWith(200);
-      expect(next).not.toHaveBeenCalled();
+      expect(res.status).toBe(200);
+      expect(res.body.data.source).toBe('postgresql');
     } finally {
       warnSpy.mockRestore();
-      errSpy.mockRestore();
     }
   });
 
-  test('INT-JOB-04: jobPostController.updateJobPost chuyển lỗi khi recruiter không phải chủ sở hữu tin', async () => {
-    mockJobPostRepository.findById.mockResolvedValue({ jobId: JOB_ID, userId: 'other-user', companyId: 'other-comp' });
+  test('INT-JOB-04: PATCH /api/v1/jobs/:jobId trả về 403 khi không phải chủ sở hữu hoặc job đang AUTO_HIDDEN', async () => {
+    mockJobPostRepository.findById.mockResolvedValueOnce({ jobId: JOB_ID, userId: 'other-user', companyId: 'other-comp', status: 'PUBLISHED' });
     mockCompanyBroker.getCompanyIdByUserId.mockResolvedValue(COMPANY_ID);
 
-    const next = jest.fn();
-    await jobPostController.updateJobPost(
-      { user: { id: RECRUITER_ID, role: 'RECRUITER' }, params: { jobId: JOB_ID }, body: { title: 'New Title' } },
-      createMockRes(),
-      next
-    );
+    const otherOwnerRes = await request(app)
+      .patch(`/api/v1/jobs/${JOB_ID}`)
+      .set('Authorization', `Bearer ${recruiterToken}`)
+      .send({ title: 'New Title' });
 
-    expect(next).toHaveBeenCalledTimes(1);
-    expect(next.mock.calls[0][0].message).toContain('không có quyền');
+    expect(otherOwnerRes.status).toBe(403);
+
+    mockJobPostRepository.findById.mockResolvedValueOnce({ jobId: JOB_ID, userId: RECRUITER_ID, companyId: COMPANY_ID, status: 'AUTO_HIDDEN' });
+
+    const autoHiddenRes = await request(app)
+      .patch(`/api/v1/jobs/${JOB_ID}`)
+      .set('Authorization', `Bearer ${recruiterToken}`)
+      .send({ title: 'Attempt Edit Hidden Job' });
+
+    expect(autoHiddenRes.status).toBe(403);
   });
 
-  test('INT-JOB-05: jobPostController.deleteJobPost xóa tin và xóa document Elasticsearch', async () => {
-    mockJobPostRepository.findById.mockResolvedValue({ jobId: JOB_ID, userId: RECRUITER_ID, companyId: COMPANY_ID });
-    mockJobPostRepository.delete.mockResolvedValue({ jobId: JOB_ID });
-
-    const res = createMockRes();
-    const next = jest.fn();
-
-    await jobPostController.deleteJobPost(
-      { user: { id: RECRUITER_ID, role: 'RECRUITER' }, params: { jobId: JOB_ID } },
-      res,
-      next
-    );
-
-    expect(mockJobPostRepository.delete).toHaveBeenCalledWith(JOB_ID);
-    expect(res.status).toHaveBeenCalledWith(200);
-    expect(next).not.toHaveBeenCalled();
-  });
-
-  test('INT-JOB-06: savedJobController lưu, kiểm tra và bỏ lưu tin tuyển dụng', async () => {
+  test('INT-JOB-05: Saved Jobs lưu, kiểm tra, chặn lưu trùng (409) và bỏ lưu tin tuyển dụng', async () => {
     mockJobPostRepository.findById.mockResolvedValue({ jobId: JOB_ID, status: 'PUBLISHED', deadline: null });
     mockSavedJobRepository.findByUserAndJob
       .mockResolvedValueOnce(null)
+      .mockResolvedValueOnce({ userId: USER_ID, jobId: JOB_ID })
       .mockResolvedValueOnce({ userId: USER_ID, jobId: JOB_ID })
       .mockResolvedValueOnce({ userId: USER_ID, jobId: JOB_ID });
     mockSavedJobRepository.create.mockResolvedValue({ userId: USER_ID, jobId: JOB_ID });
     mockSavedJobRepository.delete.mockResolvedValue({ userId: USER_ID, jobId: JOB_ID });
 
-    const next = jest.fn();
+    const saveRes = await request(app)
+      .post(`/api/v1/saved-jobs/${JOB_ID}`)
+      .set('Authorization', `Bearer ${seekerToken}`);
+    expect(saveRes.status).toBe(201);
 
-    const saveRes = createMockRes();
-    await savedJobController.saveJob({ user: { id: USER_ID }, params: { jobId: JOB_ID } }, saveRes, next);
-    expect(saveRes.status).toHaveBeenCalledWith(201);
+    const checkRes = await request(app)
+      .get(`/api/v1/saved-jobs/check/${JOB_ID}`)
+      .set('Authorization', `Bearer ${seekerToken}`);
+    expect(checkRes.status).toBe(200);
+    expect(checkRes.body.data).toEqual({ isSaved: true });
 
-    const checkRes = createMockRes();
-    await savedJobController.checkIsJobSaved({ user: { id: USER_ID }, params: { jobId: JOB_ID } }, checkRes, next);
-    expect(checkRes.json).toHaveBeenCalledWith(expect.objectContaining({ status: 'success', data: { isSaved: true } }));
+    const duplicateRes = await request(app)
+      .post(`/api/v1/saved-jobs/${JOB_ID}`)
+      .set('Authorization', `Bearer ${seekerToken}`);
+    expect(duplicateRes.status).toBe(409);
 
-    const unsaveRes = createMockRes();
-    await savedJobController.unsaveJob({ user: { id: USER_ID }, params: { jobId: JOB_ID } }, unsaveRes, next);
-    expect(unsaveRes.status).toHaveBeenCalledWith(200);
-    expect(next).not.toHaveBeenCalled();
+    const unsaveRes = await request(app)
+      .delete(`/api/v1/saved-jobs/${JOB_ID}`)
+      .set('Authorization', `Bearer ${seekerToken}`);
+    expect(unsaveRes.status).toBe(200);
   });
 
-  test('INT-JOB-07: savedJobController.saveJob chuyển ConflictError sang next khi tin đã lưu', async () => {
-    mockJobPostRepository.findById.mockResolvedValue({ jobId: JOB_ID, status: 'PUBLISHED', deadline: null });
-    mockSavedJobRepository.findByUserAndJob.mockResolvedValue({ userId: USER_ID, jobId: JOB_ID });
-
-    const next = jest.fn();
-    await savedJobController.saveJob({ user: { id: USER_ID }, params: { jobId: JOB_ID } }, createMockRes(), next);
-
-    expect(next).toHaveBeenCalledTimes(1);
-    expect(next.mock.calls[0][0].message).toContain('đã lưu tin tuyển dụng này trước đó');
-  });
-
-  test('INT-JOB-08: jobReportController.createReport tạo báo cáo và kích hoạt auto-hide khi vượt ngưỡng', async () => {
+  test('INT-JOB-06: Nhiều người dùng report cùng 1 job cộng dồn riskScore qua mốc FLAGGED_UNDER_REVIEW và tự động AUTO_HIDDEN khi >= 10.0', async () => {
     const warnSpy = jest.spyOn(console, 'warn').mockImplementation(() => {});
     try {
-      mockJobPostRepository.findById.mockResolvedValue({
+      const jobState = {
         jobId: JOB_ID,
-        title: 'Việc làm lừa đảo',
+        title: 'Việc làm nghi vấn lừa đảo',
         status: 'PUBLISHED',
         userId: RECRUITER_ID,
         companyId: COMPANY_ID,
+      };
+      const summaryState = {
+        jobId: JOB_ID,
+        totalReports: 0,
+        pendingReports: 0,
+        riskScore: 0,
+        moderationStatus: 'NORMAL',
+      };
+      const reportedUsers = new Set();
+
+      mockJobPostRepository.findById.mockImplementation(async () => ({ ...jobState }));
+      mockPrisma.jobReport.findUnique.mockImplementation(async ({ where }) => {
+        const reporter = where.jobId_reportedBy.reportedBy;
+        return reportedUsers.has(reporter) ? { reportId: REPORT_ID } : null;
       });
-      mockJobReportRepository.findByJobAndReporter.mockResolvedValue(null);
-      mockJobReportRepository.countReportsByReporterAndStatus.mockResolvedValue(0);
-      mockJobReportRepository.create.mockResolvedValue({
-        report: { reportId: REPORT_ID },
-        autoHiddenTriggered: true,
-        summary: { riskScore: 10.5, totalReports: 7 },
+      mockPrisma.jobReport.count.mockResolvedValue(0);
+
+      mockTx.jobReport.create.mockImplementation(async ({ data }) => {
+        reportedUsers.add(data.reportedBy);
+        return { reportId: `rep-${reportedUsers.size}`, ...data };
+      });
+      mockTx.jobReportSummary.upsert.mockImplementation(async ({ update }) => {
+        summaryState.totalReports += 1;
+        summaryState.pendingReports += 1;
+        summaryState.riskScore = Math.round((summaryState.riskScore + update.riskScore.increment) * 100) / 100;
+        return { ...summaryState };
+      });
+      mockTx.jobReportSummary.updateMany.mockImplementation(async ({ where, data }) => {
+        const allowed = Array.isArray(where.moderationStatus?.in)
+          ? where.moderationStatus.in
+          : [where.moderationStatus];
+        if (allowed.includes(summaryState.moderationStatus)) {
+          summaryState.moderationStatus = data.moderationStatus;
+          return { count: 1 };
+        }
+        return { count: 0 };
+      });
+      mockTx.jobPost.update.mockImplementation(async ({ data }) => {
+        jobState.status = data.status;
+        return { ...jobState };
       });
 
-      const res = createMockRes();
-      const next = jest.fn();
+      const detailedFraudDesc = 'Tin tuyển dụng yêu cầu ứng viên chuyển khoản đặt cọc trước khi nhận lịch phỏng vấn và có dấu hiệu lừa đảo rõ ràng.';
 
-      await jobReportController.createReport(
-        { user: { id: USER_ID }, body: { jobId: JOB_ID, reason: 'FRAUD', description: 'Đòi đóng tiền trước khi nhận việc' } },
-        res,
-        next
-      );
+      for (let i = 1; i <= 6; i += 1) {
+        const reporterId = `a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c0${i}`;
+        const token = signTestToken(reporterId, 'JOB_SEEKER');
 
-      expect(res.status).toHaveBeenCalledWith(201);
+        const res = await request(app)
+          .post('/api/v1/job-reports')
+          .set('Authorization', `Bearer ${token}`)
+          .send({ jobId: JOB_ID, reason: 'FRAUD', description: detailedFraudDesc });
+
+        expect(res.status).toBe(201);
+
+        if (i === 1) {
+          expect(summaryState.moderationStatus).toBe('NORMAL');
+          expect(jobState.status).toBe('PUBLISHED');
+          expect(mockJobPublisher.publishJobStatusChanged).not.toHaveBeenCalled();
+        }
+        if (i === 3) {
+          expect(summaryState.moderationStatus).toBe('FLAGGED_UNDER_REVIEW');
+          expect(jobState.status).toBe('PUBLISHED');
+          expect(mockJobPublisher.publishJobStatusChanged).not.toHaveBeenCalled();
+        }
+      }
+
+      expect(summaryState.riskScore).toBeGreaterThanOrEqual(10.0);
+      expect(summaryState.moderationStatus).toBe('AUTO_HIDDEN');
+      expect(jobState.status).toBe('AUTO_HIDDEN');
       expect(mockJobPublisher.publishJobStatusChanged).toHaveBeenCalledWith(JOB_ID, 'AUTO_HIDDEN');
+      expect(mockEsClient.delete).toHaveBeenCalled();
       expect(mockJobPublisher.publishJobReportAlert).toHaveBeenCalledTimes(1);
-      expect(next).not.toHaveBeenCalled();
+      expect(mockJobPublisher.publishJobAutoHidden).toHaveBeenCalledTimes(1);
+
+      const blockedAfterHidden = await request(app)
+        .post('/api/v1/job-reports')
+        .set('Authorization', `Bearer ${signTestToken('a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c99', 'JOB_SEEKER')}`)
+        .send({ jobId: JOB_ID, reason: 'FRAUD', description: detailedFraudDesc });
+
+      expect(blockedAfterHidden.status).toBe(400);
     } finally {
       warnSpy.mockRestore();
     }
   });
 
-  test('INT-JOB-09: jobReportController.updateReportStatus cho admin đóng tin khi RESOLVED', async () => {
-    mockJobReportRepository.findById.mockResolvedValue({ reportId: REPORT_ID, jobId: JOB_ID });
-    mockJobReportRepository.updateWithJobStatus.mockResolvedValue({ reportId: REPORT_ID, status: 'RESOLVED' });
+  test('INT-JOB-07: Admin xử lý report RESOLVED đóng job (CLOSED) và REJECTED không đóng job', async () => {
+    mockPrisma.jobReport.findUnique.mockResolvedValue({ reportId: REPORT_ID, jobId: JOB_ID });
+    mockTx.jobReport.update.mockResolvedValueOnce({ reportId: REPORT_ID, status: 'REJECTED' });
 
-    const res = createMockRes();
-    const next = jest.fn();
+    const rejectRes = await request(app)
+      .patch(`/api/v1/job-reports/${REPORT_ID}/status`)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ status: 'REJECTED', adminNote: 'Không đủ bằng chứng' });
 
-    await jobReportController.updateReportStatus(
-      { user: { id: ADMIN_ID }, params: { reportId: REPORT_ID }, body: { status: 'RESOLVED', adminNote: 'Xác nhận vi phạm' } },
-      res,
-      next
-    );
+    expect(rejectRes.status).toBe(200);
+    expect(mockTx.jobPost.update).not.toHaveBeenCalled();
 
-    expect(mockJobReportRepository.updateWithJobStatus).toHaveBeenCalledWith(
-      REPORT_ID,
-      expect.objectContaining({ status: 'RESOLVED', resolvedBy: ADMIN_ID }),
-      true,
-      JOB_ID
-    );
-    expect(res.status).toHaveBeenCalledWith(200);
-    expect(next).not.toHaveBeenCalled();
+    mockTx.jobReport.update.mockResolvedValueOnce({ reportId: REPORT_ID, status: 'RESOLVED' });
+    mockTx.jobPost.update.mockResolvedValueOnce({ jobId: JOB_ID, status: 'CLOSED' });
+
+    const resolveRes = await request(app)
+      .patch(`/api/v1/job-reports/${REPORT_ID}/status`)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ status: 'RESOLVED', adminNote: 'Xác nhận vi phạm' });
+
+    expect(resolveRes.status).toBe(200);
+    expect(mockTx.jobPost.update).toHaveBeenCalledWith({
+      where: { jobId: JOB_ID },
+      data: { status: 'CLOSED' },
+    });
   });
 
-  test('INT-JOB-10: occupationController tạo và lấy danh sách ngành nghề', async () => {
+  test('INT-JOB-08: Admin tạo ngành nghề và public lấy danh sách ngành nghề', async () => {
     mockOccupationRepository.findByName.mockResolvedValue(null);
     mockOccupationRepository.create.mockResolvedValue({ occupationId: OCC_ID, occupationName: 'Công nghệ thông tin' });
     mockOccupationRepository.findAll.mockResolvedValue([{ occupationId: OCC_ID, occupationName: 'Công nghệ thông tin' }]);
 
-    const next = jest.fn();
+    const createRes = await request(app)
+      .post('/api/v1/occupations')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ occupationName: 'Công nghệ thông tin' });
+    expect(createRes.status).toBe(201);
 
-    const createRes = createMockRes();
-    await occupationController.createOccupation({ body: { occupationName: 'Công nghệ thông tin' } }, createRes, next);
-    expect(createRes.status).toHaveBeenCalledWith(201);
-
-    const listRes = createMockRes();
-    await occupationController.getAllOccupations({}, listRes, next);
-    expect(listRes.status).toHaveBeenCalledWith(200);
-    expect(next).not.toHaveBeenCalled();
+    const listRes = await request(app).get('/api/v1/occupations');
+    expect(listRes.status).toBe(200);
+    expect(listRes.body.data).toHaveLength(1);
   });
 });
