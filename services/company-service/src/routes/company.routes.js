@@ -2,6 +2,7 @@ import express from 'express';
 import companyController from '../controllers/company.controller.js';
 import companyFollowerController from '../controllers/companyFollower.controller.js';
 import { authenticate, optionalAuthenticate, authorize } from '#shared/middlewares/auth.middleware.js';
+import { authenticateInternalService } from '#shared/middlewares/internal-auth.middleware.js';
 import { uploadSingleDocument, uploadCompanyMedia } from '../middlewares/upload.middleware.js';
 import validate, { validateQuery } from '../middlewares/validate.middleware.js';
 import {
@@ -55,6 +56,7 @@ router.put(
 // Internal endpoint để các service khác (như job-service, application-service) lấy companyId theo recruiterId
 router.get(
   '/internal/by-recruiter/:recruiterId',
+  authenticateInternalService,
   companyController.getCompanyByRecruiterIdInternal
 );
 
@@ -117,6 +119,7 @@ router.get(
 // Internal API lấy danh sách followers của công ty cho notification-service / job-service
 router.get(
   '/internal/:companyId/followers',
+  authenticateInternalService,
   companyFollowerController.getFollowerUserIdsInternal
 );
 

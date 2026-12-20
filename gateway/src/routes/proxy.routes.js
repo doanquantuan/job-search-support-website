@@ -52,18 +52,24 @@ export const setupProxies = (app) => {
     app.use(createServiceProxy(config.services.user, 'User Service', path));
   });
 
-  // 3. Company Service (/api/v1/companies) — tăng timeout hỗ trợ upload nhiều ảnh môi trường + nén Sharp + đẩy R2
+  // 3. Company Service (/api/v1/companies) — chặn không phơi /internal/* ra Gateway công khai
   app.use(
-    createServiceProxy(config.services.company, 'Company Service', '/api/v1/companies', {
-      proxyTimeout: 120000,
-      timeout: 120000,
-    })
+    createServiceProxy(
+      config.services.company,
+      'Company Service',
+      (pathname) => /^\/api\/v1\/companies(?:\/|$)/.test(pathname)
+        && !/^\/api\/v1\/companies\/internal(?:\/|$)/i.test(pathname),
+      {
+        proxyTimeout: 120000,
+        timeout: 120000,
+      }
+    )
   );
 
   // 4. Job Service (/api/v1/jobs, /api/v1/occupations, /api/v1/specializations, /api/v1/saved-jobs, /api/v1/job-views, /api/v1/job-reports)
   const jobEndpoints = [
     (pathname) => /^\/api\/v1\/jobs(?:\/|$)/.test(pathname)
-      && !/^\/api\/v1\/jobs\/internal\/recommendation-index(?:\/|$)/i.test(pathname),
+      && !/^\/api\/v1\/jobs\/internal(?:\/|$)/i.test(pathname),
     '/api/v1/occupations',
     '/api/v1/specializations',
     '/api/v1/saved-jobs',

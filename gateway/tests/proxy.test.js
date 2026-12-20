@@ -38,4 +38,7 @@ test('gateway forwards Jobs requests and handles CORS for configured frontend', 
 
   const privatePath = await fetch(gateway + '/api/v1/jobs/internal/recommendation-index');
   assert.equal(privatePath.status, 404);
+
+  const privateCompanyPath = await fetch(gateway + '/api/v1/companies/internal/by-recruiter/user-1');
+  assert.equal(privateCompanyPath.status, 404);
 });

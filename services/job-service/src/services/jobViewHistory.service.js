@@ -3,6 +3,7 @@ import jobPostRepository from '../repositories/jobPost.repository.js';
 import prisma from '../config/prisma.js';
 import companyMessageBroker from '../rabbitmq/companyConsumer.js';
 import { NotFoundError } from '#shared/utils/errors.util.js';
+import { getInternalServiceHeaders } from '#shared/middlewares/internal-auth.middleware.js';
 
 class JobViewHistoryService {
   async recordView(userId, jobId) {
@@ -79,7 +80,9 @@ class JobViewHistoryService {
     if (!companyId) {
       try {
         const companyBaseUrl = process.env.COMPANY_SERVICE_URL || 'http://localhost:5004';
-        const cRes = await fetch(`${companyBaseUrl}/api/v1/companies/internal/by-recruiter/${userId}`);
+        const cRes = await fetch(`${companyBaseUrl}/api/v1/companies/internal/by-recruiter/${userId}`, {
+          headers: getInternalServiceHeaders(),
+        });
         if (cRes.ok) {
           const cJson = await cRes.json();
           companyId = cJson.data?.companyId || null;

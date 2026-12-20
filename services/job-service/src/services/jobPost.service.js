@@ -11,6 +11,7 @@ import {
   notifyCompanyFollowers,
 } from '../rabbitmq/jobPublisher.js';
 import { NotFoundError, ForbiddenError, BadRequestError } from '#shared/utils/errors.util.js';
+import { getInternalServiceHeaders } from '#shared/middlewares/internal-auth.middleware.js';
 import {
   indexJob,
   updateJobInES,
@@ -110,7 +111,9 @@ class JobPostService {
       if (process.env.NODE_ENV !== 'test') {
         try {
           const companyBaseUrl = process.env.COMPANY_SERVICE_URL || 'http://localhost:5004';
-          const res = await fetch(`${companyBaseUrl}/api/v1/companies/internal/by-recruiter/${userId}`);
+          const res = await fetch(`${companyBaseUrl}/api/v1/companies/internal/by-recruiter/${userId}`, {
+            headers: getInternalServiceHeaders(),
+          });
           if (res.ok) {
             const json = await res.json();
             if (json.data?.companyId) {
