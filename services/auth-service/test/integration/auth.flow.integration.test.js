@@ -1,4 +1,4 @@
-﻿import { randomBytes } from 'node:crypto';
+import { randomBytes } from 'node:crypto';
 import { describe, test, expect, jest, beforeEach } from '@jest/globals';
 import request from 'supertest';
 import { mockRedisAndBullMQ } from '../helpers/mockInfra.js';
@@ -6,8 +6,6 @@ import { mockRedisAndBullMQ } from '../helpers/mockInfra.js';
 process.env.JWT_ACCESS_SECRET = process.env.JWT_ACCESS_SECRET || randomBytes(32).toString('hex');
 process.env.JWT_REFRESH_SECRET = process.env.JWT_REFRESH_SECRET || randomBytes(32).toString('hex');
 
-// Integration test: kết nối thật app -> routes -> validate.middleware -> auth.controller -> auth.service -> token.service
-// Chỉ mock hạ tầng bên ngoài (Redis, BullMQ, RabbitMQ, Repositories, EmailService)
 mockRedisAndBullMQ(jest);
 
 jest.unstable_mockModule('#shared/rabbitmq/publisher.js', () => ({
@@ -122,7 +120,6 @@ describe('Auth Service - Layer Integration Tests', () => {
     const refreshCookie = cookies.find((c) => c.startsWith('refreshToken='));
     expect(refreshCookie).toBeDefined();
 
-    // Tiếp tục gọi refresh-token bằng cookie vừa nhận
     mockTokenService.findRefreshToken.mockResolvedValue({
       userId: 'user-int-2',
       isRevoked: false,
@@ -137,7 +134,6 @@ describe('Auth Service - Layer Integration Tests', () => {
     expect(refreshRes.status).toBe(200);
     expect(refreshRes.body.data.accessToken).toBeTruthy();
 
-    // Tiếp tục gọi logout bằng cookie vừa nhận
     const logoutRes = await request(app)
       .post('/api/v1/auth/logout')
       .set('Cookie', [refreshCookie]);

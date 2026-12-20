@@ -1,4 +1,4 @@
-﻿import { jest } from '@jest/globals';
+import { jest } from '@jest/globals';
 import request from 'supertest';
 import { mockRedisAndBullMQ } from '../helpers/mockInfra.js';
 
@@ -92,7 +92,7 @@ describe('Auth Service - API Integration Tests', () => {
       const invalidPayload = {
         email: 'candidate@gmail.com',
         fullName: 'Nguyen Van A',
-        password: '123', // Mật khẩu không thỏa mãn validation regex
+        password: '123',
       };
 
       const response = await request(app)
@@ -144,7 +144,6 @@ describe('Auth Service - API Integration Tests', () => {
       expect(response.body.data.accessToken).toBe('access_token_jwt_123');
       expect(response.body.data.user.email).toBe('candidate@gmail.com');
 
-      // Kiểm tra HTTP-only cookie
       const cookies = response.headers['set-cookie'];
       expect(cookies).toBeDefined();
       expect(cookies[0]).toContain('refreshToken=refresh_token_jwt_456');
