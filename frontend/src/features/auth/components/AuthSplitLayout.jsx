@@ -1,104 +1,16 @@
-import React from 'react';
 import { Link } from 'react-router-dom';
 import {
   ArrowLeft,
   ArrowUpRight,
-  Bell,
-  Briefcase,
   CheckCircle2,
-  ClipboardCheck,
-  FileText,
   KeyRound,
   MailCheck,
-  Search,
   ShieldCheck,
-  SlidersHorizontal,
   Users,
 } from 'lucide-react';
 import logo from '@/assets/logo.png';
 
 const AUTH_PANEL_PRESETS = {
-  'candidate-login': {
-    topLink: { label: 'Khám phá việc làm CNTT', to: '/jobs' },
-    switchLink: { label: 'Cổng Nhà tuyển dụng', to: '/recruiter/login' },
-    headline: 'Quản lý CV và theo dõi đơn ứng tuyển tập trung tại một nơi',
-    lead: 'Lưu trữ phiên bản hồ sơ cá nhân, theo dõi trạng thái từng vòng duyệt và nhận thông báo ngay khi nhà tuyển dụng phản hồi.',
-    panelTitle: 'Quy trình ứng tuyển minh bạch',
-    panelTag: 'Ứng viên CNTT',
-    steps: [
-      {
-        icon: FileText,
-        title: 'Chuẩn bị và chọn CV phù hợp',
-        desc: 'Quản lý các tệp CV PDF trong tài khoản cá nhân để ứng tuyển nhanh cho từng vị trí.',
-      },
-      {
-        icon: ClipboardCheck,
-        title: 'Theo dõi trạng thái xử lý hồ sơ',
-        desc: 'Cập nhật rõ từng mốc từ lúc nộp đơn, khi nhà tuyển dụng mở xem đến lúc mời phỏng vấn.',
-      },
-      {
-        icon: Bell,
-        title: 'Nhận thông báo và lưu việc quan tâm',
-        desc: 'Lưu tin tuyển dụng, theo dõi doanh nghiệp yêu thích và nhận nhắc việc kịp thời.',
-      },
-    ],
-    footerLeft: 'Hỗ trợ hồ sơ định dạng PDF',
-    footerRight: 'Cập nhật trạng thái trực tiếp',
-  },
-  'candidate-register': {
-    topLink: { label: 'Khám phá việc làm CNTT', to: '/jobs' },
-    switchLink: { label: 'Đăng ký cho Doanh nghiệp', to: '/recruiter/register' },
-    headline: 'Tạo hồ sơ kỹ sư, tải CV lên và ứng tuyển trực tiếp',
-    lead: 'Kết nối trực tiếp với nhà tuyển dụng công nghệ tại Việt Nam với thông tin vị trí, kỹ năng và mức lương rõ ràng.',
-    panelTitle: 'Bắt đầu với tài khoản ứng viên',
-    panelTag: 'Ứng viên CNTT',
-    steps: [
-      {
-        icon: Search,
-        title: 'Lọc việc làm theo chuyên môn và mức lương',
-        desc: 'Tìm kiếm nhanh theo vị trí kỹ thuật, hình thức làm việc và khoảng thu nhập mong muốn.',
-      },
-      {
-        icon: FileText,
-        title: 'Lưu trữ CV và hoàn thiện hồ sơ năng lực',
-        desc: 'Tải lên CV PDF sẵn có, cập nhật kỹ năng chuyên môn và trạng thái sẵn sàng nhận việc.',
-      },
-      {
-        icon: Bell,
-        title: 'Theo dõi tiến trình phản hồi từ doanh nghiệp',
-        desc: 'Toàn bộ lịch sử ứng tuyển và lịch hẹn phỏng vấn được đồng bộ trong mục Việc làm đã ứng tuyển.',
-      },
-    ],
-    footerLeft: 'Xác thực tài khoản qua mã OTP',
-    footerRight: 'Chủ động bật/tắt trạng thái tìm việc',
-  },
-  'recruiter-login': {
-    topLink: { label: 'Trang giải pháp tuyển dụng', to: '/recruiter' },
-    switchLink: { label: 'Cổng Người tìm việc', to: '/login' },
-    headline: 'Đăng tin chuẩn xác và quản lý hồ sơ ứng viên tập trung',
-    lead: 'Vận hành quy trình tuyển dụng nhân sự công nghệ gọn gàng từ khâu đăng tin đến lúc chốt ứng viên phù hợp.',
-    panelTitle: 'Không gian làm việc cho nhà tuyển dụng',
-    panelTag: 'Doanh nghiệp',
-    steps: [
-      {
-        icon: Briefcase,
-        title: 'Quản trị danh sách tin tuyển dụng',
-        desc: 'Tạo mới, chỉnh sửa, đóng hoặc mở lại tin đăng theo từng nhóm chuyên môn CNTT.',
-      },
-      {
-        icon: SlidersHorizontal,
-        title: 'Sàng lọc hồ sơ ứng viên theo vòng ATS',
-        desc: 'Xem CV đính kèm trực tiếp, ghi chú nội bộ và chuyển trạng thái từng ứng viên.',
-      },
-      {
-        icon: ShieldCheck,
-        title: 'Hồ sơ doanh nghiệp đã xác thực',
-        desc: 'Hiển thị thông tin công ty, ảnh môi trường làm việc và tăng độ tin cậy với ứng viên.',
-      },
-    ],
-    footerLeft: 'Thông báo hồ sơ mới tức thì',
-    footerRight: 'Thống kê lượt xem theo từng tin đăng',
-  },
   'recruiter-register': {
     topLink: { label: 'Trang giải pháp tuyển dụng', to: '/recruiter' },
     switchLink: { label: 'Đăng ký cho Ứng viên', to: '/register' },
@@ -156,11 +68,10 @@ const AUTH_PANEL_PRESETS = {
 };
 
 /**
- * Khung chia 2 cột chuẩn Jobloria cho toàn bộ các trang Xác thực
- * (không sử dụng dữ liệu mock ở cột giới thiệu bên phải).
+ * Khung chia hai cột cho trang OTP và khôi phục mật khẩu.
  */
 export const AuthSplitLayout = ({
-  variant = 'candidate-login',
+  variant = 'recovery',
   headline,
   lead,
   panelTitle,
@@ -172,7 +83,7 @@ export const AuthSplitLayout = ({
   switchLink,
   children,
 }) => {
-  const preset = AUTH_PANEL_PRESETS[variant] || AUTH_PANEL_PRESETS['candidate-login'];
+  const preset = AUTH_PANEL_PRESETS[variant] || AUTH_PANEL_PRESETS.recovery;
   const resolvedTopLink = topLink || preset.topLink;
   const resolvedSwitchLink = switchLink || preset.switchLink;
   const resolvedHeadline = headline || preset.headline;
