@@ -5,11 +5,11 @@ import { NotFoundError } from '#shared/utils/errors.util.js';
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 class AwardService {
-    async getAwardById(awardId) {
+    async getAwardById(awardId, userId) {
         if (!awardId || !UUID_REGEX.test(awardId)) {
             throw new NotFoundError('Giải thưởng không tồn tại');
         }
-        const award = await awardRepository.findById(awardId);
+        const award = await awardRepository.findById(awardId, userId);
         if (!award) {
             throw new NotFoundError('Giải thưởng không tồn tại');
         }
@@ -33,26 +33,26 @@ class AwardService {
         return awardRepository.create({ ...data, userId });
     }
 
-    async updateAward(awardId, data) {
-        if (!awardId || !UUID_REGEX.test(awardId)) {
-            throw new NotFoundError('Giải thưởng không tồn tại');
+    async updateAward(awardId, userId, data) {
+        try {
+            return await awardRepository.update(awardId, userId, data);
+        } catch (error) {
+            if (error.code === 'P2025') {
+                throw new NotFoundError('Giải thưởng không tồn tại');
+            }
+            throw error;
         }
-        const award = await awardRepository.findById(awardId);
-        if (!award) {
-            throw new NotFoundError('Giải thưởng không tồn tại');
-        }
-        return awardRepository.update(awardId, data);
     }
 
-    async deleteAward(awardId) {
-        if (!awardId || !UUID_REGEX.test(awardId)) {
-            throw new NotFoundError('Giải thưởng không tồn tại');
+    async deleteAward(awardId, userId) {
+        try {
+            return await awardRepository.delete(awardId, userId);
+        } catch (error) {
+            if (error.code === 'P2025') {
+                throw new NotFoundError('Giải thưởng không tồn tại');
+            }
+            throw error;
         }
-        const award = await awardRepository.findById(awardId);
-        if (!award) {
-            throw new NotFoundError('Giải thưởng không tồn tại');
-        }
-        return awardRepository.delete(awardId);
     }
 }
 

@@ -6,9 +6,9 @@ class EducationRepository {
         return await prisma.education.create({ data: educationData });
     }
 
-    async findById(educationId) {
+    async findById(educationId, userId) {
         const rawEducation = await prisma.education.findUnique({
-            where: { educationId },
+            where: { educationId, userId },
         });
         return rawEducation;
     }
@@ -20,16 +20,16 @@ class EducationRepository {
         return rawEducations;
     }
 
-    async update(educationId, educationData) {
+    async update(educationId, userId, educationData) {
         return await prisma.education.update({
-            where: { educationId },
+            where: { educationId, userId },
             data: educationData,
         });
     }
 
-    async delete(educationId) {
+    async delete(educationId, userId) {
         return await prisma.education.delete({
-            where: { educationId },
+            where: { educationId, userId },
         });
     }
 }

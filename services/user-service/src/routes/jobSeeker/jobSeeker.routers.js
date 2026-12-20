@@ -9,6 +9,7 @@ import awardController from '../../controllers/award.controller.js';
 import careerPreferenceController from '../../controllers/careerPreference.controller.js';
 import skillController from '../../controllers/skill.controller.js';
 import { authenticate, authorize } from '#shared/middlewares/auth.middleware.js';
+import { requireInternalService } from '#shared/middlewares/internal-service.middleware.js';
 import {
   validateProfile,
   validateEducation,
@@ -86,7 +87,7 @@ router.post('/me/profile/career-preference', authenticate, authorize('JOB_SEEKER
 router.get('/me/profile/skills', authenticate, authorize('JOB_SEEKER'), skillController.getSkills);
 router.put('/me/profile/skills', authenticate, authorize('JOB_SEEKER'), validateSkills, skillController.updateSkills);
 
-// Internal matching endpoint for job alerts (no auth required for internal service-to-service call)
-router.get('/internal/match-candidates', skillController.matchCandidates);
+// Internal matching endpoint for job alerts.
+router.get('/internal/match-candidates', requireInternalService, skillController.matchCandidates);
 
 export default router;

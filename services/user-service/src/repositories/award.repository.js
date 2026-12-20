@@ -5,9 +5,9 @@ class AwardRepository {
         return await prisma.award.create({ data: awardData });
     }
 
-    async findById(awardId) {
+    async findById(awardId, userId) {
         const rawAward = await prisma.award.findUnique({
-            where: { awardId },
+            where: { awardId, userId },
         });
         return rawAward;
     }
@@ -19,16 +19,16 @@ class AwardRepository {
         return rawAwards;
     }
 
-    async update(awardId, awardData) {
+    async update(awardId, userId, awardData) {
         return await prisma.award.update({
-            where: { awardId },
+            where: { awardId, userId },
             data: awardData,
         });
     }
 
-    async delete(awardId) {
+    async delete(awardId, userId) {
         return await prisma.award.delete({
-            where: { awardId },
+            where: { awardId, userId },
         });
     }
 }

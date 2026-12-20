@@ -5,7 +5,8 @@ class ExperienceController {
     async getExperience(req, res, next) {
         try {
             const { experienceId } = req.params;
-            const experience = await experienceService.getExperience(experienceId);
+            const { userId } = req.user;
+            const experience = await experienceService.getExperience(experienceId, userId);
             return successResponse(res, 'Lấy thông tin kinh nghiệm thành công', experience);
         } catch (error) {
             next(error);
@@ -36,8 +37,9 @@ class ExperienceController {
     async updateExperience(req, res, next) {
         try {
             const { experienceId } = req.params;
+            const { userId } = req.user;
             const data = req.body;
-            const updatedExperience = await experienceService.updateExperience(experienceId, data);
+            const updatedExperience = await experienceService.updateExperience(experienceId, userId, data);
             return successResponse(res, 'Cập nhật thông tin kinh nghiệm thành công', updatedExperience);
         } catch (error) {
             next(error);
@@ -47,7 +49,8 @@ class ExperienceController {
     async deleteExperience(req, res, next) {
         try {
             const { experienceId } = req.params;
-            await experienceService.deleteExperience(experienceId);
+            const { userId } = req.user;
+            await experienceService.deleteExperience(experienceId, userId);
             return successResponse(res, 'Xóa thông tin kinh nghiệm thành công');
         } catch (error) {
             next(error);

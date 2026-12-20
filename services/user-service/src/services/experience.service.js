@@ -5,11 +5,11 @@ import { NotFoundError } from '#shared/utils/errors.util.js';
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 class ExperienceService {
-    async getExperience(experienceId) {
+    async getExperience(experienceId, userId) {
         if (!experienceId || !UUID_REGEX.test(experienceId)) {
             throw new NotFoundError('Kinh nghiệm không tồn tại');
         }
-        const experience = await experienceRepository.findById(experienceId);
+        const experience = await experienceRepository.findById(experienceId, userId);
         if (!experience) {
             throw new NotFoundError('Kinh nghiệm không tồn tại');
         }
@@ -33,26 +33,26 @@ class ExperienceService {
         return experienceRepository.create({ ...data, userId });
     }
 
-    async updateExperience(experienceId, data) {
-        if (!experienceId || !UUID_REGEX.test(experienceId)) {
-            throw new NotFoundError('Kinh nghiệm không tồn tại');
+    async updateExperience(experienceId, userId, data) {
+        try {
+            return await experienceRepository.update(experienceId, userId, data);
+        } catch (error) {
+            if (error.code === 'P2025') {
+                throw new NotFoundError('Kinh nghiệm không tồn tại');
+            }
+            throw error;
         }
-        const experience = await experienceRepository.findById(experienceId);
-        if (!experience) {
-            throw new NotFoundError('Kinh nghiệm không tồn tại');
-        }
-        return experienceRepository.update(experienceId, data);
     }
 
-    async deleteExperience(experienceId) {
-        if (!experienceId || !UUID_REGEX.test(experienceId)) {
-            throw new NotFoundError('Kinh nghiệm không tồn tại');
+    async deleteExperience(experienceId, userId) {
+        try {
+            return await experienceRepository.delete(experienceId, userId);
+        } catch (error) {
+            if (error.code === 'P2025') {
+                throw new NotFoundError('Kinh nghiệm không tồn tại');
+            }
+            throw error;
         }
-        const experience = await experienceRepository.findById(experienceId);
-        if (!experience) {
-            throw new NotFoundError('Kinh nghiệm không tồn tại');
-        }
-        return experienceRepository.delete(experienceId);
     }
 }
 

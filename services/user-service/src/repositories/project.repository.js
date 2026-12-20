@@ -6,9 +6,9 @@ class ProjectRepository {
         return await prisma.project.create({ data: projectData });
     }
 
-    async findById(projectId) {
+    async findById(projectId, userId) {
         const rawProject = await prisma.project.findUnique({
-            where: { projectId },
+            where: { projectId, userId },
         });
         return rawProject;
     }
@@ -20,16 +20,16 @@ class ProjectRepository {
         return rawProjects;
     }
 
-    async update(projectId, projectData) {
+    async update(projectId, userId, projectData) {
         return await prisma.project.update({
-            where: { projectId },
+            where: { projectId, userId },
             data: projectData,
         });
     }
 
-    async delete(projectId) {
+    async delete(projectId, userId) {
         return await prisma.project.delete({
-            where: { projectId },
+            where: { projectId, userId },
         });
     }
 }

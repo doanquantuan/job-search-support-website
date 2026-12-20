@@ -5,7 +5,8 @@ class EducationController {
     async getEducation(req, res, next) {
         try {
             const { educationId } = req.params;
-            const education = await educationService.getEducation(educationId);
+            const { userId } = req.user;
+            const education = await educationService.getEducationById(educationId, userId);
             return successResponse(res, 'Lấy thông tin học vấn thành công', education);
         } catch (error) {
             next(error);
@@ -36,8 +37,9 @@ class EducationController {
     async updateEducation(req, res, next) {
         try {
             const { educationId } = req.params;
+            const { userId } = req.user;
             const data = req.body;
-            const updatedEducation = await educationService.updateEducation(educationId, data);
+            const updatedEducation = await educationService.updateEducation(educationId, userId, data);
             return successResponse(res, 'Cập nhật thông tin học vấn thành công', updatedEducation);
         } catch (error) {
             next(error);
@@ -47,7 +49,8 @@ class EducationController {
     async deleteEducation(req, res, next) {
         try {
             const { educationId } = req.params;
-            await educationService.deleteEducation(educationId);
+            const { userId } = req.user;
+            await educationService.deleteEducation(educationId, userId);
             return successResponse(res, 'Xóa thông tin học vấn thành công');
         } catch (error) {
             next(error);

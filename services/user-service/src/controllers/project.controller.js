@@ -5,7 +5,8 @@ class ProjectController {
     async getProject(req, res, next) {
         try {
             const { projectId } = req.params;
-            const project = await projectService.getProject(projectId);
+            const { userId } = req.user;
+            const project = await projectService.getProjectById(projectId, userId);
             return successResponse(res, 'Lấy thông tin dự án thành công', project);
         } catch (error) {
             next(error);
@@ -36,8 +37,9 @@ class ProjectController {
     async updateProject(req, res, next) {
         try {
             const { projectId } = req.params;
+            const { userId } = req.user;
             const data = req.body;
-            const updatedProject = await projectService.updateProject(projectId, data);
+            const updatedProject = await projectService.updateProject(projectId, userId, data);
             return successResponse(res, 'Cập nhật thông tin dự án thành công', updatedProject);
         } catch (error) {
             next(error);
@@ -47,7 +49,8 @@ class ProjectController {
     async deleteProject(req, res, next) {
         try {
             const { projectId } = req.params;
-            await projectService.deleteProject(projectId);
+            const { userId } = req.user;
+            await projectService.deleteProject(projectId, userId);
             return successResponse(res, 'Xóa thông tin dự án thành công');
         } catch (error) {
             next(error);

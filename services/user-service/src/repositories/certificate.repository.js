@@ -6,9 +6,9 @@ class CertificateRepository {
         return await prisma.certificate.create({ data: certificateData });
     }
 
-    async findById(certificateId) {
+    async findById(certificateId, userId) {
         const rawCertificate = await prisma.certificate.findUnique({
-            where: { certificateId },
+            where: { certificateId, userId },
         });
         return rawCertificate;
     }
@@ -20,16 +20,16 @@ class CertificateRepository {
         return rawCertificates;
     }
 
-    async update(certificateId, certificateData) {
+    async update(certificateId, userId, certificateData) {
         return await prisma.certificate.update({
-            where: { certificateId },
+            where: { certificateId, userId },
             data: certificateData,
         });
     }
 
-    async delete(certificateId) {
+    async delete(certificateId, userId) {
         return await prisma.certificate.delete({
-            where: { certificateId },
+            where: { certificateId, userId },
         });
     }
 }

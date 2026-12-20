@@ -6,9 +6,9 @@ class ExperienceRepository {
         return await prisma.experience.create({ data: experienceData });
     }
 
-    async findById(experienceId) {
+    async findById(experienceId, userId) {
         const rawExperience = await prisma.experience.findUnique({
-            where: { experienceId },
+            where: { experienceId, userId },
         });
         return rawExperience;
     }
@@ -20,16 +20,16 @@ class ExperienceRepository {
         return rawExperiences;
     }
 
-    async update(experienceId, experienceData) {
+    async update(experienceId, userId, experienceData) {
         return await prisma.experience.update({
-            where: { experienceId },
+            where: { experienceId, userId },
             data: experienceData,
         });
     }
 
-    async delete(experienceId) {
+    async delete(experienceId, userId) {
         return await prisma.experience.delete({
-            where: { experienceId },
+            where: { experienceId, userId },
         });
     }
 }

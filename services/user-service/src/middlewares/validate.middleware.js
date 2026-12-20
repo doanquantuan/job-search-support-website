@@ -178,7 +178,6 @@ const validateEducation = (req, res, next) => {
 
 
   req.body = {
-    ...req.body,
     institution: institution.trim(),
     major: major.trim(),
     startDate,
@@ -258,7 +257,6 @@ const validateExperience = (req, res, next) => {
 
 
   req.body = {
-    ...req.body,
     companyName: companyName.trim(),
     position: position.trim(),
     startDate,
@@ -337,7 +335,6 @@ const validateProject = (req, res, next) => {
 
 
   req.body = {
-    ...req.body,
     projectName: projectName.trim(),
     position: position.trim(),
     startDate,
@@ -416,7 +413,6 @@ const validateCertificate = (req, res, next) => {
 
 
   req.body = {
-    ...req.body,
     certificateName: certificateName.trim(),
     issuer: issuer.trim(),
     issueDate,

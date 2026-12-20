@@ -5,7 +5,8 @@ class AwardController {
     async getAward(req, res, next) {
         try {
             const { awardId } = req.params;
-            const award = await awardService.getAward(awardId);
+            const { userId } = req.user;
+            const award = await awardService.getAwardById(awardId, userId);
             return successResponse(res, 'Lấy thông tin giải thưởng thành công', award);
         } catch (error) {
             next(error);
@@ -36,8 +37,9 @@ class AwardController {
     async updateAward(req, res, next) {
         try {
             const { awardId } = req.params;
+            const { userId } = req.user;
             const data = req.body;
-            const updatedAward = await awardService.updateAward(awardId, data);
+            const updatedAward = await awardService.updateAward(awardId, userId, data);
             return successResponse(res, 'Cập nhật thông tin giải thưởng thành công', updatedAward);
         } catch (error) {
             next(error);
@@ -47,7 +49,8 @@ class AwardController {
     async deleteAward(req, res, next) {
         try {
             const { awardId } = req.params;
-            await awardService.deleteAward(awardId);
+            const { userId } = req.user;
+            await awardService.deleteAward(awardId, userId);
             return successResponse(res, 'Xóa thông tin giải thưởng thành công');
         } catch (error) {
             next(error);

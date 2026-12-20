@@ -5,7 +5,8 @@ class CertificateController {
     async getCertificate(req, res, next) {
         try {
             const { certificateId } = req.params;
-            const certificate = await certificateService.getCertificate(certificateId);
+            const { userId } = req.user;
+            const certificate = await certificateService.getCertificateById(certificateId, userId);
             return successResponse(res, 'Lấy thông tin chứng chỉ thành công', certificate);
         } catch (error) {
             next(error);
@@ -36,8 +37,9 @@ class CertificateController {
     async updateCertificate(req, res, next) {
         try {
             const { certificateId } = req.params;
+            const { userId } = req.user;
             const data = req.body;
-            const updatedCertificate = await certificateService.updateCertificate(certificateId, data);
+            const updatedCertificate = await certificateService.updateCertificate(certificateId, userId, data);
             return successResponse(res, 'Cập nhật thông tin chứng chỉ thành công', updatedCertificate);
         } catch (error) {
             next(error);
@@ -47,7 +49,8 @@ class CertificateController {
     async deleteCertificate(req, res, next) {
         try {
             const { certificateId } = req.params;
-            await certificateService.deleteCertificate(certificateId);
+            const { userId } = req.user;
+            await certificateService.deleteCertificate(certificateId, userId);
             return successResponse(res, 'Xóa thông tin chứng chỉ thành công');
         } catch (error) {
             next(error);
