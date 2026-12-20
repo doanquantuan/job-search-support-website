@@ -9,8 +9,6 @@ import {
   RefreshCw,
   AlertCircle,
   ExternalLink,
-  ChevronLeft,
-  ChevronRight,
   ShieldAlert,
   X,
 } from "lucide-react";
@@ -22,6 +20,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { TablePagination } from "@/components/ui/table-pagination";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -196,39 +195,35 @@ export function ReportsManagementPage() {
         </div>
       )}
 
-      {/* Filter Tabs */}
-      <Card className="border-border/80">
-        <CardContent className="p-3.5 sm:p-4">
-          <div className="flex items-center gap-2 flex-wrap">
-            <span className="text-xs text-muted-foreground font-medium shrink-0">Trạng thái:</span>
-            <div className="flex items-center gap-1 bg-card p-1 rounded-lg border border-border text-xs flex-wrap">
-              {[
-                { key: "PENDING", label: "Chờ xử lý" },
-                { key: "INVESTIGATING", label: "Đang kiểm tra" },
-                { key: "RESOLVED", label: "Đã giải quyết" },
-                { key: "REJECTED", label: "Bác bỏ" },
-                { key: "ALL", label: "Tất cả" },
-              ].map((item) => (
-                <button
-                  key={item.key}
-                  type="button"
-                  onClick={() => {
-                    setStatusFilter(item.key);
-                    setPagination((p) => ({ ...p, page: 1 }));
-                  }}
-                  className={`px-2.5 py-1 rounded-md text-xs transition-colors cursor-pointer ${
-                    statusFilter === item.key
-                      ? "bg-primary text-primary-foreground font-semibold"
-                      : "font-medium text-foreground/80 hover:bg-muted/50 hover:text-foreground"
-                  }`}
-                >
-                  {item.label}
-                </button>
-              ))}
-            </div>
-          </div>
-        </CardContent>
-      </Card>
+      <div className="flex items-center gap-2 flex-wrap">
+        <span className="text-xs text-muted-foreground font-medium shrink-0">Trạng thái:</span>
+        <div className="flex items-center gap-x-2 gap-y-1 text-xs flex-wrap">
+          {[
+            { key: "PENDING", label: "Chờ xử lý" },
+            { key: "INVESTIGATING", label: "Đang kiểm tra" },
+            { key: "RESOLVED", label: "Đã giải quyết" },
+            { key: "REJECTED", label: "Bác bỏ" },
+            { key: "ALL", label: "Tất cả" },
+          ].map((item) => (
+            <button
+              key={item.key}
+              type="button"
+              aria-pressed={statusFilter === item.key}
+              onClick={() => {
+                setStatusFilter(item.key);
+                setPagination((p) => ({ ...p, page: 1 }));
+              }}
+              className={`px-1.5 py-2 border-b-2 text-xs transition-colors cursor-pointer ${
+                statusFilter === item.key
+                  ? "border-primary text-primary font-semibold"
+                  : "border-transparent font-medium text-muted-foreground hover:text-foreground"
+              }`}
+            >
+              {item.label}
+            </button>
+          ))}
+        </div>
+      </div>
 
       {/* Reports Table */}
       <Card className="border-border/80 overflow-hidden">
@@ -376,34 +371,13 @@ export function ReportsManagementPage() {
             </TableBody>
           </Table>
 
-          {/* Pagination */}
-          {pagination.totalPages > 1 && (
-            <div className="p-3 border-t border-border/60 flex items-center justify-between">
-              <span className="text-xs text-muted-foreground">
-                Trang {pagination.page} / {pagination.totalPages} ({pagination.total} báo cáo)
-              </span>
-              <div className="flex items-center gap-1.5">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  disabled={pagination.page <= 1 || loading}
-                  onClick={() => setPagination((p) => ({ ...p, page: p.page - 1 }))}
-                  className="h-7 w-7 p-0"
-                >
-                  <ChevronLeft className="h-3.5 w-3.5" />
-                </Button>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  disabled={pagination.page >= pagination.totalPages || loading}
-                  onClick={() => setPagination((p) => ({ ...p, page: p.page + 1 }))}
-                  className="h-7 w-7 p-0"
-                >
-                  <ChevronRight className="h-3.5 w-3.5" />
-                </Button>
-              </div>
-            </div>
-          )}
+          <TablePagination
+            pagination={pagination}
+            loading={loading}
+            onPageChange={(delta) => setPagination((current) => ({ ...current, page: current.page + delta }))}
+          >
+            Trang {pagination.page} / {pagination.totalPages} ({pagination.total} báo cáo)
+          </TablePagination>
         </CardContent>
       </Card>
 

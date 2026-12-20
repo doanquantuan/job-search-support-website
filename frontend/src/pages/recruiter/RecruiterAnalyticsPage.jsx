@@ -162,38 +162,36 @@ export const RecruiterAnalyticsPage = () => {
         </div>
       </div>
 
-      {/* Unified Overview Card: Bộ lọc thời gian + KPI + Xu hướng & Phễu chuyển đổi */}
-      <div className="bg-white border border-[#D5E2E7] rounded-[4px] overflow-hidden">
-        {/* Time Range Filter Toolbar */}
-        <div className="px-5 py-3.5 border-b border-[#E5E9F0] flex items-center justify-between flex-wrap gap-3">
-          <FilterTabs
-            tabs={TIME_RANGES}
-            activeTab={timeRange}
-            onTabChange={setTimeRange}
-          />
+      <div className="flex items-center justify-between flex-wrap gap-3">
+        <FilterTabs
+          tabs={TIME_RANGES}
+          activeTab={timeRange}
+          onTabChange={setTimeRange}
+        />
 
-          <div className="text-[12px] text-[#4F616A] flex items-center gap-1.5 font-medium tabular-nums">
-            {loading ? (
-              <span className="inline-flex items-center gap-1.5 text-[#005F78]">
-                <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                <span>Đang cập nhật số liệu...</span>
+        <div className="text-[12px] text-[#4F616A] flex items-center gap-1.5 font-medium tabular-nums">
+          {loading ? (
+            <span className="inline-flex items-center gap-1.5 text-[#005F78]">
+              <Loader2 className="w-3.5 h-3.5 animate-spin" />
+              <span>Đang cập nhật số liệu...</span>
+            </span>
+          ) : (
+            <>
+              <Clock className="w-3.5 h-3.5 text-[#4F616A]" />
+              <span>
+                Cập nhật lúc:{" "}
+                {new Date().toLocaleTimeString("vi-VN", {
+                  hour: "2-digit",
+                  minute: "2-digit",
+                })}{" "}
+                hôm nay
               </span>
-            ) : (
-              <>
-                <Clock className="w-3.5 h-3.5 text-[#4F616A]" />
-                <span>
-                  Cập nhật lúc:{" "}
-                  {new Date().toLocaleTimeString("vi-VN", {
-                    hour: "2-digit",
-                    minute: "2-digit",
-                  })}{" "}
-                  hôm nay
-                </span>
-              </>
-            )}
-          </div>
+            </>
+          )}
         </div>
+      </div>
 
+      <div className="bg-white border border-[#D5E2E7] rounded-[4px] overflow-hidden">
         {/* KPI Metric Strip */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-[#E5E9F0] border-b border-[#E5E9F0]">
           <div className="p-5">

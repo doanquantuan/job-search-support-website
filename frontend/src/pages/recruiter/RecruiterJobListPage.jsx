@@ -148,28 +148,26 @@ export const RecruiterJobListPage = () => {
         </div>
       </div>
 
-      {/* Unified Workspace: Bộ lọc + Tìm kiếm + Bảng tin tuyển dụng */}
-      <div className="bg-white rounded-[4px] border border-[#D5E2E7] overflow-hidden">
-        {/* Filter Bar & Search (gộp chung làm thanh đầu của bảng) */}
-        <div className="p-4 border-b border-[#E5E9F0] flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3.5">
-          <FilterTabs
-            tabs={tabs}
-            activeTab={filterStatus}
-            onTabChange={(tabId) => setFilterStatus(tabId)}
+      <div className="flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3.5">
+        <FilterTabs
+          tabs={tabs}
+          activeTab={filterStatus}
+          onTabChange={(tabId) => setFilterStatus(tabId)}
+        />
+
+        <div className="relative min-w-[260px] lg:w-80">
+          <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-[#4F616A]" />
+          <input
+            type="text"
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+            placeholder="Tìm theo tiêu đề vị trí hoặc kỹ năng..."
+            className="w-full h-9 pl-9 pr-3 rounded-[4px] border border-[#D5E2E7] bg-white text-[13px] text-[#152329] placeholder:text-[#4F616A] focus:outline-none focus:border-[#005F78]"
           />
-
-          <div className="relative min-w-[260px] lg:w-80">
-            <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-[#4F616A]" />
-            <input
-              type="text"
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              placeholder="Tìm theo tiêu đề vị trí hoặc kỹ năng..."
-              className="w-full h-9 pl-9 pr-3 rounded-[4px] border border-[#D5E2E7] bg-white text-[13px] text-[#152329] placeholder:text-[#4F616A] focus:outline-none focus:border-[#005F78]"
-            />
-          </div>
         </div>
+      </div>
 
+      <div className="bg-white rounded-[4px] border border-[#D5E2E7] overflow-hidden">
         {/* Jobs Table / Loading / Empty */}
         {loading ? (
           <div className="p-12 text-center flex flex-col items-center justify-center gap-3">

@@ -9,8 +9,6 @@ import {
   XCircle,
   FileText,
   ExternalLink,
-  ChevronLeft,
-  ChevronRight,
   RefreshCw,
   AlertCircle,
   Eye,
@@ -29,6 +27,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { TablePagination } from "@/components/ui/table-pagination";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -322,52 +321,48 @@ export function ApplicationsManagementPage() {
         </Card>
       </div>
 
-      {/* Filter and Search */}
-      <Card className="border-border/80">
-        <CardContent className="p-3.5 sm:p-4">
-          <div className="flex flex-col md:flex-row gap-3">
-            <div className="relative flex-1">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-              <Input
-                placeholder="Tìm theo tên ứng viên, email, vị trí ứng tuyển..."
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-                className="pl-9 h-9 text-xs"
-              />
-            </div>
+      <div className="flex flex-col md:flex-row gap-3">
+        <div className="relative flex-1">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+          <Input
+            placeholder="Tìm theo tên ứng viên, email, vị trí ứng tuyển..."
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+            className="pl-9 h-9 text-xs"
+          />
+        </div>
 
-            <div className="flex items-center gap-2">
-              <span className="text-xs text-muted-foreground font-medium shrink-0">Trạng thái:</span>
-              <div className="flex items-center gap-1 bg-card p-1 rounded-lg border border-border text-xs flex-wrap">
-                {[
-                  { key: "ALL", label: "Tất cả" },
-                  { key: "APPLIED", label: "Mới nộp" },
-                  { key: "REVIEWING", label: "Đang xem xét" },
-                  { key: "INTERVIEW", label: "Phỏng vấn" },
-                  { key: "HIRED", label: "Trúng tuyển" },
-                  { key: "REJECTED", label: "Từ chối" },
-                ].map((item) => (
-                  <button
-                    key={item.key}
-                    type="button"
-                    onClick={() => {
-                      setStatusFilter(item.key);
-                      setPagination((p) => ({ ...p, page: 1 }));
-                    }}
-                    className={`px-2.5 py-1 rounded-md text-xs transition-colors cursor-pointer ${
-                      statusFilter === item.key
-                        ? "bg-primary text-primary-foreground font-semibold"
-                        : "font-medium text-foreground/80 hover:bg-muted/50 hover:text-foreground"
-                    }`}
-                  >
-                    {item.label}
-                  </button>
-                ))}
-              </div>
-            </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-xs text-muted-foreground font-medium shrink-0">Trạng thái:</span>
+          <div className="flex items-center gap-x-2 gap-y-1 text-xs flex-wrap">
+            {[
+              { key: "ALL", label: "Tất cả" },
+              { key: "APPLIED", label: "Mới nộp" },
+              { key: "REVIEWING", label: "Đang xem xét" },
+              { key: "INTERVIEW", label: "Phỏng vấn" },
+              { key: "HIRED", label: "Trúng tuyển" },
+              { key: "REJECTED", label: "Từ chối" },
+            ].map((item) => (
+              <button
+                key={item.key}
+                type="button"
+                aria-pressed={statusFilter === item.key}
+                onClick={() => {
+                  setStatusFilter(item.key);
+                  setPagination((p) => ({ ...p, page: 1 }));
+                }}
+                className={`px-2.5 py-1 rounded-md text-xs transition-colors cursor-pointer ${
+                  statusFilter === item.key
+                    ? "border-primary text-primary font-semibold"
+                    : "font-medium text-foreground/80 hover:bg-muted/50 hover:text-foreground"
+                }`}
+              >
+                {item.label}
+              </button>
+            ))}
           </div>
-        </CardContent>
-      </Card>
+        </div>
+      </div>
 
       {/* Error alert */}
       {error && (
@@ -511,34 +506,13 @@ export function ApplicationsManagementPage() {
             </TableBody>
           </Table>
 
-          {/* Pagination */}
-          {pagination.totalPages > 1 && (
-            <div className="p-3 border-t border-border/60 flex items-center justify-between">
-              <span className="text-xs text-muted-foreground">
-                Trang {pagination.page} / {pagination.totalPages} ({pagination.total} hồ sơ)
-              </span>
-              <div className="flex items-center gap-1.5">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  disabled={pagination.page <= 1 || loading}
-                  onClick={() => setPagination((p) => ({ ...p, page: p.page - 1 }))}
-                  className="h-7 w-7 p-0"
-                >
-                  <ChevronLeft className="h-3.5 w-3.5" />
-                </Button>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  disabled={pagination.page >= pagination.totalPages || loading}
-                  onClick={() => setPagination((p) => ({ ...p, page: p.page + 1 }))}
-                  className="h-7 w-7 p-0"
-                >
-                  <ChevronRight className="h-3.5 w-3.5" />
-                </Button>
-              </div>
-            </div>
-          )}
+          <TablePagination
+            pagination={pagination}
+            loading={loading}
+            onPageChange={(delta) => setPagination((current) => ({ ...current, page: current.page + delta }))}
+          >
+            Trang {pagination.page} / {pagination.totalPages} ({pagination.total} hồ sơ)
+          </TablePagination>
         </CardContent>
       </Card>
 
