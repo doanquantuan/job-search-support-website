@@ -96,6 +96,7 @@ model ApplicationStatusHistory {
   changedAt         DateTime          @default(now())
   changedBy         String?           @db.Uuid
   note              String?           @db.Text
+  internalNote      String?           @db.Text
 
   application Application @relation(fields: [applicationId], references: [applicationId], onDelete: Cascade)
 

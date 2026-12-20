@@ -150,7 +150,7 @@ class AnalyticsService {
     };
 
     try {
-      viewsData = await jobClient.getJobViewsAnalytics(recruiterId, timeRange);
+      viewsData = await jobClient.getJobViewsAnalytics(recruiterId, timeRange, jobIds);
     } catch (err) {
       console.warn('[AnalyticsService] Không thể kết nối tới job-service lấy views qua RabbitMQ, fallback 0:', err.message);
     }

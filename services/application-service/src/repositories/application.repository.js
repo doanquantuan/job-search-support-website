@@ -248,7 +248,7 @@ class ApplicationRepository {
   /**
    * Cập nhật trạng thái đơn ứng tuyển và thêm lịch sử trạng thái
    */
-  async updateApplicationStatus(applicationId, { status, changedBy, note }) {
+  async updateApplicationStatus(applicationId, { status, changedBy, note, internalNote }) {
     return prisma.$transaction(async (tx) => {
       await tx.application.update({
         where: { applicationId },
@@ -263,6 +263,7 @@ class ApplicationRepository {
           applicationStatus: status,
           changedBy: changedBy || null,
           note: note || null,
+          internalNote: internalNote || null,
         },
       });
 

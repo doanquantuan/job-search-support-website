@@ -36,6 +36,41 @@ test('Application APIs - 401 when no token is provided', async () => {
   }
 });
 
+
+test('candidate history keeps the interview schedule and hides multiline recruiter notes', async (t) => {
+  const schedule = 'Lịch hẹn phỏng vấn - Thời gian: 10:00';
+  const privateNote = 'Private score\nPrivate decision';
+  const statusHistories = [
+    { note: schedule, internalNote: privateNote },
+    { note: schedule + '\n[Nội bộ] ' + privateNote },
+  ];
+  t.mock.method(applicationRepository, 'findApplicationsByJobSeeker', async () => ({
+    data: [{ applicationId: APP_ID, statusHistories }],
+  }));
+
+  const server = app.listen(0);
+  t.after(() => server.close());
+  const res = await fetch('http://127.0.0.1:' + server.address().port + '/api/v1/applications/me', {
+    headers: { Authorization: 'Bearer ' + seekerToken },
+  });
+  assert.equal(res.status, 200);
+  const { data: { data: [entry] } } = await res.json();
+  assert.equal(entry.lastNote, schedule);
+  assert.deepEqual(entry.statusHistories.map(({ note }) => note), [schedule, schedule]);
+  assert.doesNotMatch(JSON.stringify(entry), /Private score|Private decision|internalNote/);
+});
+
+test('internal application status requires and accepts the service key', async (t) => {
+  t.mock.method(applicationRepository, 'findApplicationBySeekerAndJob', async () => null);
+  const server = app.listen(0);
+  t.after(() => server.close());
+  const url = 'http://127.0.0.1:' + server.address().port + '/api/v1/applications/internal/check/' + APP_ID + '/' + SEEKER_ID;
+  assert.equal((await fetch(url)).status, 401);
+  const res = await fetch(url, { headers: { 'x-internal-service-key': process.env.INTERNAL_SERVICE_KEY } });
+  assert.equal(res.status, 200);
+  assert.equal((await res.json()).data.hasApplied, false);
+});
+
 test('Application APIs - 403 when recruiter accesses seeker endpoint', async () => {
   const server = app.listen(0);
   const { port } = server.address();

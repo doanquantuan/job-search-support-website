@@ -152,9 +152,9 @@ class JobClient {
   /**
    * Lấy dữ liệu phân tích lượt xem (job views) qua RabbitMQ
    */
-  async getJobViewsAnalytics(userId, timeRange = '7d') {
+  async getJobViewsAnalytics(userId, timeRange = '7d', jobIds) {
     try {
-      const res = await this.sendRequest('job.get_views_analytics', { userId, timeRange });
+      const res = await this.sendRequest('job.get_views_analytics', { userId, timeRange, jobIds });
       if (res) return res;
     } catch (err) {
       console.warn('[application-service] RabbitMQ getJobViewsAnalytics lỗi:', err.message);
