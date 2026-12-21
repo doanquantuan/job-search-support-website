@@ -64,7 +64,7 @@ export function AdminSidebar({ collapsed, setCollapsed }) {
           ) : (
             <div className="flex items-center gap-2 min-w-0">
               <img src={logo} alt="Jobloria" className="h-7 w-auto shrink-0 object-contain" />
-              <Badge variant="secondary" className="text-[11px] py-0 px-1.5 h-5 font-semibold bg-primary/10 text-primary border-primary/20 shrink-0">
+              <Badge variant="secondary" className="text-[12px] py-0 px-1.5 h-5 font-semibold bg-primary/10 text-primary border-primary/20 shrink-0">
                 ADMIN
               </Badge>
             </div>
@@ -74,7 +74,7 @@ export function AdminSidebar({ collapsed, setCollapsed }) {
 
       {/* 2. Navigation Items */}
       <div className="flex-1 overflow-y-auto py-4 px-3 space-y-1">
-        <div className={cn("px-2 mb-2 text-[12px] font-semibold text-muted-foreground", collapsed && "sr-only")}>
+        <div className={cn("px-2 mb-2 text-xs font-semibold text-muted-foreground", collapsed && "sr-only")}>
           Quản trị hệ thống
         </div>
 
@@ -103,7 +103,7 @@ export function AdminSidebar({ collapsed, setCollapsed }) {
               {!collapsed && item.badge && (
                 <Badge
                   variant={item.badgeVariant || "secondary"}
-                  className="ml-auto text-[12px] px-1.5 py-0.5 font-semibold"
+                  className="ml-auto text-xs px-1.5 py-0.5 font-semibold"
                 >
                   {item.badge}
                 </Badge>

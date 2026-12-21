@@ -217,12 +217,7 @@ export function UsersManagementPage() {
     <div className="space-y-6">
       {/* Page Title */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Quản lý người dùng</h1>
-          <p className="text-xs text-muted-foreground mt-0.5">
-            Quản lý tài khoản ứng viên và nhà tuyển dụng trên hệ thống
-          </p>
-        </div>
+        <h1 className="text-2xl font-bold tracking-tight uppercase">Quản lý người dùng</h1>
         <div className="flex items-center gap-2">
           <Button
             variant="outline"
@@ -394,7 +389,7 @@ export function UsersManagementPage() {
                           <div className="text-xs font-semibold text-foreground flex items-center gap-1.5">
                             <span>{u.fullName}</span>
                           </div>
-                          <div className="text-[12px] text-muted-foreground flex items-center gap-1">
+                          <div className="text-xs text-muted-foreground flex items-center gap-1">
                             <Mail className="h-3 w-3" />
                             <span>{u.email}</span>
                           </div>
@@ -404,11 +399,11 @@ export function UsersManagementPage() {
 
                     <TableCell>
                       {u.role === "RECRUITER" ? (
-                        <Badge variant="info" className="text-[12px] font-medium">
+                        <Badge variant="info" className="text-xs font-medium">
                           Nhà tuyển dụng
                         </Badge>
                       ) : (
-                        <Badge variant="outline" className="text-[12px] text-foreground/80 border-border font-medium">
+                        <Badge variant="outline" className="text-xs text-foreground/80 border-border font-medium">
                           Ứng viên
                         </Badge>
                       )}
@@ -416,18 +411,18 @@ export function UsersManagementPage() {
 
                     <TableCell>
                       {u.status === "ACTIVE" ? (
-                        <Badge variant="success" className="text-[12px] gap-1.5">
+                        <Badge variant="success" className="text-xs gap-1.5">
                           <span className="h-1.5 w-1.5 rounded-full bg-[#1E7B44] dark:bg-emerald-400" />
                           Hoạt động
                         </Badge>
                       ) : (
                         <div className="space-y-0.5">
-                          <Badge variant="destructive" className="text-[12px] gap-1">
+                          <Badge variant="destructive" className="text-xs gap-1">
                             <Lock className="h-3 w-3" />
                             Đã khóa
                           </Badge>
                           {u.blockReason && (
-                            <p className="text-[12px] text-destructive max-w-[160px] truncate" title={u.blockReason}>
+                            <p className="text-xs text-destructive max-w-[160px] truncate" title={u.blockReason}>
                               Lý do: {u.blockReason}
                             </p>
                           )}
@@ -437,12 +432,12 @@ export function UsersManagementPage() {
 
                     <TableCell>
                       {u.isVerified ? (
-                        <span className="inline-flex items-center gap-1 text-[12px] font-medium text-[#1E7B44] dark:text-emerald-400">
+                        <span className="inline-flex items-center gap-1 text-xs font-medium text-[#1E7B44] dark:text-emerald-400">
                           <CheckCircle2 className="h-3.5 w-3.5" />
                           Đã xác thực
                         </span>
                       ) : (
-                        <span className="inline-flex items-center gap-1 text-[12px] font-medium text-muted-foreground">
+                        <span className="inline-flex items-center gap-1 text-xs font-medium text-muted-foreground">
                           <XCircle className="h-3.5 w-3.5 text-muted-foreground" />
                           Chưa
                         </span>
@@ -551,9 +546,9 @@ export function UsersManagementPage() {
                       placeholder="VD: Vi phạm điều khoản đăng tin spam, nộp CV giả mạo..."
                       value={blockReason}
                       onChange={(e) => setBlockReason(e.target.value)}
-                      className="w-full min-h-[80px] p-2.5 text-[13px] rounded-md bg-card border border-border focus:outline-none focus:border-primary"
+                      className="w-full min-h-[80px] p-2.5 text-sm rounded-md bg-card border border-border focus:outline-none focus:border-primary"
                     />
-                    <p className="text-[12px] text-muted-foreground">
+                    <p className="text-xs text-muted-foreground">
                       Tài khoản bị khóa sẽ bị đăng xuất ngay và không thể đăng nhập vào hệ thống.
                     </p>
                   </div>
@@ -610,21 +605,21 @@ export function UsersManagementPage() {
                       {detailUser.fullName}
                     </CardTitle>
                     {detailUser.role === "RECRUITER" ? (
-                      <Badge variant="warning" className="text-[12px]">
+                      <Badge variant="warning" className="text-xs">
                         Nhà tuyển dụng
                       </Badge>
                     ) : (
-                      <Badge variant="info" className="text-[12px]">
+                      <Badge variant="info" className="text-xs">
                         Ứng viên
                       </Badge>
                     )}
                     {detailUser.status === "ACTIVE" ? (
-                      <Badge variant="success" className="text-[12px] gap-1.5">
+                      <Badge variant="success" className="text-xs gap-1.5">
                         <span className="h-1.5 w-1.5 rounded-full bg-[#1E7B44] dark:bg-emerald-400" />
                         Đang hoạt động
                       </Badge>
                     ) : (
-                      <Badge variant="destructive" className="text-[12px] gap-1">
+                      <Badge variant="destructive" className="text-xs gap-1">
                         <Lock className="h-3 w-3" />
                         Bị khóa
                       </Badge>
@@ -657,21 +652,21 @@ export function UsersManagementPage() {
                   {/* Basic Contact Info */}
                   <div className="grid grid-cols-1 md:grid-cols-3 gap-3 p-3 rounded-lg bg-muted/30 border border-border">
                     <div>
-                      <span className="text-[12px] text-muted-foreground block">Số điện thoại:</span>
+                      <span className="text-xs text-muted-foreground block">Số điện thoại:</span>
                       <span className="font-medium text-foreground flex items-center gap-1 mt-0.5 tabular-nums">
                         <Phone className="h-3 w-3 text-muted-foreground" />
                         {detailData?.phone || detailUser.phone || "Chưa cập nhật"}
                       </span>
                     </div>
                     <div>
-                      <span className="text-[12px] text-muted-foreground block">Địa chỉ:</span>
+                      <span className="text-xs text-muted-foreground block">Địa chỉ:</span>
                       <span className="font-medium text-foreground flex items-center gap-1 mt-0.5">
                         <MapPin className="h-3 w-3 text-muted-foreground" />
                         {detailData?.jobSeeker?.profile?.address || "Toàn quốc"}
                       </span>
                     </div>
                     <div>
-                      <span className="text-[12px] text-muted-foreground block">Ngày tạo tài khoản:</span>
+                      <span className="text-xs text-muted-foreground block">Ngày tạo tài khoản:</span>
                       <span className="font-medium text-foreground flex items-center gap-1 mt-0.5 tabular-nums">
                         <Calendar className="h-3 w-3 text-muted-foreground" />
                         {formatDate(detailUser.createdAt)}
@@ -686,7 +681,7 @@ export function UsersManagementPage() {
                         <AlertCircle className="h-4 w-4 shrink-0" />
                         <span>Tài khoản đang bị khóa</span>
                       </div>
-                      <p className="text-[12px] pl-5">
+                      <p className="text-xs pl-5">
                         Lý do: <span className="font-medium">{detailUser.blockReason || "Vi phạm chính sách nền tảng"}</span>
                       </p>
                     </div>
@@ -720,8 +715,8 @@ export function UsersManagementPage() {
                             {detailData.jobSeeker.profile.educations.map((edu, idx) => (
                               <div key={idx} className="p-2.5 rounded-md border border-border bg-card">
                                 <div className="font-semibold text-foreground">{edu.institution}</div>
-                                <div className="text-[12px] text-muted-foreground">{edu.major}</div>
-                                {edu.description && <div className="text-[12px] text-muted-foreground mt-1">{edu.description}</div>}
+                                <div className="text-xs text-muted-foreground">{edu.major}</div>
+                                {edu.description && <div className="text-xs text-muted-foreground mt-1">{edu.description}</div>}
                               </div>
                             ))}
                           </div>
@@ -739,7 +734,7 @@ export function UsersManagementPage() {
                             {detailData.jobSeeker.profile.experiences.map((exp, idx) => (
                               <div key={idx} className="p-2.5 rounded-md border border-border bg-card">
                                 <div className="font-semibold text-foreground">{exp.position} - {exp.companyName}</div>
-                                {exp.description && <div className="text-[12px] text-muted-foreground mt-1">{exp.description}</div>}
+                                {exp.description && <div className="text-xs text-muted-foreground mt-1">{exp.description}</div>}
                               </div>
                             ))}
                           </div>
@@ -760,7 +755,7 @@ export function UsersManagementPage() {
                                   <FileText className="h-4 w-4 text-primary shrink-0" />
                                   <div>
                                     <span className="font-medium text-foreground block">{cv.title}</span>
-                                    <span className="text-[12px] text-muted-foreground tabular-nums">Tải lên: {formatDate(cv.createdAt)}</span>
+                                    <span className="text-xs text-muted-foreground tabular-nums">Tải lên: {formatDate(cv.createdAt)}</span>
                                   </div>
                                 </div>
                                 {cv.fileUrl && (
@@ -791,19 +786,19 @@ export function UsersManagementPage() {
                       </div>
                       <div className="grid grid-cols-2 gap-2 text-xs pt-1">
                         <div>
-                          <span className="text-muted-foreground block text-[12px]">Vị trí công tác:</span>
+                          <span className="text-muted-foreground block text-xs">Vị trí công tác:</span>
                           <span className="font-medium text-foreground">{detailData?.recruiter?.position || "Chuyên viên Tuyển dụng"}</span>
                         </div>
                         <div>
-                          <span className="text-muted-foreground block text-[12px]">Mã doanh nghiệp:</span>
+                          <span className="text-muted-foreground block text-xs">Mã doanh nghiệp:</span>
                           <span className="tabular-nums text-foreground">{detailData?.recruiter?.companyId || "Chưa gắn công ty"}</span>
                         </div>
                         <div>
-                          <span className="text-muted-foreground block text-[12px]">Trạng thái xác minh:</span>
+                          <span className="text-muted-foreground block text-xs">Trạng thái xác minh:</span>
                           {detailData?.recruiter?.isVerified ? (
-                            <Badge variant="success" className="text-[12px]">Đã xác thực</Badge>
+                            <Badge variant="success" className="text-xs">Đã xác thực</Badge>
                           ) : (
-                            <Badge variant="outline" className="text-[12px]">Chờ xác thực</Badge>
+                            <Badge variant="outline" className="text-xs">Chờ xác thực</Badge>
                           )}
                         </div>
                       </div>

@@ -224,12 +224,7 @@ export function JobsManagementPage() {
     <div className="space-y-6">
       {/* Title */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Quản lý việc làm</h1>
-          <p className="text-xs text-muted-foreground mt-0.5">
-            Kiểm duyệt tin đăng tuyển, gỡ bỏ các bài đăng có dấu hiệu vi phạm hoặc spam
-          </p>
-        </div>
+        <h1 className="text-2xl font-bold tracking-tight uppercase">Quản lý việc làm</h1>
         <div className="flex items-center gap-2">
           <Button
             variant="outline"
@@ -367,7 +362,7 @@ export function JobsManagementPage() {
                         <div className="font-semibold text-xs text-foreground max-w-sm line-clamp-1">
                           {j.title}
                         </div>
-                        <div className="text-[12px] text-muted-foreground mt-0.5 tabular-nums">
+                        <div className="text-xs text-muted-foreground mt-0.5 tabular-nums">
                           ID: {jobId.slice(0, 8)}...
                         </div>
                       </TableCell>
@@ -381,7 +376,7 @@ export function JobsManagementPage() {
                           <DollarSign className="h-3 w-3" />
                           <span>{renderSalary(j)}</span>
                         </div>
-                        <div className="flex items-center gap-1 text-[12px] text-muted-foreground mt-0.5">
+                        <div className="flex items-center gap-1 text-xs text-muted-foreground mt-0.5">
                           <MapPin className="h-3 w-3" />
                           <span>{j.province || "Toàn quốc"}</span>
                         </div>
@@ -389,16 +384,16 @@ export function JobsManagementPage() {
 
                       <TableCell className="whitespace-nowrap">
                         {isPublished ? (
-                          <Badge variant="success" className="text-[12px] gap-1.5 whitespace-nowrap">
+                          <Badge variant="success" className="text-xs gap-1.5 whitespace-nowrap">
                             <span className="h-1.5 w-1.5 rounded-full bg-[#1E7B44] dark:bg-emerald-400 shrink-0" />
                             <span>Đang mở</span>
                           </Badge>
                         ) : j.status === "DRAFT" ? (
-                          <Badge variant="outline" className="text-[12px] whitespace-nowrap">
+                          <Badge variant="outline" className="text-xs whitespace-nowrap">
                             Bản nháp
                           </Badge>
                         ) : (
-                          <Badge variant="secondary" className="text-[12px] whitespace-nowrap">
+                          <Badge variant="secondary" className="text-xs whitespace-nowrap">
                             {j.status === "CLOSED" ? "Đã đóng" : j.status}
                           </Badge>
                         )}
@@ -511,7 +506,7 @@ export function JobsManagementPage() {
               <p className="text-muted-foreground">
                 Doanh nghiệp: <span className="font-semibold text-foreground">{selectedJob.companyName || "Chưa cập nhật"}</span>
               </p>
-              <p className="text-destructive text-[12px] font-medium pt-1">
+              <p className="text-destructive text-xs font-medium pt-1">
                 Lưu ý: Hành động xóa sẽ gỡ bỏ hoàn toàn tin đăng khỏi kết quả tìm kiếm của ứng viên.
               </p>
             </CardContent>
@@ -552,11 +547,11 @@ export function JobsManagementPage() {
                     {previewJob.title}
                   </CardTitle>
                   {previewJob.status === "PUBLISHED" ? (
-                    <Badge variant="success" className="text-[12px]">Đang mở</Badge>
+                    <Badge variant="success" className="text-xs">Đang mở</Badge>
                   ) : previewJob.status === "CLOSED" ? (
-                    <Badge variant="secondary" className="text-[12px]">Đã đóng</Badge>
+                    <Badge variant="secondary" className="text-xs">Đã đóng</Badge>
                   ) : (
-                    <Badge variant="outline" className="text-[12px]">
+                    <Badge variant="outline" className="text-xs">
                       {previewJob.status === "DRAFT" ? "Bản nháp" : previewJob.status}
                     </Badge>
                   )}
@@ -592,26 +587,26 @@ export function JobsManagementPage() {
                   {/* Key Highlights Grid */}
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 p-3 rounded-lg bg-muted/30 border border-border">
                     <div>
-                      <span className="text-[12px] text-muted-foreground block">Mức lương:</span>
+                      <span className="text-xs text-muted-foreground block">Mức lương:</span>
                       <span className="font-semibold text-[#1E7B44] dark:text-emerald-400 mt-0.5 block tabular-nums">
                         {renderSalary(previewData || previewJob)}
                       </span>
                     </div>
                     <div>
-                      <span className="text-[12px] text-muted-foreground block">Địa điểm:</span>
+                      <span className="text-xs text-muted-foreground block">Địa điểm:</span>
                       <span className="font-medium text-foreground mt-0.5 flex items-center gap-1">
                         <MapPin className="h-3 w-3 text-muted-foreground" />
                         {previewData?.province || previewJob.province || "Toàn quốc"}
                       </span>
                     </div>
                     <div>
-                      <span className="text-[12px] text-muted-foreground block">Kinh nghiệm:</span>
+                      <span className="text-xs text-muted-foreground block">Kinh nghiệm:</span>
                       <span className="font-medium text-foreground mt-0.5 block">
                         {previewData?.experience || previewJob.experience || "Không yêu cầu"}
                       </span>
                     </div>
                     <div>
-                      <span className="text-[12px] text-muted-foreground block">Hạn nộp hồ sơ:</span>
+                      <span className="text-xs text-muted-foreground block">Hạn nộp hồ sơ:</span>
                       <span className="font-medium text-foreground mt-0.5 flex items-center gap-1 tabular-nums">
                         <Clock className="h-3 w-3 text-muted-foreground" />
                         {formatDate(previewData?.deadline || previewJob.deadline)}

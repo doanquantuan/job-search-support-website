@@ -202,12 +202,7 @@ export function OccupationsPage() {
     <div className="space-y-6">
       {/* Title */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Lĩnh vực & Chuyên môn Công nghệ Thông tin</h1>
-          <p className="text-xs text-muted-foreground mt-0.5">
-            Quản trị danh mục phân loại việc làm CNTT phục vụ bộ lọc tìm kiếm của ứng viên và nhà tuyển dụng
-          </p>
-        </div>
+        <h1 className="text-2xl font-bold tracking-tight uppercase">Lĩnh vực & Chuyên môn Công nghệ Thông tin</h1>
         <div className="flex items-center gap-2">
           <Button
             variant="outline"
@@ -292,7 +287,7 @@ export function OccupationsPage() {
                     </div>
 
                     <div className="flex items-center gap-1.5 shrink-0 ml-2">
-                      <Badge variant={isSelected ? "default" : "secondary"} className="text-[12px] px-2 py-0.5 tabular-nums">
+                      <Badge variant={isSelected ? "default" : "secondary"} className="text-xs px-2 py-0.5 tabular-nums">
                         {specCount}
                       </Badge>
                       <button

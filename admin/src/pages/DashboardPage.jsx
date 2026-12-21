@@ -148,12 +148,7 @@ export function DashboardPage() {
     <div className="space-y-6">
       {/* Page Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Tổng quan quản trị</h1>
-          <p className="text-xs text-muted-foreground mt-0.5">
-            Theo dõi hoạt động người dùng, hồ sơ doanh nghiệp, việc làm và báo cáo vi phạm
-          </p>
-        </div>
+        <h1 className="text-2xl font-bold tracking-tight uppercase">Tổng quan quản trị</h1>
         <div className="flex items-center gap-2">
           <Button
             variant="outline"
@@ -187,7 +182,7 @@ export function DashboardPage() {
         {/* Total Users */}
         <Card className="shadow-xs border-border/80">
           <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-[13px] font-medium text-muted-foreground">
+            <CardTitle className="text-sm font-medium text-muted-foreground">
               Tổng người dùng
             </CardTitle>
             <div className="p-2 rounded-lg bg-primary/10 text-primary">
@@ -198,7 +193,7 @@ export function DashboardPage() {
             <div className="text-2xl font-semibold tracking-tight tabular-nums">
               {loading ? "..." : formatNumber(stats.totalUsers)}
             </div>
-            <p className="text-[12px] text-muted-foreground mt-1 flex items-center gap-1 font-medium">
+            <p className="text-xs text-muted-foreground mt-1 flex items-center gap-1 font-medium">
               <span className="text-[#1E7B44] dark:text-emerald-400 inline-flex items-center gap-0.5">
                 <ArrowUpRight className="h-3.5 w-3.5" />
                 Đang hoạt động
@@ -211,7 +206,7 @@ export function DashboardPage() {
         {/* Pending Verification */}
         <Card className="shadow-xs border-border/80">
           <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-[13px] font-medium text-muted-foreground">
+            <CardTitle className="text-sm font-medium text-muted-foreground">
               Công ty chờ xác thực
             </CardTitle>
             <div className="p-2 rounded-lg bg-[#FEF5E7] dark:bg-amber-500/10 text-[#9A5506] dark:text-amber-400">
@@ -222,7 +217,7 @@ export function DashboardPage() {
             <div className="text-2xl font-semibold tracking-tight tabular-nums text-[#9A5506] dark:text-amber-400">
               {loading ? "..." : formatNumber(stats.pendingCompanies)}
             </div>
-            <p className="text-[12px] text-muted-foreground mt-1 flex items-center gap-1 font-medium">
+            <p className="text-xs text-muted-foreground mt-1 flex items-center gap-1 font-medium">
               <Clock className="h-3.5 w-3.5 text-[#9A5506] dark:text-amber-400" />
               <span>Hồ sơ GPKD đang chờ xác thực</span>
             </p>
@@ -232,7 +227,7 @@ export function DashboardPage() {
         {/* Total Jobs */}
         <Card className="shadow-xs border-border/80">
           <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-[13px] font-medium text-muted-foreground">
+            <CardTitle className="text-sm font-medium text-muted-foreground">
               Tin tuyển dụng
             </CardTitle>
             <div className="p-2 rounded-lg bg-[#F0F9F3] dark:bg-emerald-500/10 text-[#1E7B44] dark:text-emerald-400">
@@ -243,7 +238,7 @@ export function DashboardPage() {
             <div className="text-2xl font-semibold tracking-tight tabular-nums">
               {loading ? "..." : formatNumber(stats.totalJobs)}
             </div>
-            <p className="text-[12px] text-muted-foreground mt-1 flex items-center gap-1 font-medium">
+            <p className="text-xs text-muted-foreground mt-1 flex items-center gap-1 font-medium">
               <span className="text-[#1E7B44] dark:text-emerald-400 inline-flex items-center gap-0.5">
                 <ArrowUpRight className="h-3.5 w-3.5" />
                 Đang hiển thị
@@ -256,7 +251,7 @@ export function DashboardPage() {
         {/* Violations / Reports */}
         <Card className="shadow-xs border-border/80">
           <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-[13px] font-medium text-muted-foreground">
+            <CardTitle className="text-sm font-medium text-muted-foreground">
               Báo cáo vi phạm
             </CardTitle>
             <div className="p-2 rounded-lg bg-destructive/10 text-destructive">
@@ -267,7 +262,7 @@ export function DashboardPage() {
             <div className="text-2xl font-semibold tracking-tight tabular-nums text-destructive">
               {loading ? "..." : formatNumber(stats.totalReports)}
             </div>
-            <p className="text-[12px] text-muted-foreground mt-1 flex items-center gap-1 font-medium">
+            <p className="text-xs text-muted-foreground mt-1 flex items-center gap-1 font-medium">
               <span>Tin tuyển dụng bị người dùng báo cáo</span>
             </p>
           </CardContent>
@@ -286,7 +281,7 @@ export function DashboardPage() {
                   Thống kê số lượt nộp CV và số việc làm mới trong 6 tháng gần nhất
                 </CardDescription>
               </div>
-              <Badge variant="outline" className="text-[12px]">
+              <Badge variant="outline" className="text-xs">
                 6 Tháng
               </Badge>
             </div>
@@ -306,14 +301,14 @@ export function DashboardPage() {
                     </linearGradient>
                   </defs>
                   <CartesianGrid strokeDasharray="3 3" className="stroke-border/50" />
-                  <XAxis dataKey="month" tickLine={false} axisLine={false} tick={{ fontSize: 12 }} />
-                  <YAxis tickLine={false} axisLine={false} tick={{ fontSize: 12 }} />
+                  <XAxis dataKey="month" tickLine={false} axisLine={false} tick={{ fontSize: 14 }} />
+                  <YAxis tickLine={false} axisLine={false} tick={{ fontSize: 14 }} />
                   <Tooltip
                     contentStyle={{
                       backgroundColor: "hsl(var(--card))",
                       borderColor: "hsl(var(--border))",
                       borderRadius: "8px",
-                      fontSize: "12px",
+                      fontSize: "14px",
                       boxShadow: "0 4px 12px rgba(0,0,0,0.1)",
                     }}
                   />
@@ -387,7 +382,7 @@ export function DashboardPage() {
                           <div className="font-semibold text-xs text-foreground max-w-[200px] truncate">
                             {compName}
                           </div>
-                          <div className="text-[12px] text-muted-foreground flex items-center gap-2 mt-0.5">
+                          <div className="text-xs text-muted-foreground flex items-center gap-2 mt-0.5">
                             <span className="tabular-nums">MST: {c.taxCode || "---"}</span>
                             <span>•</span>
                             <span>{c.province || c.location || "Việt Nam"}</span>

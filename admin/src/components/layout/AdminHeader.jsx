@@ -102,7 +102,7 @@ export function AdminHeader() {
           <DropdownMenuContent align="end" className="w-80 p-2">
             <div className="flex items-center justify-between pb-2 border-b px-2">
               <span className="font-semibold text-xs">Thông báo cần xử lý</span>
-              <Badge variant="secondary" className="text-[12px]">
+              <Badge variant="secondary" className="text-xs">
                 {totalNotifications} mới
               </Badge>
             </div>
@@ -114,7 +114,7 @@ export function AdminHeader() {
                       <Building2 className="h-3.5 w-3.5 text-[#9A5506] dark:text-amber-400" />
                       Hồ sơ công ty chờ xác thực GPKD ({pendingCompaniesCount})
                     </span>
-                    <span className="text-[12px] text-muted-foreground">Nhấn để mở danh sách xác thực công ty</span>
+                    <span className="text-xs text-muted-foreground">Nhấn để mở danh sách xác thực công ty</span>
                   </Link>
                 </DropdownMenuItem>
               )}
@@ -125,7 +125,7 @@ export function AdminHeader() {
                       <AlertTriangle className="h-3.5 w-3.5 text-destructive" />
                       Báo cáo tin tuyển dụng nghi vấn vi phạm ({pendingReportsCount})
                     </span>
-                    <span className="text-[12px] text-muted-foreground">Nhấn để mở trang xử lý khiếu nại</span>
+                    <span className="text-xs text-muted-foreground">Nhấn để mở trang xử lý khiếu nại</span>
                   </Link>
                 </DropdownMenuItem>
               )}
@@ -157,7 +157,7 @@ export function AdminHeader() {
                 <span className="text-xs font-semibold text-foreground leading-tight">
                   {adminUser?.fullName || "Quản trị viên"}
                 </span>
-                <span className="text-[12px] text-muted-foreground">
+                <span className="text-xs text-muted-foreground">
                   Quản trị viên
                 </span>
               </div>
@@ -166,7 +166,7 @@ export function AdminHeader() {
           <DropdownMenuContent align="end" className="w-56">
             <div className="p-2 border-b">
               <p className="text-xs font-semibold text-foreground">{adminUser?.fullName || "Admin"}</p>
-              <p className="text-[12px] text-muted-foreground truncate">{adminUser?.email || "admin@joblink.vn"}</p>
+              <p className="text-xs text-muted-foreground truncate">{adminUser?.email || "admin@joblink.vn"}</p>
             </div>
             <div className="p-1">
               <DropdownMenuItem onClick={() => navigate("/settings")}>

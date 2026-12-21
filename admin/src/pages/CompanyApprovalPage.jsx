@@ -233,12 +233,7 @@ export function CompanyApprovalPage() {
     <div className="space-y-6">
       {/* Title */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Xác thực công ty</h1>
-          <p className="text-xs text-muted-foreground mt-0.5">
-            Thẩm định Giấy phép kinh doanh (GPKD) và cấp tick xanh xác thực cho nhà tuyển dụng
-          </p>
-        </div>
+        <h1 className="text-2xl font-bold tracking-tight uppercase">Xác thực công ty</h1>
         <div className="flex items-center gap-2">
           <Button
             variant="outline"
@@ -394,7 +389,7 @@ export function CompanyApprovalPage() {
                                 <ShieldCheck className="h-3.5 w-3.5 text-primary shrink-0" title="Đã có tick xanh xác thực" />
                               )}
                             </div>
-                            <div className="text-[12px] text-muted-foreground">
+                            <div className="text-xs text-muted-foreground">
                               {c.industry || "Chưa cập nhật ngành nghề"}
                             </div>
                           </div>
@@ -407,24 +402,24 @@ export function CompanyApprovalPage() {
 
                       <TableCell className="text-xs text-muted-foreground">
                         <div>{c.companySize || c.size || "1 - 50 nhân viên"}</div>
-                        <div className="text-[12px] text-muted-foreground">{c.province || c.location || "Toàn quốc"}</div>
+                        <div className="text-xs text-muted-foreground">{c.province || c.location || "Toàn quốc"}</div>
                       </TableCell>
 
                       <TableCell>
                         {isPending && (
-                          <Badge variant="warning" className="text-[12px] gap-1.5">
+                          <Badge variant="warning" className="text-xs gap-1.5">
                             <span className="h-1.5 w-1.5 rounded-full bg-[#9A5506] dark:bg-amber-400" />
                             Chờ xác thực
                           </Badge>
                         )}
                         {isApproved && (
-                          <Badge variant="success" className="text-[12px] gap-1">
+                          <Badge variant="success" className="text-xs gap-1">
                             <CheckCircle2 className="h-3 w-3" />
                             Đã xác minh
                           </Badge>
                         )}
                         {isRejected && (
-                          <Badge variant="destructive" className="text-[12px] gap-1">
+                          <Badge variant="destructive" className="text-xs gap-1">
                             <XCircle className="h-3 w-3" />
                             Từ chối
                           </Badge>
@@ -577,7 +572,7 @@ export function CompanyApprovalPage() {
                         placeholder="VD: Bản scan GPKD bị mờ, Mã số thuế không trùng khớp với tên doanh nghiệp..."
                         value={rejectionReason}
                         onChange={(e) => setRejectionReason(e.target.value)}
-                        className="w-full min-h-[80px] p-2.5 text-[13px] rounded-md bg-card border border-border focus:outline-none focus:border-primary"
+                        className="w-full min-h-[80px] p-2.5 text-sm rounded-md bg-card border border-border focus:outline-none focus:border-primary"
                       />
                     </div>
                     <div className="space-y-1">

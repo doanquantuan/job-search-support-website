@@ -138,13 +138,13 @@ export function ApplicationsManagementPage() {
     switch (status) {
       case "APPLIED":
         return (
-          <Badge variant="info" className="text-[12px]">
+          <Badge variant="info" className="text-xs">
             Mới nộp
           </Badge>
         );
       case "REVIEWING":
         return (
-          <Badge variant="warning" className="text-[12px]">
+          <Badge variant="warning" className="text-xs">
             Đang xem xét
           </Badge>
         );
@@ -152,32 +152,32 @@ export function ApplicationsManagementPage() {
         return (
           <Badge
             variant="outline"
-            className="text-[12px] bg-[#EFF6F8] text-[#005F78] border-[#B8D7E2] dark:bg-sky-950/60 dark:text-sky-300 dark:border-sky-800"
+            className="text-xs bg-[#EFF6F8] text-[#005F78] border-[#B8D7E2] dark:bg-sky-950/60 dark:text-sky-300 dark:border-sky-800"
           >
             Phỏng vấn
           </Badge>
         );
       case "HIRED":
         return (
-          <Badge variant="success" className="text-[12px] gap-1">
+          <Badge variant="success" className="text-xs gap-1">
             <CheckCircle2 className="h-3 w-3" />
             Trúng tuyển
           </Badge>
         );
       case "REJECTED":
         return (
-          <Badge variant="destructive" className="text-[12px]">
+          <Badge variant="destructive" className="text-xs">
             Từ chối
           </Badge>
         );
       case "WITHDRAWN":
         return (
-          <Badge variant="outline" className="text-[12px] text-foreground/80">
+          <Badge variant="outline" className="text-xs text-foreground/80">
             Đã rút đơn
           </Badge>
         );
       default:
-        return <Badge variant="secondary" className="text-[12px]">{status}</Badge>;
+        return <Badge variant="secondary" className="text-xs">{status}</Badge>;
     }
   };
 
@@ -222,12 +222,7 @@ export function ApplicationsManagementPage() {
     <div className="space-y-6">
       {/* Title */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Đơn ứng tuyển</h1>
-          <p className="text-xs text-muted-foreground mt-0.5">
-            Theo dõi hồ sơ ứng tuyển, tệp CV đính kèm và tiến trình tuyển dụng trên toàn sàn
-          </p>
-        </div>
+        <h1 className="text-2xl font-bold tracking-tight uppercase">Đơn ứng tuyển</h1>
         <div className="flex items-center gap-2">
           <Button
             variant="outline"
@@ -256,7 +251,7 @@ export function ApplicationsManagementPage() {
       <div className="grid gap-4 grid-cols-2 lg:grid-cols-4">
         <Card className="border-border/80">
           <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-[13px] font-medium text-muted-foreground">
+            <CardTitle className="text-sm font-medium text-muted-foreground">
               Tổng lượt ứng tuyển
             </CardTitle>
             <div className="p-2 rounded-lg bg-primary/10 text-primary">
@@ -265,13 +260,13 @@ export function ApplicationsManagementPage() {
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-semibold tracking-tight tabular-nums">{totalCount}</div>
-            <p className="text-[12px] text-muted-foreground mt-1">Toàn bộ hồ sơ trên sàn</p>
+            <p className="text-xs text-muted-foreground mt-1">Toàn bộ hồ sơ trên sàn</p>
           </CardContent>
         </Card>
 
         <Card className="border-border/80">
           <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-[13px] font-medium text-muted-foreground">
+            <CardTitle className="text-sm font-medium text-muted-foreground">
               Mới nộp
             </CardTitle>
             <div className="p-2 rounded-lg bg-[#EFF6F8] dark:bg-blue-500/10 text-[#005A9C] dark:text-blue-400">
@@ -282,13 +277,13 @@ export function ApplicationsManagementPage() {
             <div className="text-2xl font-semibold tracking-tight tabular-nums text-[#005A9C] dark:text-blue-400">
               {appliedCount}
             </div>
-            <p className="text-[12px] text-muted-foreground mt-1">Đang chờ nhà tuyển dụng xem</p>
+            <p className="text-xs text-muted-foreground mt-1">Đang chờ nhà tuyển dụng xem</p>
           </CardContent>
         </Card>
 
         <Card className="border-border/80">
           <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-[13px] font-medium text-muted-foreground">
+            <CardTitle className="text-sm font-medium text-muted-foreground">
               Đang phỏng vấn / Xem xét
             </CardTitle>
             <div className="p-2 rounded-lg bg-[#FEF5E7] dark:bg-amber-500/10 text-[#9A5506] dark:text-amber-400">
@@ -299,13 +294,13 @@ export function ApplicationsManagementPage() {
             <div className="text-2xl font-semibold tracking-tight tabular-nums text-[#9A5506] dark:text-amber-400">
               {reviewingCount}
             </div>
-            <p className="text-[12px] text-muted-foreground mt-1">Vòng đánh giá chuyên môn</p>
+            <p className="text-xs text-muted-foreground mt-1">Vòng đánh giá chuyên môn</p>
           </CardContent>
         </Card>
 
         <Card className="border-border/80">
           <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-[13px] font-medium text-muted-foreground">
+            <CardTitle className="text-sm font-medium text-muted-foreground">
               Trúng tuyển
             </CardTitle>
             <div className="p-2 rounded-lg bg-[#F0F9F3] dark:bg-emerald-500/10 text-[#1E7B44] dark:text-emerald-400">
@@ -316,7 +311,7 @@ export function ApplicationsManagementPage() {
             <div className="text-2xl font-semibold tracking-tight tabular-nums text-[#1E7B44] dark:text-emerald-400">
               {hiredCount}
             </div>
-            <p className="text-[12px] text-muted-foreground mt-1">Tuyển dụng thành công</p>
+            <p className="text-xs text-muted-foreground mt-1">Tuyển dụng thành công</p>
           </CardContent>
         </Card>
       </div>
@@ -444,7 +439,7 @@ export function ApplicationsManagementPage() {
                             <span className="font-semibold text-xs text-foreground block">
                               {candName}
                             </span>
-                            <span className="text-[12px] text-muted-foreground">
+                            <span className="text-xs text-muted-foreground">
                               {candEmail}
                             </span>
                           </div>
@@ -455,7 +450,7 @@ export function ApplicationsManagementPage() {
                         <div className="font-semibold text-xs text-foreground max-w-xs line-clamp-1">
                           {jobTitle}
                         </div>
-                        <div className="text-[12px] text-muted-foreground flex items-center gap-1 mt-0.5">
+                        <div className="text-xs text-muted-foreground flex items-center gap-1 mt-0.5">
                           <Building2 className="h-3 w-3 text-muted-foreground" />
                           <span>{compName}</span>
                         </div>
@@ -473,7 +468,7 @@ export function ApplicationsManagementPage() {
                             href={cvUrl}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="inline-flex items-center gap-1 text-primary text-[12px] hover:underline mt-0.5"
+                            className="inline-flex items-center gap-1 text-primary text-xs hover:underline mt-0.5"
                           >
                             <ExternalLink className="h-3 w-3" />
                             <span>Mở file CV</span>
@@ -546,30 +541,30 @@ export function ApplicationsManagementPage() {
             <CardContent className="p-4 overflow-y-auto space-y-4 text-xs">
               {/* Candidate Info Card */}
               <div className="p-3 rounded-lg bg-muted/30 border border-border space-y-2.5">
-                <span className="font-semibold text-[13px] text-foreground block">
+                <span className="font-semibold text-sm text-foreground block">
                   Thông tin ứng viên
                 </span>
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <span className="text-[12px] text-muted-foreground block">Họ và tên</span>
+                    <span className="text-xs text-muted-foreground block">Họ và tên</span>
                     <span className="font-semibold text-foreground">
                       {selectedApp.candidateName || selectedApp.jobSeeker?.user?.fullName || "Ẩn danh"}
                     </span>
                   </div>
                   <div>
-                    <span className="text-[12px] text-muted-foreground block">Email liên hệ</span>
+                    <span className="text-xs text-muted-foreground block">Email liên hệ</span>
                     <span className="text-foreground">
                       {selectedApp.candidateEmail || selectedApp.jobSeeker?.user?.email || "N/A"}
                     </span>
                   </div>
                   <div>
-                    <span className="text-[12px] text-muted-foreground block">Số điện thoại</span>
+                    <span className="text-xs text-muted-foreground block">Số điện thoại</span>
                     <span className="text-foreground tabular-nums">
                       {selectedApp.candidatePhone || selectedApp.jobSeeker?.user?.phone || "Chưa cập nhật"}
                     </span>
                   </div>
                   <div>
-                    <span className="text-[12px] text-muted-foreground block">Vị trí nộp đơn</span>
+                    <span className="text-xs text-muted-foreground block">Vị trí nộp đơn</span>
                     <span className="font-medium text-foreground">
                       {selectedApp.jobTitle || selectedApp.jobPost?.title || "N/A"}
                     </span>
@@ -579,7 +574,7 @@ export function ApplicationsManagementPage() {
 
               {/* Cover Letter */}
               <div className="space-y-1.5">
-                <span className="font-semibold text-[13px] text-foreground block">Thư giới thiệu</span>
+                <span className="font-semibold text-sm text-foreground block">Thư giới thiệu</span>
                 <div className="p-3 rounded-md border border-border bg-card whitespace-pre-line text-foreground/85 leading-relaxed min-h-[60px]">
                   {selectedApp.coverLetter || "Ứng viên không đính kèm thư giới thiệu."}
                 </div>
@@ -593,7 +588,7 @@ export function ApplicationsManagementPage() {
                     <span className="font-medium text-foreground block truncate">
                       {selectedApp.cvTitle || "CV_UngVien.pdf"}
                     </span>
-                    <span className="text-[12px] text-muted-foreground">
+                    <span className="text-xs text-muted-foreground">
                       Tài liệu hồ sơ đính kèm (PDF)
                     </span>
                   </div>

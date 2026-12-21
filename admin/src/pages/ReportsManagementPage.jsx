@@ -154,12 +154,7 @@ export function ReportsManagementPage() {
     <div className="space-y-6">
       {/* Title */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Xử lý báo cáo vi phạm</h1>
-          <p className="text-xs text-muted-foreground mt-0.5">
-            Xem xét và giải quyết các khiếu nại, tin tuyển dụng có dấu hiệu lừa đảo do ứng viên phản ánh
-          </p>
-        </div>
+        <h1 className="text-2xl font-bold tracking-tight uppercase">Xử lý báo cáo vi phạm</h1>
         <div className="flex items-center gap-2">
           <Button
             variant="outline"
@@ -283,7 +278,7 @@ export function ReportsManagementPage() {
                           href={`http://localhost:3000/jobs/${r.jobId}`}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1 text-[12px] text-primary hover:underline mt-0.5"
+                          className="inline-flex items-center gap-1 text-xs text-primary hover:underline mt-0.5"
                         >
                           <span>Mở bài đăng</span>
                           <ExternalLink className="h-3 w-3" />
@@ -291,7 +286,7 @@ export function ReportsManagementPage() {
                       </TableCell>
 
                       <TableCell>
-                        <Badge variant="destructive" className="text-[12px]">
+                        <Badge variant="destructive" className="text-xs">
                           {r.reason}
                         </Badge>
                       </TableCell>
@@ -299,7 +294,7 @@ export function ReportsManagementPage() {
                       <TableCell className="text-xs text-muted-foreground max-w-sm">
                         <p className="line-clamp-2">{r.description || "Không có mô tả kèm theo."}</p>
                         {r.adminNote && (
-                          <p className="text-[12px] text-foreground font-medium mt-1">
+                          <p className="text-xs text-foreground font-medium mt-1">
                             Ghi chú quản trị viên: {r.adminNote}
                           </p>
                         )}
@@ -307,25 +302,25 @@ export function ReportsManagementPage() {
 
                       <TableCell>
                         {isPending ? (
-                          <Badge variant="warning" className="text-[12px] gap-1">
+                          <Badge variant="warning" className="text-xs gap-1">
                             <Clock className="h-3 w-3" />
                             Chờ giải quyết
                           </Badge>
                         ) : isInvestigating ? (
-                          <Badge variant="info" className="text-[12px]">
+                          <Badge variant="info" className="text-xs">
                             Đang kiểm tra
                           </Badge>
                         ) : isResolved ? (
-                          <Badge variant="success" className="text-[12px] gap-1">
+                          <Badge variant="success" className="text-xs gap-1">
                             <CheckCircle2 className="h-3 w-3" />
                             Đã xử lý
                           </Badge>
                         ) : isRejected ? (
-                          <Badge variant="outline" className="text-[12px] text-foreground/80">
+                          <Badge variant="outline" className="text-xs text-foreground/80">
                             Đã bác bỏ
                           </Badge>
                         ) : (
-                          <Badge variant="secondary" className="text-[12px]">
+                          <Badge variant="secondary" className="text-xs">
                             {r.status}
                           </Badge>
                         )}
@@ -461,7 +456,7 @@ export function ReportsManagementPage() {
                     placeholder="VD: Đã xác minh bài đăng vi phạm và gỡ bỏ / Bài đăng hợp lệ..."
                     value={adminNote}
                     onChange={(e) => setAdminNote(e.target.value)}
-                    className="w-full min-h-[70px] p-2.5 text-[13px] rounded-md bg-card border border-border focus:outline-none focus:border-primary"
+                    className="w-full min-h-[70px] p-2.5 text-sm rounded-md bg-card border border-border focus:outline-none focus:border-primary"
                   />
                 </div>
               </CardContent>

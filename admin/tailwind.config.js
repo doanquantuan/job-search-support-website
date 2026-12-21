@@ -27,6 +27,15 @@ export default {
           "sans-serif",
         ],
       },
+      fontSize: {
+        xs: ["0.875rem", { lineHeight: "1.35rem" }],
+        sm: ["1rem", { lineHeight: "1.5rem" }],
+        base: ["1.125rem", { lineHeight: "1.65rem" }],
+        lg: ["1.25rem", { lineHeight: "1.75rem" }],
+        xl: ["1.375rem", { lineHeight: "1.9rem" }],
+        "2xl": ["1.75rem", { lineHeight: "2.2rem" }],
+        "3xl": ["2rem", { lineHeight: "2.45rem" }],
+      },
       colors: {
         border: "hsl(var(--border))",
         input: "hsl(var(--input))",

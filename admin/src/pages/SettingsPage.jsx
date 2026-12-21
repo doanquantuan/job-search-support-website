@@ -168,12 +168,7 @@ export function SettingsPage() {
     <div className="space-y-6">
       {/* Title */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Cài đặt hệ thống</h1>
-          <p className="text-xs text-muted-foreground mt-0.5">
-            Quản lý cấu hình vận hành, bảo mật và theo dõi trạng thái hoạt động của nền tảng
-          </p>
-        </div>
+        <h1 className="text-2xl font-bold tracking-tight uppercase">Cài đặt hệ thống</h1>
       </div>
 
       {/* Success Notification */}
@@ -241,7 +236,7 @@ export function SettingsPage() {
                   <div className="flex items-center justify-between gap-4 p-3 rounded-lg border border-border bg-muted/20">
                     <div>
                       <span className="font-semibold text-foreground block">Chế độ bảo trì hệ thống</span>
-                      <span className="text-muted-foreground text-[12px]">
+                      <span className="text-muted-foreground text-xs">
                         Khi bật, người dùng và nhà tuyển dụng sẽ thấy thông báo tạm ngưng bảo trì. Quản trị viên vẫn truy cập bình thường.
                       </span>
                     </div>
@@ -256,7 +251,7 @@ export function SettingsPage() {
                   <div className="flex items-center justify-between gap-4 p-3 rounded-lg border border-border bg-muted/20">
                     <div>
                       <span className="font-semibold text-foreground block">Cho phép doanh nghiệp đăng ký tài khoản mới</span>
-                      <span className="text-muted-foreground text-[12px]">
+                      <span className="text-muted-foreground text-xs">
                         Bật hoặc tắt biểu mẫu đăng ký dành cho nhà tuyển dụng trên trang tuyển dụng.
                       </span>
                     </div>
@@ -271,7 +266,7 @@ export function SettingsPage() {
                   <div className="flex items-center justify-between gap-4 p-3 rounded-lg border border-border bg-muted/20">
                     <div>
                       <span className="font-semibold text-foreground block">Giới hạn số lượt nộp CV tối đa / ngày</span>
-                      <span className="text-muted-foreground text-[12px]">
+                      <span className="text-muted-foreground text-xs">
                         Hạn chế việc ứng viên gửi hồ sơ hàng loạt gây quá tải cho nhà tuyển dụng.
                       </span>
                     </div>
@@ -322,15 +317,15 @@ export function SettingsPage() {
                 {servicesHealth.map((s, idx) => (
                   <div key={idx} className="flex items-center justify-between p-3.5 hover:bg-muted/20 text-xs">
                     <div className="flex items-center gap-3">
-                      <div className="h-9 px-2 min-w-[54px] rounded-lg bg-muted flex items-center justify-center tabular-nums text-[12px] font-medium text-foreground/80 border border-border">
+                      <div className="h-9 px-2 min-w-[54px] rounded-lg bg-muted flex items-center justify-center tabular-nums text-xs font-medium text-foreground/80 border border-border">
                         :{s.port}
                       </div>
                       <div>
                         <div className="font-semibold text-foreground flex items-center gap-2 flex-wrap">
                           <span>{s.name}</span>
-                          <span className="text-[12px] font-normal text-muted-foreground">{s.url}</span>
+                          <span className="text-xs font-normal text-muted-foreground">{s.url}</span>
                         </div>
-                        <div className="text-[12px] text-muted-foreground flex items-center gap-2 mt-0.5">
+                        <div className="text-xs text-muted-foreground flex items-center gap-2 mt-0.5">
                           <span>Độ trễ: <span className="tabular-nums font-semibold text-foreground">{s.latency}</span></span>
                         </div>
                       </div>
@@ -338,12 +333,12 @@ export function SettingsPage() {
 
                     <div>
                       {s.status === "healthy" ? (
-                        <Badge variant="success" className="text-[12px] gap-1.5">
+                        <Badge variant="success" className="text-xs gap-1.5">
                           <span className="h-1.5 w-1.5 rounded-full bg-[#1E7B44] dark:bg-emerald-400" />
                           Hoạt động tốt
                         </Badge>
                       ) : (
-                        <Badge variant="destructive" className="text-[12px] gap-1">
+                        <Badge variant="destructive" className="text-xs gap-1">
                           <AlertCircle className="h-3 w-3" />
                           Mất kết nối
                         </Badge>
@@ -378,7 +373,7 @@ export function SettingsPage() {
                       onChange={(e) => setSecurityConfig({ ...securityConfig, accessTokenLifetime: e.target.value })}
                       className="h-9 text-xs tabular-nums"
                     />
-                    <p className="text-[12px] text-muted-foreground">Mặc định: 15 phút. Thời hạn ngắn giúp tăng cường an toàn tài khoản.</p>
+                    <p className="text-xs text-muted-foreground">Mặc định: 15 phút. Thời hạn ngắn giúp tăng cường an toàn tài khoản.</p>
                   </div>
 
                   <div className="space-y-1.5">
@@ -391,7 +386,7 @@ export function SettingsPage() {
                       onChange={(e) => setSecurityConfig({ ...securityConfig, refreshTokenLifetime: e.target.value })}
                       className="h-9 text-xs tabular-nums"
                     />
-                    <p className="text-[12px] text-muted-foreground">Mặc định: 7 ngày trước khi yêu cầu người dùng đăng nhập lại.</p>
+                    <p className="text-xs text-muted-foreground">Mặc định: 7 ngày trước khi yêu cầu người dùng đăng nhập lại.</p>
                   </div>
                 </div>
 
@@ -399,17 +394,17 @@ export function SettingsPage() {
                   <div className="flex items-center justify-between gap-4 p-3 rounded-lg border border-border bg-muted/20">
                     <div>
                       <span className="font-semibold text-foreground block">Bảo vệ truy cập & lọc lưu lượng bất thường</span>
-                      <span className="text-muted-foreground text-[12px]">
+                      <span className="text-muted-foreground text-xs">
                         Tự động chặn truy cập tự động, thu thập dữ liệu trái phép và các yêu cầu độc hại.
                       </span>
                     </div>
-                    <Badge variant="success" className="text-[12px] shrink-0">Đang bật</Badge>
+                    <Badge variant="success" className="text-xs shrink-0">Đang bật</Badge>
                   </div>
 
                   <div className="flex items-center justify-between gap-4 p-3 rounded-lg border border-border bg-muted/20">
                     <div>
                       <span className="font-semibold text-foreground block">Tự động khóa tài khoản khi nhập sai mật khẩu 5 lần</span>
-                      <span className="text-muted-foreground text-[12px]">
+                      <span className="text-muted-foreground text-xs">
                         Ngăn chặn dò mật khẩu trái phép đối với tài khoản quản trị và nhà tuyển dụng.
                       </span>
                     </div>
@@ -444,22 +439,22 @@ export function SettingsPage() {
               </CardHeader>
               <CardContent className="space-y-3 text-xs">
                 <div className="space-y-1">
-                  <span className="text-muted-foreground block text-[12px]">Họ và tên</span>
+                  <span className="text-muted-foreground block text-xs">Họ và tên</span>
                   <span className="font-semibold text-foreground text-sm">{adminUser?.fullName || "Quản trị viên"}</span>
                 </div>
                 <div className="space-y-1">
-                  <span className="text-muted-foreground block text-[12px]">Email đăng nhập</span>
+                  <span className="text-muted-foreground block text-xs">Email đăng nhập</span>
                   <span className="text-foreground">{adminUser?.email || "admin@jobloria.vn"}</span>
                 </div>
                 <div className="space-y-1">
-                  <span className="text-muted-foreground block text-[12px]">Vai trò hệ thống</span>
-                  <Badge variant="secondary" className="text-[12px] bg-primary/10 text-primary border-primary/20">
+                  <span className="text-muted-foreground block text-xs">Vai trò hệ thống</span>
+                  <Badge variant="secondary" className="text-xs bg-primary/10 text-primary border-primary/20">
                     Quản trị viên
                   </Badge>
                 </div>
                 <div className="space-y-1 pt-2">
-                  <span className="text-muted-foreground block text-[12px]">Quyền hạn</span>
-                  <p className="text-[12px] text-muted-foreground leading-relaxed">
+                  <span className="text-muted-foreground block text-xs">Quyền hạn</span>
+                  <p className="text-xs text-muted-foreground leading-relaxed">
                     Có toàn quyền xem, duyệt hồ sơ doanh nghiệp, kiểm duyệt tin tuyển dụng, quản lý người dùng và danh mục toàn sàn.
                   </p>
                 </div>
