@@ -1,26 +1,11 @@
-import React, { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback } from "react";
 import {
-  Users,
   Search,
-  Filter,
-  Shield,
   Lock,
   Unlock,
   CheckCircle2,
-  XCircle,
-  Mail,
-  Calendar,
   AlertCircle,
   RefreshCw,
-  Eye,
-  Building2,
-  GraduationCap,
-  Briefcase,
-  FileText,
-  MapPin,
-  Phone,
-  ExternalLink,
-  Award,
   Download,
   X,
 } from "lucide-react";
@@ -213,9 +198,30 @@ export function UsersManagementPage() {
     ]);
   };
 
+  const renderRoleBadge = (role) => {
+    if (role === "RECRUITER") {
+      return (
+        <Badge variant="info" className="text-[12px] font-medium">
+          Nhà tuyển dụng
+        </Badge>
+      );
+    }
+    if (role === "ADMIN") {
+      return (
+        <Badge variant="warning" className="text-[12px] font-medium">
+          Quản trị viên
+        </Badge>
+      );
+    }
+    return (
+      <Badge variant="outline" className="text-[12px] text-foreground/80 border-border font-medium">
+        Người tìm việc
+      </Badge>
+    );
+  };
+
   return (
     <div className="space-y-6">
-      {/* Page Title */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <h1 className="text-2xl font-bold tracking-tight uppercase">Quản lý người dùng</h1>
         <div className="flex items-center gap-2">
@@ -224,7 +230,7 @@ export function UsersManagementPage() {
             size="sm"
             onClick={handleExportCSV}
             disabled={loading || users.length === 0}
-            className="h-9 gap-1.5 text-xs shadow-xs"
+            className="h-9 gap-1.5 text-xs shadow-sm"
           >
             <Download className="h-3.5 w-3.5" />
             <span>Xuất CSV</span>
@@ -234,7 +240,7 @@ export function UsersManagementPage() {
             size="sm"
             onClick={fetchUsers}
             disabled={loading}
-            className="h-9 gap-1.5 text-xs shadow-xs"
+            className="h-9 gap-1.5 text-xs shadow-sm"
           >
             <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
             <span>Làm mới</span>
@@ -242,7 +248,6 @@ export function UsersManagementPage() {
         </div>
       </div>
 
-      {/* Action Notification */}
       {actionMessage && (
         <div className="flex items-center gap-2 p-3 rounded-lg bg-[#F0F9F3] border border-[#B7E1C4] text-[#166534] dark:bg-emerald-950/40 dark:border-emerald-800 dark:text-emerald-300 text-xs font-medium">
           <CheckCircle2 className="h-4 w-4 text-[#1E7B44] dark:text-emerald-400 shrink-0" />
@@ -250,7 +255,6 @@ export function UsersManagementPage() {
         </div>
       )}
 
-      {/* Error Banner */}
       {error && (
         <div className="flex items-center justify-between p-3.5 rounded-lg bg-destructive/10 border border-destructive/20 text-destructive text-xs">
           <div className="flex items-center gap-2">
@@ -263,233 +267,188 @@ export function UsersManagementPage() {
         </div>
       )}
 
-      <div className="flex flex-col md:flex-row gap-3">
-        {/* Search Input */}
-        <div className="relative flex-1">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-          <Input
-            placeholder="Tìm kiếm theo họ tên, email..."
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-            className="pl-9 h-9 text-xs"
-          />
-        </div>
+      <Card className="shadow-sm border-border/80 overflow-hidden">
+        <CardHeader className="px-6 py-4 border-b border-border/60 space-y-0">
+          <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+            <div className="flex items-baseline gap-2">
+              <CardTitle className="text-base font-bold text-foreground">
+                Danh sách tài khoản
+              </CardTitle>
+              <span className="text-[13px] font-medium text-muted-foreground tabular-nums">
+                ({pagination.totalItems})
+              </span>
+            </div>
 
-        {/* Role Filter */}
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="text-xs text-muted-foreground font-medium shrink-0">Vai trò:</span>
-          <div className="flex items-center gap-x-2 gap-y-1 text-xs flex-wrap">
-            {[
-              { key: "ALL", label: "Tất cả" },
-              { key: "JOB_SEEKER", label: "Ứng viên" },
-              { key: "RECRUITER", label: "Nhà tuyển dụng" },
-            ].map((item) => (
-              <button
-                key={item.key}
-                type="button"
-                aria-pressed={roleFilter === item.key}
-                onClick={() => {
-                  setRoleFilter(item.key);
+            <div className="flex flex-col sm:flex-row sm:items-center gap-2.5">
+              <div className="relative w-full sm:w-64">
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                <Input
+                  placeholder="Tìm theo họ tên, email..."
+                  value={searchTerm}
+                  onChange={(e) => setSearchTerm(e.target.value)}
+                  className="pl-9 h-9 text-xs"
+                />
+              </div>
+
+              <select
+                aria-label="Lọc theo vai trò"
+                value={roleFilter}
+                onChange={(e) => {
+                  setRoleFilter(e.target.value);
                   setPagination((p) => ({ ...p, page: 1 }));
                 }}
-                className={`px-1.5 py-2 border-b-2 text-xs font-medium transition-colors cursor-pointer ${
-                  roleFilter === item.key
-                    ? "border-primary text-primary font-semibold"
-                    : "border-transparent text-muted-foreground hover:text-foreground"
-                }`}
+                className="h-9 border border-input bg-card px-3 text-xs text-foreground shadow-sm focus:outline-none focus:ring-1 focus:ring-ring"
               >
-                {item.label}
-              </button>
-            ))}
-          </div>
-        </div>
+                <option value="ALL">Vai trò: Tất cả</option>
+                <option value="JOB_SEEKER">Vai trò: Người tìm việc</option>
+                <option value="RECRUITER">Vai trò: Nhà tuyển dụng</option>
+                <option value="ADMIN">Vai trò: Quản trị viên</option>
+              </select>
 
-        {/* Status Filter */}
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="text-xs text-muted-foreground font-medium shrink-0">Trạng thái:</span>
-          <div className="flex items-center gap-x-2 gap-y-1 text-xs flex-wrap">
-            {[
-              { key: "ALL", label: "Tất cả" },
-              { key: "ACTIVE", label: "Hoạt động" },
-              { key: "BLOCKED", label: "Đã khóa" },
-            ].map((item) => (
-              <button
-                key={item.key}
-                type="button"
-                aria-pressed={statusFilter === item.key}
-                onClick={() => {
-                  setStatusFilter(item.key);
+              <select
+                aria-label="Lọc theo trạng thái"
+                value={statusFilter}
+                onChange={(e) => {
+                  setStatusFilter(e.target.value);
                   setPagination((p) => ({ ...p, page: 1 }));
                 }}
-                className={`px-1.5 py-2 border-b-2 text-xs font-medium transition-colors cursor-pointer ${
-                  statusFilter === item.key
-                    ? "border-primary text-primary font-semibold"
-                    : "border-transparent text-muted-foreground hover:text-foreground"
-                }`}
+                className="h-9 border border-input bg-card px-3 text-xs text-foreground shadow-sm focus:outline-none focus:ring-1 focus:ring-ring"
               >
-                {item.label}
-              </button>
-            ))}
-          </div>
-        </div>
-      </div>
-
-      {/* Users Table */}
-      <Card className="shadow-xs border-border/80 overflow-hidden">
-        <CardHeader className="p-4 border-b border-border/60 flex flex-row items-center justify-between">
-          <div>
-            <CardTitle className="text-sm font-semibold">
-              Danh sách tài khoản ({pagination.totalItems})
-            </CardTitle>
-            <CardDescription className="text-xs mt-0.5">
-              Hiển thị trang {pagination.page} / {pagination.totalPages}
-            </CardDescription>
+                <option value="ALL">Trạng thái: Tất cả</option>
+                <option value="ACTIVE">Trạng thái: Hoạt động</option>
+                <option value="BLOCKED">Trạng thái: Đã khóa</option>
+              </select>
+            </div>
           </div>
         </CardHeader>
+
         <CardContent className="p-0">
           <Table>
             <TableHeader>
-              <TableRow className="bg-muted/40 hover:bg-muted/40">
-                <TableHead className="text-xs font-semibold">Người dùng</TableHead>
-                <TableHead className="text-xs font-semibold">Vai trò</TableHead>
-                <TableHead className="text-xs font-semibold">Trạng thái</TableHead>
-                <TableHead className="text-xs font-semibold">Xác thực</TableHead>
-                <TableHead className="text-xs font-semibold">Ngày tham gia</TableHead>
-                <TableHead className="text-xs font-semibold text-center w-[176px]">Thao tác</TableHead>
+              <TableRow className="hover:bg-transparent">
+                <TableHead className="px-6 text-[13px] font-semibold text-muted-foreground">
+                  Tài khoản
+                </TableHead>
+                <TableHead className="px-4 text-[13px] font-semibold text-muted-foreground">
+                  Vai trò
+                </TableHead>
+                <TableHead className="px-4 text-[13px] font-semibold text-muted-foreground">
+                  Trạng thái
+                </TableHead>
+                <TableHead className="px-4 text-[13px] font-semibold text-muted-foreground">
+                  Ngày tham gia
+                </TableHead>
+                <TableHead className="px-6 text-[13px] font-semibold text-muted-foreground text-right">
+                  Thao tác
+                </TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {loading ? (
                 <TableRow>
-                  <TableCell colSpan={6} className="h-40 text-center">
-                    <div className="flex flex-col items-center justify-center gap-2 text-xs text-muted-foreground">
-                      <RefreshCw className="h-5 w-5 animate-spin text-primary" />
-                      <span>Đang tải danh sách người dùng...</span>
-                    </div>
+                  <TableCell colSpan={5} className="h-36 text-center text-xs text-muted-foreground">
+                    Đang tải danh sách tài khoản...
                   </TableCell>
                 </TableRow>
               ) : users.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={6} className="h-32 text-center text-xs text-muted-foreground">
-                    Không tìm thấy người dùng nào phù hợp với bộ lọc hiện tại.
+                  <TableCell colSpan={5} className="h-32 text-center text-xs text-muted-foreground">
+                    Không tìm thấy tài khoản nào phù hợp.
                   </TableCell>
                 </TableRow>
               ) : (
                 users.map((u) => (
-                  <TableRow key={u.id} className="hover:bg-muted/30">
-                    <TableCell>
-                      <div className="flex items-center gap-2.5">
-                        <Avatar className="h-8 w-8 rounded-lg border border-border">
+                  <TableRow key={u.id} className="hover:bg-muted/20">
+                    <TableCell className="px-6 py-3.5">
+                      <div className="flex items-center gap-3">
+                        <Avatar className="h-9 w-9 rounded-full border border-border shrink-0">
                           <AvatarImage src={u.avatar} />
-                          <AvatarFallback className="rounded-lg text-xs font-semibold bg-primary/10 text-primary">
+                          <AvatarFallback className="text-[12px] font-semibold bg-primary/10 text-primary">
                             {u.fullName?.slice(0, 2).toUpperCase() || "US"}
                           </AvatarFallback>
                         </Avatar>
-                        <div>
-                          <div className="text-xs font-semibold text-foreground flex items-center gap-1.5">
-                            <span>{u.fullName}</span>
+                        <div className="min-w-0">
+                          <div className="text-xs font-semibold text-foreground truncate">
+                            {u.fullName}
                           </div>
-                          <div className="text-xs text-muted-foreground flex items-center gap-1">
-                            <Mail className="h-3 w-3" />
-                            <span>{u.email}</span>
+                          <div className="text-[13px] text-muted-foreground truncate">
+                            {u.email}
                           </div>
                         </div>
                       </div>
                     </TableCell>
 
-                    <TableCell>
-                      {u.role === "RECRUITER" ? (
-                        <Badge variant="info" className="text-xs font-medium">
-                          Nhà tuyển dụng
-                        </Badge>
-                      ) : (
-                        <Badge variant="outline" className="text-xs text-foreground/80 border-border font-medium">
-                          Ứng viên
-                        </Badge>
-                      )}
+                    <TableCell className="px-4 py-3.5 whitespace-nowrap">
+                      {renderRoleBadge(u.role)}
                     </TableCell>
 
-                    <TableCell>
+                    <TableCell className="px-4 py-3.5">
                       {u.status === "ACTIVE" ? (
-                        <Badge variant="success" className="text-xs gap-1.5">
-                          <span className="h-1.5 w-1.5 rounded-full bg-[#1E7B44] dark:bg-emerald-400" />
-                          Hoạt động
-                        </Badge>
+                        <div className="space-y-0.5">
+                          <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[#1E7B44] dark:text-emerald-400">
+                            <span className="h-2 w-2 rounded-full bg-[#1E7B44] dark:bg-emerald-400" />
+                            Hoạt động
+                          </span>
+                          {!u.isVerified && (
+                            <div className="text-[12px] text-muted-foreground">
+                              Chưa xác thực email
+                            </div>
+                          )}
+                        </div>
                       ) : (
                         <div className="space-y-0.5">
-                          <Badge variant="destructive" className="text-xs gap-1">
-                            <Lock className="h-3 w-3" />
+                          <span className="inline-flex items-center gap-1.5 text-xs font-medium text-destructive">
+                            <span className="h-2 w-2 rounded-full bg-destructive" />
                             Đã khóa
-                          </Badge>
+                          </span>
                           {u.blockReason && (
-                            <p className="text-xs text-destructive max-w-[160px] truncate" title={u.blockReason}>
-                              Lý do: {u.blockReason}
+                            <p
+                              className="text-[12px] text-muted-foreground max-w-[200px] truncate"
+                              title={u.blockReason}
+                            >
+                              {u.blockReason}
                             </p>
                           )}
                         </div>
                       )}
                     </TableCell>
 
-                    <TableCell>
-                      {u.isVerified ? (
-                        <span className="inline-flex items-center gap-1 text-xs font-medium text-[#1E7B44] dark:text-emerald-400">
-                          <CheckCircle2 className="h-3.5 w-3.5" />
-                          Đã xác thực
-                        </span>
-                      ) : (
-                        <span className="inline-flex items-center gap-1 text-xs font-medium text-muted-foreground">
-                          <XCircle className="h-3.5 w-3.5 text-muted-foreground" />
-                          Chưa
-                        </span>
-                      )}
+                    <TableCell className="px-4 py-3.5 text-xs text-muted-foreground tabular-nums whitespace-nowrap">
+                      {formatDate(u.createdAt)}
                     </TableCell>
 
-                    <TableCell className="text-xs text-muted-foreground tabular-nums">
-                      <div className="flex items-center gap-1">
-                        <Calendar className="h-3 w-3" />
-                        <span>{formatDate(u.createdAt)}</span>
-                      </div>
-                    </TableCell>
-
-                    <TableCell className="text-center whitespace-nowrap">
-                      <div className="inline-flex items-center justify-center gap-1.5">
-                        <Button
-                          variant="ghost"
-                          size="sm"
+                    <TableCell className="px-6 py-3.5 text-right whitespace-nowrap">
+                      <div className="inline-flex items-center justify-end gap-4">
+                        <button
+                          type="button"
                           onClick={() => handleOpenUserDetail(u)}
-                          className="h-8 px-2.5 text-xs hover:bg-muted gap-1 text-foreground/80 hover:text-foreground"
-                          title="Xem hồ sơ chi tiết"
+                          className="text-xs font-semibold text-primary hover:underline"
                         >
-                          <Eye className="h-3.5 w-3.5 text-primary" />
-                          <span>Chi tiết</span>
-                        </Button>
+                          Chi tiết
+                        </button>
                         {u.status === "ACTIVE" ? (
-                          <Button
-                            variant="ghost"
-                            size="sm"
+                          <button
+                            type="button"
                             onClick={() => {
                               setSelectedUser(u);
                               setActionType("BLOCK");
                               setBlockReason("");
                             }}
-                            className="h-8 px-2.5 text-xs text-destructive hover:text-destructive hover:bg-destructive/10 gap-1"
+                            className="text-xs font-semibold text-destructive hover:underline"
                           >
-                            <Lock className="h-3.5 w-3.5" />
-                            <span>Khóa</span>
-                          </Button>
+                            Khóa
+                          </button>
                         ) : (
-                          <Button
-                            variant="ghost"
-                            size="sm"
+                          <button
+                            type="button"
                             onClick={() => {
                               setSelectedUser(u);
                               setActionType("UNBLOCK");
                             }}
-                            className="h-8 px-2.5 text-xs text-[#1E7B44] dark:text-emerald-400 hover:bg-[#F0F9F3] dark:hover:bg-emerald-950/50 gap-1"
+                            className="text-xs font-semibold text-[#1E7B44] dark:text-emerald-400 hover:underline"
                           >
-                            <Unlock className="h-3.5 w-3.5" />
-                            <span>Mở khóa</span>
-                          </Button>
+                            Mở khóa
+                          </button>
                         )}
                       </div>
                     </TableCell>
@@ -504,7 +463,7 @@ export function UsersManagementPage() {
             loading={loading}
             onPageChange={(delta) => setPagination((current) => ({ ...current, page: current.page + delta }))}
           >
-            Trang {pagination.page} trên tổng {pagination.totalPages} trang ({pagination.totalItems} kết quả)
+            Trang {pagination.page} / {pagination.totalPages} ({pagination.totalItems} tài khoản)
           </TablePagination>
         </CardContent>
       </Card>
@@ -587,175 +546,185 @@ export function UsersManagementPage() {
           </Card>
         </div>
       )}
-      {/* User Detail Modal Dialog */}
       {detailUser && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#152329]/50">
-          <Card className="w-full max-w-2xl max-h-[90vh] flex flex-col shadow-lg border-border overflow-hidden">
-            <CardHeader className="pb-3 border-b border-border/70 flex flex-row items-center justify-between shrink-0">
-              <div className="flex items-center gap-3">
-                <Avatar className="h-11 w-11 border border-border">
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#152329]/50"
+          onClick={() => setDetailUser(null)}
+        >
+          <Card
+            className="w-full max-w-xl max-h-[88vh] flex flex-col shadow-lg border-border overflow-hidden"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <CardHeader className="px-6 py-4 border-b border-border/60 flex flex-row items-start justify-between gap-4 space-y-0 shrink-0">
+              <div className="flex items-center gap-3.5 min-w-0">
+                <Avatar className="h-12 w-12 rounded-full border border-border shrink-0">
                   <AvatarImage src={detailUser.avatar} />
                   <AvatarFallback className="text-sm font-semibold bg-primary/10 text-primary">
                     {detailUser.fullName ? detailUser.fullName.slice(0, 2).toUpperCase() : "U"}
                   </AvatarFallback>
                 </Avatar>
-                <div>
+                <div className="min-w-0">
                   <div className="flex items-center gap-2 flex-wrap">
-                    <CardTitle className="text-base font-semibold text-foreground">
+                    <CardTitle className="text-base font-bold text-foreground truncate">
                       {detailUser.fullName}
                     </CardTitle>
-                    {detailUser.role === "RECRUITER" ? (
-                      <Badge variant="warning" className="text-xs">
-                        Nhà tuyển dụng
-                      </Badge>
-                    ) : (
-                      <Badge variant="info" className="text-xs">
-                        Ứng viên
-                      </Badge>
-                    )}
-                    {detailUser.status === "ACTIVE" ? (
-                      <Badge variant="success" className="text-xs gap-1.5">
-                        <span className="h-1.5 w-1.5 rounded-full bg-[#1E7B44] dark:bg-emerald-400" />
-                        Đang hoạt động
-                      </Badge>
-                    ) : (
-                      <Badge variant="destructive" className="text-xs gap-1">
-                        <Lock className="h-3 w-3" />
-                        Bị khóa
-                      </Badge>
-                    )}
+                    {renderRoleBadge(detailUser.role)}
                   </div>
-                  <CardDescription className="text-xs text-muted-foreground mt-0.5 tabular-nums">
-                    {detailUser.email} • ID: {detailUser.id.slice(0, 8)}...
-                  </CardDescription>
+                  <p className="text-[13px] text-muted-foreground truncate mt-0.5">
+                    {detailUser.email}
+                  </p>
                 </div>
               </div>
-              <Button
-                variant="ghost"
-                size="sm"
+              <button
+                type="button"
                 onClick={() => setDetailUser(null)}
                 aria-label="Đóng"
-                className="h-8 w-8 p-0 rounded-md text-muted-foreground hover:text-foreground"
+                className="p-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted shrink-0"
               >
                 <X className="h-4 w-4" />
-              </Button>
+              </button>
             </CardHeader>
 
-            <CardContent className="p-4 overflow-y-auto space-y-4 text-xs">
+            <CardContent className="px-6 py-5 overflow-y-auto space-y-5 text-xs">
               {detailLoading ? (
-                <div className="py-16 flex flex-col items-center justify-center gap-2 text-muted-foreground">
-                  <RefreshCw className="h-6 w-6 animate-spin text-primary" />
-                  <span>Đang tải thông tin hồ sơ chi tiết...</span>
+                <div className="py-12 text-center text-xs text-muted-foreground">
+                  Đang tải thông tin...
                 </div>
               ) : (
                 <>
-                  {/* Basic Contact Info */}
-                  <div className="grid grid-cols-1 md:grid-cols-3 gap-3 p-3 rounded-lg bg-muted/30 border border-border">
-                    <div>
-                      <span className="text-xs text-muted-foreground block">Số điện thoại:</span>
-                      <span className="font-medium text-foreground flex items-center gap-1 mt-0.5 tabular-nums">
-                        <Phone className="h-3 w-3 text-muted-foreground" />
-                        {detailData?.phone || detailUser.phone || "Chưa cập nhật"}
-                      </span>
-                    </div>
-                    <div>
-                      <span className="text-xs text-muted-foreground block">Địa chỉ:</span>
-                      <span className="font-medium text-foreground flex items-center gap-1 mt-0.5">
-                        <MapPin className="h-3 w-3 text-muted-foreground" />
-                        {detailData?.jobSeeker?.profile?.address || "Toàn quốc"}
-                      </span>
-                    </div>
-                    <div>
-                      <span className="text-xs text-muted-foreground block">Ngày tạo tài khoản:</span>
-                      <span className="font-medium text-foreground flex items-center gap-1 mt-0.5 tabular-nums">
-                        <Calendar className="h-3 w-3 text-muted-foreground" />
-                        {formatDate(detailUser.createdAt)}
-                      </span>
-                    </div>
-                  </div>
-
-                  {/* Block notice if blocked */}
                   {detailUser.status === "BLOCKED" && (
-                    <div className="p-3 rounded-lg bg-destructive/10 border border-destructive/20 text-destructive text-xs space-y-1">
-                      <div className="font-semibold flex items-center gap-1.5">
-                        <AlertCircle className="h-4 w-4 shrink-0" />
-                        <span>Tài khoản đang bị khóa</span>
-                      </div>
-                      <p className="text-xs pl-5">
-                        Lý do: <span className="font-medium">{detailUser.blockReason || "Vi phạm chính sách nền tảng"}</span>
+                    <div className="rounded-lg bg-destructive/10 border border-destructive/20 px-4 py-3 text-destructive space-y-0.5">
+                      <div className="font-semibold">Tài khoản đang bị khóa</div>
+                      <p className="text-[13px]">
+                        Lý do: {detailUser.blockReason || "Vi phạm chính sách nền tảng"}
                       </p>
                     </div>
                   )}
 
-                  {/* IF CANDIDATE: Show Skills, Education, Experience, CVs */}
+                  <dl className="grid grid-cols-2 gap-x-6 gap-y-4">
+                    <div>
+                      <dt className="text-[13px] text-muted-foreground">Trạng thái</dt>
+                      <dd className="mt-1 font-semibold">
+                        {detailUser.status === "ACTIVE" ? (
+                          <span className="inline-flex items-center gap-1.5 text-[#1E7B44] dark:text-emerald-400">
+                            <span className="h-2 w-2 rounded-full bg-[#1E7B44] dark:bg-emerald-400" />
+                            Đang hoạt động
+                          </span>
+                        ) : (
+                          <span className="inline-flex items-center gap-1.5 text-destructive">
+                            <span className="h-2 w-2 rounded-full bg-destructive" />
+                            Đã khóa
+                          </span>
+                        )}
+                      </dd>
+                    </div>
+
+                    <div>
+                      <dt className="text-[13px] text-muted-foreground">Xác thực email</dt>
+                      <dd className="mt-1 font-medium text-foreground">
+                        {detailUser.isVerified ? "Đã xác thực" : "Chưa xác thực"}
+                      </dd>
+                    </div>
+
+                    <div>
+                      <dt className="text-[13px] text-muted-foreground">Số điện thoại</dt>
+                      <dd className="mt-1 font-medium text-foreground tabular-nums">
+                        {detailData?.phone || detailUser.phone || "Chưa cập nhật"}
+                      </dd>
+                    </div>
+
+                    <div>
+                      <dt className="text-[13px] text-muted-foreground">Ngày tham gia</dt>
+                      <dd className="mt-1 font-medium text-foreground tabular-nums">
+                        {formatDate(detailUser.createdAt)}
+                      </dd>
+                    </div>
+
+                    {detailUser.role === "JOB_SEEKER" && (
+                      <div className="col-span-2">
+                        <dt className="text-[13px] text-muted-foreground">Địa chỉ</dt>
+                        <dd className="mt-1 font-medium text-foreground">
+                          {detailData?.jobSeeker?.profile?.address || "Chưa cập nhật"}
+                        </dd>
+                      </div>
+                    )}
+                  </dl>
+
                   {detailUser.role === "JOB_SEEKER" && (
-                    <div className="space-y-4">
-                      {/* Skills */}
-                      {detailData?.jobSeeker?.profile?.skills && detailData.jobSeeker.profile.skills.length > 0 && (
-                        <div>
-                          <span className="font-semibold text-foreground block mb-1.5">Kỹ năng chuyên môn:</span>
+                    <>
+                      {detailData?.jobSeeker?.profile?.skills?.length > 0 && (
+                        <div className="pt-4 border-t border-border/60">
+                          <h3 className="text-[13px] font-semibold text-muted-foreground mb-2">
+                            Kỹ năng
+                          </h3>
                           <div className="flex flex-wrap gap-1.5">
                             {detailData.jobSeeker.profile.skills.map((s, idx) => (
-                              <Badge key={idx} variant="secondary" className="text-xs">
+                              <span
+                                key={idx}
+                                className="px-2.5 py-0.5 rounded-md bg-muted text-foreground text-[13px] font-medium"
+                              >
                                 {s.skill?.skillName || s.skillName}
-                              </Badge>
+                              </span>
                             ))}
                           </div>
                         </div>
                       )}
 
-                      {/* Educations */}
-                      {detailData?.jobSeeker?.profile?.educations && detailData.jobSeeker.profile.educations.length > 0 && (
-                        <div>
-                          <span className="font-semibold text-foreground flex items-center gap-1.5 mb-2">
-                            <GraduationCap className="h-4 w-4 text-primary" />
-                            <span>Học vấn & Bằng cấp</span>
-                          </span>
-                          <div className="space-y-2">
-                            {detailData.jobSeeker.profile.educations.map((edu, idx) => (
-                              <div key={idx} className="p-2.5 rounded-md border border-border bg-card">
-                                <div className="font-semibold text-foreground">{edu.institution}</div>
-                                <div className="text-xs text-muted-foreground">{edu.major}</div>
-                                {edu.description && <div className="text-xs text-muted-foreground mt-1">{edu.description}</div>}
-                              </div>
-                            ))}
-                          </div>
-                        </div>
-                      )}
-
-                      {/* Experiences */}
-                      {detailData?.jobSeeker?.profile?.experiences && detailData.jobSeeker.profile.experiences.length > 0 && (
-                        <div>
-                          <span className="font-semibold text-foreground flex items-center gap-1.5 mb-2">
-                            <Briefcase className="h-4 w-4 text-primary" />
-                            <span>Kinh nghiệm làm việc</span>
-                          </span>
-                          <div className="space-y-2">
+                      {detailData?.jobSeeker?.profile?.experiences?.length > 0 && (
+                        <div className="pt-4 border-t border-border/60">
+                          <h3 className="text-[13px] font-semibold text-muted-foreground mb-2">
+                            Kinh nghiệm làm việc
+                          </h3>
+                          <div className="divide-y divide-border/50">
                             {detailData.jobSeeker.profile.experiences.map((exp, idx) => (
-                              <div key={idx} className="p-2.5 rounded-md border border-border bg-card">
-                                <div className="font-semibold text-foreground">{exp.position} - {exp.companyName}</div>
-                                {exp.description && <div className="text-xs text-muted-foreground mt-1">{exp.description}</div>}
+                              <div key={idx} className="py-2 first:pt-0 last:pb-0">
+                                <div className="font-semibold text-foreground">
+                                  {exp.position} · {exp.companyName}
+                                </div>
+                                {exp.description && (
+                                  <p className="text-[13px] text-muted-foreground mt-0.5">
+                                    {exp.description}
+                                  </p>
+                                )}
                               </div>
                             ))}
                           </div>
                         </div>
                       )}
 
-                      {/* CVs */}
-                      {detailData?.jobSeeker?.cvs && detailData.jobSeeker.cvs.length > 0 && (
-                        <div>
-                          <span className="font-semibold text-foreground flex items-center gap-1.5 mb-2">
-                            <FileText className="h-4 w-4 text-primary" />
-                            <span>Hồ sơ CV đã tải lên</span>
-                          </span>
-                          <div className="space-y-2">
+                      {detailData?.jobSeeker?.profile?.educations?.length > 0 && (
+                        <div className="pt-4 border-t border-border/60">
+                          <h3 className="text-[13px] font-semibold text-muted-foreground mb-2">
+                            Học vấn
+                          </h3>
+                          <div className="divide-y divide-border/50">
+                            {detailData.jobSeeker.profile.educations.map((edu, idx) => (
+                              <div key={idx} className="py-2 first:pt-0 last:pb-0">
+                                <div className="font-semibold text-foreground">{edu.institution}</div>
+                                {edu.major && (
+                                  <div className="text-[13px] text-muted-foreground">{edu.major}</div>
+                                )}
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+
+                      {detailData?.jobSeeker?.cvs?.length > 0 && (
+                        <div className="pt-4 border-t border-border/60">
+                          <h3 className="text-[13px] font-semibold text-muted-foreground mb-2">
+                            CV đã tải lên
+                          </h3>
+                          <div className="divide-y divide-border/50">
                             {detailData.jobSeeker.cvs.map((cv, idx) => (
-                              <div key={idx} className="flex items-center justify-between p-2.5 rounded-md border border-border bg-card">
-                                <div className="flex items-center gap-2">
-                                  <FileText className="h-4 w-4 text-primary shrink-0" />
-                                  <div>
-                                    <span className="font-medium text-foreground block">{cv.title}</span>
-                                    <span className="text-xs text-muted-foreground tabular-nums">Tải lên: {formatDate(cv.createdAt)}</span>
+                              <div
+                                key={idx}
+                                className="py-2 first:pt-0 last:pb-0 flex items-center justify-between gap-3"
+                              >
+                                <div className="min-w-0">
+                                  <div className="font-medium text-foreground truncate">{cv.title}</div>
+                                  <div className="text-[12px] text-muted-foreground tabular-nums">
+                                    {formatDate(cv.createdAt)}
                                   </div>
                                 </div>
                                 {cv.fileUrl && (
@@ -763,10 +732,9 @@ export function UsersManagementPage() {
                                     href={cv.fileUrl}
                                     target="_blank"
                                     rel="noopener noreferrer"
-                                    className="inline-flex items-center gap-1 text-primary text-xs font-medium hover:underline"
+                                    className="text-xs font-semibold text-primary hover:underline shrink-0"
                                   >
-                                    <ExternalLink className="h-3 w-3" />
-                                    <span>Xem file</span>
+                                    Xem CV
                                   </a>
                                 )}
                               </div>
@@ -774,46 +742,48 @@ export function UsersManagementPage() {
                           </div>
                         </div>
                       )}
-                    </div>
+                    </>
                   )}
 
-                  {/* IF RECRUITER: Show Company & Position */}
                   {detailUser.role === "RECRUITER" && (
-                    <div className="p-3 rounded-lg border border-border bg-card space-y-2">
-                      <div className="font-semibold text-foreground flex items-center gap-1.5">
-                        <Building2 className="h-4 w-4 text-primary" />
-                        <span>Thông tin Nhà tuyển dụng</span>
-                      </div>
-                      <div className="grid grid-cols-2 gap-2 text-xs pt-1">
+                    <div className="pt-4 border-t border-border/60">
+                      <h3 className="text-[13px] font-semibold text-muted-foreground mb-3">
+                        Thông tin nhà tuyển dụng
+                      </h3>
+                      <dl className="grid grid-cols-2 gap-x-6 gap-y-3">
                         <div>
-                          <span className="text-muted-foreground block text-xs">Vị trí công tác:</span>
-                          <span className="font-medium text-foreground">{detailData?.recruiter?.position || "Chuyên viên Tuyển dụng"}</span>
+                          <dt className="text-[13px] text-muted-foreground">Vị trí công tác</dt>
+                          <dd className="mt-1 font-medium text-foreground">
+                            {detailData?.recruiter?.position || "Chưa cập nhật"}
+                          </dd>
                         </div>
                         <div>
-                          <span className="text-muted-foreground block text-xs">Mã doanh nghiệp:</span>
-                          <span className="tabular-nums text-foreground">{detailData?.recruiter?.companyId || "Chưa gắn công ty"}</span>
+                          <dt className="text-[13px] text-muted-foreground">Xác minh doanh nghiệp</dt>
+                          <dd className="mt-1 font-medium text-foreground">
+                            {detailData?.recruiter?.isVerified ? "Đã xác thực" : "Chờ xác thực"}
+                          </dd>
                         </div>
-                        <div>
-                          <span className="text-muted-foreground block text-xs">Trạng thái xác minh:</span>
-                          {detailData?.recruiter?.isVerified ? (
-                            <Badge variant="success" className="text-xs">Đã xác thực</Badge>
-                          ) : (
-                            <Badge variant="outline" className="text-xs">Chờ xác thực</Badge>
-                          )}
-                        </div>
-                      </div>
+                        {detailData?.recruiter?.companyId && (
+                          <div className="col-span-2">
+                            <dt className="text-[13px] text-muted-foreground">Mã doanh nghiệp</dt>
+                            <dd className="mt-1 font-medium text-foreground tabular-nums">
+                              {detailData.recruiter.companyId}
+                            </dd>
+                          </div>
+                        )}
+                      </dl>
                     </div>
                   )}
                 </>
               )}
             </CardContent>
 
-            <div className="p-3 bg-muted/30 border-t border-border flex items-center justify-between shrink-0">
+            <div className="px-6 py-3.5 border-t border-border/60 flex items-center justify-end gap-2.5 shrink-0">
               <Button
                 variant="outline"
                 size="sm"
                 onClick={() => setDetailUser(null)}
-                className="h-8 text-xs"
+                className="h-9 text-xs"
               >
                 Đóng
               </Button>
@@ -828,10 +798,9 @@ export function UsersManagementPage() {
                     setActionType("BLOCK");
                     setBlockReason("");
                   }}
-                  className="h-8 text-xs gap-1.5"
+                  className="h-9 text-xs font-semibold"
                 >
-                  <Lock className="h-3.5 w-3.5" />
-                  <span>Khóa tài khoản này</span>
+                  Khóa tài khoản
                 </Button>
               ) : (
                 <Button
@@ -842,10 +811,9 @@ export function UsersManagementPage() {
                     setSelectedUser(u);
                     setActionType("UNBLOCK");
                   }}
-                  className="h-8 text-xs gap-1.5 bg-[#1E7B44] hover:bg-[#166534] text-white"
+                  className="h-9 text-xs font-semibold bg-[#1E7B44] hover:bg-[#166534] text-white"
                 >
-                  <Unlock className="h-3.5 w-3.5" />
-                  <span>Mở khóa tài khoản này</span>
+                  Mở khóa tài khoản
                 </Button>
               )}
             </div>

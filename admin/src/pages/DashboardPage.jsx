@@ -67,12 +67,8 @@ export function DashboardPage() {
   });
   const [analytics, setAnalytics] = useState({
     kpis: {
-      views: 0,
-      viewsGrowth: "",
       applications: 0,
-      applicationsGrowth: "",
-      conversionRate: "0.0%",
-      conversionGrowth: "",
+      hired: 0,
     },
     chart: [],
     funnel: [],
@@ -282,7 +278,7 @@ export function DashboardPage() {
           />
 
           <div className="relative z-10 flex items-center gap-2.5">
-            <span className="text-sm font-semibold text-white/90 leading-snug">
+            <span className="text-xs font-semibold text-white/90 leading-snug">
               Tổng người dùng
             </span>
           </div>
@@ -307,7 +303,7 @@ export function DashboardPage() {
           />
 
           <div className="relative z-10 flex items-center gap-2.5">
-            <span className="text-sm font-semibold text-foreground/80 leading-snug">
+            <span className="text-xs font-semibold text-foreground/80 leading-snug">
               Tổng công ty đang hoạt động
             </span>
           </div>
@@ -332,7 +328,7 @@ export function DashboardPage() {
           />
 
           <div className="relative z-10 flex items-center gap-2.5">
-            <span className="text-sm font-semibold text-foreground/80 leading-snug">
+            <span className="text-xs font-semibold text-foreground/80 leading-snug">
               Công ty chờ xác thực
             </span>
           </div>
@@ -357,7 +353,7 @@ export function DashboardPage() {
           />
 
           <div className="relative z-10 flex items-center gap-2.5">
-            <span className="text-sm font-semibold text-foreground/80 leading-snug">
+            <span className="text-xs font-semibold text-foreground/80 leading-snug">
               Tin tuyển dụng
             </span>
           </div>
@@ -382,7 +378,7 @@ export function DashboardPage() {
           />
 
           <div className="relative z-10 flex items-center gap-2.5">
-            <span className="text-sm font-semibold text-foreground/80 leading-snug">
+            <span className="text-xs font-semibold text-foreground/80 leading-snug">
               Báo cáo vi phạm
             </span>
           </div>
@@ -421,23 +417,26 @@ export function DashboardPage() {
           <CardContent className="p-0 flex-1">
             <Table>
               <TableHeader>
-                <TableRow className="bg-muted/30 hover:bg-muted/30">
-                  <TableHead className="text-xs font-semibold">Công ty</TableHead>
-                  <TableHead className="text-xs font-semibold text-right">Xác thực nhanh</TableHead>
+                <TableRow className="hover:bg-transparent">
+                  <TableHead className="px-6 text-[13px] font-semibold text-muted-foreground">
+                    Công ty
+                  </TableHead>
+                  <TableHead className="px-6 text-[13px] font-semibold text-muted-foreground text-right">
+                    Thao tác
+                  </TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {loading ? (
                   <TableRow>
-                    <TableCell colSpan={2} className="h-32 text-center text-xs text-muted-foreground">
-                      Đang tải danh sách chờ xác thực...
+                    <TableCell colSpan={2} className="h-28 text-center text-xs text-muted-foreground">
+                      Đang tải...
                     </TableCell>
                   </TableRow>
                 ) : pendingCompanies.length === 0 ? (
                   <TableRow>
-                    <TableCell colSpan={2} className="h-32 text-center text-xs text-muted-foreground">
-                      <CheckCircle2 className="h-6 w-6 mx-auto mb-1 text-[#1E7B44] dark:text-emerald-400" />
-                      Hiện tại không có hồ sơ nào chờ xác thực!
+                    <TableCell colSpan={2} className="h-28 text-center text-xs text-muted-foreground">
+                      Không có hồ sơ chờ xác thực.
                     </TableCell>
                   </TableRow>
                 ) : (
@@ -446,26 +445,22 @@ export function DashboardPage() {
                     const compName = c.companyName || c.name;
                     return (
                       <TableRow key={compId} className="hover:bg-muted/20">
-                        <TableCell className="py-3">
-                          <div className="font-semibold text-xs text-foreground max-w-[200px] truncate">
+                        <TableCell className="px-6 py-3">
+                          <div className="font-medium text-xs text-foreground max-w-[220px] truncate">
                             {compName}
                           </div>
-                          <div className="text-[13px] text-muted-foreground flex items-center gap-2 mt-0.5">
-                            <span className="tabular-nums">MST: {c.taxCode || "---"}</span>
-                            <span>•</span>
-                            <span>{c.province || c.location || "Việt Nam"}</span>
+                          <div className="text-[13px] text-muted-foreground tabular-nums mt-0.5">
+                            {c.taxCode || "---"} · {c.province || c.location || "Việt Nam"}
                           </div>
                         </TableCell>
-                        <TableCell className="text-right py-3">
-                          <Button
-                            size="sm"
-                            variant="outline"
+                        <TableCell className="px-6 py-3 text-right">
+                          <button
+                            type="button"
                             onClick={() => handleQuickApprove(compId, compName)}
-                            className="h-8 text-xs border-[#B7E1C4] bg-white text-[#1E7B44] hover:bg-[#F0F9F3] dark:bg-transparent dark:border-emerald-700 dark:text-emerald-400 dark:hover:bg-emerald-950/50 font-semibold gap-1"
+                            className="text-xs font-semibold text-[#1E7B44] dark:text-emerald-400 hover:underline"
                           >
-                            <CheckCircle2 className="h-3.5 w-3.5" />
-                            <span>Xác thực</span>
-                          </Button>
+                            Xác thực
+                          </button>
                         </TableCell>
                       </TableRow>
                     );
