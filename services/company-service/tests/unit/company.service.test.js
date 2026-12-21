@@ -227,6 +227,37 @@ describe('CompanyService Unit Tests', () => {
         verifiedAt: '2026-01-01T00:00:00.000Z',
       });
     });
+
+    it('calls job-service on port 5004 when company-service runs on 5003 and maps activeJobsCount', async () => {
+      const originalFetch = global.fetch;
+      const originalPort = process.env.PORT;
+      const originalJobUrl = process.env.JOB_SERVICE_URL;
+
+      process.env.PORT = '5003';
+      delete process.env.JOB_SERVICE_URL;
+      global.fetch = jest.fn().mockResolvedValue({
+        ok: true,
+        json: async () => ({ data: { [companyId]: 7 } }),
+      });
+
+      mockCompanyRepository.findAndCountAll.mockResolvedValue({
+        total: 1,
+        companies: [{ companyId, companyName: 'Tech Corp', verificationStatus: 'APPROVED' }],
+      });
+
+      try {
+        const result = await companyService.getCompanies({ verificationStatus: 'ALL' });
+        expect(global.fetch).toHaveBeenCalledWith(
+          `http://localhost:5004/api/v1/jobs/internal/company-counts?companyIds=${companyId}`
+        );
+        expect(result.companies[0].activeJobsCount).toBe(7);
+      } finally {
+        global.fetch = originalFetch;
+        if (originalPort === undefined) delete process.env.PORT;
+        else process.env.PORT = originalPort;
+        if (originalJobUrl !== undefined) process.env.JOB_SERVICE_URL = originalJobUrl;
+      }
+    });
   });
 
   describe('updateMyCompany (Logo & Environments)', () => {

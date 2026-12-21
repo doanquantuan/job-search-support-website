@@ -12,6 +12,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { ModalBackdrop } from "@/components/ui/modal-backdrop";
 import { TablePagination } from "@/components/ui/table-pagination";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -353,10 +354,7 @@ export function ReportsManagementPage() {
       </Card>
 
       {selectedReport && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#152329]/50"
-          onClick={() => !submitting && setSelectedReport(null)}
-        >
+        <ModalBackdrop onClose={() => !submitting && setSelectedReport(null)}>
           <Card
             className="w-full max-w-md shadow-lg border-border overflow-hidden"
             onClick={(e) => e.stopPropagation()}
@@ -461,7 +459,7 @@ export function ReportsManagementPage() {
               </div>
             </form>
           </Card>
-        </div>
+        </ModalBackdrop>
       )}
     </div>
   );

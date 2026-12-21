@@ -16,6 +16,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { ModalBackdrop } from "@/components/ui/modal-backdrop";
 import { TablePagination } from "@/components/ui/table-pagination";
 import { Input } from "@/components/ui/input";
 import {
@@ -124,6 +125,7 @@ export function CompanyApprovalPage() {
   });
 
   const [detailCompany, setDetailCompany] = useState(null);
+  const [detailJobsLoading, setDetailJobsLoading] = useState(false);
   const [selectedCompany, setSelectedCompany] = useState(null);
   const [actionType, setActionType] = useState(null);
   const [rejectionReason, setRejectionReason] = useState("");
@@ -335,6 +337,31 @@ export function CompanyApprovalPage() {
       { key: "verificationStatus", label: "Trạng thái xác thực" },
       { key: "createdAt", label: "Ngày đăng ký" },
     ]);
+  };
+
+  const handleOpenDetail = async (company) => {
+    const compId = company.companyId || company.id;
+    setDetailCompany(company);
+    if (!compId) return;
+
+    setDetailJobsLoading(true);
+    try {
+      const res = await apiClient.get("/jobs", {
+        params: { companyId: compId, status: "PUBLISHED", limit: 1 },
+      });
+      const liveCount = res.data?.data?.pagination?.total;
+      if (typeof liveCount === "number") {
+        setDetailCompany((prev) =>
+          prev && (prev.companyId || prev.id) === compId
+            ? { ...prev, activeJobsCount: liveCount }
+            : prev
+        );
+      }
+    } catch {
+      return;
+    } finally {
+      setDetailJobsLoading(false);
+    }
   };
 
   const openActionModal = (company, type) => {
@@ -597,7 +624,7 @@ export function CompanyApprovalPage() {
                         <div className="inline-flex items-center justify-end gap-4">
                           <button
                             type="button"
-                            onClick={() => setDetailCompany(c)}
+                            onClick={() => handleOpenDetail(c)}
                             className="text-xs font-normal text-primary hover:underline"
                           >
                             Chi tiết
@@ -672,10 +699,7 @@ export function CompanyApprovalPage() {
       </Card>
 
       {detailCompany && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#152329]/50"
-          onClick={() => setDetailCompany(null)}
-        >
+        <ModalBackdrop onClose={() => setDetailCompany(null)}>
           <Card
             className="w-full max-w-xl max-h-[88vh] flex flex-col shadow-lg border-border overflow-hidden"
             onClick={(e) => e.stopPropagation()}
@@ -755,7 +779,7 @@ export function CompanyApprovalPage() {
                 <div>
                   <dt className="text-[13px] text-muted-foreground">Tin đang tuyển</dt>
                   <dd className="mt-1 font-medium text-foreground tabular-nums">
-                    {detailCompany.activeJobsCount ?? 0}
+                    {detailJobsLoading ? "..." : detailCompany.activeJobsCount ?? 0}
                   </dd>
                 </div>
                 <div>
@@ -863,13 +887,12 @@ export function CompanyApprovalPage() {
               </Button>
             </div>
           </Card>
-        </div>
+        </ModalBackdrop>
       )}
 
       {selectedCompany && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#152329]/50"
-          onClick={() => {
+        <ModalBackdrop
+          onClose={() => {
             if (!submitting) {
               setSelectedCompany(null);
               setActionType(null);
@@ -976,7 +999,7 @@ export function CompanyApprovalPage() {
               </div>
             </form>
           </Card>
-        </div>
+        </ModalBackdrop>
       )}
     </div>
   );

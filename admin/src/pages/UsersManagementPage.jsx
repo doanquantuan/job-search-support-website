@@ -17,6 +17,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { ModalBackdrop } from "@/components/ui/modal-backdrop";
 import { TablePagination } from "@/components/ui/table-pagination";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
@@ -468,10 +469,19 @@ export function UsersManagementPage() {
         </CardContent>
       </Card>
 
-      {/* Block / Unblock Modal Dialog */}
       {selectedUser && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#152329]/50">
-          <Card className="w-full max-w-md shadow-lg border-border">
+        <ModalBackdrop
+          onClose={() => {
+            if (!submitting) {
+              setSelectedUser(null);
+              setActionType(null);
+            }
+          }}
+        >
+          <Card
+            className="w-full max-w-md shadow-lg border-border"
+            onClick={(e) => e.stopPropagation()}
+          >
             <CardHeader className="pb-3">
               <div className="flex items-center gap-2">
                 {actionType === "BLOCK" ? (
@@ -544,13 +554,10 @@ export function UsersManagementPage() {
               </div>
             </form>
           </Card>
-        </div>
+        </ModalBackdrop>
       )}
       {detailUser && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#152329]/50"
-          onClick={() => setDetailUser(null)}
-        >
+        <ModalBackdrop onClose={() => setDetailUser(null)}>
           <Card
             className="w-full max-w-xl max-h-[88vh] flex flex-col shadow-lg border-border overflow-hidden"
             onClick={(e) => e.stopPropagation()}
@@ -818,7 +825,7 @@ export function UsersManagementPage() {
               )}
             </div>
           </Card>
-        </div>
+        </ModalBackdrop>
       )}
     </div>
   );

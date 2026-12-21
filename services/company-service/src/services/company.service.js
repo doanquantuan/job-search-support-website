@@ -23,6 +23,14 @@ const publishNotificationEvent = async (routingKey, data) => {
 };
 
 class CompanyService {
+  _getJobServiceBaseUrl() {
+    if (process.env.JOB_SERVICE_URL) {
+      return process.env.JOB_SERVICE_URL.replace(/\/+$/, '');
+    }
+    const currentPort = String(process.env.PORT || '5003');
+    return currentPort === '5003' ? 'http://localhost:5004' : 'http://localhost:5003';
+  }
+
   /**
    * Helper format dữ liệu company trả về
    */
@@ -357,19 +365,17 @@ class CompanyService {
 
     const totalPages = Math.ceil(total / limitNum) || 1;
 
-    // Lấy số lượng việc làm đang mở (PUBLISHED) của các công ty từ job-service
     let countsMap = {};
     if (companies.length > 0) {
       try {
         const cIds = companies.map((c) => c.companyId).join(',');
-        const jobServiceBaseUrl = process.env.JOB_SERVICE_URL || 'http://localhost:5003';
+        const jobServiceBaseUrl = this._getJobServiceBaseUrl();
         const countsRes = await fetch(`${jobServiceBaseUrl}/api/v1/jobs/internal/company-counts?companyIds=${cIds}`);
         if (countsRes.ok) {
           const countsJson = await countsRes.json();
           countsMap = countsJson.data || {};
         }
       } catch (_err) {
-        // Bỏ qua lỗi kết nối nội bộ
       }
     }
 
@@ -452,13 +458,13 @@ class CompanyService {
 
     let activeJobsCount = 0;
     try {
-      const countRes = await fetch(`http://localhost:5003/api/v1/jobs/internal/company/${companyId}/count`);
+      const jobServiceBaseUrl = this._getJobServiceBaseUrl();
+      const countRes = await fetch(`${jobServiceBaseUrl}/api/v1/jobs/internal/company/${companyId}/count`);
       if (countRes.ok) {
         const countJson = await countRes.json();
         activeJobsCount = countJson.data?.activeJobsCount || 0;
       }
     } catch (_err) {
-      // Bỏ qua lỗi kết nối nội bộ
     }
 
     return {

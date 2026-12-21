@@ -14,6 +14,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { ModalBackdrop } from "@/components/ui/modal-backdrop";
 import { Input } from "@/components/ui/input";
 import apiClient from "@/lib/apiClient";
 
@@ -375,10 +376,7 @@ export function OccupationsPage() {
       </div>
 
       {occModalOpen && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#152329]/50"
-          onClick={() => !occSubmitting && setOccModalOpen(false)}
-        >
+        <ModalBackdrop onClose={() => !occSubmitting && setOccModalOpen(false)}>
           <Card
             className="w-full max-w-sm shadow-lg border-border overflow-hidden"
             onClick={(e) => e.stopPropagation()}
@@ -430,14 +428,11 @@ export function OccupationsPage() {
               </div>
             </form>
           </Card>
-        </div>
+        </ModalBackdrop>
       )}
 
       {specModalOpen && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#152329]/50"
-          onClick={() => !specSubmitting && setSpecModalOpen(false)}
-        >
+        <ModalBackdrop onClose={() => !specSubmitting && setSpecModalOpen(false)}>
           <Card
             className="w-full max-w-sm shadow-lg border-border overflow-hidden"
             onClick={(e) => e.stopPropagation()}
@@ -494,7 +489,7 @@ export function OccupationsPage() {
               </div>
             </form>
           </Card>
-        </div>
+        </ModalBackdrop>
       )}
     </div>
   );

@@ -14,6 +14,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { ModalBackdrop } from "@/components/ui/modal-backdrop";
 import { TablePagination } from "@/components/ui/table-pagination";
 import { Input } from "@/components/ui/input";
 import {
@@ -917,10 +918,7 @@ export function JobsManagementPage() {
       </Card>
 
       {selectedJob && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#152329]/50"
-          onClick={() => !submitting && setSelectedJob(null)}
-        >
+        <ModalBackdrop onClose={() => !submitting && setSelectedJob(null)}>
           <Card
             className="w-full max-w-md shadow-lg border-border overflow-hidden"
             onClick={(e) => e.stopPropagation()}
@@ -972,14 +970,11 @@ export function JobsManagementPage() {
               </Button>
             </div>
           </Card>
-        </div>
+        </ModalBackdrop>
       )}
 
       {previewJob && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#152329]/50"
-          onClick={() => setPreviewJob(null)}
-        >
+        <ModalBackdrop onClose={() => setPreviewJob(null)}>
           <Card
             className="w-full max-w-2xl max-h-[88vh] flex flex-col shadow-lg border-border overflow-hidden"
             onClick={(e) => e.stopPropagation()}
@@ -1209,7 +1204,7 @@ export function JobsManagementPage() {
               </div>
             </div>
           </Card>
-        </div>
+        </ModalBackdrop>
       )}
     </div>
   );

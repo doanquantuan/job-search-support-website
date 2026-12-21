@@ -17,6 +17,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { ModalBackdrop } from "@/components/ui/modal-backdrop";
 import { TablePagination } from "@/components/ui/table-pagination";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
@@ -534,10 +535,7 @@ export function ApplicationsManagementPage() {
       </Card>
 
       {selectedApp && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#152329]/50"
-          onClick={() => setSelectedApp(null)}
-        >
+        <ModalBackdrop onClose={() => setSelectedApp(null)}>
           <Card
             className="w-full max-w-xl max-h-[88vh] flex flex-col shadow-lg border-border overflow-hidden"
             onClick={(e) => e.stopPropagation()}
@@ -630,7 +628,7 @@ export function ApplicationsManagementPage() {
               </Button>
             </div>
           </Card>
-        </div>
+        </ModalBackdrop>
       )}
     </div>
   );
