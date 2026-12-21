@@ -21,19 +21,10 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useAdminAuthStore } from "@/store/useAdminAuthStore";
 import { useUIStore } from "@/store/useUIStore";
+import { getClientPortalUrl } from "@/lib/utils";
 import logo from "@/assets/logo.png";
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
-const getClientPortalUrl = () => {
-  if (import.meta.env.VITE_CLIENT_URL) {
-    return import.meta.env.VITE_CLIENT_URL;
-  }
-  if (typeof window !== "undefined" && window.location.hostname.startsWith("admin.")) {
-    return window.location.origin.replace("://admin.", "://");
-  }
-  return "http://localhost:3000";
-};
 
 const getRedirectTarget = (locationState) => {
   const from = locationState?.from;
@@ -144,7 +135,7 @@ export function AdminLoginPage() {
                   <Input
                     id={emailId}
                     type="email"
-                    placeholder="admin@jobloria.click"
+                    placeholder="admin@jobloria.vn"
                     value={email}
                     onChange={(e) => {
                       setEmail(e.target.value);

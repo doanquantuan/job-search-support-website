@@ -48,26 +48,6 @@ export const useNotificationStore = create((set, get) => ({
       pendingReportsCount: Math.max(0, state.pendingReportsCount - amount),
     }));
   },
-
-  incrementPendingCompanies: (amount = 1) => {
-    set((state) => ({
-      pendingCompaniesCount: state.pendingCompaniesCount + amount,
-    }));
-  },
-
-  incrementPendingReports: (amount = 1) => {
-    set((state) => ({
-      pendingReportsCount: state.pendingReportsCount + amount,
-    }));
-  },
-
-  setPendingCompaniesCount: (count) => {
-    set({ pendingCompaniesCount: Math.max(0, count) });
-  },
-
-  setPendingReportsCount: (count) => {
-    set({ pendingReportsCount: Math.max(0, count) });
-  },
 }));
 
 export default useNotificationStore;

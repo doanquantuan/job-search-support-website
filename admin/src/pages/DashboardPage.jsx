@@ -6,7 +6,6 @@ import {
   Building2,
   Briefcase,
   AlertTriangle,
-  CheckCircle2,
   FileCheck,
   RefreshCw,
 } from "lucide-react";
@@ -35,6 +34,7 @@ import {
 } from "@/components/dashboard/DashboardCharts";
 import apiClient from "@/lib/apiClient";
 import { formatNumber } from "@/lib/utils";
+import { useToastStore } from "@/store/useToastStore";
 
 const getPaginationTotal = (settledResult, field = "total") => {
   if (settledResult.status !== "fulfilled") return 0;
@@ -74,8 +74,8 @@ export function DashboardPage() {
     funnel: [],
     jobPerformances: [],
   });
+  const toast = useToastStore();
   const [pendingCompanies, setPendingCompanies] = useState([]);
-  const [actionSuccess, setActionSuccess] = useState(null);
 
   const fetchOverviewData = useCallback(async () => {
     setLoading(true);
@@ -212,7 +212,7 @@ export function DashboardPage() {
         adminNote: "Phê duyệt nhanh từ màn hình Dashboard",
       });
 
-      setActionSuccess(`Đã xác thực thành công cho ${companyName}!`);
+      toast.success(`Đã xác thực thành công cho ${companyName}.`);
       setPendingCompanies((prev) =>
         prev.filter((c) => (c.companyId || c.id) !== companyId)
       );
@@ -229,10 +229,8 @@ export function DashboardPage() {
           pending: Math.max(0, prev.companies.pending - 1),
         },
       }));
-
-      setTimeout(() => setActionSuccess(null), 3000);
     } catch (err) {
-      alert(err.response?.data?.message || "Không thể xác thực công ty!");
+      toast.error(err.response?.data?.message || "Không thể xác thực công ty.");
     }
   };
 
@@ -259,13 +257,6 @@ export function DashboardPage() {
           </Button>
         </div>
       </div>
-
-      {actionSuccess && (
-        <div className="flex items-center gap-2 p-3 rounded-lg bg-[#F0F9F3] border border-[#B7E1C4] text-[#166534] dark:bg-emerald-950/40 dark:border-emerald-800 dark:text-emerald-300 text-xs font-medium">
-          <CheckCircle2 className="h-4 w-4 text-[#1E7B44] dark:text-emerald-400 shrink-0" />
-          <span>{actionSuccess}</span>
-        </div>
-      )}
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
         <Link

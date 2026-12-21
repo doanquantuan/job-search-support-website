@@ -1,7 +1,6 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import {
   Search,
-  CheckCircle2,
   RefreshCw,
   AlertCircle,
   Download,
@@ -26,7 +25,8 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import apiClient from "@/lib/apiClient";
-import { formatDate, formatNumber, exportToCSV } from "@/lib/utils";
+import { formatDate, formatNumber, exportToCSV, getClientPortalUrl } from "@/lib/utils";
+import { useToastStore } from "@/store/useToastStore";
 
 const STATUS_META = {
   PUBLISHED: {
@@ -122,14 +122,6 @@ const SORT_OPTIONS = [
 
 const SELECT_CLASS =
   "h-9 w-full rounded-none border border-input bg-card px-3 text-xs text-foreground shadow-sm focus:outline-none focus:ring-1 focus:ring-ring";
-
-const getClientPortalUrl = () => {
-  if (import.meta.env.VITE_CLIENT_URL) return import.meta.env.VITE_CLIENT_URL;
-  if (typeof window !== "undefined" && window.location.hostname.startsWith("admin.")) {
-    return window.location.origin.replace("://admin.", "://");
-  }
-  return "http://localhost:3000";
-};
 
 const formatMillion = (amount) => {
   const millions = amount / 1_000_000;
@@ -252,9 +244,9 @@ export function JobsManagementPage() {
     totalPages: 1,
   });
 
+  const toast = useToastStore();
   const [selectedJob, setSelectedJob] = useState(null);
   const [submitting, setSubmitting] = useState(false);
-  const [actionSuccess, setActionSuccess] = useState(null);
 
   const [previewJob, setPreviewJob] = useState(null);
   const [previewLoading, setPreviewLoading] = useState(false);
@@ -487,15 +479,14 @@ export function JobsManagementPage() {
         );
       }
 
-      setActionSuccess(
+      toast.success(
         newStatus === "CLOSED"
           ? `Đã tạm đóng nhận hồ sơ cho tin "${job.title}"`
           : `Đã mở lại bài đăng tuyển dụng "${job.title}"`
       );
-      setTimeout(() => setActionSuccess(null), 3500);
       return true;
     } catch (err) {
-      alert(err.response?.data?.message || "Không thể cập nhật trạng thái tin tuyển dụng!");
+      toast.error(err.response?.data?.message || "Không thể cập nhật trạng thái tin tuyển dụng.");
       return false;
     }
   };
@@ -508,12 +499,11 @@ export function JobsManagementPage() {
       const jobId = selectedJob.id || selectedJob.jobId;
       await apiClient.delete(`/jobs/${jobId}`);
 
-      setActionSuccess(`Đã gỡ bỏ bài đăng tuyển dụng "${selectedJob.title}" thành công!`);
+      toast.success(`Đã gỡ bỏ bài đăng tuyển dụng "${selectedJob.title}".`);
       setSelectedJob(null);
       await fetchJobs();
-      setTimeout(() => setActionSuccess(null), 3500);
     } catch (err) {
-      alert(err.response?.data?.message || err.message || "Gỡ bài tuyển dụng thất bại!");
+      toast.error(err.response?.data?.message || err.message || "Gỡ bài tuyển dụng thất bại.");
     } finally {
       setSubmitting(false);
     }
@@ -521,7 +511,7 @@ export function JobsManagementPage() {
 
   const handleExportCSV = () => {
     if (!jobs || jobs.length === 0) {
-      alert("Không có dữ liệu việc làm để xuất!");
+      toast.error("Không có dữ liệu việc làm để xuất.");
       return;
     }
     const exportData = jobs.map((j) => ({
@@ -589,13 +579,6 @@ export function JobsManagementPage() {
           </Button>
         </div>
       </div>
-
-      {actionSuccess && (
-        <div className="flex items-center gap-2 p-3 rounded-lg bg-[#F0F9F3] border border-[#B7E1C4] text-[#166534] dark:bg-emerald-950/40 dark:border-emerald-800 dark:text-emerald-300 text-xs font-medium">
-          <CheckCircle2 className="h-4 w-4 text-[#1E7B44] dark:text-emerald-400 shrink-0" />
-          <span>{actionSuccess}</span>
-        </div>
-      )}
 
       {error && (
         <div className="flex items-center justify-between p-3.5 rounded-lg bg-destructive/10 border border-destructive/20 text-destructive text-xs">

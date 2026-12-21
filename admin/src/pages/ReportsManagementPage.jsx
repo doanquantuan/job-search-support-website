@@ -1,6 +1,5 @@
 import { useState, useEffect, useCallback } from "react";
 import {
-  CheckCircle2,
   RefreshCw,
   AlertCircle,
   X,
@@ -24,17 +23,9 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import apiClient from "@/lib/apiClient";
-import { formatDate } from "@/lib/utils";
+import { formatDate, getClientPortalUrl } from "@/lib/utils";
 import { useNotificationStore } from "@/store/useNotificationStore";
 import { useToastStore } from "@/store/useToastStore";
-
-const getClientPortalUrl = () => {
-  if (import.meta.env.VITE_CLIENT_URL) return import.meta.env.VITE_CLIENT_URL;
-  if (typeof window !== "undefined" && window.location.hostname.startsWith("admin.")) {
-    return window.location.origin.replace("://admin.", "://");
-  }
-  return "http://localhost:3000";
-};
 
 export function ReportsManagementPage() {
   const [reports, setReports] = useState([]);
@@ -43,7 +34,6 @@ export function ReportsManagementPage() {
   const { decrementPendingReports } = useNotificationStore();
   const toast = useToastStore();
 
-  // Filters & Pagination
   const [statusFilter, setStatusFilter] = useState("ALL");
   const [pagination, setPagination] = useState({
     page: 1,
@@ -52,16 +42,13 @@ export function ReportsManagementPage() {
     totalPages: 1,
   });
 
-  // Action modal
   const [selectedReport, setSelectedReport] = useState(null);
-  const [actionStatus, setActionStatus] = useState("RESOLVED"); // 'RESOLVED' | 'REJECTED'
+  const [actionStatus, setActionStatus] = useState("RESOLVED");
 
   const [adminNote, setAdminNote] = useState("");
   const [alsoDeleteJob, setAlsoDeleteJob] = useState(true);
   const [submitting, setSubmitting] = useState(false);
-  const [actionSuccess, setActionSuccess] = useState(null);
 
-  // Fetch Reports
   const fetchReports = useCallback(async () => {
     setLoading(true);
     setError(null);
@@ -101,7 +88,6 @@ export function ReportsManagementPage() {
     fetchReports();
   }, [fetchReports]);
 
-  // Handle Update Report Status
   const handleConfirmReportAction = async (e) => {
     e.preventDefault();
     if (!selectedReport) return;
@@ -129,9 +115,7 @@ export function ReportsManagementPage() {
         decrementPendingReports();
       }
       toast.success(msg);
-      setActionSuccess(msg);
 
-      // Update state
       setReports((prev) =>
         prev.map((r) =>
           (r.reportId || r.id) === reportId
@@ -142,9 +126,8 @@ export function ReportsManagementPage() {
 
       setSelectedReport(null);
       setAdminNote("");
-      setTimeout(() => setActionSuccess(null), 3500);
     } catch (err) {
-      alert(err.response?.data?.message || "Không thể cập nhật trạng thái báo cáo!");
+      toast.error(err.response?.data?.message || "Không thể cập nhật trạng thái báo cáo.");
     } finally {
       setSubmitting(false);
     }
@@ -169,13 +152,6 @@ export function ReportsManagementPage() {
           </Button>
         </div>
       </div>
-
-      {actionSuccess && (
-        <div className="flex items-center gap-2 p-3 rounded-lg bg-[#F0F9F3] border border-[#B7E1C4] text-[#166534] dark:bg-emerald-950/40 dark:border-emerald-800 dark:text-emerald-300 text-xs font-medium">
-          <CheckCircle2 className="h-4 w-4 shrink-0 text-[#1E7B44] dark:text-emerald-400" />
-          <span>{actionSuccess}</span>
-        </div>
-      )}
 
       {error && (
         <div className="flex items-center justify-between p-3.5 rounded-lg bg-destructive/10 border border-destructive/20 text-destructive text-xs">
@@ -208,7 +184,7 @@ export function ReportsManagementPage() {
                 setStatusFilter(e.target.value);
                 setPagination((p) => ({ ...p, page: 1 }));
               }}
-              className="h-9 rounded-md border border-input bg-card px-3 text-xs text-foreground shadow-sm focus:outline-none focus:ring-1 focus:ring-ring self-start sm:self-auto"
+              className="h-9 rounded-none border border-input bg-card px-3 text-xs text-foreground shadow-sm focus:outline-none focus:ring-1 focus:ring-ring self-start sm:self-auto"
             >
               <option value="PENDING">Trạng thái: Chờ xử lý</option>
               <option value="INVESTIGATING">Trạng thái: Đang kiểm tra</option>

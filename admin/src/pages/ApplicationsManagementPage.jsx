@@ -32,13 +32,14 @@ import {
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import apiClient from "@/lib/apiClient";
 import { formatDate, exportToCSV } from "@/lib/utils";
+import { useToastStore } from "@/store/useToastStore";
 
 export function ApplicationsManagementPage() {
+  const toast = useToastStore();
   const [applications, setApplications] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
-  // Filters & Pagination
   const [searchTerm, setSearchTerm] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("ALL");
@@ -49,10 +50,8 @@ export function ApplicationsManagementPage() {
     totalPages: 1,
   });
 
-  // Modal detail
   const [selectedApp, setSelectedApp] = useState(null);
 
-  // Debounce search
   useEffect(() => {
     const timer = setTimeout(() => {
       setDebouncedSearch(searchTerm);
@@ -61,7 +60,6 @@ export function ApplicationsManagementPage() {
     return () => clearTimeout(timer);
   }, [searchTerm]);
 
-  // Fetch applications from backend
   const fetchApplications = useCallback(async () => {
     setLoading(true);
     setError(null);
@@ -78,7 +76,6 @@ export function ApplicationsManagementPage() {
       if (resData) {
         let list = resData.data || (Array.isArray(resData) ? resData : []);
 
-        // Filter search term locally if backend doesn't support search param on this endpoint
         if (debouncedSearch.trim()) {
           const q = debouncedSearch.trim().toLowerCase();
           list = list.filter((a) => {
@@ -124,7 +121,6 @@ export function ApplicationsManagementPage() {
     fetchApplications();
   }, [fetchApplications]);
 
-  // Render Status Badge
   const renderStatusBadge = (status) => {
     switch (status) {
       case "APPLIED":
@@ -172,7 +168,6 @@ export function ApplicationsManagementPage() {
     }
   };
 
-  // Metrics summary
   const totalCount = pagination.total;
   const appliedCount = applications.filter((a) => (a.status || a.applicationStatus) === "APPLIED").length;
   const reviewingCount = applications.filter((a) => ["REVIEWING", "INTERVIEW"].includes(a.status || a.applicationStatus)).length;
@@ -180,23 +175,18 @@ export function ApplicationsManagementPage() {
 
   const handleExportCSV = () => {
     if (!applications || applications.length === 0) {
-      alert("Không có dữ liệu đơn ứng tuyển để xuất!");
+      toast.error("Không có dữ liệu đơn ứng tuyển để xuất.");
       return;
     }
-    const exportData = applications.map((a) => {
-      const candidate = a.candidate || a.jobSeeker || {};
-      const job = a.job || {};
-      const company = job.company || a.company || {};
-      return {
-        candidateName: candidate.fullName || "---",
-        candidateEmail: candidate.email || "---",
-        candidatePhone: candidate.phone || "---",
-        jobTitle: job.title || a.jobTitle || "---",
-        companyName: company.name || "---",
-        status: a.status || a.applicationStatus || "---",
-        appliedAt: formatDate(a.createdAt || a.appliedAt),
-      };
-    });
+    const exportData = applications.map((a) => ({
+      candidateName: a.candidateName || a.jobSeeker?.user?.fullName || "---",
+      candidateEmail: a.candidateEmail || a.jobSeeker?.user?.email || "---",
+      candidatePhone: a.candidatePhone || a.jobSeeker?.user?.phone || "---",
+      jobTitle: a.jobTitle || a.jobPost?.title || "---",
+      companyName: a.companyName || a.jobPost?.companyName || "---",
+      status: a.status || a.applicationStatus || "---",
+      appliedAt: formatDate(a.appliedAt || a.createdAt),
+    }));
 
     exportToCSV(exportData, `danh-sach-ung-tuyen-${new Date().toISOString().slice(0, 10)}`, [
       { key: "candidateName", label: "Họ tên ứng viên" },
@@ -211,7 +201,6 @@ export function ApplicationsManagementPage() {
 
   return (
     <div className="space-y-6">
-      {/* Title */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <h1 className="text-2xl font-bold tracking-tight uppercase">Đơn ứng tuyển</h1>
         <div className="flex items-center gap-2">
@@ -389,7 +378,7 @@ export function ApplicationsManagementPage() {
                   placeholder="Tìm ứng viên, email, vị trí..."
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
-                  className="pl-9 h-9 text-xs"
+                  className="pl-9 h-9 rounded-none text-xs"
                 />
               </div>
 
@@ -400,7 +389,7 @@ export function ApplicationsManagementPage() {
                   setStatusFilter(e.target.value);
                   setPagination((p) => ({ ...p, page: 1 }));
                 }}
-                className="h-9 rounded-md border border-input bg-card px-3 text-xs text-foreground shadow-sm focus:outline-none focus:ring-1 focus:ring-ring"
+                className="h-9 rounded-none border border-input bg-card px-3 text-xs text-foreground shadow-sm focus:outline-none focus:ring-1 focus:ring-ring"
               >
                 <option value="ALL">Trạng thái: Tất cả</option>
                 <option value="APPLIED">Trạng thái: Mới nộp</option>

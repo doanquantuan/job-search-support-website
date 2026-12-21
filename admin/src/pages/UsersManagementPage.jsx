@@ -3,7 +3,6 @@ import {
   Search,
   Lock,
   Unlock,
-  CheckCircle2,
   AlertCircle,
   RefreshCw,
   Download,
@@ -32,13 +31,14 @@ import {
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import apiClient from "@/lib/apiClient";
 import { formatDate, exportToCSV } from "@/lib/utils";
+import { useToastStore } from "@/store/useToastStore";
 
 export function UsersManagementPage() {
+  const toast = useToastStore();
   const [users, setUsers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
-  // Filters & Pagination
   const [searchTerm, setSearchTerm] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
   const [roleFilter, setRoleFilter] = useState("ALL");
@@ -50,14 +50,11 @@ export function UsersManagementPage() {
     totalPages: 1,
   });
 
-  // Action states (Khóa/Mở khóa)
   const [selectedUser, setSelectedUser] = useState(null);
-  const [actionType, setActionType] = useState(null); // 'BLOCK' | 'UNBLOCK'
+  const [actionType, setActionType] = useState(null);
   const [blockReason, setBlockReason] = useState("");
   const [submitting, setSubmitting] = useState(false);
-  const [actionMessage, setActionMessage] = useState(null);
 
-  // View user detail modal state
   const [detailUser, setDetailUser] = useState(null);
   const [detailLoading, setDetailLoading] = useState(false);
   const [detailData, setDetailData] = useState(null);
@@ -76,7 +73,6 @@ export function UsersManagementPage() {
     }
   };
 
-  // Debounce search
   useEffect(() => {
     const timer = setTimeout(() => {
       setDebouncedSearch(searchTerm);
@@ -85,7 +81,6 @@ export function UsersManagementPage() {
     return () => clearTimeout(timer);
   }, [searchTerm]);
 
-  // Fetch Users from Real Backend
   const fetchUsers = useCallback(async () => {
     setLoading(true);
     setError(null);
@@ -127,13 +122,12 @@ export function UsersManagementPage() {
     fetchUsers();
   }, [fetchUsers]);
 
-  // Handle status update (Khóa / Mở khóa)
   const handleConfirmStatusChange = async (e) => {
     e.preventDefault();
     if (!selectedUser || !actionType) return;
 
     if (actionType === "BLOCK" && !blockReason.trim()) {
-      alert("Vui lòng nhập lý do khóa tài khoản!");
+      toast.error("Vui lòng nhập lý do khóa tài khoản.");
       return;
     }
 
@@ -147,12 +141,10 @@ export function UsersManagementPage() {
 
       const res = await apiClient.patch(`/admin/users/${selectedUser.id}/status`, payload);
 
-      setActionMessage({
-        type: "success",
-        text: res.data?.message || `Đã ${actionType === "BLOCK" ? "khóa" : "mở khóa"} người dùng thành công!`,
-      });
+      toast.success(
+        res.data?.message || `Đã ${actionType === "BLOCK" ? "khóa" : "mở khóa"} người dùng thành công.`
+      );
 
-      // Update local state
       setUsers((prev) =>
         prev.map((u) =>
           u.id === selectedUser.id
@@ -161,15 +153,11 @@ export function UsersManagementPage() {
         )
       );
 
-      // Close modal
       setSelectedUser(null);
       setActionType(null);
       setBlockReason("");
-
-      // Clear toast after 3s
-      setTimeout(() => setActionMessage(null), 3500);
     } catch (err) {
-      alert(err.response?.data?.message || err.message || "Thao tác thất bại!");
+      toast.error(err.response?.data?.message || err.message || "Thao tác thất bại.");
     } finally {
       setSubmitting(false);
     }
@@ -177,7 +165,7 @@ export function UsersManagementPage() {
 
   const handleExportCSV = () => {
     if (!users || users.length === 0) {
-      alert("Không có dữ liệu người dùng để xuất!");
+      toast.error("Không có dữ liệu người dùng để xuất.");
       return;
     }
     const exportData = users.map((u) => ({
@@ -249,13 +237,6 @@ export function UsersManagementPage() {
         </div>
       </div>
 
-      {actionMessage && (
-        <div className="flex items-center gap-2 p-3 rounded-lg bg-[#F0F9F3] border border-[#B7E1C4] text-[#166534] dark:bg-emerald-950/40 dark:border-emerald-800 dark:text-emerald-300 text-xs font-medium">
-          <CheckCircle2 className="h-4 w-4 text-[#1E7B44] dark:text-emerald-400 shrink-0" />
-          <span>{actionMessage.text}</span>
-        </div>
-      )}
-
       {error && (
         <div className="flex items-center justify-between p-3.5 rounded-lg bg-destructive/10 border border-destructive/20 text-destructive text-xs">
           <div className="flex items-center gap-2">
@@ -287,7 +268,7 @@ export function UsersManagementPage() {
                   placeholder="Tìm theo họ tên, email..."
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
-                  className="pl-9 h-9 text-xs"
+                  className="pl-9 h-9 rounded-none text-xs"
                 />
               </div>
 

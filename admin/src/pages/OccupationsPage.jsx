@@ -2,7 +2,6 @@ import { useState, useEffect, useCallback } from "react";
 import {
   Plus,
   Search,
-  CheckCircle2,
   AlertCircle,
   RefreshCw,
   X,
@@ -17,12 +16,13 @@ import { Button } from "@/components/ui/button";
 import { ModalBackdrop } from "@/components/ui/modal-backdrop";
 import { Input } from "@/components/ui/input";
 import apiClient from "@/lib/apiClient";
+import { useToastStore } from "@/store/useToastStore";
 
 export function OccupationsPage() {
+  const toast = useToastStore();
   const [occupations, setOccupations] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
-  const [successMsg, setSuccessMsg] = useState(null);
 
   const [selectedOccupation, setSelectedOccupation] = useState(null);
   const [searchTerm, setSearchTerm] = useState("");
@@ -68,11 +68,6 @@ export function OccupationsPage() {
     fetchOccupations();
   }, [fetchOccupations]);
 
-  const showSuccess = (msg) => {
-    setSuccessMsg(msg);
-    setTimeout(() => setSuccessMsg(null), 3500);
-  };
-
   const handleOpenAddOcc = () => {
     setEditingOcc(null);
     setOccNameInput("");
@@ -96,17 +91,17 @@ export function OccupationsPage() {
         await apiClient.patch(`/occupations/${editingOcc.occupationId}`, {
           occupationName: occNameInput.trim(),
         });
-        showSuccess(`Đã cập nhật nhóm "${occNameInput.trim()}".`);
+        toast.success(`Đã cập nhật nhóm "${occNameInput.trim()}".`);
       } else {
         await apiClient.post("/occupations", {
           occupationName: occNameInput.trim(),
         });
-        showSuccess(`Đã thêm nhóm "${occNameInput.trim()}".`);
+        toast.success(`Đã thêm nhóm "${occNameInput.trim()}".`);
       }
       setOccModalOpen(false);
       fetchOccupations();
     } catch (err) {
-      alert(err.response?.data?.message || err.message || "Thao tác thất bại!");
+      toast.error(err.response?.data?.message || err.message || "Thao tác thất bại.");
     } finally {
       setOccSubmitting(false);
     }
@@ -115,17 +110,17 @@ export function OccupationsPage() {
   const handleDeleteOcc = async (occ, e) => {
     e.stopPropagation();
     if (occ.specializations && occ.specializations.length > 0) {
-      alert("Không thể xóa nhóm đang chứa vị trí chuyên môn. Hãy xóa các vị trí con trước!");
+      toast.error("Không thể xóa nhóm đang chứa vị trí chuyên môn. Hãy xóa các vị trí con trước.");
       return;
     }
     if (!confirm(`Bạn có chắc muốn xóa nhóm "${occ.occupationName}"?`)) return;
 
     try {
       await apiClient.delete(`/occupations/${occ.occupationId}`);
-      showSuccess("Đã xóa nhóm chuyên môn.");
+      toast.success("Đã xóa nhóm chuyên môn.");
       fetchOccupations();
     } catch (err) {
-      alert(err.response?.data?.message || "Không thể xóa nhóm chuyên môn!");
+      toast.error(err.response?.data?.message || "Không thể xóa nhóm chuyên môn.");
     }
   };
 
@@ -153,18 +148,18 @@ export function OccupationsPage() {
           specializationName: specNameInput.trim(),
           occupationId: selectedOccupation.occupationId,
         });
-        showSuccess("Đã cập nhật vị trí chuyên môn.");
+        toast.success("Đã cập nhật vị trí chuyên môn.");
       } else {
         await apiClient.post("/specializations", {
           specializationName: specNameInput.trim(),
           occupationId: selectedOccupation.occupationId,
         });
-        showSuccess("Đã thêm vị trí chuyên môn mới.");
+        toast.success("Đã thêm vị trí chuyên môn mới.");
       }
       setSpecModalOpen(false);
       fetchOccupations();
     } catch (err) {
-      alert(err.response?.data?.message || err.message || "Thao tác thất bại!");
+      toast.error(err.response?.data?.message || err.message || "Thao tác thất bại.");
     } finally {
       setSpecSubmitting(false);
     }
@@ -175,10 +170,10 @@ export function OccupationsPage() {
 
     try {
       await apiClient.delete(`/specializations/${spec.specializationId}`);
-      showSuccess("Đã xóa vị trí chuyên môn.");
+      toast.success("Đã xóa vị trí chuyên môn.");
       fetchOccupations();
     } catch (err) {
-      alert(err.response?.data?.message || "Không thể xóa vị trí chuyên môn!");
+      toast.error(err.response?.data?.message || "Không thể xóa vị trí chuyên môn.");
     }
   };
 
@@ -209,13 +204,6 @@ export function OccupationsPage() {
           </Button>
         </div>
       </div>
-
-      {successMsg && (
-        <div className="flex items-center gap-2 p-3 rounded-lg bg-[#F0F9F3] border border-[#B7E1C4] text-[#166534] dark:bg-emerald-950/40 dark:border-emerald-800 dark:text-emerald-300 text-xs font-medium">
-          <CheckCircle2 className="h-4 w-4 shrink-0 text-[#1E7B44] dark:text-emerald-400" />
-          <span>{successMsg}</span>
-        </div>
-      )}
 
       {error && (
         <div className="flex items-center justify-between p-3.5 rounded-lg bg-destructive/10 border border-destructive/20 text-destructive text-xs">

@@ -1,10 +1,9 @@
-import React, { useEffect } from "react";
+import { useEffect } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import {
   Bell,
   Sun,
   Moon,
-  Shield,
   User,
   Settings,
   LogOut,
@@ -55,7 +54,6 @@ export function AdminHeader() {
 
   return (
     <header className="sticky top-0 z-20 flex h-16 w-full items-center justify-between border-b bg-card px-4 sm:px-6">
-      {/* Left: Sidebar Toggle Button */}
       <div className="flex items-center gap-2">
         <Button
           variant="ghost"
@@ -72,9 +70,7 @@ export function AdminHeader() {
         </Button>
       </div>
 
-      {/* Right Quick Actions */}
       <div className="flex items-center gap-2.5">
-        {/* Dark Mode Toggle */}
         <Button
           variant="ghost"
           size="icon"
@@ -85,7 +81,6 @@ export function AdminHeader() {
           {isDark ? <Sun className="h-4 w-4 text-amber-400" /> : <Moon className="h-4 w-4" />}
         </Button>
 
-        {/* Notifications Dropdown */}
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button
@@ -140,7 +135,6 @@ export function AdminHeader() {
 
         <div className="h-5 w-px bg-border mx-1" />
 
-        {/* Admin Profile Dropdown */}
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <button
@@ -165,8 +159,8 @@ export function AdminHeader() {
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-56">
             <div className="p-2 border-b">
-              <p className="text-xs font-semibold text-foreground">{adminUser?.fullName || "Admin"}</p>
-              <p className="text-xs text-muted-foreground truncate">{adminUser?.email || "admin@joblink.vn"}</p>
+              <p className="text-xs font-semibold text-foreground">{adminUser?.fullName || "Quản trị viên"}</p>
+              <p className="text-xs text-muted-foreground truncate">{adminUser?.email || "admin@jobloria.vn"}</p>
             </div>
             <div className="p-1">
               <DropdownMenuItem onClick={() => navigate("/settings")}>

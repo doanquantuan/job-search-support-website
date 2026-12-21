@@ -487,7 +487,7 @@ export function TopJobsPerformanceCard({ jobPerformances }) {
     .slice(0, 5);
 
   const renderStatusBadge = (status) => {
-    if (status === "PUBLISHED" || status === "OPEN") {
+    if (status === "PUBLISHED") {
       return <Badge variant="success" className="text-[12px]">Đang bật</Badge>;
     }
     if (status === "DRAFT") {

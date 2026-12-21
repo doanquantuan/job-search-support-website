@@ -3,7 +3,6 @@ import { useSearchParams } from "react-router-dom";
 import {
   Building2,
   Search,
-  CheckCircle2,
   AlertCircle,
   RefreshCw,
   Download,
@@ -131,7 +130,6 @@ export function CompanyApprovalPage() {
   const [rejectionReason, setRejectionReason] = useState("");
   const [adminNote, setAdminNote] = useState("");
   const [submitting, setSubmitting] = useState(false);
-  const [actionSuccess, setActionSuccess] = useState(null);
 
   const [licenseLoadingId, setLicenseLoadingId] = useState(null);
 
@@ -219,10 +217,10 @@ export function CompanyApprovalPage() {
       if (presignedUrl) {
         window.open(presignedUrl, "_blank", "noopener,noreferrer");
       } else {
-        alert("Doanh nghiệp này chưa tải lên tài liệu GPKD.");
+        toast.error("Doanh nghiệp này chưa tải lên tài liệu GPKD.");
       }
     } catch (err) {
-      alert(err.response?.data?.message || "Không thể tải đường dẫn xem tài liệu!");
+      toast.error(err.response?.data?.message || "Không thể tải đường dẫn xem tài liệu.");
     } finally {
       setLicenseLoadingId(null);
     }
@@ -233,7 +231,7 @@ export function CompanyApprovalPage() {
     if (!selectedCompany || !actionType) return;
 
     if (actionType === "REJECT" && !rejectionReason.trim()) {
-      alert("Vui lòng nêu rõ lý do từ chối hồ sơ!");
+      toast.error("Vui lòng nêu rõ lý do từ chối hồ sơ.");
       return;
     }
 
@@ -259,7 +257,6 @@ export function CompanyApprovalPage() {
             ? "Đã xác thực công ty thành công!"
             : "Đã từ chối cấp xác thực!")
       );
-      setActionSuccess(res.data?.message || "Thao tác thành công!");
 
       const updatedVerification = {
         status: targetStatus,
@@ -301,9 +298,8 @@ export function CompanyApprovalPage() {
         );
       }
 
-      setTimeout(() => setActionSuccess(null), 3500);
     } catch (err) {
-      alert(err.response?.data?.message || err.message || "Thao tác xác thực công ty thất bại!");
+      toast.error(err.response?.data?.message || err.message || "Thao tác xác thực công ty thất bại.");
     } finally {
       setSubmitting(false);
     }
@@ -311,7 +307,7 @@ export function CompanyApprovalPage() {
 
   const handleExportCSV = () => {
     if (!companies || companies.length === 0) {
-      alert("Không có dữ liệu công ty để xuất!");
+      toast.error("Không có dữ liệu công ty để xuất.");
       return;
     }
     const exportData = companies.map((c) => ({
@@ -398,13 +394,6 @@ export function CompanyApprovalPage() {
           </Button>
         </div>
       </div>
-
-      {actionSuccess && (
-        <div className="flex items-center gap-2 p-3 rounded-lg bg-[#F0F9F3] border border-[#B7E1C4] text-[#166534] dark:bg-emerald-950/40 dark:border-emerald-800 dark:text-emerald-300 text-xs font-medium">
-          <CheckCircle2 className="h-4 w-4 text-[#1E7B44] dark:text-emerald-400 shrink-0" />
-          <span>{actionSuccess}</span>
-        </div>
-      )}
 
       {error && (
         <div className="flex items-center justify-between p-3.5 rounded-lg bg-destructive/10 border border-destructive/20 text-destructive text-xs">

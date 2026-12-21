@@ -25,10 +25,8 @@ export function App() {
     <BrowserRouter>
       <Suspense fallback={<p role="status" className="p-4 text-sm">Đang tải trang…</p>}>
         <Routes>
-          {/* Public Route: Admin Login */}
           <Route path="/login" element={<AdminLoginPage />} />
 
-          {/* Protected Admin Routes */}
           <Route element={<ProtectedRoute />}>
             <Route element={<AdminLayout />}>
               <Route path="/" element={<DashboardPage />} />
@@ -42,7 +40,6 @@ export function App() {
             </Route>
           </Route>
 
-          {/* Fallback redirect */}
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </Suspense>

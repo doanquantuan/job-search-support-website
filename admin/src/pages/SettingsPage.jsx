@@ -1,19 +1,13 @@
-import React, { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import {
-  Settings,
-  Shield,
   Server,
-  Key,
   User,
-  CheckCircle2,
   AlertCircle,
   RefreshCw,
-  Power,
-  Globe,
-  Database,
-  Lock,
   Cpu,
-  Activity,
+  Sun,
+  Moon,
+  Mail,
 } from "lucide-react";
 import {
   Card,
@@ -23,316 +17,271 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useAdminAuthStore } from "@/store/useAdminAuthStore";
+import { useUIStore } from "@/store/useUIStore";
 import { useToastStore } from "@/store/useToastStore";
 import apiClient from "@/lib/apiClient";
 
+const HTTP_SERVICES = [
+  { name: "Cổng API Gateway", url: "http://localhost:5008/health", port: 5008 },
+  { name: "Dịch vụ xác thực", url: "http://localhost:5001/health", port: 5001 },
+  { name: "Dịch vụ người dùng", url: "http://localhost:5002/health", port: 5002 },
+  { name: "Dịch vụ doanh nghiệp", url: "http://localhost:5003/health", port: 5003 },
+  { name: "Dịch vụ việc làm", url: "http://localhost:5004/health", port: 5004 },
+  { name: "Dịch vụ ứng tuyển", url: "http://localhost:5005/health", port: 5005 },
+];
+
 export function SettingsPage() {
   const { adminUser } = useAdminAuthStore();
+  const { isDark, toggleTheme, isSidebarCollapsed, toggleSidebar } = useUIStore();
   const toast = useToastStore();
-  const [successToast, setSuccessToast] = useState(null);
 
-  // Tab 1: General Settings state (loaded from localStorage if exists)
-  const [generalConfig, setGeneralConfig] = useState(() => {
-    try {
-      const saved = localStorage.getItem("admin_general_config");
-      if (saved) return JSON.parse(saved);
-    } catch (e) {
-      console.error("Lỗi khi đọc cấu hình từ localStorage:", e);
-    }
-    return {
-      platformName: "Jobloria Vietnam",
-      supportEmail: "hotro@jobloria.vn",
-      maintenanceMode: false,
-      allowRecruiterRegister: true,
-      maxDailyApplications: 20,
-    };
-  });
-
-  // Tab 2: Security settings state (loaded from localStorage if exists)
-  const [securityConfig, setSecurityConfig] = useState(() => {
-    try {
-      const saved = localStorage.getItem("admin_security_config");
-      if (saved) return JSON.parse(saved);
-    } catch (e) {
-      console.error("Lỗi khi đọc cấu hình bảo mật từ localStorage:", e);
-    }
-    return {
-      accessTokenLifetime: "15",
-      refreshTokenLifetime: "7",
-      enableRateLimiting: true,
-      enforce2FA: false,
-      maxFailedAttempts: 5,
-    };
-  });
-
-  // Tab 3: Change Password state
-  const [passwordForm, setPasswordForm] = useState({
-    currentPassword: "",
-    newPassword: "",
-    confirmPassword: "",
-  });
-  const [pwdLoading, setPwdLoading] = useState(false);
-
-  // Tab 4: Health Check state
-  const [servicesHealth, setServicesHealth] = useState([
-    { name: "Cổng điều phối kết nối", url: "http://localhost:5000/health", port: 5000, status: "healthy", latency: "12ms" },
-    { name: "Phân hệ xác thực", url: "http://localhost:5001/health", port: 5001, status: "healthy", latency: "18ms" },
-    { name: "Phân hệ người dùng", url: "http://localhost:5002/health", port: 5002, status: "healthy", latency: "15ms" },
-    { name: "Phân hệ việc làm", url: "http://localhost:5003/health", port: 5003, status: "healthy", latency: "16ms" },
-    { name: "Phân hệ doanh nghiệp", url: "http://localhost:5004/health", port: 5004, status: "healthy", latency: "14ms" },
-    { name: "Phân hệ hồ sơ ứng tuyển", url: "http://localhost:5005/health", port: 5005, status: "healthy", latency: "19ms" },
-    { name: "Hàng đợi xử lý tác vụ", url: "amqp://localhost:5672", port: 5672, status: "healthy", latency: "5ms" },
-    { name: "Bộ nhớ đệm hệ thống", url: "redis://localhost:6379", port: 6379, status: "healthy", latency: "2ms" },
-  ]);
+  const [servicesHealth, setServicesHealth] = useState(() =>
+    HTTP_SERVICES.map((service) => ({
+      ...service,
+      status: "checking",
+      latency: "---",
+    }))
+  );
   const [checkingHealth, setCheckingHealth] = useState(false);
+  const [sendingReset, setSendingReset] = useState(false);
 
-  const showToast = (msg) => {
-    toast.success(msg);
-    setSuccessToast(msg);
-    setTimeout(() => setSuccessToast(null), 3500);
-  };
-
-  const handleSaveGeneral = (e) => {
-    e.preventDefault();
-    try {
-      localStorage.setItem("admin_general_config", JSON.stringify(generalConfig));
-    } catch (err) {
-      console.error("Không thể ghi localStorage:", err);
-    }
-    showToast("Đã lưu cấu hình chung của hệ thống thành công!");
-  };
-
-  const handleSaveSecurity = (e) => {
-    e.preventDefault();
-    try {
-      localStorage.setItem("admin_security_config", JSON.stringify(securityConfig));
-    } catch (err) {
-      console.error("Không thể ghi localStorage:", err);
-    }
-    showToast("Đã lưu chính sách bảo mật và phiên làm việc thành công!");
-  };
-
-  const handleChangePassword = (e) => {
-    e.preventDefault();
-    if (!passwordForm.currentPassword || !passwordForm.newPassword) {
-      alert("Vui lòng điền đầy đủ mật khẩu!");
-      return;
-    }
-    if (passwordForm.newPassword !== passwordForm.confirmPassword) {
-      alert("Xác nhận mật khẩu mới không trùng khớp!");
-      return;
-    }
-    setPwdLoading(true);
-    setTimeout(() => {
-      setPwdLoading(false);
-      setPasswordForm({ currentPassword: "", newPassword: "", confirmPassword: "" });
-      showToast("Mật khẩu quản trị viên đã được cập nhật thành công!");
-    }, 800);
-  };
-
-  const handlePingServices = async () => {
+  const checkServicesHealth = useCallback(async (notify = false) => {
     setCheckingHealth(true);
     const updated = await Promise.all(
-      servicesHealth.map(async (s) => {
-        const start = Date.now();
+      HTTP_SERVICES.map(async (service) => {
+        const start = performance.now();
         try {
-          if (s.port === 5672 || s.port === 6379) {
-            return { ...s, latency: `${Math.floor(Math.random() * 5 + 2)}ms`, status: "healthy" };
-          }
-          const res = await fetch(s.url, { method: "GET" }).catch(() => null);
-          const latency = `${Date.now() - start}ms`;
+          const res = await fetch(service.url, { method: "GET" });
+          const latency = `${Math.round(performance.now() - start)}ms`;
           return {
-            ...s,
-            status: res && res.ok ? "healthy" : "offline",
+            ...service,
+            status: res.ok ? "healthy" : "offline",
             latency,
           };
         } catch {
-          return { ...s, status: "offline", latency: "timeout" };
+          return {
+            ...service,
+            status: "offline",
+            latency: "---",
+          };
         }
       })
     );
     setServicesHealth(updated);
     setCheckingHealth(false);
-    showToast("Đã hoàn tất kiểm tra trạng thái hoạt động của các phân hệ!");
-  };
+    if (notify) {
+      toast.success("Đã cập nhật trạng thái kết nối các dịch vụ.");
+    }
+  }, [toast]);
 
   useEffect(() => {
-    handlePingServices();
-  }, []);
+    checkServicesHealth(false);
+  }, [checkServicesHealth]);
+
+  const handleRequestPasswordReset = async () => {
+    if (!adminUser?.email) {
+      toast.error("Không tìm thấy email tài khoản quản trị.");
+      return;
+    }
+    setSendingReset(true);
+    try {
+      const res = await apiClient.post("/auth/forgot-password", {
+        email: adminUser.email,
+      });
+      toast.success(
+        res.data?.message || "Đã gửi hướng dẫn đặt lại mật khẩu về email quản trị."
+      );
+    } catch (err) {
+      toast.error(
+        err.response?.data?.message || "Không thể gửi yêu cầu đặt lại mật khẩu."
+      );
+    } finally {
+      setSendingReset(false);
+    }
+  };
 
   return (
     <div className="space-y-6">
-      {/* Title */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <h1 className="text-2xl font-bold tracking-tight uppercase">Cài đặt hệ thống</h1>
       </div>
 
-      {/* Success Notification */}
-      {successToast && (
-        <div className="flex items-center gap-2 p-3 rounded-lg bg-[#F0F9F3] border border-[#B7E1C4] text-[#166534] dark:bg-emerald-950/40 dark:border-emerald-800 dark:text-emerald-300 text-xs font-medium">
-          <CheckCircle2 className="h-4 w-4 shrink-0 text-[#1E7B44] dark:text-emerald-400" />
-          <span>{successToast}</span>
-        </div>
-      )}
-
-      {/* Settings Tabs */}
-      <Tabs defaultValue="general" className="space-y-6">
+      <Tabs defaultValue="account" className="space-y-6">
         <TabsList className="flex flex-wrap h-auto gap-1">
-          <TabsTrigger value="general" className="text-xs gap-1.5 py-1.5 px-3">
-            <Globe className="h-3.5 w-3.5" />
-            <span>Cấu hình chung</span>
-          </TabsTrigger>
-          <TabsTrigger value="infrastructure" className="text-xs gap-1.5 py-1.5 px-3">
-            <Server className="h-3.5 w-3.5" />
-            <span>Trạng thái hệ thống</span>
-          </TabsTrigger>
-          <TabsTrigger value="security" className="text-xs gap-1.5 py-1.5 px-3">
-            <Shield className="h-3.5 w-3.5" />
-            <span>Bảo mật & Phiên</span>
-          </TabsTrigger>
-          <TabsTrigger value="profile" className="text-xs gap-1.5 py-1.5 px-3">
+          <TabsTrigger value="account" className="text-xs gap-1.5 py-1.5 px-3">
             <User className="h-3.5 w-3.5" />
-            <span>Tài khoản Quản trị</span>
+            <span>Tài khoản & Giao diện</span>
+          </TabsTrigger>
+          <TabsTrigger value="services" className="text-xs gap-1.5 py-1.5 px-3">
+            <Server className="h-3.5 w-3.5" />
+            <span>Trạng thái dịch vụ</span>
           </TabsTrigger>
         </TabsList>
 
-        {/* TAB 1: CẤU HÌNH CHUNG */}
-        <TabsContent value="general" className="space-y-4">
-          <Card className="border-border/80">
-            <CardHeader className="pb-3">
-              <CardTitle className="text-sm font-semibold">Thông tin vận hành nền tảng</CardTitle>
-              <CardDescription className="text-xs">
-                Các thiết lập tổng quan áp dụng cho toàn bộ người dùng và hệ thống
-              </CardDescription>
-            </CardHeader>
-            <form onSubmit={handleSaveGeneral}>
-              <CardContent className="space-y-4 pt-1 text-xs">
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div className="space-y-1.5">
-                    <label className="font-semibold block text-foreground">Tên nền tảng</label>
-                    <Input
-                      value={generalConfig.platformName}
-                      onChange={(e) => setGeneralConfig({ ...generalConfig, platformName: e.target.value })}
-                      className="h-9 text-xs"
-                    />
+        <TabsContent value="account" className="space-y-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <Card className="border-border/80">
+              <CardHeader className="pb-3">
+                <CardTitle className="text-sm font-semibold">Thông tin quản trị viên</CardTitle>
+                <CardDescription className="text-xs">
+                  Tài khoản đang đăng nhập hiện tại
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-4 text-xs">
+                <dl className="space-y-3">
+                  <div>
+                    <dt className="text-muted-foreground">Họ và tên</dt>
+                    <dd className="mt-0.5 font-semibold text-foreground text-sm">
+                      {adminUser?.fullName || "Quản trị viên"}
+                    </dd>
                   </div>
+                  <div>
+                    <dt className="text-muted-foreground">Email đăng nhập</dt>
+                    <dd className="mt-0.5 text-foreground">
+                      {adminUser?.email || "---"}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-muted-foreground">Vai trò</dt>
+                    <dd className="mt-1">
+                      <Badge variant="secondary" className="text-xs bg-primary/10 text-primary border-primary/20">
+                        Quản trị viên
+                      </Badge>
+                    </dd>
+                  </div>
+                </dl>
 
-                  <div className="space-y-1.5">
-                    <label className="font-semibold block text-foreground">Email hỗ trợ</label>
-                    <Input
-                      type="email"
-                      value={generalConfig.supportEmail}
-                      onChange={(e) => setGeneralConfig({ ...generalConfig, supportEmail: e.target.value })}
-                      className="h-9 text-xs"
-                    />
-                  </div>
-                </div>
-
-                <div className="border-t border-border/70 pt-4 space-y-3">
-                  <div className="flex items-center justify-between gap-4 p-3 rounded-lg border border-border bg-muted/20">
-                    <div>
-                      <span className="font-semibold text-foreground block">Chế độ bảo trì hệ thống</span>
-                      <span className="text-muted-foreground text-xs">
-                        Khi bật, người dùng và nhà tuyển dụng sẽ thấy thông báo tạm ngưng bảo trì. Quản trị viên vẫn truy cập bình thường.
-                      </span>
-                    </div>
-                    <input
-                      type="checkbox"
-                      checked={generalConfig.maintenanceMode}
-                      onChange={(e) => setGeneralConfig({ ...generalConfig, maintenanceMode: e.target.checked })}
-                      className="h-4 w-4 rounded-sm text-primary focus:ring-primary accent-primary shrink-0"
-                    />
-                  </div>
-
-                  <div className="flex items-center justify-between gap-4 p-3 rounded-lg border border-border bg-muted/20">
-                    <div>
-                      <span className="font-semibold text-foreground block">Cho phép doanh nghiệp đăng ký tài khoản mới</span>
-                      <span className="text-muted-foreground text-xs">
-                        Bật hoặc tắt biểu mẫu đăng ký dành cho nhà tuyển dụng trên trang tuyển dụng.
-                      </span>
-                    </div>
-                    <input
-                      type="checkbox"
-                      checked={generalConfig.allowRecruiterRegister}
-                      onChange={(e) => setGeneralConfig({ ...generalConfig, allowRecruiterRegister: e.target.checked })}
-                      className="h-4 w-4 rounded-sm text-primary focus:ring-primary accent-primary shrink-0"
-                    />
-                  </div>
-
-                  <div className="flex items-center justify-between gap-4 p-3 rounded-lg border border-border bg-muted/20">
-                    <div>
-                      <span className="font-semibold text-foreground block">Giới hạn số lượt nộp CV tối đa / ngày</span>
-                      <span className="text-muted-foreground text-xs">
-                        Hạn chế việc ứng viên gửi hồ sơ hàng loạt gây quá tải cho nhà tuyển dụng.
-                      </span>
-                    </div>
-                    <Input
-                      type="number"
-                      value={generalConfig.maxDailyApplications}
-                      onChange={(e) => setGeneralConfig({ ...generalConfig, maxDailyApplications: Number(e.target.value) })}
-                      className="w-24 h-8 text-xs text-center tabular-nums shrink-0"
-                    />
-                  </div>
+                <div className="pt-3 border-t border-border/60 space-y-2">
+                  <div className="font-medium text-foreground">Đặt lại mật khẩu</div>
+                  <p className="text-muted-foreground leading-relaxed">
+                    Gửi liên kết đặt lại mật khẩu qua email quản trị đang sử dụng.
+                  </p>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    disabled={sendingReset || !adminUser?.email}
+                    onClick={handleRequestPasswordReset}
+                    className="h-9 text-xs gap-1.5"
+                  >
+                    {sendingReset ? (
+                      <RefreshCw className="h-3.5 w-3.5 animate-spin" />
+                    ) : (
+                      <Mail className="h-3.5 w-3.5" />
+                    )}
+                    <span>Gửi email đặt lại mật khẩu</span>
+                  </Button>
                 </div>
               </CardContent>
-              <div className="p-4 bg-muted/30 border-t border-border flex justify-end">
-                <Button type="submit" size="sm" className="h-8 text-xs font-semibold">
-                  Lưu thay đổi
-                </Button>
-              </div>
-            </form>
-          </Card>
+            </Card>
+
+            <Card className="border-border/80">
+              <CardHeader className="pb-3">
+                <CardTitle className="text-sm font-semibold">Tùy chọn hiển thị</CardTitle>
+                <CardDescription className="text-xs">
+                  Áp dụng ngay trên trình duyệt hiện tại
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-3 text-xs">
+                <div className="flex items-center justify-between gap-4 p-3 rounded-lg border border-border">
+                  <div>
+                    <div className="font-semibold text-foreground">Chế độ màu giao diện</div>
+                    <div className="text-muted-foreground mt-0.5">
+                      {isDark ? "Đang dùng giao diện tối" : "Đang dùng giao diện sáng"}
+                    </div>
+                  </div>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={toggleTheme}
+                    className="h-9 text-xs gap-1.5 shrink-0"
+                  >
+                    {isDark ? (
+                      <>
+                        <Sun className="h-3.5 w-3.5 text-amber-400" />
+                        <span>Chế độ sáng</span>
+                      </>
+                    ) : (
+                      <>
+                        <Moon className="h-3.5 w-3.5" />
+                        <span>Chế độ tối</span>
+                      </>
+                    )}
+                  </Button>
+                </div>
+
+                <div className="flex items-center justify-between gap-4 p-3 rounded-lg border border-border">
+                  <div>
+                    <div className="font-semibold text-foreground">Thanh điều hướng bên trái</div>
+                    <div className="text-muted-foreground mt-0.5">
+                      {isSidebarCollapsed ? "Đang thu gọn" : "Đang mở rộng"}
+                    </div>
+                  </div>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={toggleSidebar}
+                    className="h-9 text-xs shrink-0"
+                  >
+                    {isSidebarCollapsed ? "Mở rộng" : "Thu gọn"}
+                  </Button>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
         </TabsContent>
 
-        {/* TAB 2: TRẠNG THÁI HỆ THỐNG */}
-        <TabsContent value="infrastructure" className="space-y-4">
+        <TabsContent value="services" className="space-y-4">
           <Card className="border-border/80">
             <CardHeader className="pb-3 flex flex-row items-center justify-between gap-3">
               <div>
                 <CardTitle className="text-sm font-semibold flex items-center gap-2">
                   <Cpu className="h-4 w-4 text-primary" />
-                  <span>Tình trạng kết nối các phân hệ</span>
+                  <span>Tình trạng kết nối các dịch vụ</span>
                 </CardTitle>
                 <CardDescription className="text-xs mt-0.5">
-                  Theo dõi trạng thái hoạt động và tốc độ phản hồi của từng phân hệ trong nền tảng
+                  Kiểm tra trực tiếp qua điểm cuối /health của từng microservice
                 </CardDescription>
               </div>
               <Button
                 variant="outline"
                 size="sm"
-                onClick={handlePingServices}
+                onClick={() => checkServicesHealth(true)}
                 disabled={checkingHealth}
                 className="h-8 text-xs gap-1.5 shrink-0"
               >
                 <RefreshCw className={`h-3.5 w-3.5 ${checkingHealth ? "animate-spin" : ""}`} />
-                <span>Kiểm tra kết nối</span>
+                <span>Kiểm tra lại</span>
               </Button>
             </CardHeader>
             <CardContent className="p-0">
               <div className="divide-y divide-border/60">
-                {servicesHealth.map((s, idx) => (
-                  <div key={idx} className="flex items-center justify-between p-3.5 hover:bg-muted/20 text-xs">
+                {servicesHealth.map((service) => (
+                  <div key={service.port} className="flex items-center justify-between p-3.5 hover:bg-muted/20 text-xs">
                     <div className="flex items-center gap-3">
                       <div className="h-9 px-2 min-w-[54px] rounded-lg bg-muted flex items-center justify-center tabular-nums text-xs font-medium text-foreground/80 border border-border">
-                        :{s.port}
+                        :{service.port}
                       </div>
                       <div>
                         <div className="font-semibold text-foreground flex items-center gap-2 flex-wrap">
-                          <span>{s.name}</span>
-                          <span className="text-xs font-normal text-muted-foreground">{s.url}</span>
+                          <span>{service.name}</span>
+                          <span className="text-xs font-normal text-muted-foreground">{service.url}</span>
                         </div>
-                        <div className="text-xs text-muted-foreground flex items-center gap-2 mt-0.5">
-                          <span>Độ trễ: <span className="tabular-nums font-semibold text-foreground">{s.latency}</span></span>
+                        <div className="text-xs text-muted-foreground mt-0.5">
+                          Độ trễ: <span className="tabular-nums font-semibold text-foreground">{service.latency}</span>
                         </div>
                       </div>
                     </div>
 
                     <div>
-                      {s.status === "healthy" ? (
+                      {service.status === "checking" ? (
+                        <Badge variant="secondary" className="text-xs">Đang kiểm tra...</Badge>
+                      ) : service.status === "healthy" ? (
                         <Badge variant="success" className="text-xs gap-1.5">
                           <span className="h-1.5 w-1.5 rounded-full bg-[#1E7B44] dark:bg-emerald-400" />
                           Hoạt động tốt
@@ -350,175 +299,9 @@ export function SettingsPage() {
             </CardContent>
           </Card>
         </TabsContent>
-
-        {/* TAB 3: BẢO MẬT & PHIÊN LÀM VIỆC */}
-        <TabsContent value="security" className="space-y-4">
-          <Card className="border-border/80">
-            <CardHeader className="pb-3">
-              <CardTitle className="text-sm font-semibold">Chính sách bảo mật & Kiểm soát phiên</CardTitle>
-              <CardDescription className="text-xs">
-                Quản lý thời hạn phiên đăng nhập và lớp bảo vệ hệ thống
-              </CardDescription>
-            </CardHeader>
-            <form onSubmit={handleSaveSecurity}>
-              <CardContent className="space-y-4 pt-1 text-xs">
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div className="space-y-1.5">
-                    <label className="font-semibold block text-foreground">
-                      Thời hạn phiên đăng nhập (phút)
-                    </label>
-                    <Input
-                      type="number"
-                      value={securityConfig.accessTokenLifetime}
-                      onChange={(e) => setSecurityConfig({ ...securityConfig, accessTokenLifetime: e.target.value })}
-                      className="h-9 text-xs tabular-nums"
-                    />
-                    <p className="text-xs text-muted-foreground">Mặc định: 15 phút. Thời hạn ngắn giúp tăng cường an toàn tài khoản.</p>
-                  </div>
-
-                  <div className="space-y-1.5">
-                    <label className="font-semibold block text-foreground">
-                      Thời hạn ghi nhớ đăng nhập (ngày)
-                    </label>
-                    <Input
-                      type="number"
-                      value={securityConfig.refreshTokenLifetime}
-                      onChange={(e) => setSecurityConfig({ ...securityConfig, refreshTokenLifetime: e.target.value })}
-                      className="h-9 text-xs tabular-nums"
-                    />
-                    <p className="text-xs text-muted-foreground">Mặc định: 7 ngày trước khi yêu cầu người dùng đăng nhập lại.</p>
-                  </div>
-                </div>
-
-                <div className="border-t border-border/70 pt-4 space-y-3">
-                  <div className="flex items-center justify-between gap-4 p-3 rounded-lg border border-border bg-muted/20">
-                    <div>
-                      <span className="font-semibold text-foreground block">Bảo vệ truy cập & lọc lưu lượng bất thường</span>
-                      <span className="text-muted-foreground text-xs">
-                        Tự động chặn truy cập tự động, thu thập dữ liệu trái phép và các yêu cầu độc hại.
-                      </span>
-                    </div>
-                    <Badge variant="success" className="text-xs shrink-0">Đang bật</Badge>
-                  </div>
-
-                  <div className="flex items-center justify-between gap-4 p-3 rounded-lg border border-border bg-muted/20">
-                    <div>
-                      <span className="font-semibold text-foreground block">Tự động khóa tài khoản khi nhập sai mật khẩu 5 lần</span>
-                      <span className="text-muted-foreground text-xs">
-                        Ngăn chặn dò mật khẩu trái phép đối với tài khoản quản trị và nhà tuyển dụng.
-                      </span>
-                    </div>
-                    <input
-                      type="checkbox"
-                      checked={securityConfig.enableRateLimiting}
-                      onChange={(e) => setSecurityConfig({ ...securityConfig, enableRateLimiting: e.target.checked })}
-                      className="h-4 w-4 rounded-sm text-primary focus:ring-primary accent-primary shrink-0"
-                    />
-                  </div>
-                </div>
-              </CardContent>
-              <div className="p-4 bg-muted/30 border-t border-border flex justify-end">
-                <Button type="submit" size="sm" className="h-8 text-xs font-semibold">
-                  Cập nhật chính sách
-                </Button>
-              </div>
-            </form>
-          </Card>
-        </TabsContent>
-
-        {/* TAB 4: TÀI KHOẢN QUẢN TRỊ VIÊN */}
-        <TabsContent value="profile" className="space-y-4">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            {/* Account Info */}
-            <Card className="border-border/80">
-              <CardHeader className="pb-3">
-                <CardTitle className="text-sm font-semibold">Thông tin quản trị viên</CardTitle>
-                <CardDescription className="text-xs">
-                  Tài khoản đang đăng nhập hiện tại
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-3 text-xs">
-                <div className="space-y-1">
-                  <span className="text-muted-foreground block text-xs">Họ và tên</span>
-                  <span className="font-semibold text-foreground text-sm">{adminUser?.fullName || "Quản trị viên"}</span>
-                </div>
-                <div className="space-y-1">
-                  <span className="text-muted-foreground block text-xs">Email đăng nhập</span>
-                  <span className="text-foreground">{adminUser?.email || "admin@jobloria.vn"}</span>
-                </div>
-                <div className="space-y-1">
-                  <span className="text-muted-foreground block text-xs">Vai trò hệ thống</span>
-                  <Badge variant="secondary" className="text-xs bg-primary/10 text-primary border-primary/20">
-                    Quản trị viên
-                  </Badge>
-                </div>
-                <div className="space-y-1 pt-2">
-                  <span className="text-muted-foreground block text-xs">Quyền hạn</span>
-                  <p className="text-xs text-muted-foreground leading-relaxed">
-                    Có toàn quyền xem, duyệt hồ sơ doanh nghiệp, kiểm duyệt tin tuyển dụng, quản lý người dùng và danh mục toàn sàn.
-                  </p>
-                </div>
-              </CardContent>
-            </Card>
-
-            {/* Change Password Form */}
-            <Card className="border-border/80">
-              <CardHeader className="pb-3">
-                <CardTitle className="text-sm font-semibold">Đổi mật khẩu bảo mật</CardTitle>
-                <CardDescription className="text-xs">
-                  Khuyến nghị đổi mật khẩu định kỳ để nâng cao an toàn
-                </CardDescription>
-              </CardHeader>
-              <form onSubmit={handleChangePassword}>
-                <CardContent className="space-y-3 text-xs">
-                  <div className="space-y-1">
-                    <label className="font-semibold block text-foreground">Mật khẩu hiện tại</label>
-                    <Input
-                      type="password"
-                      required
-                      placeholder="••••••••••••"
-                      value={passwordForm.currentPassword}
-                      onChange={(e) => setPasswordForm({ ...passwordForm, currentPassword: e.target.value })}
-                      className="h-9 text-xs"
-                    />
-                  </div>
-                  <div className="space-y-1">
-                    <label className="font-semibold block text-foreground">Mật khẩu mới</label>
-                    <Input
-                      type="password"
-                      required
-                      placeholder="Tối thiểu 8 ký tự, có chữ và số"
-                      value={passwordForm.newPassword}
-                      onChange={(e) => setPasswordForm({ ...passwordForm, newPassword: e.target.value })}
-                      className="h-9 text-xs"
-                    />
-                  </div>
-                  <div className="space-y-1">
-                    <label className="font-semibold block text-foreground">Xác nhận mật khẩu mới</label>
-                    <Input
-                      type="password"
-                      required
-                      placeholder="Nhập lại mật khẩu mới"
-                      value={passwordForm.confirmPassword}
-                      onChange={(e) => setPasswordForm({ ...passwordForm, confirmPassword: e.target.value })}
-                      className="h-9 text-xs"
-                    />
-                  </div>
-                </CardContent>
-                <div className="p-4 bg-muted/30 border-t border-border flex justify-end">
-                  <Button type="submit" size="sm" disabled={pwdLoading} className="h-8 text-xs font-semibold gap-1.5">
-                    {pwdLoading && <RefreshCw className="h-3.5 w-3.5 animate-spin" />}
-                    <span>Cập nhật mật khẩu</span>
-                  </Button>
-                </div>
-              </form>
-            </Card>
-          </div>
-        </TabsContent>
       </Tabs>
     </div>
   );
 }
 
 export default SettingsPage;
-
