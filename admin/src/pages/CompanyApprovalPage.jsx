@@ -31,6 +31,77 @@ import { formatDate, exportToCSV } from "@/lib/utils";
 import { useNotificationStore } from "@/store/useNotificationStore";
 import { useToastStore } from "@/store/useToastStore";
 
+const COMPANY_SIZE_LABELS = {
+  SIZE_1_50: "1 - 50 nhân viên",
+  SIZE_51_200: "51 - 200 nhân viên",
+  SIZE_201_500: "201 - 500 nhân viên",
+  SIZE_501_1000: "501 - 1.000 nhân viên",
+  SIZE_1001_5000: "1.001 - 5.000 nhân viên",
+};
+
+const STATUS_META = {
+  PENDING: {
+    label: "Chờ xác thực",
+    textClass: "text-[#9A5506] dark:text-amber-400",
+    dotClass: "bg-amber-500",
+  },
+  APPROVED: {
+    label: "Đã xác thực",
+    textClass: "text-[#1E7B44] dark:text-emerald-400",
+    dotClass: "bg-[#1E7B44] dark:bg-emerald-400",
+  },
+  REJECTED: {
+    label: "Từ chối",
+    textClass: "text-destructive",
+    dotClass: "bg-destructive",
+  },
+  ADDITIONAL_INFO_REQUIRED: {
+    label: "Cần bổ sung",
+    textClass: "text-[#9A5506] dark:text-amber-400",
+    dotClass: "bg-amber-500",
+  },
+};
+
+const PROVINCE_OPTIONS = [
+  "Hà Nội",
+  "TP. Hồ Chí Minh",
+  "Đà Nẵng",
+  "Bình Dương",
+  "Cần Thơ",
+  "Hải Phòng",
+  "Đồng Nai",
+  "Bắc Ninh",
+];
+
+const SORT_OPTIONS = [
+  { value: "createdAt:desc", label: "Sắp xếp: Mới nhất", sortBy: "createdAt", order: "desc" },
+  { value: "createdAt:asc", label: "Sắp xếp: Cũ nhất", sortBy: "createdAt", order: "asc" },
+  { value: "companyName:asc", label: "Sắp xếp: Tên A - Z", sortBy: "companyName", order: "asc" },
+  { value: "companyName:desc", label: "Sắp xếp: Tên Z - A", sortBy: "companyName", order: "desc" },
+];
+
+const SELECT_CLASS =
+  "h-9 w-full rounded-none border border-input bg-card px-3 text-xs text-foreground shadow-sm focus:outline-none focus:ring-1 focus:ring-ring";
+
+const formatCompanySize = (size) => {
+  if (!size) return "---";
+  return COMPANY_SIZE_LABELS[size] || size;
+};
+
+const getStatusMeta = (status) =>
+  STATUS_META[status] || {
+    label: status || "Không xác định",
+    textClass: "text-muted-foreground",
+    dotClass: "bg-muted-foreground/60",
+  };
+
+const formatDateTimeSafe = (dateString) => {
+  if (!dateString) return "---";
+  const date = new Date(dateString);
+  if (Number.isNaN(date.getTime())) return "---";
+  return formatDate(dateString);
+};
+
 export function CompanyApprovalPage() {
   const [searchParams] = useSearchParams();
   const [companies, setCompanies] = useState([]);
@@ -39,8 +110,10 @@ export function CompanyApprovalPage() {
   const { decrementPendingCompanies } = useNotificationStore();
   const toast = useToastStore();
 
-  // Filters & Pagination - Mặc định ở bộ lọc Tất cả ("ALL")
   const [statusFilter, setStatusFilter] = useState(searchParams.get("status") || "ALL");
+  const [sizeFilter, setSizeFilter] = useState("ALL");
+  const [provinceFilter, setProvinceFilter] = useState("ALL");
+  const [sortOption, setSortOption] = useState("createdAt:desc");
   const [searchTerm, setSearchTerm] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
   const [pagination, setPagination] = useState({
@@ -50,41 +123,61 @@ export function CompanyApprovalPage() {
     totalPages: 1,
   });
 
-  // Action modals
+  const [detailCompany, setDetailCompany] = useState(null);
   const [selectedCompany, setSelectedCompany] = useState(null);
-  const [actionType, setActionType] = useState(null); // 'APPROVE' | 'REJECT'
+  const [actionType, setActionType] = useState(null);
   const [rejectionReason, setRejectionReason] = useState("");
   const [adminNote, setAdminNote] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [actionSuccess, setActionSuccess] = useState(null);
 
-  // Viewing License Document
-  const [licenseLoading, setLicenseLoading] = useState(false);
+  const [licenseLoadingId, setLicenseLoadingId] = useState(null);
 
-  // Debounce search
   useEffect(() => {
     const timer = setTimeout(() => {
       setDebouncedSearch(searchTerm);
       setPagination((p) => ({ ...p, page: 1 }));
-    }, 400);
+    }, 350);
     return () => clearTimeout(timer);
   }, [searchTerm]);
 
-  // Fetch Companies from Real Backend
+  const handleFilterChange = (setter) => (e) => {
+    setter(e.target.value);
+    setPagination((p) => ({ ...p, page: 1 }));
+  };
+
+  const hasActiveFilters =
+    searchTerm.trim() !== "" ||
+    statusFilter !== "ALL" ||
+    sizeFilter !== "ALL" ||
+    provinceFilter !== "ALL" ||
+    sortOption !== "createdAt:desc";
+
+  const handleResetFilters = () => {
+    setSearchTerm("");
+    setDebouncedSearch("");
+    setStatusFilter("ALL");
+    setSizeFilter("ALL");
+    setProvinceFilter("ALL");
+    setSortOption("createdAt:desc");
+    setPagination((p) => ({ ...p, page: 1 }));
+  };
+
   const fetchCompanies = useCallback(async () => {
     setLoading(true);
     setError(null);
     try {
+      const selectedSort = SORT_OPTIONS.find((item) => item.value === sortOption) || SORT_OPTIONS[0];
       const params = {
         page: pagination.page,
         limit: pagination.limit,
+        verificationStatus: statusFilter,
+        sortBy: selectedSort.sortBy,
+        order: selectedSort.order,
       };
-      if (statusFilter !== "ALL") {
-        params.verificationStatus = statusFilter;
-      } else {
-        params.verificationStatus = "ALL";
-      }
       if (debouncedSearch.trim()) params.search = debouncedSearch.trim();
+      if (sizeFilter !== "ALL") params.companySize = sizeFilter;
+      if (provinceFilter !== "ALL") params.province = provinceFilter;
 
       const res = await apiClient.get("/companies", { params });
       const data = res.data?.data;
@@ -95,7 +188,7 @@ export function CompanyApprovalPage() {
           setPagination((prev) => ({
             ...prev,
             total: data.pagination.total || 0,
-            totalPages: data.pagination.totalPages || 1,
+            totalPages: Math.max(1, data.pagination.totalPages || 1),
             page: data.pagination.page || prev.page,
           }));
         }
@@ -104,22 +197,22 @@ export function CompanyApprovalPage() {
       console.error("Lỗi khi tải danh sách doanh nghiệp:", err);
       setError(
         err.response?.data?.message ||
-        "Không thể kết nối đến máy chủ. Vui lòng kiểm tra lại kết nối và thử lại."
+          "Không thể kết nối đến máy chủ. Vui lòng kiểm tra lại kết nối và thử lại."
       );
     } finally {
       setLoading(false);
     }
-  }, [pagination.page, pagination.limit, statusFilter, debouncedSearch]);
+  }, [pagination.page, pagination.limit, statusFilter, sizeFilter, provinceFilter, sortOption, debouncedSearch]);
 
   useEffect(() => {
     fetchCompanies();
   }, [fetchCompanies]);
 
-  // Xem GPKD bằng Presigned URL
   const handleViewLicense = async (company) => {
-    setLicenseLoading(true);
+    const compId = company.companyId || company.id;
+    setLicenseLoadingId(compId);
     try {
-      const res = await apiClient.get(`/companies/${company.companyId || company.id}/license-url`);
+      const res = await apiClient.get(`/companies/${compId}/license-url`);
       const presignedUrl = res.data?.data?.presignedUrl;
       if (presignedUrl) {
         window.open(presignedUrl, "_blank", "noopener,noreferrer");
@@ -129,11 +222,10 @@ export function CompanyApprovalPage() {
     } catch (err) {
       alert(err.response?.data?.message || "Không thể tải đường dẫn xem tài liệu!");
     } finally {
-      setLicenseLoading(false);
+      setLicenseLoadingId(null);
     }
   };
 
-  // Submit Duyệt / Từ chối
   const handleConfirmVerification = async (e) => {
     e.preventDefault();
     if (!selectedCompany || !actionType) return;
@@ -145,6 +237,7 @@ export function CompanyApprovalPage() {
 
     setSubmitting(true);
     try {
+      const compId = selectedCompany.companyId || selectedCompany.id;
       const targetStatus = actionType === "APPROVE" ? "APPROVED" : "REJECTED";
       const payload = {
         status: targetStatus,
@@ -152,33 +245,59 @@ export function CompanyApprovalPage() {
         adminNote: adminNote.trim() || undefined,
       };
 
-      const res = await apiClient.patch(
-        `/companies/${selectedCompany.companyId || selectedCompany.id}/verification`,
-        payload
-      );
+      const res = await apiClient.patch(`/companies/${compId}/verification`, payload);
 
-      // Cập nhật số badge thông báo tức thì trên Header & Sidebar
       if (selectedCompany.verificationStatus === "PENDING") {
         decrementPendingCompanies();
       }
 
-      toast.success(res.data?.message || (targetStatus === "APPROVED" ? "Đã xác thực công ty thành công!" : "Đã từ chối cấp xác thực!"));
-      setActionSuccess(res.data?.message || `Thao tác thành công!`);
-
-      // Update local state
-      setCompanies((prev) =>
-        prev.map((c) =>
-          (c.companyId || c.id) === (selectedCompany.companyId || selectedCompany.id)
-            ? { ...c, verificationStatus: targetStatus }
-            : c
-        )
+      toast.success(
+        res.data?.message ||
+          (targetStatus === "APPROVED"
+            ? "Đã xác thực công ty thành công!"
+            : "Đã từ chối cấp xác thực!")
       );
+      setActionSuccess(res.data?.message || "Thao tác thành công!");
 
-      // Close modal
+      const updatedVerification = {
+        status: targetStatus,
+        rejectionReason: actionType === "REJECT" ? rejectionReason.trim() : null,
+        adminNote: adminNote.trim() || null,
+        verifiedAt: new Date().toISOString(),
+      };
+
+      if (detailCompany && (detailCompany.companyId || detailCompany.id) === compId) {
+        setDetailCompany((prev) =>
+          prev
+            ? {
+                ...prev,
+                verificationStatus: targetStatus,
+                latestVerification: updatedVerification,
+              }
+            : prev
+        );
+      }
+
       setSelectedCompany(null);
       setActionType(null);
       setRejectionReason("");
       setAdminNote("");
+
+      if (statusFilter !== "ALL" && statusFilter !== targetStatus) {
+        await fetchCompanies();
+      } else {
+        setCompanies((prev) =>
+          prev.map((c) =>
+            (c.companyId || c.id) === compId
+              ? {
+                  ...c,
+                  verificationStatus: targetStatus,
+                  latestVerification: updatedVerification,
+                }
+              : c
+          )
+        );
+      }
 
       setTimeout(() => setActionSuccess(null), 3500);
     } catch (err) {
@@ -194,33 +313,35 @@ export function CompanyApprovalPage() {
       return;
     }
     const exportData = companies.map((c) => ({
-      name: c.name || "---",
+      companyName: c.companyName || c.name || "---",
       taxCode: c.taxCode || "---",
       email: c.email || "---",
       phone: c.phone || "---",
       industry: c.industry || "---",
-      companySize: c.companySize || "---",
-      verificationStatus:
-        c.verificationStatus === "APPROVED"
-          ? "Đã xác thực"
-          : c.verificationStatus === "PENDING"
-          ? "Chờ xác thực"
-          : c.verificationStatus === "REJECTED"
-          ? "Từ chối"
-          : c.verificationStatus,
-      createdAt: formatDate(c.createdAt),
+      companySize: formatCompanySize(c.companySize || c.size),
+      province: c.province || c.location || "---",
+      verificationStatus: getStatusMeta(c.verificationStatus).label,
+      createdAt: formatDateTimeSafe(c.createdAt),
     }));
 
     exportToCSV(exportData, `danh-sach-cong-ty-${new Date().toISOString().slice(0, 10)}`, [
-      { key: "name", label: "Tên công ty" },
+      { key: "companyName", label: "Tên công ty" },
       { key: "taxCode", label: "Mã số thuế" },
       { key: "email", label: "Email" },
       { key: "phone", label: "Số điện thoại" },
       { key: "industry", label: "Lĩnh vực" },
       { key: "companySize", label: "Quy mô" },
+      { key: "province", label: "Địa điểm" },
       { key: "verificationStatus", label: "Trạng thái xác thực" },
       { key: "createdAt", label: "Ngày đăng ký" },
     ]);
+  };
+
+  const openActionModal = (company, type) => {
+    setSelectedCompany(company);
+    setActionType(type);
+    setRejectionReason("");
+    setAdminNote("");
   };
 
   return (
@@ -271,43 +392,113 @@ export function CompanyApprovalPage() {
       )}
 
       <Card className="shadow-sm border-border/80 overflow-hidden">
-        <CardHeader className="px-6 py-4 border-b border-border/60 space-y-0">
+        <CardHeader className="px-6 py-4 border-b border-border/60 space-y-3">
           <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
-            <div className="flex items-baseline gap-2">
+            <div className="flex items-baseline gap-2.5">
               <CardTitle className="text-base font-bold text-foreground">
                 Danh sách doanh nghiệp
               </CardTitle>
               <span className="text-[13px] font-medium text-muted-foreground tabular-nums">
                 ({pagination.total})
               </span>
+              {hasActiveFilters && (
+                <button
+                  type="button"
+                  onClick={handleResetFilters}
+                  className="text-[13px] font-normal text-primary hover:underline"
+                >
+                  Xóa bộ lọc
+                </button>
+              )}
             </div>
 
             <div className="flex flex-col sm:flex-row sm:items-center gap-2.5">
-              <div className="relative w-full sm:w-64">
+              <div className="relative w-full sm:w-80">
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                 <Input
-                  placeholder="Tìm theo tên, MST, tỉnh thành..."
+                  placeholder="Tìm theo tên, MST, email, tỉnh thành..."
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
-                  className="pl-9 h-9 text-xs"
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") {
+                      setDebouncedSearch(searchTerm);
+                      setPagination((p) => ({ ...p, page: 1 }));
+                    }
+                  }}
+                  className="pl-9 pr-8 h-9 rounded-none text-xs"
                 />
+                {searchTerm && (
+                  <button
+                    type="button"
+                    aria-label="Xóa từ khóa tìm kiếm"
+                    onClick={() => {
+                      setSearchTerm("");
+                      setDebouncedSearch("");
+                      setPagination((p) => ({ ...p, page: 1 }));
+                    }}
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                  >
+                    <X className="h-3.5 w-3.5" />
+                  </button>
+                )}
               </div>
 
               <select
-                aria-label="Lọc theo trạng thái xác thực"
-                value={statusFilter}
-                onChange={(e) => {
-                  setStatusFilter(e.target.value);
-                  setPagination((p) => ({ ...p, page: 1 }));
-                }}
-                className="h-9 rounded-md border border-input bg-card px-3 text-xs text-foreground shadow-sm focus:outline-none focus:ring-1 focus:ring-ring"
+                aria-label="Sắp xếp doanh nghiệp"
+                value={sortOption}
+                onChange={handleFilterChange(setSortOption)}
+                className="h-9 rounded-none border border-input bg-card px-3 text-xs text-foreground shadow-sm focus:outline-none focus:ring-1 focus:ring-ring"
               >
-                <option value="ALL">Trạng thái: Tất cả</option>
-                <option value="PENDING">Trạng thái: Chờ xác thực</option>
-                <option value="APPROVED">Trạng thái: Đã xác thực</option>
-                <option value="REJECTED">Trạng thái: Từ chối</option>
+                {SORT_OPTIONS.map((opt) => (
+                  <option key={opt.value} value={opt.value}>
+                    {opt.label}
+                  </option>
+                ))}
               </select>
             </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+            <select
+              aria-label="Lọc theo trạng thái xác thực"
+              value={statusFilter}
+              onChange={handleFilterChange(setStatusFilter)}
+              className={SELECT_CLASS}
+            >
+              <option value="ALL">Trạng thái: Tất cả</option>
+              <option value="PENDING">Trạng thái: Chờ xác thực</option>
+              <option value="APPROVED">Trạng thái: Đã xác thực</option>
+              <option value="REJECTED">Trạng thái: Từ chối</option>
+              <option value="ADDITIONAL_INFO_REQUIRED">Trạng thái: Cần bổ sung</option>
+            </select>
+
+            <select
+              aria-label="Lọc theo quy mô công ty"
+              value={sizeFilter}
+              onChange={handleFilterChange(setSizeFilter)}
+              className={SELECT_CLASS}
+            >
+              <option value="ALL">Quy mô: Tất cả</option>
+              {Object.entries(COMPANY_SIZE_LABELS).map(([key, label]) => (
+                <option key={key} value={key}>
+                  Quy mô: {label}
+                </option>
+              ))}
+            </select>
+
+            <select
+              aria-label="Lọc theo tỉnh thành"
+              value={provinceFilter}
+              onChange={handleFilterChange(setProvinceFilter)}
+              className={SELECT_CLASS}
+            >
+              <option value="ALL">Địa điểm: Tất cả</option>
+              {PROVINCE_OPTIONS.map((prov) => (
+                <option key={prov} value={prov}>
+                  Địa điểm: {prov}
+                </option>
+              ))}
+            </select>
           </div>
         </CardHeader>
 
@@ -348,9 +539,13 @@ export function CompanyApprovalPage() {
               ) : (
                 companies.map((c) => {
                   const compId = c.companyId || c.id;
+                  const statusMeta = getStatusMeta(c.verificationStatus);
                   const isApproved = c.verificationStatus === "APPROVED";
-                  const isPending = c.verificationStatus === "PENDING";
+                  const isPendingLike =
+                    c.verificationStatus === "PENDING" ||
+                    c.verificationStatus === "ADDITIONAL_INFO_REQUIRED";
                   const isRejected = c.verificationStatus === "REJECTED";
+                  const hasLicense = c.hasLicenseDocument !== false;
 
                   return (
                     <TableRow key={compId} className="hover:bg-muted/20">
@@ -368,10 +563,10 @@ export function CompanyApprovalPage() {
                             </div>
                           )}
                           <div className="min-w-0">
-                            <div className="text-xs font-semibold text-foreground truncate">
+                            <div className="text-xs font-semibold text-foreground truncate max-w-xs">
                               {c.companyName || c.name}
                             </div>
-                            <div className="text-[13px] text-muted-foreground truncate">
+                            <div className="text-[13px] text-muted-foreground truncate max-w-xs">
                               {c.industry || "Chưa cập nhật ngành nghề"}
                             </div>
                           </div>
@@ -384,64 +579,55 @@ export function CompanyApprovalPage() {
 
                       <TableCell className="px-4 py-3.5">
                         <div className="text-xs text-foreground">
-                          {c.companySize || c.size || "1 - 50 nhân viên"}
+                          {formatCompanySize(c.companySize || c.size)}
                         </div>
                         <div className="text-[13px] text-muted-foreground">
-                          {c.province || c.location || "Toàn quốc"}
+                          {c.province || c.location || "---"}
                         </div>
                       </TableCell>
 
                       <TableCell className="px-4 py-3.5 whitespace-nowrap">
-                        {isPending && (
-                          <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[#9A5506] dark:text-amber-400">
-                            <span className="h-2 w-2 rounded-full bg-amber-500" />
-                            Chờ xác thực
-                          </span>
-                        )}
-                        {isApproved && (
-                          <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[#1E7B44] dark:text-emerald-400">
-                            <span className="h-2 w-2 rounded-full bg-[#1E7B44] dark:bg-emerald-400" />
-                            Đã xác thực
-                          </span>
-                        )}
-                        {isRejected && (
-                          <span className="inline-flex items-center gap-1.5 text-xs font-medium text-destructive">
-                            <span className="h-2 w-2 rounded-full bg-destructive" />
-                            Từ chối
-                          </span>
-                        )}
+                        <span className={`inline-flex items-center gap-1.5 text-xs font-medium ${statusMeta.textClass}`}>
+                          <span className={`h-2 w-2 rounded-full ${statusMeta.dotClass}`} />
+                          {statusMeta.label}
+                        </span>
                       </TableCell>
 
                       <TableCell className="px-6 py-3.5 text-right whitespace-nowrap">
                         <div className="inline-flex items-center justify-end gap-4">
                           <button
                             type="button"
-                            disabled={licenseLoading}
-                            onClick={() => handleViewLicense(c)}
-                            className="text-xs font-normal text-primary hover:underline disabled:opacity-50"
+                            onClick={() => setDetailCompany(c)}
+                            className="text-xs font-normal text-primary hover:underline"
                           >
-                            Xem GPKD
+                            Chi tiết
                           </button>
-                          {isPending && (
+
+                          {hasLicense ? (
+                            <button
+                              type="button"
+                              disabled={licenseLoadingId === compId}
+                              onClick={() => handleViewLicense(c)}
+                              className="text-xs font-normal text-primary hover:underline disabled:opacity-50"
+                            >
+                              {licenseLoadingId === compId ? "Đang mở..." : "Xem GPKD"}
+                            </button>
+                          ) : (
+                            <span className="text-xs text-muted-foreground">Chưa có GPKD</span>
+                          )}
+
+                          {isPendingLike && (
                             <>
                               <button
                                 type="button"
-                                onClick={() => {
-                                  setSelectedCompany(c);
-                                  setActionType("APPROVE");
-                                  setAdminNote("");
-                                }}
+                                onClick={() => openActionModal(c, "APPROVE")}
                                 className="text-xs font-normal text-[#1E7B44] dark:text-emerald-400 hover:underline"
                               >
                                 Xác thực
                               </button>
                               <button
                                 type="button"
-                                onClick={() => {
-                                  setSelectedCompany(c);
-                                  setActionType("REJECT");
-                                  setRejectionReason("");
-                                }}
+                                onClick={() => openActionModal(c, "REJECT")}
                                 className="text-xs font-normal text-destructive hover:underline"
                               >
                                 Từ chối
@@ -451,11 +637,7 @@ export function CompanyApprovalPage() {
                           {isApproved && (
                             <button
                               type="button"
-                              onClick={() => {
-                                setSelectedCompany(c);
-                                setActionType("REJECT");
-                                setRejectionReason("");
-                              }}
+                              onClick={() => openActionModal(c, "REJECT")}
                               className="text-xs font-normal text-destructive hover:underline"
                             >
                               Thu hồi
@@ -464,11 +646,7 @@ export function CompanyApprovalPage() {
                           {isRejected && (
                             <button
                               type="button"
-                              onClick={() => {
-                                setSelectedCompany(c);
-                                setActionType("APPROVE");
-                                setAdminNote("");
-                              }}
+                              onClick={() => openActionModal(c, "APPROVE")}
                               className="text-xs font-normal text-[#1E7B44] dark:text-emerald-400 hover:underline"
                             >
                               Duyệt lại
@@ -492,6 +670,201 @@ export function CompanyApprovalPage() {
           </TablePagination>
         </CardContent>
       </Card>
+
+      {detailCompany && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#152329]/50"
+          onClick={() => setDetailCompany(null)}
+        >
+          <Card
+            className="w-full max-w-xl max-h-[88vh] flex flex-col shadow-lg border-border overflow-hidden"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <CardHeader className="px-6 py-4 border-b border-border/60 flex flex-row items-start justify-between gap-4 space-y-0 shrink-0">
+              <div className="min-w-0">
+                <CardTitle className="text-base font-bold text-foreground">
+                  {detailCompany.companyName || detailCompany.name}
+                </CardTitle>
+                <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-muted-foreground">
+                  <span>{detailCompany.industry || "Chưa cập nhật ngành nghề"}</span>
+                  <span className={`inline-flex items-center gap-1.5 font-medium ${getStatusMeta(detailCompany.verificationStatus).textClass}`}>
+                    <span className={`h-2 w-2 rounded-full ${getStatusMeta(detailCompany.verificationStatus).dotClass}`} />
+                    {getStatusMeta(detailCompany.verificationStatus).label}
+                  </span>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setDetailCompany(null)}
+                aria-label="Đóng"
+                className="p-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted shrink-0"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </CardHeader>
+
+            <CardContent className="px-6 py-5 overflow-y-auto space-y-5 text-xs">
+              <dl className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-4">
+                <div>
+                  <dt className="text-[13px] text-muted-foreground">Mã số thuế</dt>
+                  <dd className="mt-1 font-medium text-foreground tabular-nums">
+                    {detailCompany.taxCode || "---"}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-[13px] text-muted-foreground">Quy mô</dt>
+                  <dd className="mt-1 font-medium text-foreground">
+                    {formatCompanySize(detailCompany.companySize || detailCompany.size)}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-[13px] text-muted-foreground">Email liên hệ</dt>
+                  <dd className="mt-1 font-medium text-foreground break-all">
+                    {detailCompany.email || "---"}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-[13px] text-muted-foreground">Số điện thoại</dt>
+                  <dd className="mt-1 font-medium text-foreground tabular-nums">
+                    {detailCompany.phone || "---"}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-[13px] text-muted-foreground">Tỉnh / Thành phố</dt>
+                  <dd className="mt-1 font-medium text-foreground">
+                    {detailCompany.province || detailCompany.location || "---"}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-[13px] text-muted-foreground">Website</dt>
+                  <dd className="mt-1 font-medium text-foreground break-all">
+                    {detailCompany.website ? (
+                      <a
+                        href={detailCompany.website}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="text-primary hover:underline"
+                      >
+                        {detailCompany.website}
+                      </a>
+                    ) : (
+                      "---"
+                    )}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-[13px] text-muted-foreground">Tin đang tuyển</dt>
+                  <dd className="mt-1 font-medium text-foreground tabular-nums">
+                    {detailCompany.activeJobsCount ?? 0}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-[13px] text-muted-foreground">Ngày đăng ký</dt>
+                  <dd className="mt-1 font-medium text-foreground tabular-nums">
+                    {formatDateTimeSafe(detailCompany.createdAt)}
+                  </dd>
+                </div>
+                {detailCompany.address && (
+                  <div className="sm:col-span-2">
+                    <dt className="text-[13px] text-muted-foreground">Địa chỉ trụ sở</dt>
+                    <dd className="mt-1 font-medium text-foreground">
+                      {detailCompany.address}
+                    </dd>
+                  </div>
+                )}
+                <div className="sm:col-span-2">
+                  <dt className="text-[13px] text-muted-foreground">Giấy phép kinh doanh</dt>
+                  <dd className="mt-1 font-medium text-foreground">
+                    {detailCompany.hasLicenseDocument !== false ? (
+                      <button
+                        type="button"
+                        disabled={licenseLoadingId === (detailCompany.companyId || detailCompany.id)}
+                        onClick={() => handleViewLicense(detailCompany)}
+                        className="text-primary font-normal hover:underline disabled:opacity-50"
+                      >
+                        {detailCompany.licenseFileName || "Xem tài liệu GPKD"}
+                      </button>
+                    ) : (
+                      <span className="text-muted-foreground">Chưa tải lên</span>
+                    )}
+                  </dd>
+                </div>
+              </dl>
+
+              {detailCompany.latestVerification?.rejectionReason && (
+                <div className="pt-4 border-t border-border/60 space-y-1">
+                  <h3 className="text-[13px] font-semibold text-destructive">
+                    Lý do từ chối gần nhất
+                  </h3>
+                  <p className="text-foreground/90 whitespace-pre-line">
+                    {detailCompany.latestVerification.rejectionReason}
+                  </p>
+                </div>
+              )}
+
+              {detailCompany.latestVerification?.adminNote && (
+                <div className="pt-4 border-t border-border/60 space-y-1">
+                  <h3 className="text-[13px] font-semibold text-muted-foreground">
+                    Ghi chú quản trị viên
+                  </h3>
+                  <p className="text-foreground/90 whitespace-pre-line">
+                    {detailCompany.latestVerification.adminNote}
+                  </p>
+                </div>
+              )}
+
+              {detailCompany.description && (
+                <div className="pt-4 border-t border-border/60 space-y-1.5">
+                  <h3 className="text-[13px] font-semibold text-muted-foreground">
+                    Giới thiệu doanh nghiệp
+                  </h3>
+                  <p className="text-foreground/90 whitespace-pre-line leading-relaxed">
+                    {detailCompany.description}
+                  </p>
+                </div>
+              )}
+            </CardContent>
+
+            <div className="px-6 py-3.5 border-t border-border/60 flex items-center justify-end gap-2 shrink-0">
+              {detailCompany.verificationStatus !== "APPROVED" && (
+                <Button
+                  size="sm"
+                  onClick={() => {
+                    const target = detailCompany;
+                    setDetailCompany(null);
+                    openActionModal(target, "APPROVE");
+                  }}
+                  className="h-9 text-xs bg-[#1E7B44] hover:bg-[#166534] text-white"
+                >
+                  Xác thực
+                </Button>
+              )}
+              {detailCompany.verificationStatus !== "REJECTED" && (
+                <Button
+                  size="sm"
+                  variant="destructive"
+                  onClick={() => {
+                    const target = detailCompany;
+                    setDetailCompany(null);
+                    openActionModal(target, "REJECT");
+                  }}
+                  className="h-9 text-xs"
+                >
+                  {detailCompany.verificationStatus === "APPROVED" ? "Thu hồi" : "Từ chối"}
+                </Button>
+              )}
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => setDetailCompany(null)}
+                className="h-9 text-xs"
+              >
+                Đóng
+              </Button>
+            </div>
+          </Card>
+        </div>
+      )}
 
       {selectedCompany && (
         <div

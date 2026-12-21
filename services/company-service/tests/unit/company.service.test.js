@@ -171,6 +171,62 @@ describe('CompanyService Unit Tests', () => {
       expect(result.data[0].environmentImages).toEqual([]);
       expect(mockCompanyRepository.findAndCountAll).toHaveBeenCalled();
     });
+
+    it('includes taxCode, license metadata, latestVerification and searches by taxCode/province', async () => {
+      mockCompanyRepository.findAndCountAll.mockResolvedValue({
+        total: 1,
+        companies: [
+          {
+            companyId,
+            companyName: 'FPT Software',
+            taxCode: '0101234567',
+            companySize: 'SIZE_1001_5000',
+            province: 'Hà Nội',
+            verificationStatus: 'PENDING',
+            documents: [
+              {
+                documentType: 'BUSINESS_LICENSE',
+                fileName: 'gpkd-fpt.pdf',
+                fileUrl: 'private/licenses/gpkd-fpt.pdf',
+              },
+            ],
+            verifications: [
+              {
+                status: 'REJECTED',
+                rejectionReason: 'Bản scan bị mờ',
+                adminNote: 'Cần chụp lại',
+                verifiedAt: '2026-01-01T00:00:00.000Z',
+              },
+            ],
+          },
+        ],
+      });
+
+      const result = await companyService.getCompanies({
+        verificationStatus: 'ALL',
+        search: '0101234567',
+      });
+
+      expect(mockCompanyRepository.findAndCountAll).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            OR: expect.arrayContaining([
+              { taxCode: { contains: '0101234567', mode: 'insensitive' } },
+              { province: { contains: '0101234567', mode: 'insensitive' } },
+            ]),
+          }),
+        })
+      );
+      expect(result.companies[0].taxCode).toBe('0101234567');
+      expect(result.companies[0].hasLicenseDocument).toBe(true);
+      expect(result.companies[0].licenseFileName).toBe('gpkd-fpt.pdf');
+      expect(result.companies[0].latestVerification).toEqual({
+        status: 'REJECTED',
+        rejectionReason: 'Bản scan bị mờ',
+        adminNote: 'Cần chụp lại',
+        verifiedAt: '2026-01-01T00:00:00.000Z',
+      });
+    });
   });
 
   describe('updateMyCompany (Logo & Environments)', () => {

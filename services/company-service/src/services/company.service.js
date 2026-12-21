@@ -305,11 +305,13 @@ class CompanyService {
       where.verificationStatus = 'APPROVED';
     }
 
-    // Tìm kiếm theo từ khóa (tên công ty, mô tả, lĩnh vực)
     if (search && search.trim()) {
       const query = search.trim();
       where.OR = [
         { companyName: { contains: query, mode: 'insensitive' } },
+        { taxCode: { contains: query, mode: 'insensitive' } },
+        { province: { contains: query, mode: 'insensitive' } },
+        { email: { contains: query, mode: 'insensitive' } },
         { description: { contains: query, mode: 'insensitive' } },
         { industry: { contains: query, mode: 'insensitive' } },
       ];
@@ -371,32 +373,52 @@ class CompanyService {
       }
     }
 
-    const formattedCompanies = companies.map((c) => ({
-      id: c.companyId,
-      companyId: c.companyId,
-      name: c.companyName,
-      companyName: c.companyName,
-      logo: c.logo,
-      environmentImages: Array.isArray(c.environmentImages) ? c.environmentImages : [],
-      coverImage: Array.isArray(c.environmentImages) && c.environmentImages.length > 0 ? c.environmentImages[0] : null,
-      industry: c.industry,
-      size: c.companySize,
-      companySize: c.companySize,
-      description: c.description,
-      website: c.website,
-      email: c.email,
-      phone: c.phone,
-      province: c.province,
-      location: c.province,
-      address: c.address,
-      foundedYear: c.foundedYear || null,
-      founded: c.foundedYear ? String(c.foundedYear) : null,
-      verificationStatus: c.verificationStatus,
-      viewCount: c.viewCount ?? 0,
-      activeJobsCount: countsMap[c.companyId] || 0,
-      createdAt: c.createdAt,
-      updatedAt: c.updatedAt,
-    }));
+    const formattedCompanies = companies.map((c) => {
+      const latestLicense = Array.isArray(c.documents) && c.documents.length > 0
+        ? c.documents.find((d) => d.documentType === 'BUSINESS_LICENSE') || c.documents[0]
+        : null;
+      const latestVerification = Array.isArray(c.verifications) && c.verifications.length > 0
+        ? c.verifications[0]
+        : null;
+
+      return {
+        id: c.companyId,
+        companyId: c.companyId,
+        name: c.companyName,
+        companyName: c.companyName,
+        taxCode: c.taxCode || null,
+        logo: c.logo,
+        environmentImages: Array.isArray(c.environmentImages) ? c.environmentImages : [],
+        coverImage: Array.isArray(c.environmentImages) && c.environmentImages.length > 0 ? c.environmentImages[0] : null,
+        industry: c.industry,
+        size: c.companySize,
+        companySize: c.companySize,
+        description: c.description,
+        website: c.website,
+        email: c.email,
+        phone: c.phone,
+        province: c.province,
+        location: c.province,
+        address: c.address,
+        foundedYear: c.foundedYear || null,
+        founded: c.foundedYear ? String(c.foundedYear) : null,
+        verificationStatus: c.verificationStatus,
+        hasLicenseDocument: Boolean(latestLicense?.fileUrl),
+        licenseFileName: latestLicense?.fileName || null,
+        latestVerification: latestVerification
+          ? {
+              status: latestVerification.status,
+              rejectionReason: latestVerification.rejectionReason || null,
+              adminNote: latestVerification.adminNote || null,
+              verifiedAt: latestVerification.verifiedAt || null,
+            }
+          : null,
+        viewCount: c.viewCount ?? 0,
+        activeJobsCount: countsMap[c.companyId] || 0,
+        createdAt: c.createdAt,
+        updatedAt: c.updatedAt,
+      };
+    });
 
     return {
       companies: formattedCompanies,
