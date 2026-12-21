@@ -1,6 +1,5 @@
 import tailwindcssAnimate from "tailwindcss-animate";
 
-/** @type {import('tailwindcss').Config} */
 export default {
   darkMode: ["class"],
   content: [
@@ -18,7 +17,7 @@ export default {
     extend: {
       fontFamily: {
         sans: [
-          "Inter",
+          '"Be Vietnam Pro"',
           "-apple-system",
           "BlinkMacSystemFont",
           '"Segoe UI"',
@@ -34,8 +33,6 @@ export default {
         ring: "hsl(var(--ring))",
         background: "hsl(var(--background))",
         foreground: "hsl(var(--foreground))",
-        // Bảng màu chuẩn từ color pattern người dùng:
-        // #1B365D (Deep Navy) | #005A9C (Ocean Blue) | #60C1E5 (Sky Blue) | #A0E0EF (Ice Blue)
         brand: {
           navy: "#1B365D",
           ocean: "#005A9C",

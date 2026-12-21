@@ -195,6 +195,57 @@ describe('AuthService - Unit Tests (Core Logic)', () => {
       expect(mockTokenService.generateAccessTokens).not.toHaveBeenCalled();
       expect(mockTokenService.saveRefreshToken).not.toHaveBeenCalled();
     });
+
+    test('AUTH-05B: Cổng Admin trả chung thông báo lỗi cho tài khoản OAuth chưa có mật khẩu', async () => {
+      mockUserRepository.findByEmail.mockResolvedValue({
+        ...mockValidUser,
+        role: 'JOB_SEEKER',
+        passwordHash: null,
+      });
+
+      await expect(authService.login('oauth@example.com', 'AnyPassword123', 'ADMIN'))
+        .rejects
+        .toThrow(new UnauthorizedError('Email hoặc mật khẩu không đúng.'));
+
+      expect(mockComparePassword).not.toHaveBeenCalled();
+      expect(mockTokenService.saveRefreshToken).not.toHaveBeenCalled();
+    });
+
+    test('AUTH-05C: Cổng Admin trả chung thông báo lỗi khi email không tồn tại hoặc không phải ADMIN', async () => {
+      mockUserRepository.findByEmail.mockResolvedValueOnce(null);
+
+      await expect(authService.login('missing@example.com', 'AnyPassword123', 'ADMIN'))
+        .rejects
+        .toThrow(new UnauthorizedError('Email hoặc mật khẩu không đúng.'));
+
+      mockUserRepository.findByEmail.mockResolvedValueOnce(mockValidUser);
+
+      await expect(authService.login('trunghau@example.com', 'ValidPassword123', 'ADMIN'))
+        .rejects
+        .toThrow(new UnauthorizedError('Email hoặc mật khẩu không đúng.'));
+
+      expect(mockTokenService.saveRefreshToken).not.toHaveBeenCalled();
+    });
+
+    test('AUTH-05D: Cổng Admin đăng nhập thành công với tài khoản ADMIN hợp lệ', async () => {
+      const adminUser = {
+        ...mockValidUser,
+        id: 'admin-id-1',
+        email: 'admin@jobloria.click',
+        role: 'ADMIN',
+      };
+      mockUserRepository.findByEmail.mockResolvedValue(adminUser);
+      mockComparePassword.mockResolvedValue(true);
+      mockTokenService.generateAccessTokens.mockReturnValue('admin_access_token');
+      mockTokenService.generateRefreshToken.mockReturnValue('admin_refresh_token');
+      mockTokenService.saveRefreshToken.mockResolvedValue({});
+
+      const result = await authService.login('admin@jobloria.click', 'AdminPass123', 'ADMIN');
+
+      expect(result.user.role).toBe('ADMIN');
+      expect(result.accessToken).toBe('admin_access_token');
+      expect(mockTokenService.saveRefreshToken).toHaveBeenCalledWith(adminUser.id, 'admin_refresh_token');
+    });
   });
 
   describe('Method: register', () => {

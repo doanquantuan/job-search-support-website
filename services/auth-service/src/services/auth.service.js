@@ -60,39 +60,50 @@ class AuthService {
     email = this.#normalizeEmail(email);
     const user = await userRepository.findByEmail(email);
 
-    if (!user) {
-      throw new NotFoundError('Người dùng không tồn tại');
-    }
-
-    if (user.status === 'BLOCKED') {
-      throw new UnauthorizedError('Tài khoản của bạn đã bị khóa. Vui lòng liên hệ với quản trị viên để được hỗ trợ.');
-    }
-
-    if (!user.passwordHash) {
-      throw new UnauthorizedError('Tài khoản chưa có mật khẩu. Hãy đăng nhập bằng Google hoặc GitHub, hoặc dùng Quên mật khẩu để tạo mật khẩu.');
-    }
-
-    if (!user.isVerified) {
-      const error = new UnauthorizedError('Tài khoản chưa được xác thực');
-      error.code = 'ACCOUNT_NOT_VERIFIED';
-      throw error;
-    }
-
-    const isMatch = await comparePassword(password, user.passwordHash);
-
-    if (!isMatch) {
-      throw new UnauthorizedError('Tài khoản hoặc mật khẩu không đúng');
-    }
-
-    // Phân tách cổng đăng nhập nghiêm ngặt (Strict Portal Login)
-    if (expectedRole && user.role !== expectedRole) {
-      if (user.role === 'RECRUITER') {
-        throw new ForbiddenError('Tài khoản này là Nhà tuyển dụng. Vui lòng đăng nhập tại Cổng dành cho Nhà tuyển dụng.');
+    if (expectedRole === 'ADMIN') {
+      if (!user || user.role !== 'ADMIN' || user.status === 'BLOCKED' || !user.passwordHash || !user.isVerified) {
+        throw new UnauthorizedError('Email hoặc mật khẩu không đúng.');
       }
-      if (user.role === 'JOB_SEEKER') {
-        throw new ForbiddenError('Tài khoản này là Người tìm việc. Vui lòng đăng nhập tại Cổng dành cho Người tìm việc.');
+
+      const isMatch = await comparePassword(password, user.passwordHash);
+
+      if (!isMatch) {
+        throw new UnauthorizedError('Email hoặc mật khẩu không đúng.');
       }
-      throw new ForbiddenError('Tài khoản không có quyền đăng nhập tại cổng này.');
+    } else {
+      if (!user) {
+        throw new NotFoundError('Người dùng không tồn tại');
+      }
+
+      if (user.status === 'BLOCKED') {
+        throw new UnauthorizedError('Tài khoản của bạn đã bị khóa. Vui lòng liên hệ với quản trị viên để được hỗ trợ.');
+      }
+
+      if (!user.passwordHash) {
+        throw new UnauthorizedError('Tài khoản chưa có mật khẩu. Hãy đăng nhập bằng Google hoặc GitHub, hoặc dùng Quên mật khẩu để tạo mật khẩu.');
+      }
+
+      if (!user.isVerified) {
+        const error = new UnauthorizedError('Tài khoản chưa được xác thực');
+        error.code = 'ACCOUNT_NOT_VERIFIED';
+        throw error;
+      }
+
+      const isMatch = await comparePassword(password, user.passwordHash);
+
+      if (!isMatch) {
+        throw new UnauthorizedError('Tài khoản hoặc mật khẩu không đúng');
+      }
+
+      if (expectedRole && user.role !== expectedRole) {
+        if (user.role === 'RECRUITER') {
+          throw new ForbiddenError('Tài khoản này là Nhà tuyển dụng. Vui lòng đăng nhập tại Cổng dành cho Nhà tuyển dụng.');
+        }
+        if (user.role === 'JOB_SEEKER') {
+          throw new ForbiddenError('Tài khoản này là Người tìm việc. Vui lòng đăng nhập tại Cổng dành cho Người tìm việc.');
+        }
+        throw new ForbiddenError('Tài khoản không có quyền đăng nhập tại cổng này.');
+      }
     }
 
     const payload = { id: user.id, email: user.email, role: user.role };
