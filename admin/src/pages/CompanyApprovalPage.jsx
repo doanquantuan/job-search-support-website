@@ -418,7 +418,7 @@ export function CompanyApprovalPage() {
                             type="button"
                             disabled={licenseLoading}
                             onClick={() => handleViewLicense(c)}
-                            className="text-xs font-semibold text-primary hover:underline disabled:opacity-50"
+                            className="text-xs font-normal text-primary hover:underline disabled:opacity-50"
                           >
                             Xem GPKD
                           </button>
@@ -431,7 +431,7 @@ export function CompanyApprovalPage() {
                                   setActionType("APPROVE");
                                   setAdminNote("");
                                 }}
-                                className="text-xs font-semibold text-[#1E7B44] dark:text-emerald-400 hover:underline"
+                                className="text-xs font-normal text-[#1E7B44] dark:text-emerald-400 hover:underline"
                               >
                                 Xác thực
                               </button>
@@ -442,7 +442,7 @@ export function CompanyApprovalPage() {
                                   setActionType("REJECT");
                                   setRejectionReason("");
                                 }}
-                                className="text-xs font-semibold text-destructive hover:underline"
+                                className="text-xs font-normal text-destructive hover:underline"
                               >
                                 Từ chối
                               </button>
@@ -456,7 +456,7 @@ export function CompanyApprovalPage() {
                                 setActionType("REJECT");
                                 setRejectionReason("");
                               }}
-                              className="text-xs font-semibold text-destructive hover:underline"
+                              className="text-xs font-normal text-destructive hover:underline"
                             >
                               Thu hồi
                             </button>
@@ -469,7 +469,7 @@ export function CompanyApprovalPage() {
                                 setActionType("APPROVE");
                                 setAdminNote("");
                               }}
-                              className="text-xs font-semibold text-[#1E7B44] dark:text-emerald-400 hover:underline"
+                              className="text-xs font-normal text-[#1E7B44] dark:text-emerald-400 hover:underline"
                             >
                               Duyệt lại
                             </button>

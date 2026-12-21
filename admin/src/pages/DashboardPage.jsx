@@ -409,7 +409,7 @@ export function DashboardPage() {
             </CardTitle>
             <Link
               to="/companies?status=PENDING"
-              className="text-[13px] text-primary hover:underline font-semibold shrink-0"
+              className="text-[13px] text-primary hover:underline font-normal shrink-0"
             >
               Xem tất cả ({stats.pendingCompanies})
             </Link>
@@ -457,7 +457,7 @@ export function DashboardPage() {
                           <button
                             type="button"
                             onClick={() => handleQuickApprove(compId, compName)}
-                            className="text-xs font-semibold text-[#1E7B44] dark:text-emerald-400 hover:underline"
+                            className="text-xs font-normal text-[#1E7B44] dark:text-emerald-400 hover:underline"
                           >
                             Xác thực
                           </button>

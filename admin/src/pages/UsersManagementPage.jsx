@@ -422,7 +422,7 @@ export function UsersManagementPage() {
                         <button
                           type="button"
                           onClick={() => handleOpenUserDetail(u)}
-                          className="text-xs font-semibold text-primary hover:underline"
+                          className="text-xs font-normal text-primary hover:underline"
                         >
                           Chi tiết
                         </button>
@@ -434,7 +434,7 @@ export function UsersManagementPage() {
                               setActionType("BLOCK");
                               setBlockReason("");
                             }}
-                            className="text-xs font-semibold text-destructive hover:underline"
+                            className="text-xs font-normal text-destructive hover:underline"
                           >
                             Khóa
                           </button>
@@ -445,7 +445,7 @@ export function UsersManagementPage() {
                               setSelectedUser(u);
                               setActionType("UNBLOCK");
                             }}
-                            className="text-xs font-semibold text-[#1E7B44] dark:text-emerald-400 hover:underline"
+                            className="text-xs font-normal text-[#1E7B44] dark:text-emerald-400 hover:underline"
                           >
                             Mở khóa
                           </button>
@@ -732,7 +732,7 @@ export function UsersManagementPage() {
                                     href={cv.fileUrl}
                                     target="_blank"
                                     rel="noopener noreferrer"
-                                    className="text-xs font-semibold text-primary hover:underline shrink-0"
+                                    className="text-xs font-normal text-primary hover:underline shrink-0"
                                   >
                                     Xem CV
                                   </a>

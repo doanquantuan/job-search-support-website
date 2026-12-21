@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import {
   Search,
   CheckCircle2,
@@ -27,6 +27,101 @@ import {
 import apiClient from "@/lib/apiClient";
 import { formatDate, formatNumber, exportToCSV } from "@/lib/utils";
 
+const STATUS_META = {
+  PUBLISHED: {
+    label: "Đang mở",
+    textClass: "text-[#1E7B44] dark:text-emerald-400",
+    dotClass: "bg-[#1E7B44] dark:bg-emerald-400",
+  },
+  DRAFT: {
+    label: "Bản nháp",
+    textClass: "text-[#9A5506] dark:text-amber-400",
+    dotClass: "bg-amber-500",
+  },
+  CLOSED: {
+    label: "Đã đóng",
+    textClass: "text-muted-foreground",
+    dotClass: "bg-muted-foreground/60",
+  },
+  EXPIRED: {
+    label: "Hết hạn",
+    textClass: "text-muted-foreground",
+    dotClass: "bg-muted-foreground/60",
+  },
+  AUTO_HIDDEN: {
+    label: "Tạm ẩn",
+    textClass: "text-[#9A5506] dark:text-amber-400",
+    dotClass: "bg-amber-500",
+  },
+  BANNED: {
+    label: "Bị cấm",
+    textClass: "text-destructive",
+    dotClass: "bg-destructive",
+  },
+};
+
+const JOB_LEVEL_LABELS = {
+  INTERN: "Thực tập sinh",
+  FRESHER: "Fresher",
+  JUNIOR: "Junior",
+  MIDDLE: "Middle",
+  SENIOR: "Senior",
+  LEAD: "Trưởng nhóm (Lead)",
+  MANAGER: "Quản lý (Manager)",
+};
+
+const WORK_MODE_LABELS = {
+  ONSITE: "Tại văn phòng",
+  HYBRID: "Linh hoạt (Hybrid)",
+  REMOTE: "Từ xa (Remote)",
+};
+
+const EMPLOYMENT_TYPE_LABELS = {
+  FULL_TIME: "Toàn thời gian",
+  PART_TIME: "Bán thời gian",
+  CONTRACT: "Hợp đồng",
+  INTERNSHIP: "Thực tập",
+  FREELANCE: "Freelance",
+  TEMPORARY: "Tạm thời",
+};
+
+const EDUCATION_LEVEL_LABELS = {
+  NO_REQUIREMENT: "Không yêu cầu",
+  HIGH_SCHOOL: "THPT",
+  COLLEGE: "Cao đẳng",
+  UNIVERSITY: "Đại học",
+  POSTGRADUATE: "Sau đại học",
+};
+
+const PROVINCE_OPTIONS = [
+  "Hà Nội",
+  "TP. Hồ Chí Minh",
+  "Đà Nẵng",
+  "Bình Dương",
+  "Cần Thơ",
+  "Hải Phòng",
+  "Đồng Nai",
+  "Bắc Ninh",
+];
+
+const SALARY_FILTER_PARAMS = {
+  NEGOTIABLE: { salaryType: "NEGOTIABLE" },
+  RANGE: { salaryType: "RANGE" },
+  UNDER_15: { salaryType: "RANGE", maxSalary: 15_000_000 },
+  "15_30": { salaryType: "RANGE", minSalary: 15_000_000, maxSalary: 30_000_000 },
+  OVER_30: { salaryType: "RANGE", minSalary: 30_000_000 },
+};
+
+const SORT_OPTIONS = [
+  { value: "createdAt:desc", label: "Sắp xếp: Mới nhất", sortBy: "createdAt", sortOrder: "desc" },
+  { value: "createdAt:asc", label: "Sắp xếp: Cũ nhất", sortBy: "createdAt", sortOrder: "asc" },
+  { value: "salaryMax:desc", label: "Sắp xếp: Lương cao nhất", sortBy: "salaryMax", sortOrder: "desc" },
+  { value: "deadline:asc", label: "Sắp xếp: Hạn nộp gần nhất", sortBy: "deadline", sortOrder: "asc" },
+];
+
+const SELECT_CLASS =
+  "h-9 w-full rounded-none border border-input bg-card px-3 text-xs text-foreground shadow-sm focus:outline-none focus:ring-1 focus:ring-ring";
+
 const getClientPortalUrl = () => {
   if (import.meta.env.VITE_CLIENT_URL) return import.meta.env.VITE_CLIENT_URL;
   if (typeof window !== "undefined" && window.location.hostname.startsWith("admin.")) {
@@ -35,15 +130,120 @@ const getClientPortalUrl = () => {
   return "http://localhost:3000";
 };
 
+const formatMillion = (amount) => {
+  const millions = amount / 1_000_000;
+  return Number.isInteger(millions) ? String(millions) : String(Number(millions.toFixed(1)));
+};
+
+const formatSalary = (job) => {
+  if (!job) return "Thỏa thuận";
+  if (job.salaryType === "NEGOTIABLE") return "Thỏa thuận";
+
+  const min = job.salaryMin != null ? Number(job.salaryMin) : null;
+  const max = job.salaryMax != null ? Number(job.salaryMax) : null;
+  const validMin = Number.isFinite(min) && min > 0 ? min : null;
+  const validMax = Number.isFinite(max) && max > 0 ? max : null;
+
+  if (validMin && validMax) {
+    if (validMin >= 1_000_000 && validMax >= 1_000_000) {
+      return validMin === validMax
+        ? `${formatMillion(validMin)} triệu`
+        : `${formatMillion(validMin)} - ${formatMillion(validMax)} triệu`;
+    }
+    return validMin === validMax
+      ? `${formatNumber(validMin)} VNĐ`
+      : `${formatNumber(validMin)} - ${formatNumber(validMax)} VNĐ`;
+  }
+  if (validMin) {
+    return validMin >= 1_000_000
+      ? `Từ ${formatMillion(validMin)} triệu`
+      : `Từ ${formatNumber(validMin)} VNĐ`;
+  }
+  if (validMax) {
+    return validMax >= 1_000_000
+      ? `Lên đến ${formatMillion(validMax)} triệu`
+      : `Lên đến ${formatNumber(validMax)} VNĐ`;
+  }
+  if (typeof job.salary === "string" && job.salary.trim()) {
+    return job.salary.trim();
+  }
+  return "Thỏa thuận";
+};
+
+const formatExperience = (job) => {
+  if (!job) return "Không yêu cầu";
+  const hasMin = job.experienceMin !== null && job.experienceMin !== undefined && job.experienceMin !== "";
+  const hasMax = job.experienceMax !== null && job.experienceMax !== undefined && job.experienceMax !== "";
+  const min = hasMin ? Number(job.experienceMin) : null;
+  const max = hasMax ? Number(job.experienceMax) : null;
+  const validMin = min !== null && Number.isFinite(min) ? min : null;
+  const validMax = max !== null && Number.isFinite(max) ? max : null;
+
+  if (validMin !== null && validMax !== null) {
+    if (validMin === 0 && validMax === 0) return "Không yêu cầu";
+    if (validMin === validMax) return `${validMin} năm`;
+    return `${validMin} - ${validMax} năm`;
+  }
+  if (validMin !== null) {
+    return validMin === 0 ? "Không yêu cầu" : `Từ ${validMin} năm`;
+  }
+  if (validMax !== null) {
+    return validMax === 0 ? "Không yêu cầu" : `Dưới ${validMax} năm`;
+  }
+  if (typeof job.experience === "string" && job.experience.trim()) {
+    return job.experience.trim();
+  }
+  return "Không yêu cầu";
+};
+
+const formatDateOnly = (dateString, emptyFallback = "Không giới hạn") => {
+  if (!dateString) return emptyFallback;
+  const date = new Date(dateString);
+  if (Number.isNaN(date.getTime())) return emptyFallback;
+  return new Intl.DateTimeFormat("vi-VN", {
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+  }).format(date);
+};
+
+const formatDateTimeSafe = (dateString) => {
+  if (!dateString) return "---";
+  const date = new Date(dateString);
+  if (Number.isNaN(date.getTime())) return "---";
+  return formatDate(dateString);
+};
+
+const getCompanyName = (job) =>
+  job?.companyName || job?.company?.companyName || job?.company?.name || "Chưa gắn công ty";
+
+const getStatusMeta = (status) =>
+  STATUS_META[status] || {
+    label: status || "Không xác định",
+    textClass: "text-muted-foreground",
+    dotClass: "bg-muted-foreground/60",
+  };
+
 export function JobsManagementPage() {
   const [jobs, setJobs] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
-  // Filters & Pagination
+  const [companies, setCompanies] = useState([]);
+  const [occupations, setOccupations] = useState([]);
+
   const [searchTerm, setSearchTerm] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("ALL");
+  const [companyFilter, setCompanyFilter] = useState("ALL");
+  const [occupationFilter, setOccupationFilter] = useState("ALL");
+  const [provinceFilter, setProvinceFilter] = useState("ALL");
+  const [jobLevelFilter, setJobLevelFilter] = useState("ALL");
+  const [workModeFilter, setWorkModeFilter] = useState("ALL");
+  const [employmentTypeFilter, setEmploymentTypeFilter] = useState("ALL");
+  const [salaryFilter, setSalaryFilter] = useState("ALL");
+  const [sortOption, setSortOption] = useState("createdAt:desc");
+
   const [pagination, setPagination] = useState({
     page: 1,
     limit: 10,
@@ -51,86 +251,167 @@ export function JobsManagementPage() {
     totalPages: 1,
   });
 
-  // Action states (Gỡ tin)
   const [selectedJob, setSelectedJob] = useState(null);
   const [submitting, setSubmitting] = useState(false);
   const [actionSuccess, setActionSuccess] = useState(null);
 
-  // Preview Job Modal state
   const [previewJob, setPreviewJob] = useState(null);
   const [previewLoading, setPreviewLoading] = useState(false);
   const [previewData, setPreviewData] = useState(null);
 
-  const handlePreviewJob = async (job) => {
-    setPreviewJob(job);
-    setPreviewLoading(true);
-    setPreviewData(null);
-    try {
-      const jobId = job.id || job.jobId;
-      const res = await apiClient.get(`/jobs/${jobId}`);
-      setPreviewData(res.data?.data || null);
-    } catch (err) {
-      console.error("Lỗi khi tải chi tiết tin tuyển dụng:", err);
-    } finally {
-      setPreviewLoading(false);
-    }
-  };
+  const companyCacheRef = useRef(new Map());
 
-  // Handle Toggle Job Status (PUBLISHED <-> CLOSED)
-  const handleToggleJobStatus = async (job, newStatus) => {
-    try {
-      const jobId = job.id || job.jobId;
-      await apiClient.patch(`/jobs/${jobId}/status`, { status: newStatus });
-      setJobs((prev) =>
-        prev.map((item) =>
-          (item.id || item.jobId) === jobId ? { ...item, status: newStatus } : item
-        )
-      );
-      if (previewData && (previewData.id || previewData.jobId) === jobId) {
-        setPreviewData((prev) => ({ ...prev, status: newStatus }));
+  useEffect(() => {
+    let cancelled = false;
+
+    const loadFilterOptions = async () => {
+      const [companiesRes, occupationsRes] = await Promise.allSettled([
+        apiClient.get("/companies", { params: { verificationStatus: "ALL", limit: 100 } }),
+        apiClient.get("/occupations"),
+      ]);
+
+      if (cancelled) return;
+
+      if (companiesRes.status === "fulfilled") {
+        const compData = companiesRes.value.data?.data;
+        const list = compData?.companies || compData?.data || (Array.isArray(compData) ? compData : []);
+        const normalized = list
+          .map((c) => ({
+            id: c.companyId || c.id,
+            name: c.companyName || c.name || "",
+          }))
+          .filter((c) => c.id && c.name)
+          .sort((a, b) => a.name.localeCompare(b.name, "vi"));
+
+        normalized.forEach((c) => companyCacheRef.current.set(c.id, c.name));
+        setCompanies(normalized);
       }
-      setActionSuccess(
-        newStatus === "CLOSED"
-          ? `Đã tạm đóng nhận hồ sơ cho tin "${job.title}"`
-          : `Đã mở lại bài đăng tuyển dụng "${job.title}"`
-      );
-      setTimeout(() => setActionSuccess(null), 3500);
-    } catch (err) {
-      alert(err.response?.data?.message || "Không thể cập nhật trạng thái tin tuyển dụng!");
-    }
-  };
 
-  // Debounce search
+      if (occupationsRes.status === "fulfilled") {
+        const occData = occupationsRes.value.data?.data;
+        if (Array.isArray(occData)) {
+          setOccupations(occData);
+        }
+      }
+    };
+
+    loadFilterOptions();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const hydrateCompanyNames = useCallback(async (jobList) => {
+    const missingIds = [
+      ...new Set(
+        jobList
+          .filter((item) => item.companyId && !item.companyName && !item.company?.companyName && !item.company?.name)
+          .map((item) => item.companyId)
+      ),
+    ];
+
+    const uncachedIds = missingIds.filter((id) => !companyCacheRef.current.has(id));
+    if (uncachedIds.length > 0) {
+      await Promise.all(
+        uncachedIds.map(async (companyId) => {
+          try {
+            const res = await apiClient.get(`/companies/${companyId}`);
+            const company = res.data?.data || res.data;
+            const resolvedName = company?.companyName || company?.name || null;
+            if (resolvedName) {
+              companyCacheRef.current.set(companyId, resolvedName);
+            }
+          } catch {
+            companyCacheRef.current.set(companyId, null);
+          }
+        })
+      );
+    }
+
+    return jobList.map((item) => {
+      if (item.companyName || item.company?.companyName || item.company?.name) {
+        return item;
+      }
+      const cachedName = item.companyId ? companyCacheRef.current.get(item.companyId) : null;
+      return cachedName ? { ...item, companyName: cachedName } : item;
+    });
+  }, []);
+
   useEffect(() => {
     const timer = setTimeout(() => {
       setDebouncedSearch(searchTerm);
       setPagination((p) => ({ ...p, page: 1 }));
-    }, 400);
+    }, 350);
     return () => clearTimeout(timer);
   }, [searchTerm]);
 
-  // Fetch Jobs from Real Backend
+  const handleFilterChange = (setter) => (e) => {
+    setter(e.target.value);
+    setPagination((p) => ({ ...p, page: 1 }));
+  };
+
+  const hasActiveFilters =
+    searchTerm.trim() !== "" ||
+    statusFilter !== "ALL" ||
+    companyFilter !== "ALL" ||
+    occupationFilter !== "ALL" ||
+    provinceFilter !== "ALL" ||
+    jobLevelFilter !== "ALL" ||
+    workModeFilter !== "ALL" ||
+    employmentTypeFilter !== "ALL" ||
+    salaryFilter !== "ALL" ||
+    sortOption !== "createdAt:desc";
+
+  const handleResetFilters = () => {
+    setSearchTerm("");
+    setDebouncedSearch("");
+    setStatusFilter("ALL");
+    setCompanyFilter("ALL");
+    setOccupationFilter("ALL");
+    setProvinceFilter("ALL");
+    setJobLevelFilter("ALL");
+    setWorkModeFilter("ALL");
+    setEmploymentTypeFilter("ALL");
+    setSalaryFilter("ALL");
+    setSortOption("createdAt:desc");
+    setPagination((p) => ({ ...p, page: 1 }));
+  };
+
   const fetchJobs = useCallback(async () => {
     setLoading(true);
     setError(null);
     try {
+      const selectedSort = SORT_OPTIONS.find((item) => item.value === sortOption) || SORT_OPTIONS[0];
       const params = {
         page: pagination.page,
         limit: pagination.limit,
+        status: statusFilter,
+        sortBy: selectedSort.sortBy,
+        sortOrder: selectedSort.sortOrder,
       };
       if (debouncedSearch.trim()) params.keyword = debouncedSearch.trim();
-      if (statusFilter !== "ALL") params.status = statusFilter;
+      if (companyFilter !== "ALL") params.companyId = companyFilter;
+      if (occupationFilter !== "ALL") params.occupationId = occupationFilter;
+      if (provinceFilter !== "ALL") params.province = provinceFilter;
+      if (jobLevelFilter !== "ALL") params.jobLevel = jobLevelFilter;
+      if (workModeFilter !== "ALL") params.workMode = workModeFilter;
+      if (employmentTypeFilter !== "ALL") params.employmentType = employmentTypeFilter;
+      if (salaryFilter !== "ALL" && SALARY_FILTER_PARAMS[salaryFilter]) {
+        Object.assign(params, SALARY_FILTER_PARAMS[salaryFilter]);
+      }
 
       const res = await apiClient.get("/jobs", { params });
       const data = res.data?.data;
 
       if (data) {
-        setJobs(data.jobs || []);
+        const rawJobs = data.jobs || [];
+        const hydratedJobs = await hydrateCompanyNames(rawJobs);
+        setJobs(hydratedJobs);
         if (data.pagination) {
           setPagination((prev) => ({
             ...prev,
             total: data.pagination.total || 0,
-            totalPages: data.pagination.totalPages || 1,
+            totalPages: Math.max(1, data.pagination.totalPages || 1),
             page: data.pagination.page || prev.page,
           }));
         }
@@ -139,18 +420,85 @@ export function JobsManagementPage() {
       console.error("Lỗi khi tải danh sách tin tuyển dụng:", err);
       setError(
         err.response?.data?.message ||
-        "Không thể kết nối đến máy chủ. Vui lòng kiểm tra lại kết nối và thử lại."
+          "Không thể kết nối đến máy chủ. Vui lòng kiểm tra lại kết nối và thử lại."
       );
     } finally {
       setLoading(false);
     }
-  }, [pagination.page, pagination.limit, debouncedSearch, statusFilter]);
+  }, [
+    pagination.page,
+    pagination.limit,
+    debouncedSearch,
+    statusFilter,
+    companyFilter,
+    occupationFilter,
+    provinceFilter,
+    jobLevelFilter,
+    workModeFilter,
+    employmentTypeFilter,
+    salaryFilter,
+    sortOption,
+    hydrateCompanyNames,
+  ]);
 
   useEffect(() => {
     fetchJobs();
   }, [fetchJobs]);
 
-  // Handle Remove Job (Gỡ bỏ tin vi phạm)
+  const handlePreviewJob = async (job) => {
+    setPreviewJob(job);
+    setPreviewLoading(true);
+    setPreviewData(null);
+    try {
+      const jobId = job.id || job.jobId;
+      const res = await apiClient.get(`/jobs/${jobId}`);
+      const detail = res.data?.data || null;
+      if (detail) {
+        const [hydrated] = await hydrateCompanyNames([detail]);
+        setPreviewData(hydrated);
+      }
+    } catch (err) {
+      console.error("Lỗi khi tải chi tiết tin tuyển dụng:", err);
+    } finally {
+      setPreviewLoading(false);
+    }
+  };
+
+  const handleToggleJobStatus = async (job, newStatus) => {
+    try {
+      const jobId = job.id || job.jobId;
+      await apiClient.patch(`/jobs/${jobId}/status`, { status: newStatus });
+
+      if (previewJob && (previewJob.id || previewJob.jobId) === jobId) {
+        setPreviewJob((prev) => (prev ? { ...prev, status: newStatus } : prev));
+      }
+      if (previewData && (previewData.id || previewData.jobId) === jobId) {
+        setPreviewData((prev) => (prev ? { ...prev, status: newStatus } : prev));
+      }
+
+      if (statusFilter !== "ALL" && statusFilter !== newStatus) {
+        await fetchJobs();
+      } else {
+        setJobs((prev) =>
+          prev.map((item) =>
+            (item.id || item.jobId) === jobId ? { ...item, status: newStatus } : item
+          )
+        );
+      }
+
+      setActionSuccess(
+        newStatus === "CLOSED"
+          ? `Đã tạm đóng nhận hồ sơ cho tin "${job.title}"`
+          : `Đã mở lại bài đăng tuyển dụng "${job.title}"`
+      );
+      setTimeout(() => setActionSuccess(null), 3500);
+      return true;
+    } catch (err) {
+      alert(err.response?.data?.message || "Không thể cập nhật trạng thái tin tuyển dụng!");
+      return false;
+    }
+  };
+
   const handleConfirmDeleteJob = async () => {
     if (!selectedJob) return;
 
@@ -160,28 +508,14 @@ export function JobsManagementPage() {
       await apiClient.delete(`/jobs/${jobId}`);
 
       setActionSuccess(`Đã gỡ bỏ bài đăng tuyển dụng "${selectedJob.title}" thành công!`);
-
-      // Update state
-      setJobs((prev) => prev.filter((j) => (j.id || j.jobId) !== jobId));
-      setPagination((p) => ({ ...p, total: Math.max(0, p.total - 1) }));
-
       setSelectedJob(null);
+      await fetchJobs();
       setTimeout(() => setActionSuccess(null), 3500);
     } catch (err) {
       alert(err.response?.data?.message || err.message || "Gỡ bài tuyển dụng thất bại!");
     } finally {
       setSubmitting(false);
     }
-  };
-
-  const renderSalary = (job) => {
-    if (job.salaryType === "NEGOTIABLE" || !job.salaryMin) {
-      return "Thỏa thuận";
-    }
-    if (job.salaryType === "EXACT") {
-      return `${formatNumber(job.salaryMin)} VNĐ`;
-    }
-    return `${formatNumber(job.salaryMin)} - ${formatNumber(job.salaryMax)} VNĐ`;
   };
 
   const handleExportCSV = () => {
@@ -191,28 +525,41 @@ export function JobsManagementPage() {
     }
     const exportData = jobs.map((j) => ({
       title: j.title || "---",
-      companyName: j.company?.name || j.companyName || "---",
-      location: j.workLocation || j.province || j.city || "---",
-      salary: renderSalary(j),
-      jobType: j.jobType || "---",
-      experienceLevel: j.experienceLevel || "---",
-      status: j.status === "PUBLISHED" ? "Đang hiển thị" : j.status === "CLOSED" ? "Đã đóng" : j.status,
-      createdAt: formatDate(j.createdAt),
+      companyName: getCompanyName(j),
+      province: j.province || "Toàn quốc",
+      salary: formatSalary(j),
+      employmentType: EMPLOYMENT_TYPE_LABELS[j.employmentType] || j.employmentType || "---",
+      workMode: WORK_MODE_LABELS[j.workMode] || j.workMode || "---",
+      jobLevel: JOB_LEVEL_LABELS[j.jobLevel] || j.jobLevel || "---",
+      experience: formatExperience(j),
+      status: getStatusMeta(j.status).label,
+      deadline: formatDateOnly(j.deadline),
+      publishedAt: formatDateTimeSafe(j.publishedAt || j.createdAt),
     }));
 
     exportToCSV(exportData, `danh-sach-viec-lam-${new Date().toISOString().slice(0, 10)}`, [
       { key: "title", label: "Tiêu đề việc làm" },
       { key: "companyName", label: "Công ty" },
-      { key: "location", label: "Địa điểm" },
+      { key: "province", label: "Địa điểm" },
       { key: "salary", label: "Mức lương" },
-      { key: "jobType", label: "Hình thức làm việc" },
-      { key: "experienceLevel", label: "Kinh nghiệm" },
+      { key: "employmentType", label: "Loại hình" },
+      { key: "workMode", label: "Hình thức làm việc" },
+      { key: "jobLevel", label: "Cấp bậc" },
+      { key: "experience", label: "Kinh nghiệm" },
       { key: "status", label: "Trạng thái" },
-      { key: "createdAt", label: "Ngày đăng" },
+      { key: "deadline", label: "Hạn nộp" },
+      { key: "publishedAt", label: "Ngày đăng" },
     ]);
   };
 
   const clientPortalUrl = getClientPortalUrl();
+  const activePreview = previewData || previewJob;
+  const activePreviewStatus = activePreview?.status;
+  const activePreviewStatusMeta = getStatusMeta(activePreviewStatus);
+  const previewSpecializations =
+    previewData?.jobPostSpecializations
+      ?.map((item) => item?.specialization?.specializationName)
+      .filter(Boolean) || [];
 
   return (
     <div className="space-y-6">
@@ -262,43 +609,185 @@ export function JobsManagementPage() {
       )}
 
       <Card className="shadow-sm border-border/80 overflow-hidden">
-        <CardHeader className="px-6 py-4 border-b border-border/60 space-y-0">
+        <CardHeader className="px-6 py-4 border-b border-border/60 space-y-3">
           <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
-            <div className="flex items-baseline gap-2">
+            <div className="flex items-baseline gap-2.5">
               <CardTitle className="text-base font-bold text-foreground">
                 Danh sách việc làm
               </CardTitle>
               <span className="text-[13px] font-medium text-muted-foreground tabular-nums">
                 ({pagination.total})
               </span>
+              {hasActiveFilters && (
+                <button
+                  type="button"
+                  onClick={handleResetFilters}
+                  className="text-[13px] font-medium text-primary hover:underline"
+                >
+                  Xóa bộ lọc
+                </button>
+              )}
             </div>
 
             <div className="flex flex-col sm:flex-row sm:items-center gap-2.5">
-              <div className="relative w-full sm:w-64">
+              <div className="relative w-full sm:w-80">
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                 <Input
-                  placeholder="Tìm theo tiêu đề tin, kỹ năng..."
+                  placeholder="Tìm tiêu đề, mô tả, kỹ năng, chuyên môn..."
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
-                  className="pl-9 h-9 text-xs"
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") {
+                      setDebouncedSearch(searchTerm);
+                      setPagination((p) => ({ ...p, page: 1 }));
+                    }
+                  }}
+                  className="pl-9 pr-8 h-9 rounded-none text-xs"
                 />
+                {searchTerm && (
+                  <button
+                    type="button"
+                    aria-label="Xóa từ khóa tìm kiếm"
+                    onClick={() => {
+                      setSearchTerm("");
+                      setDebouncedSearch("");
+                      setPagination((p) => ({ ...p, page: 1 }));
+                    }}
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                  >
+                    <X className="h-3.5 w-3.5" />
+                  </button>
+                )}
               </div>
 
               <select
-                aria-label="Lọc theo trạng thái việc làm"
-                value={statusFilter}
-                onChange={(e) => {
-                  setStatusFilter(e.target.value);
-                  setPagination((p) => ({ ...p, page: 1 }));
-                }}
-                className="h-9 rounded-md border border-input bg-card px-3 text-xs text-foreground shadow-sm focus:outline-none focus:ring-1 focus:ring-ring"
+                aria-label="Sắp xếp danh sách việc làm"
+                value={sortOption}
+                onChange={handleFilterChange(setSortOption)}
+                className="h-9 rounded-none border border-input bg-card px-3 text-xs text-foreground shadow-sm focus:outline-none focus:ring-1 focus:ring-ring"
               >
-                <option value="ALL">Trạng thái: Tất cả</option>
-                <option value="PUBLISHED">Trạng thái: Đang mở</option>
-                <option value="DRAFT">Trạng thái: Bản nháp</option>
-                <option value="CLOSED">Trạng thái: Đã đóng</option>
+                {SORT_OPTIONS.map((opt) => (
+                  <option key={opt.value} value={opt.value}>
+                    {opt.label}
+                  </option>
+                ))}
               </select>
             </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+            <select
+              aria-label="Lọc theo trạng thái việc làm"
+              value={statusFilter}
+              onChange={handleFilterChange(setStatusFilter)}
+              className={SELECT_CLASS}
+            >
+              <option value="ALL">Trạng thái: Tất cả</option>
+              <option value="PUBLISHED">Trạng thái: Đang mở</option>
+              <option value="DRAFT">Trạng thái: Bản nháp</option>
+              <option value="CLOSED">Trạng thái: Đã đóng</option>
+              <option value="EXPIRED">Trạng thái: Hết hạn</option>
+              <option value="AUTO_HIDDEN">Trạng thái: Tạm ẩn</option>
+              <option value="BANNED">Trạng thái: Bị cấm</option>
+            </select>
+
+            <select
+              aria-label="Lọc theo công ty"
+              value={companyFilter}
+              onChange={handleFilterChange(setCompanyFilter)}
+              className={SELECT_CLASS}
+            >
+              <option value="ALL">Công ty: Tất cả</option>
+              {companies.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.name}
+                </option>
+              ))}
+            </select>
+
+            <select
+              aria-label="Lọc theo lĩnh vực"
+              value={occupationFilter}
+              onChange={handleFilterChange(setOccupationFilter)}
+              className={SELECT_CLASS}
+            >
+              <option value="ALL">Lĩnh vực: Tất cả</option>
+              {occupations.map((occ) => (
+                <option key={occ.occupationId} value={occ.occupationId}>
+                  {occ.occupationName}
+                </option>
+              ))}
+            </select>
+
+            <select
+              aria-label="Lọc theo địa điểm"
+              value={provinceFilter}
+              onChange={handleFilterChange(setProvinceFilter)}
+              className={SELECT_CLASS}
+            >
+              <option value="ALL">Địa điểm: Tất cả</option>
+              {PROVINCE_OPTIONS.map((prov) => (
+                <option key={prov} value={prov}>
+                  {prov}
+                </option>
+              ))}
+            </select>
+
+            <select
+              aria-label="Lọc theo cấp bậc"
+              value={jobLevelFilter}
+              onChange={handleFilterChange(setJobLevelFilter)}
+              className={SELECT_CLASS}
+            >
+              <option value="ALL">Cấp bậc: Tất cả</option>
+              {Object.entries(JOB_LEVEL_LABELS).map(([key, label]) => (
+                <option key={key} value={key}>
+                  Cấp bậc: {label}
+                </option>
+              ))}
+            </select>
+
+            <select
+              aria-label="Lọc theo hình thức làm việc"
+              value={workModeFilter}
+              onChange={handleFilterChange(setWorkModeFilter)}
+              className={SELECT_CLASS}
+            >
+              <option value="ALL">Hình thức: Tất cả</option>
+              {Object.entries(WORK_MODE_LABELS).map(([key, label]) => (
+                <option key={key} value={key}>
+                  Hình thức: {label}
+                </option>
+              ))}
+            </select>
+
+            <select
+              aria-label="Lọc theo loại hình công việc"
+              value={employmentTypeFilter}
+              onChange={handleFilterChange(setEmploymentTypeFilter)}
+              className={SELECT_CLASS}
+            >
+              <option value="ALL">Loại hình: Tất cả</option>
+              {Object.entries(EMPLOYMENT_TYPE_LABELS).map(([key, label]) => (
+                <option key={key} value={key}>
+                  Loại hình: {label}
+                </option>
+              ))}
+            </select>
+
+            <select
+              aria-label="Lọc theo mức lương"
+              value={salaryFilter}
+              onChange={handleFilterChange(setSalaryFilter)}
+              className={SELECT_CLASS}
+            >
+              <option value="ALL">Mức lương: Tất cả</option>
+              <option value="NEGOTIABLE">Mức lương: Thỏa thuận</option>
+              <option value="RANGE">Mức lương: Có mức lương</option>
+              <option value="UNDER_15">Mức lương: Dưới 15 triệu</option>
+              <option value="15_30">Mức lương: 15 - 30 triệu</option>
+              <option value="OVER_30">Mức lương: Trên 30 triệu</option>
+            </select>
           </div>
         </CardHeader>
 
@@ -339,7 +828,8 @@ export function JobsManagementPage() {
               ) : (
                 jobs.map((j) => {
                   const jobId = j.id || j.jobId;
-                  const isPublished = j.status === "PUBLISHED" || j.status === "ACTIVE";
+                  const isPublished = j.status === "PUBLISHED";
+                  const statusMeta = getStatusMeta(j.status);
 
                   return (
                     <TableRow key={jobId} className="hover:bg-muted/20">
@@ -348,13 +838,13 @@ export function JobsManagementPage() {
                           {j.title}
                         </div>
                         <div className="text-[13px] text-muted-foreground truncate max-w-md">
-                          {j.companyName || j.company?.companyName || "Chưa gắn công ty"}
+                          {getCompanyName(j)}
                         </div>
                       </TableCell>
 
                       <TableCell className="px-4 py-3.5">
                         <div className="text-xs font-medium text-[#1E7B44] dark:text-emerald-400 tabular-nums">
-                          {renderSalary(j)}
+                          {formatSalary(j)}
                         </div>
                         <div className="text-[13px] text-muted-foreground">
                           {j.province || "Toàn quốc"}
@@ -362,26 +852,14 @@ export function JobsManagementPage() {
                       </TableCell>
 
                       <TableCell className="px-4 py-3.5 whitespace-nowrap">
-                        {isPublished ? (
-                          <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[#1E7B44] dark:text-emerald-400">
-                            <span className="h-2 w-2 rounded-full bg-[#1E7B44] dark:bg-emerald-400" />
-                            Đang mở
-                          </span>
-                        ) : j.status === "DRAFT" ? (
-                          <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[#9A5506] dark:text-amber-400">
-                            <span className="h-2 w-2 rounded-full bg-amber-500" />
-                            Bản nháp
-                          </span>
-                        ) : (
-                          <span className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
-                            <span className="h-2 w-2 rounded-full bg-muted-foreground/60" />
-                            {j.status === "CLOSED" ? "Đã đóng" : j.status}
-                          </span>
-                        )}
+                        <span className={`inline-flex items-center gap-1.5 text-xs font-medium ${statusMeta.textClass}`}>
+                          <span className={`h-2 w-2 rounded-full ${statusMeta.dotClass}`} />
+                          {statusMeta.label}
+                        </span>
                       </TableCell>
 
                       <TableCell className="px-4 py-3.5 text-xs text-muted-foreground tabular-nums whitespace-nowrap">
-                        {formatDate(j.createdAt || j.publishedAt)}
+                        {formatDateTimeSafe(j.publishedAt || j.createdAt)}
                       </TableCell>
 
                       <TableCell className="px-6 py-3.5 text-right whitespace-nowrap">
@@ -389,7 +867,7 @@ export function JobsManagementPage() {
                           <button
                             type="button"
                             onClick={() => handlePreviewJob(j)}
-                            className="text-xs font-semibold text-primary hover:underline"
+                            className="text-xs font-normal text-primary hover:underline"
                           >
                             Chi tiết
                           </button>
@@ -398,7 +876,7 @@ export function JobsManagementPage() {
                             <button
                               type="button"
                               onClick={() => handleToggleJobStatus(j, "CLOSED")}
-                              className="text-xs font-semibold text-[#9A5506] dark:text-amber-400 hover:underline"
+                              className="text-xs font-normal text-[#9A5506] dark:text-amber-400 hover:underline"
                             >
                               Đóng
                             </button>
@@ -406,7 +884,7 @@ export function JobsManagementPage() {
                             <button
                               type="button"
                               onClick={() => handleToggleJobStatus(j, "PUBLISHED")}
-                              className="text-xs font-semibold text-[#1E7B44] dark:text-emerald-400 hover:underline"
+                              className="text-xs font-normal text-[#1E7B44] dark:text-emerald-400 hover:underline"
                             >
                               Mở lại
                             </button>
@@ -415,7 +893,7 @@ export function JobsManagementPage() {
                           <button
                             type="button"
                             onClick={() => setSelectedJob(j)}
-                            className="text-xs font-semibold text-destructive hover:underline"
+                            className="text-xs font-normal text-destructive hover:underline"
                           >
                             Gỡ
                           </button>
@@ -464,7 +942,7 @@ export function JobsManagementPage() {
             <CardContent className="px-6 py-4 space-y-2 text-xs">
               <p className="text-foreground font-semibold">{selectedJob.title}</p>
               <p className="text-muted-foreground">
-                Doanh nghiệp: {selectedJob.companyName || "Chưa cập nhật"}
+                Doanh nghiệp: {getCompanyName(selectedJob)}
               </p>
               <p className="text-destructive pt-1">
                 Tin tuyển dụng sẽ bị gỡ hoàn toàn khỏi hệ thống.
@@ -503,17 +981,21 @@ export function JobsManagementPage() {
           onClick={() => setPreviewJob(null)}
         >
           <Card
-            className="w-full max-w-xl max-h-[88vh] flex flex-col shadow-lg border-border overflow-hidden"
+            className="w-full max-w-2xl max-h-[88vh] flex flex-col shadow-lg border-border overflow-hidden"
             onClick={(e) => e.stopPropagation()}
           >
             <CardHeader className="px-6 py-4 border-b border-border/60 flex flex-row items-start justify-between gap-4 space-y-0 shrink-0">
               <div className="min-w-0">
                 <CardTitle className="text-base font-bold text-foreground">
-                  {previewJob.title}
+                  {activePreview?.title}
                 </CardTitle>
-                <p className="text-[13px] text-muted-foreground mt-0.5 truncate">
-                  {previewJob.companyName || "Chưa cập nhật"}
-                </p>
+                <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-muted-foreground">
+                  <span className="truncate">{getCompanyName(activePreview)}</span>
+                  <span className={`inline-flex items-center gap-1.5 font-medium ${activePreviewStatusMeta.textClass}`}>
+                    <span className={`h-2 w-2 rounded-full ${activePreviewStatusMeta.dotClass}`} />
+                    {activePreviewStatusMeta.label}
+                  </span>
+                </div>
               </div>
               <button
                 type="button"
@@ -532,32 +1014,102 @@ export function JobsManagementPage() {
                 </div>
               ) : (
                 <>
-                  <dl className="grid grid-cols-2 gap-x-6 gap-y-4">
+                  <dl className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-4">
                     <div>
                       <dt className="text-[13px] text-muted-foreground">Mức lương</dt>
                       <dd className="mt-1 font-semibold text-[#1E7B44] dark:text-emerald-400 tabular-nums">
-                        {renderSalary(previewData || previewJob)}
+                        {formatSalary(activePreview)}
                       </dd>
                     </div>
                     <div>
                       <dt className="text-[13px] text-muted-foreground">Địa điểm</dt>
                       <dd className="mt-1 font-medium text-foreground">
-                        {previewData?.province || previewJob.province || "Toàn quốc"}
+                        {activePreview?.province || "Toàn quốc"}
                       </dd>
                     </div>
                     <div>
                       <dt className="text-[13px] text-muted-foreground">Kinh nghiệm</dt>
                       <dd className="mt-1 font-medium text-foreground">
-                        {previewData?.experience || previewJob.experience || "Không yêu cầu"}
+                        {formatExperience(activePreview)}
+                      </dd>
+                    </div>
+                    <div>
+                      <dt className="text-[13px] text-muted-foreground">Cấp bậc</dt>
+                      <dd className="mt-1 font-medium text-foreground">
+                        {JOB_LEVEL_LABELS[activePreview?.jobLevel] || activePreview?.jobLevel || "---"}
+                      </dd>
+                    </div>
+                    <div>
+                      <dt className="text-[13px] text-muted-foreground">Loại hình</dt>
+                      <dd className="mt-1 font-medium text-foreground">
+                        {EMPLOYMENT_TYPE_LABELS[activePreview?.employmentType] || activePreview?.employmentType || "---"}
+                      </dd>
+                    </div>
+                    <div>
+                      <dt className="text-[13px] text-muted-foreground">Hình thức làm việc</dt>
+                      <dd className="mt-1 font-medium text-foreground">
+                        {WORK_MODE_LABELS[activePreview?.workMode] || activePreview?.workMode || "---"}
+                      </dd>
+                    </div>
+                    <div>
+                      <dt className="text-[13px] text-muted-foreground">Học vấn</dt>
+                      <dd className="mt-1 font-medium text-foreground">
+                        {EDUCATION_LEVEL_LABELS[activePreview?.educationLevel] || activePreview?.educationLevel || "---"}
+                      </dd>
+                    </div>
+                    <div>
+                      <dt className="text-[13px] text-muted-foreground">Số lượng tuyển</dt>
+                      <dd className="mt-1 font-medium text-foreground tabular-nums">
+                        {activePreview?.vacancies ? `${activePreview.vacancies} người` : "---"}
                       </dd>
                     </div>
                     <div>
                       <dt className="text-[13px] text-muted-foreground">Hạn nộp</dt>
                       <dd className="mt-1 font-medium text-foreground tabular-nums">
-                        {formatDate(previewData?.deadline || previewJob.deadline)}
+                        {formatDateOnly(activePreview?.deadline)}
                       </dd>
                     </div>
+                    <div>
+                      <dt className="text-[13px] text-muted-foreground">Ngày đăng</dt>
+                      <dd className="mt-1 font-medium text-foreground tabular-nums">
+                        {formatDateTimeSafe(activePreview?.publishedAt || activePreview?.createdAt)}
+                      </dd>
+                    </div>
+                    {previewData?.address && (
+                      <div className="sm:col-span-2">
+                        <dt className="text-[13px] text-muted-foreground">Địa chỉ làm việc</dt>
+                        <dd className="mt-1 font-medium text-foreground">
+                          {previewData.address}
+                        </dd>
+                      </div>
+                    )}
+                    {previewData?.workingHours && (
+                      <div className="sm:col-span-2">
+                        <dt className="text-[13px] text-muted-foreground">Thời gian làm việc</dt>
+                        <dd className="mt-1 font-medium text-foreground">
+                          {previewData.workingHours}
+                        </dd>
+                      </div>
+                    )}
                   </dl>
+
+                  {previewSpecializations.length > 0 && (
+                    <div className="pt-4 border-t border-border/60">
+                      <h3 className="text-[13px] font-semibold text-muted-foreground mb-2">
+                        Chuyên môn
+                      </h3>
+                      <div className="flex flex-wrap gap-1.5">
+                        {previewSpecializations.map((specName, idx) => (
+                          <span
+                            key={idx}
+                            className="px-2.5 py-0.5 rounded-md bg-muted text-foreground text-[13px] font-medium"
+                          >
+                            {specName}
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+                  )}
 
                   {previewData?.skills?.length > 0 && (
                     <div className="pt-4 border-t border-border/60">
@@ -618,19 +1170,16 @@ export function JobsManagementPage() {
                 href={`${clientPortalUrl}/jobs/${previewJob.id || previewJob.jobId}`}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="text-xs font-semibold text-primary hover:underline"
+                className="text-xs font-normal text-primary hover:underline"
               >
                 Mở trên trang chính
               </a>
               <div className="flex items-center gap-2">
-                {previewJob.status === "PUBLISHED" ? (
+                {activePreviewStatus === "PUBLISHED" ? (
                   <Button
                     size="sm"
                     variant="outline"
-                    onClick={() => {
-                      handleToggleJobStatus(previewJob, "CLOSED");
-                      setPreviewJob((prev) => ({ ...prev, status: "CLOSED" }));
-                    }}
+                    onClick={() => handleToggleJobStatus(activePreview, "CLOSED")}
                     className="h-9 text-xs"
                   >
                     Đóng tin
@@ -638,10 +1187,7 @@ export function JobsManagementPage() {
                 ) : (
                   <Button
                     size="sm"
-                    onClick={() => {
-                      handleToggleJobStatus(previewJob, "PUBLISHED");
-                      setPreviewJob((prev) => ({ ...prev, status: "PUBLISHED" }));
-                    }}
+                    onClick={() => handleToggleJobStatus(activePreview, "PUBLISHED")}
                     className="h-9 text-xs bg-[#1E7B44] hover:bg-[#166534] text-white"
                   >
                     Mở lại tin
@@ -652,7 +1198,7 @@ export function JobsManagementPage() {
                   size="sm"
                   variant="destructive"
                   onClick={() => {
-                    const j = previewJob;
+                    const j = activePreview;
                     setPreviewJob(null);
                     setSelectedJob(j);
                   }}

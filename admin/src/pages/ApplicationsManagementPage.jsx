@@ -502,7 +502,7 @@ export function ApplicationsManagementPage() {
                               href={cvUrl}
                               target="_blank"
                               rel="noopener noreferrer"
-                              className="text-xs font-semibold text-[#1E7B44] dark:text-emerald-400 hover:underline"
+                              className="text-xs font-normal text-[#1E7B44] dark:text-emerald-400 hover:underline"
                             >
                               Xem CV
                             </a>
@@ -510,7 +510,7 @@ export function ApplicationsManagementPage() {
                           <button
                             type="button"
                             onClick={() => setSelectedApp(app)}
-                            className="text-xs font-semibold text-primary hover:underline"
+                            className="text-xs font-normal text-primary hover:underline"
                           >
                             Chi tiết
                           </button>
@@ -611,7 +611,7 @@ export function ApplicationsManagementPage() {
                     href={selectedApp.cvUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="text-xs font-semibold text-primary hover:underline shrink-0"
+                    className="text-xs font-normal text-primary hover:underline shrink-0"
                   >
                     Mở file CV
                   </a>

@@ -330,7 +330,7 @@ export function ReportsManagementPage() {
                             setActionStatus(isPending ? "RESOLVED" : "REJECTED");
                             setAdminNote(r.adminNote || "");
                           }}
-                          className="text-xs font-semibold text-primary hover:underline"
+                          className="text-xs font-normal text-primary hover:underline"
                         >
                           {isPending ? "Xử lý" : "Cập nhật"}
                         </button>
