@@ -1,27 +1,22 @@
-import React, { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { Link } from "react-router-dom";
 import {
   Users,
+  BadgeCheck,
   Building2,
   Briefcase,
   AlertTriangle,
-  ArrowUpRight,
   CheckCircle2,
-  Clock,
-  Eye,
   FileCheck,
   RefreshCw,
-  ExternalLink,
 } from "lucide-react";
 import {
   Card,
   CardContent,
-  CardDescription,
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 import {
   Table,
   TableBody,
@@ -31,97 +26,189 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import {
-  AreaChart,
-  Area,
-  XAxis,
-  YAxis,
-  CartesianGrid,
-  Tooltip,
-  ResponsiveContainer,
-} from "recharts";
+  RecruitmentTrendChart,
+  UserRoleDistributionChart,
+  AtsFunnelChart,
+  ModerationStatusChart,
+  TopIndustriesChart,
+  TopJobsPerformanceCard,
+} from "@/components/dashboard/DashboardCharts";
 import apiClient from "@/lib/apiClient";
-import { formatNumber, formatDate } from "@/lib/utils";
+import { formatNumber } from "@/lib/utils";
 
-// Tính toán dữ liệu biểu đồ 6 tháng gần nhất dựa trên tháng hiện tại và quy mô thực tế
-const buildMonthlyTimelineData = (totalJobs = 0, totalUsers = 0) => {
-  const result = [];
-  const now = new Date();
-  for (let i = 5; i >= 0; i--) {
-    const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
-    const monthName = `Th${d.getMonth() + 1}`;
-    const ratio = (6 - i) / 6;
-    result.push({
-      month: monthName,
-      applications: Math.max(0, Math.round(totalUsers * 1.2 * ratio)),
-      jobs: Math.max(0, Math.round(totalJobs * ratio)),
-    });
-  }
-  return result;
+const getPaginationTotal = (settledResult, field = "total") => {
+  if (settledResult.status !== "fulfilled") return 0;
+  const data = settledResult.value.data?.data;
+  if (!data) return 0;
+  return data.pagination?.[field] ?? data.pagination?.total ?? data.total ?? 0;
 };
 
 export function DashboardPage() {
   const [loading, setLoading] = useState(true);
+  const [analyticsLoading, setAnalyticsLoading] = useState(true);
+  const [timeRange, setTimeRange] = useState("30d");
   const [stats, setStats] = useState({
     totalUsers: 0,
+    activeCompanies: 0,
     pendingCompanies: 0,
     totalJobs: 0,
     totalReports: 0,
   });
+  const [userBreakdown, setUserBreakdown] = useState({
+    jobSeekers: 0,
+    recruiters: 0,
+    admins: 0,
+    blocked: 0,
+  });
+  const [moderation, setModeration] = useState({
+    companies: { approved: 0, pending: 0, rejected: 0 },
+    jobs: { published: 0, draft: 0, closed: 0 },
+    reports: { resolved: 0, pending: 0, rejected: 0 },
+  });
+  const [analytics, setAnalytics] = useState({
+    kpis: {
+      views: 0,
+      viewsGrowth: "",
+      applications: 0,
+      applicationsGrowth: "",
+      conversionRate: "0.0%",
+      conversionGrowth: "",
+    },
+    chart: [],
+    funnel: [],
+    jobPerformances: [],
+  });
   const [pendingCompanies, setPendingCompanies] = useState([]);
-  const [chartData, setChartData] = useState([]);
   const [actionSuccess, setActionSuccess] = useState(null);
 
-  const fetchDashboardData = async () => {
+  const fetchOverviewData = useCallback(async () => {
     setLoading(true);
     try {
-      const [usersRes, companiesRes, jobsRes, reportsRes] = await Promise.allSettled([
-        apiClient.get("/admin/users", { params: { limit: 1 } }),
+      const [
+        jobSeekersRes,
+        recruitersRes,
+        adminsRes,
+        blockedUsersRes,
+        approvedCompaniesRes,
+        pendingCompaniesRes,
+        rejectedCompaniesRes,
+        publishedJobsRes,
+        draftJobsRes,
+        closedJobsRes,
+        pendingReportsRes,
+        resolvedReportsRes,
+        rejectedReportsRes,
+      ] = await Promise.allSettled([
+        apiClient.get("/admin/users", { params: { role: "JOB_SEEKER", limit: 1 } }),
+        apiClient.get("/admin/users", { params: { role: "RECRUITER", limit: 1 } }),
+        apiClient.get("/admin/users", { params: { role: "ADMIN", limit: 1 } }),
+        apiClient.get("/admin/users", { params: { status: "BLOCKED", limit: 1 } }),
+        apiClient.get("/companies", { params: { verificationStatus: "APPROVED", limit: 1 } }),
         apiClient.get("/companies", { params: { verificationStatus: "PENDING", limit: 5 } }),
-        apiClient.get("/jobs", { params: { limit: 1 } }),
-        apiClient.get("/job-reports", { params: { limit: 1 } }),
+        apiClient.get("/companies", { params: { verificationStatus: "REJECTED", limit: 1 } }),
+        apiClient.get("/jobs", { params: { status: "PUBLISHED", limit: 1 } }),
+        apiClient.get("/jobs", { params: { status: "DRAFT", limit: 1 } }),
+        apiClient.get("/jobs", { params: { status: "CLOSED", limit: 1 } }),
+        apiClient.get("/job-reports", { params: { status: "PENDING", limit: 1 } }),
+        apiClient.get("/job-reports", { params: { status: "RESOLVED", limit: 1 } }),
+        apiClient.get("/job-reports", { params: { status: "REJECTED", limit: 1 } }),
       ]);
 
-      const totalUsers =
-        usersRes.status === "fulfilled"
-          ? usersRes.value.data?.data?.pagination?.totalItems || 0
-          : 0;
+      const jobSeekers = getPaginationTotal(jobSeekersRes, "totalItems");
+      const recruiters = getPaginationTotal(recruitersRes, "totalItems");
+      const admins = getPaginationTotal(adminsRes, "totalItems");
+      const blocked = getPaginationTotal(blockedUsersRes, "totalItems");
+      const totalUsers = jobSeekers + recruiters + admins;
 
-      const compData =
-        companiesRes.status === "fulfilled" ? companiesRes.value.data?.data : null;
-      const pendingCompaniesCount = compData?.pagination?.total || 0;
-      const pendingList = compData?.companies || compData?.data || [];
+      const approvedCompanies = getPaginationTotal(approvedCompaniesRes);
+      const pendingCompData =
+        pendingCompaniesRes.status === "fulfilled"
+          ? pendingCompaniesRes.value.data?.data
+          : null;
+      const pendingCompaniesCount = pendingCompData?.pagination?.total || 0;
+      const pendingList = pendingCompData?.companies || pendingCompData?.data || [];
+      const rejectedCompanies = getPaginationTotal(rejectedCompaniesRes);
 
-      const totalJobs =
-        jobsRes.status === "fulfilled"
-          ? jobsRes.value.data?.data?.pagination?.total || 0
-          : 0;
+      const publishedJobs = getPaginationTotal(publishedJobsRes);
+      const draftJobs = getPaginationTotal(draftJobsRes);
+      const closedJobs = getPaginationTotal(closedJobsRes);
 
-      const totalReports =
-        reportsRes.status === "fulfilled"
-          ? reportsRes.value.data?.data?.pagination?.total || reportsRes.value.data?.data?.total || 0
-          : 0;
+      const pendingReports = getPaginationTotal(pendingReportsRes);
+      const resolvedReports = getPaginationTotal(resolvedReportsRes);
+      const rejectedReports = getPaginationTotal(rejectedReportsRes);
+      const totalReports = pendingReports + resolvedReports + rejectedReports;
 
       setStats({
         totalUsers,
+        activeCompanies: approvedCompanies,
         pendingCompanies: pendingCompaniesCount,
-        totalJobs,
+        totalJobs: publishedJobs,
         totalReports,
       });
 
+      setUserBreakdown({ jobSeekers, recruiters, admins, blocked });
+
+      setModeration({
+        companies: {
+          approved: approvedCompanies,
+          pending: pendingCompaniesCount,
+          rejected: rejectedCompanies,
+        },
+        jobs: {
+          published: publishedJobs,
+          draft: draftJobs,
+          closed: closedJobs,
+        },
+        reports: {
+          resolved: resolvedReports,
+          pending: pendingReports,
+          rejected: rejectedReports,
+        },
+      });
+
       setPendingCompanies(pendingList);
-      setChartData(buildMonthlyTimelineData(totalJobs, totalUsers));
     } catch (err) {
       console.warn("Lỗi nạp dữ liệu Dashboard từ backend:", err);
     } finally {
       setLoading(false);
     }
-  };
-
-  useEffect(() => {
-    fetchDashboardData();
   }, []);
 
-  // Quick Approve on Dashboard
+  const fetchAnalyticsData = useCallback(async (range) => {
+    setAnalyticsLoading(true);
+    try {
+      const res = await apiClient.get("/applications/recruiter/analytics", {
+        params: { timeRange: range },
+      });
+      const data = res.data?.data;
+      if (data) {
+        setAnalytics({
+          kpis: data.kpis || {},
+          chart: Array.isArray(data.chart) ? data.chart : [],
+          funnel: Array.isArray(data.funnel) ? data.funnel : [],
+          jobPerformances: Array.isArray(data.jobPerformances) ? data.jobPerformances : [],
+        });
+      }
+    } catch (err) {
+      console.warn("Lỗi nạp dữ liệu phân tích tuyển dụng:", err);
+    } finally {
+      setAnalyticsLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    fetchOverviewData();
+  }, [fetchOverviewData]);
+
+  useEffect(() => {
+    fetchAnalyticsData(timeRange);
+  }, [fetchAnalyticsData, timeRange]);
+
+  const handleRefreshAll = () => {
+    fetchOverviewData();
+    fetchAnalyticsData(timeRange);
+  };
+
   const handleQuickApprove = async (companyId, companyName) => {
     try {
       await apiClient.patch(`/companies/${companyId}/verification`, {
@@ -135,7 +222,16 @@ export function DashboardPage() {
       );
       setStats((prev) => ({
         ...prev,
+        activeCompanies: prev.activeCompanies + 1,
         pendingCompanies: Math.max(0, prev.pendingCompanies - 1),
+      }));
+      setModeration((prev) => ({
+        ...prev,
+        companies: {
+          ...prev.companies,
+          approved: prev.companies.approved + 1,
+          pending: Math.max(0, prev.companies.pending - 1),
+        },
       }));
 
       setTimeout(() => setActionSuccess(null), 3000);
@@ -146,22 +242,21 @@ export function DashboardPage() {
 
   return (
     <div className="space-y-6">
-      {/* Page Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <h1 className="text-2xl font-bold tracking-tight uppercase">Tổng quan quản trị</h1>
         <div className="flex items-center gap-2">
           <Button
             variant="outline"
             size="sm"
-            onClick={fetchDashboardData}
-            disabled={loading}
-            className="h-9 gap-1.5 text-xs shadow-xs"
+            onClick={handleRefreshAll}
+            disabled={loading || analyticsLoading}
+            className="h-9 gap-1.5 text-xs shadow-sm"
           >
-            <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
+            <RefreshCw className={`h-3.5 w-3.5 ${loading || analyticsLoading ? "animate-spin" : ""}`} />
             <span>Cập nhật số liệu</span>
           </Button>
-          <Button asChild size="sm" className="h-9 gap-1.5 text-xs font-semibold shadow-xs">
-            <Link to="/companies">
+          <Button asChild size="sm" className="h-9 gap-1.5 text-xs font-semibold shadow-sm">
+            <Link to="/companies?status=PENDING">
               <FileCheck className="h-4 w-4" />
               <span>Xác thực công ty ({stats.pendingCompanies})</span>
             </Link>
@@ -169,7 +264,6 @@ export function DashboardPage() {
         </div>
       </div>
 
-      {/* Success Notification */}
       {actionSuccess && (
         <div className="flex items-center gap-2 p-3 rounded-lg bg-[#F0F9F3] border border-[#B7E1C4] text-[#166534] dark:bg-emerald-950/40 dark:border-emerald-800 dark:text-emerald-300 text-xs font-medium">
           <CheckCircle2 className="h-4 w-4 text-[#1E7B44] dark:text-emerald-400 shrink-0" />
@@ -177,179 +271,154 @@ export function DashboardPage() {
         </div>
       )}
 
-      {/* 4 KPI Summary Cards */}
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-        {/* Total Users */}
-        <Card className="shadow-xs border-border/80">
-          <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
+        <Link
+          to="/users"
+          className="group relative overflow-hidden rounded-xl bg-[#1B365D] p-4 text-white shadow-sm flex flex-col gap-3"
+        >
+          <Users
+            className="pointer-events-none absolute -right-3 -bottom-3 h-20 w-20 -rotate-12 text-white/[0.09]"
+            aria-hidden="true"
+          />
+
+          <div className="relative z-10 flex items-center gap-2.5">
+            <span className="text-sm font-semibold text-white/90 leading-snug">
               Tổng người dùng
-            </CardTitle>
-            <div className="p-2 rounded-lg bg-primary/10 text-primary">
-              <Users className="h-4 w-4" />
-            </div>
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-semibold tracking-tight tabular-nums">
-              {loading ? "..." : formatNumber(stats.totalUsers)}
-            </div>
-            <p className="text-xs text-muted-foreground mt-1 flex items-center gap-1 font-medium">
-              <span className="text-[#1E7B44] dark:text-emerald-400 inline-flex items-center gap-0.5">
-                <ArrowUpRight className="h-3.5 w-3.5" />
-                Đang hoạt động
-              </span>
-              <span>trên hệ thống</span>
-            </p>
-          </CardContent>
-        </Card>
+            </span>
+          </div>
 
-        {/* Pending Verification */}
-        <Card className="shadow-xs border-border/80">
-          <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">
+          <div className="relative z-10 text-3xl font-bold tracking-tight leading-none tabular-nums text-white">
+            {loading ? (
+              <span className="inline-block h-8 w-20 rounded-md bg-white/20" />
+            ) : (
+              formatNumber(stats.totalUsers)
+            )}
+          </div>
+        </Link>
+
+        <Link
+          to="/companies?status=APPROVED"
+          className="group relative overflow-hidden rounded-xl bg-card border border-border/80 p-4 pl-5 shadow-sm flex flex-col gap-3"
+        >
+          <span className="absolute left-0 top-3.5 bottom-3.5 w-1 rounded-r-full bg-[#005A9C]" />
+          <BadgeCheck
+            className="pointer-events-none absolute -right-3 -bottom-3 h-20 w-20 -rotate-12 text-[#005A9C]/[0.08] dark:text-blue-400/[0.1]"
+            aria-hidden="true"
+          />
+
+          <div className="relative z-10 flex items-center gap-2.5">
+            <span className="text-sm font-semibold text-foreground/80 leading-snug">
+              Tổng công ty đang hoạt động
+            </span>
+          </div>
+
+          <div className="relative z-10 text-3xl font-bold tracking-tight leading-none tabular-nums text-[#005A9C] dark:text-blue-400">
+            {loading ? (
+              <span className="inline-block h-8 w-16 rounded-md bg-muted" />
+            ) : (
+              formatNumber(stats.activeCompanies)
+            )}
+          </div>
+        </Link>
+
+        <Link
+          to="/companies?status=PENDING"
+          className="group relative overflow-hidden rounded-xl bg-card border border-border/80 p-4 pl-5 shadow-sm flex flex-col gap-3"
+        >
+          <span className="absolute left-0 top-3.5 bottom-3.5 w-1 rounded-r-full bg-amber-500" />
+          <Building2
+            className="pointer-events-none absolute -right-3 -bottom-3 h-20 w-20 -rotate-12 text-amber-500/[0.08] dark:text-amber-400/[0.1]"
+            aria-hidden="true"
+          />
+
+          <div className="relative z-10 flex items-center gap-2.5">
+            <span className="text-sm font-semibold text-foreground/80 leading-snug">
               Công ty chờ xác thực
-            </CardTitle>
-            <div className="p-2 rounded-lg bg-[#FEF5E7] dark:bg-amber-500/10 text-[#9A5506] dark:text-amber-400">
-              <Building2 className="h-4 w-4" />
-            </div>
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-semibold tracking-tight tabular-nums text-[#9A5506] dark:text-amber-400">
-              {loading ? "..." : formatNumber(stats.pendingCompanies)}
-            </div>
-            <p className="text-xs text-muted-foreground mt-1 flex items-center gap-1 font-medium">
-              <Clock className="h-3.5 w-3.5 text-[#9A5506] dark:text-amber-400" />
-              <span>Hồ sơ GPKD đang chờ xác thực</span>
-            </p>
-          </CardContent>
-        </Card>
+            </span>
+          </div>
 
-        {/* Total Jobs */}
-        <Card className="shadow-xs border-border/80">
-          <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">
+          <div className="relative z-10 text-3xl font-bold tracking-tight leading-none tabular-nums text-[#9A5506] dark:text-amber-400">
+            {loading ? (
+              <span className="inline-block h-8 w-16 rounded-md bg-muted" />
+            ) : (
+              formatNumber(stats.pendingCompanies)
+            )}
+          </div>
+        </Link>
+
+        <Link
+          to="/jobs"
+          className="group relative overflow-hidden rounded-xl bg-card border border-border/80 p-4 pl-5 shadow-sm flex flex-col gap-3"
+        >
+          <span className="absolute left-0 top-3.5 bottom-3.5 w-1 rounded-r-full bg-[#1E7B44]" />
+          <Briefcase
+            className="pointer-events-none absolute -right-3 -bottom-3 h-20 w-20 -rotate-12 text-emerald-600/[0.08] dark:text-emerald-400/[0.1]"
+            aria-hidden="true"
+          />
+
+          <div className="relative z-10 flex items-center gap-2.5">
+            <span className="text-sm font-semibold text-foreground/80 leading-snug">
               Tin tuyển dụng
-            </CardTitle>
-            <div className="p-2 rounded-lg bg-[#F0F9F3] dark:bg-emerald-500/10 text-[#1E7B44] dark:text-emerald-400">
-              <Briefcase className="h-4 w-4" />
-            </div>
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-semibold tracking-tight tabular-nums">
-              {loading ? "..." : formatNumber(stats.totalJobs)}
-            </div>
-            <p className="text-xs text-muted-foreground mt-1 flex items-center gap-1 font-medium">
-              <span className="text-[#1E7B44] dark:text-emerald-400 inline-flex items-center gap-0.5">
-                <ArrowUpRight className="h-3.5 w-3.5" />
-                Đang hiển thị
-              </span>
-              <span>trên toàn hệ thống</span>
-            </p>
-          </CardContent>
-        </Card>
+            </span>
+          </div>
 
-        {/* Violations / Reports */}
-        <Card className="shadow-xs border-border/80">
-          <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">
+          <div className="relative z-10 text-3xl font-bold tracking-tight leading-none tabular-nums text-foreground">
+            {loading ? (
+              <span className="inline-block h-8 w-16 rounded-md bg-muted" />
+            ) : (
+              formatNumber(stats.totalJobs)
+            )}
+          </div>
+        </Link>
+
+        <Link
+          to="/reports"
+          className="group relative overflow-hidden rounded-xl bg-card border border-border/80 p-4 pl-5 shadow-sm flex flex-col gap-3"
+        >
+          <span className="absolute left-0 top-3.5 bottom-3.5 w-1 rounded-r-full bg-destructive" />
+          <AlertTriangle
+            className="pointer-events-none absolute -right-3 -bottom-3 h-20 w-20 -rotate-12 text-destructive/[0.08] dark:text-destructive/[0.12]"
+            aria-hidden="true"
+          />
+
+          <div className="relative z-10 flex items-center gap-2.5">
+            <span className="text-sm font-semibold text-foreground/80 leading-snug">
               Báo cáo vi phạm
-            </CardTitle>
-            <div className="p-2 rounded-lg bg-destructive/10 text-destructive">
-              <AlertTriangle className="h-4 w-4" />
-            </div>
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-semibold tracking-tight tabular-nums text-destructive">
-              {loading ? "..." : formatNumber(stats.totalReports)}
-            </div>
-            <p className="text-xs text-muted-foreground mt-1 flex items-center gap-1 font-medium">
-              <span>Tin tuyển dụng bị người dùng báo cáo</span>
-            </p>
-          </CardContent>
-        </Card>
+            </span>
+          </div>
+
+          <div className="relative z-10 text-3xl font-bold tracking-tight leading-none tabular-nums text-destructive">
+            {loading ? (
+              <span className="inline-block h-8 w-16 rounded-md bg-muted" />
+            ) : (
+              formatNumber(stats.totalReports)
+            )}
+          </div>
+        </Link>
       </div>
 
-      {/* Main Grid: Chart + Pending Approvals */}
-      <div className="grid gap-6 lg:grid-cols-7">
-        {/* Growth Chart */}
-        <Card className="shadow-xs border-border/80 lg:col-span-4">
-          <CardHeader className="pb-2">
-            <div className="flex items-center justify-between">
-              <div>
-                <CardTitle className="text-sm font-semibold">Tăng trưởng ứng tuyển & Tin tuyển dụng</CardTitle>
-                <CardDescription className="text-xs mt-0.5">
-                  Thống kê số lượt nộp CV và số việc làm mới trong 6 tháng gần nhất
-                </CardDescription>
-              </div>
-              <Badge variant="outline" className="text-xs">
-                6 Tháng
-              </Badge>
-            </div>
-          </CardHeader>
-          <CardContent className="pt-4">
-            <div className="h-[270px] w-full">
-              <ResponsiveContainer width="100%" height="100%">
-                <AreaChart data={chartData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
-                  <defs>
-                    <linearGradient id="colorApps" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="5%" stopColor="hsl(var(--primary))" stopOpacity={0.3} />
-                      <stop offset="95%" stopColor="hsl(var(--primary))" stopOpacity={0} />
-                    </linearGradient>
-                    <linearGradient id="colorJobs" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="5%" stopColor="#1E7B44" stopOpacity={0.3} />
-                      <stop offset="95%" stopColor="#1E7B44" stopOpacity={0} />
-                    </linearGradient>
-                  </defs>
-                  <CartesianGrid strokeDasharray="3 3" className="stroke-border/50" />
-                  <XAxis dataKey="month" tickLine={false} axisLine={false} tick={{ fontSize: 14 }} />
-                  <YAxis tickLine={false} axisLine={false} tick={{ fontSize: 14 }} />
-                  <Tooltip
-                    contentStyle={{
-                      backgroundColor: "hsl(var(--card))",
-                      borderColor: "hsl(var(--border))",
-                      borderRadius: "8px",
-                      fontSize: "14px",
-                      boxShadow: "0 4px 12px rgba(0,0,0,0.1)",
-                    }}
-                  />
-                  <Area
-                    type="monotone"
-                    dataKey="applications"
-                    name="Lượt ứng tuyển"
-                    stroke="hsl(var(--primary))"
-                    strokeWidth={2}
-                    fillOpacity={1}
-                    fill="url(#colorApps)"
-                  />
-                  <Area
-                    type="monotone"
-                    dataKey="jobs"
-                    name="Việc làm mới"
-                    stroke="#1E7B44"
-                    strokeWidth={2}
-                    fillOpacity={1}
-                    fill="url(#colorJobs)"
-                  />
-                </AreaChart>
-              </ResponsiveContainer>
-            </div>
-          </CardContent>
-        </Card>
+      <div className="grid gap-6 lg:grid-cols-12">
+        <RecruitmentTrendChart
+          data={analytics.chart}
+          kpis={analytics.kpis}
+          timeRange={timeRange}
+          onTimeRangeChange={setTimeRange}
+          loading={analyticsLoading}
+        />
 
-        {/* Pending Companies Table */}
-        <Card className="shadow-xs border-border/80 lg:col-span-3">
-          <CardHeader className="pb-3 border-b border-border/60 flex flex-row items-center justify-between">
-            <div>
-              <CardTitle className="text-sm font-semibold">Công ty vừa nộp hồ sơ</CardTitle>
-              <CardDescription className="text-xs mt-0.5">
-                Các công ty đang chờ xác thực giấy phép GPKD
-              </CardDescription>
-            </div>
-            <Link to="/companies" className="text-xs text-primary hover:underline font-medium">
+        <Card className="shadow-sm border-border/80 lg:col-span-5 flex flex-col">
+          <CardHeader className="px-6 py-4 border-b border-border/60 flex flex-row items-center justify-between gap-3 space-y-0">
+            <CardTitle className="text-base font-bold text-foreground">
+              Công ty vừa nộp hồ sơ
+            </CardTitle>
+            <Link
+              to="/companies?status=PENDING"
+              className="text-[13px] text-primary hover:underline font-semibold shrink-0"
+            >
               Xem tất cả ({stats.pendingCompanies})
             </Link>
           </CardHeader>
-          <CardContent className="p-0">
+          <CardContent className="p-0 flex-1">
             <Table>
               <TableHeader>
                 <TableRow className="bg-muted/30 hover:bg-muted/30">
@@ -361,7 +430,6 @@ export function DashboardPage() {
                 {loading ? (
                   <TableRow>
                     <TableCell colSpan={2} className="h-32 text-center text-xs text-muted-foreground">
-                      <RefreshCw className="h-4 w-4 animate-spin mx-auto mb-1 text-primary" />
                       Đang tải danh sách chờ xác thực...
                     </TableCell>
                   </TableRow>
@@ -382,7 +450,7 @@ export function DashboardPage() {
                           <div className="font-semibold text-xs text-foreground max-w-[200px] truncate">
                             {compName}
                           </div>
-                          <div className="text-xs text-muted-foreground flex items-center gap-2 mt-0.5">
+                          <div className="text-[13px] text-muted-foreground flex items-center gap-2 mt-0.5">
                             <span className="tabular-nums">MST: {c.taxCode || "---"}</span>
                             <span>•</span>
                             <span>{c.province || c.location || "Việt Nam"}</span>
@@ -393,7 +461,7 @@ export function DashboardPage() {
                             size="sm"
                             variant="outline"
                             onClick={() => handleQuickApprove(compId, compName)}
-                            className="h-7 text-xs border-[#B7E1C4] bg-white text-[#1E7B44] hover:bg-[#F0F9F3] dark:bg-transparent dark:border-emerald-700 dark:text-emerald-400 dark:hover:bg-emerald-950/50 font-semibold gap-1"
+                            className="h-8 text-xs border-[#B7E1C4] bg-white text-[#1E7B44] hover:bg-[#F0F9F3] dark:bg-transparent dark:border-emerald-700 dark:text-emerald-400 dark:hover:bg-emerald-950/50 font-semibold gap-1"
                           >
                             <CheckCircle2 className="h-3.5 w-3.5" />
                             <span>Xác thực</span>
@@ -407,6 +475,17 @@ export function DashboardPage() {
             </Table>
           </CardContent>
         </Card>
+      </div>
+
+      <div className="grid gap-6 lg:grid-cols-3">
+        <UserRoleDistributionChart userBreakdown={userBreakdown} />
+        <AtsFunnelChart funnel={analytics.funnel} />
+        <ModerationStatusChart moderation={moderation} />
+      </div>
+
+      <div className="grid gap-6 lg:grid-cols-12">
+        <TopIndustriesChart jobPerformances={analytics.jobPerformances} />
+        <TopJobsPerformanceCard jobPerformances={analytics.jobPerformances} />
       </div>
     </div>
   );

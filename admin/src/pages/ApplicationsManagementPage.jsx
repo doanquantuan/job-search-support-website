@@ -247,73 +247,124 @@ export function ApplicationsManagementPage() {
         </div>
       </div>
 
-      {/* KPI Cards */}
-      <div className="grid gap-4 grid-cols-2 lg:grid-cols-4">
-        <Card className="border-border/80">
-          <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <button
+          type="button"
+          onClick={() => setStatusFilter("ALL")}
+          className={`group relative overflow-hidden rounded-xl bg-[#1B365D] p-4 text-left text-white shadow-sm flex flex-col gap-3 ${
+            statusFilter === "ALL" ? "ring-2 ring-primary ring-offset-2 ring-offset-background" : ""
+          }`}
+        >
+          <ClipboardList
+            className="pointer-events-none absolute -right-3 -bottom-3 h-20 w-20 -rotate-12 text-white/[0.09]"
+            aria-hidden="true"
+          />
+
+          <div className="relative z-10 flex items-center gap-2.5">
+            <div className="h-9 w-9 rounded-lg bg-white/15 ring-1 ring-white/25 flex items-center justify-center shrink-0">
+              <ClipboardList className="h-4 w-4 text-white" />
+            </div>
+            <span className="text-sm font-semibold text-white/90 leading-snug">
               Tổng lượt ứng tuyển
-            </CardTitle>
-            <div className="p-2 rounded-lg bg-primary/10 text-primary">
-              <ClipboardList className="h-4 w-4" />
-            </div>
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-semibold tracking-tight tabular-nums">{totalCount}</div>
-            <p className="text-xs text-muted-foreground mt-1">Toàn bộ hồ sơ trên sàn</p>
-          </CardContent>
-        </Card>
+            </span>
+          </div>
 
-        <Card className="border-border/80">
-          <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">
-              Mới nộp
-            </CardTitle>
-            <div className="p-2 rounded-lg bg-[#EFF6F8] dark:bg-blue-500/10 text-[#005A9C] dark:text-blue-400">
-              <Clock className="h-4 w-4" />
-            </div>
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-semibold tracking-tight tabular-nums text-[#005A9C] dark:text-blue-400">
-              {appliedCount}
-            </div>
-            <p className="text-xs text-muted-foreground mt-1">Đang chờ nhà tuyển dụng xem</p>
-          </CardContent>
-        </Card>
+          <div className="relative z-10 text-3xl font-bold tracking-tight leading-none tabular-nums text-white">
+            {totalCount}
+          </div>
+        </button>
 
-        <Card className="border-border/80">
-          <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">
-              Đang phỏng vấn / Xem xét
-            </CardTitle>
-            <div className="p-2 rounded-lg bg-[#FEF5E7] dark:bg-amber-500/10 text-[#9A5506] dark:text-amber-400">
-              <UserCheck className="h-4 w-4" />
-            </div>
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-semibold tracking-tight tabular-nums text-[#9A5506] dark:text-amber-400">
-              {reviewingCount}
-            </div>
-            <p className="text-xs text-muted-foreground mt-1">Vòng đánh giá chuyên môn</p>
-          </CardContent>
-        </Card>
+        <button
+          type="button"
+          onClick={() => setStatusFilter("APPLIED")}
+          className={`group relative overflow-hidden rounded-xl bg-card border border-border/80 p-4 pl-5 text-left shadow-sm flex flex-col gap-3 ${
+            statusFilter === "APPLIED" ? "ring-2 ring-[#005A9C] border-[#005A9C]" : ""
+          }`}
+        >
+          <span className="absolute left-0 top-3.5 bottom-3.5 w-1 rounded-r-full bg-[#005A9C]" />
+          <Clock
+            className="pointer-events-none absolute -right-3 -bottom-3 h-20 w-20 -rotate-12 text-[#005A9C]/[0.07] dark:text-blue-400/[0.1]"
+            aria-hidden="true"
+          />
 
-        <Card className="border-border/80">
-          <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">
-              Trúng tuyển
-            </CardTitle>
-            <div className="p-2 rounded-lg bg-[#F0F9F3] dark:bg-emerald-500/10 text-[#1E7B44] dark:text-emerald-400">
-              <CheckCircle2 className="h-4 w-4" />
+          <div className="relative z-10 flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2.5">
+              <div className="h-9 w-9 rounded-lg bg-[#EFF6F8] dark:bg-blue-500/15 text-[#005A9C] dark:text-blue-400 flex items-center justify-center shrink-0">
+                <Clock className="h-4 w-4" />
+              </div>
+              <span className="text-sm font-semibold text-foreground/80 leading-snug">Mới nộp</span>
             </div>
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-semibold tracking-tight tabular-nums text-[#1E7B44] dark:text-emerald-400">
-              {hiredCount}
+            <span className="text-[12px] font-semibold tabular-nums text-[#005A9C] dark:text-blue-400">
+              {totalCount > 0 ? `${Math.round((appliedCount / totalCount) * 100)}%` : "0%"}
+            </span>
+          </div>
+
+          <div className="relative z-10 text-3xl font-bold tracking-tight leading-none tabular-nums text-[#005A9C] dark:text-blue-400">
+            {appliedCount}
+          </div>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setStatusFilter("REVIEWING")}
+          className={`group relative overflow-hidden rounded-xl bg-card border border-border/80 p-4 pl-5 text-left shadow-sm flex flex-col gap-3 ${
+            statusFilter === "REVIEWING" ? "ring-2 ring-amber-500 border-amber-500" : ""
+          }`}
+        >
+          <span className="absolute left-0 top-3.5 bottom-3.5 w-1 rounded-r-full bg-amber-500" />
+          <UserCheck
+            className="pointer-events-none absolute -right-3 -bottom-3 h-20 w-20 -rotate-12 text-amber-500/[0.08] dark:text-amber-400/[0.1]"
+            aria-hidden="true"
+          />
+
+          <div className="relative z-10 flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2.5">
+              <div className="h-9 w-9 rounded-lg bg-[#FEF5E7] dark:bg-amber-500/15 text-[#9A5506] dark:text-amber-400 flex items-center justify-center shrink-0">
+                <UserCheck className="h-4 w-4" />
+              </div>
+              <span className="text-sm font-semibold text-foreground/80 leading-snug">
+                Phỏng vấn / Xem xét
+              </span>
             </div>
-            <p className="text-xs text-muted-foreground mt-1">Tuyển dụng thành công</p>
-          </CardContent>
-        </Card>
+            <span className="text-[12px] font-semibold tabular-nums text-[#9A5506] dark:text-amber-400">
+              {totalCount > 0 ? `${Math.round((reviewingCount / totalCount) * 100)}%` : "0%"}
+            </span>
+          </div>
+
+          <div className="relative z-10 text-3xl font-bold tracking-tight leading-none tabular-nums text-[#9A5506] dark:text-amber-400">
+            {reviewingCount}
+          </div>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setStatusFilter("HIRED")}
+          className={`group relative overflow-hidden rounded-xl bg-card border border-border/80 p-4 pl-5 text-left shadow-sm flex flex-col gap-3 ${
+            statusFilter === "HIRED" ? "ring-2 ring-[#1E7B44] border-[#1E7B44]" : ""
+          }`}
+        >
+          <span className="absolute left-0 top-3.5 bottom-3.5 w-1 rounded-r-full bg-[#1E7B44]" />
+          <CheckCircle2
+            className="pointer-events-none absolute -right-3 -bottom-3 h-20 w-20 -rotate-12 text-emerald-600/[0.08] dark:text-emerald-400/[0.1]"
+            aria-hidden="true"
+          />
+
+          <div className="relative z-10 flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2.5">
+              <div className="h-9 w-9 rounded-lg bg-[#F0F9F3] dark:bg-emerald-500/15 text-[#1E7B44] dark:text-emerald-400 flex items-center justify-center shrink-0">
+                <CheckCircle2 className="h-4 w-4" />
+              </div>
+              <span className="text-sm font-semibold text-foreground/80 leading-snug">Trúng tuyển</span>
+            </div>
+            <span className="text-[12px] font-semibold tabular-nums text-[#1E7B44] dark:text-emerald-400">
+              {totalCount > 0 ? `${Math.round((hiredCount / totalCount) * 100)}%` : "0%"}
+            </span>
+          </div>
+
+          <div className="relative z-10 text-3xl font-bold tracking-tight leading-none tabular-nums text-[#1E7B44] dark:text-emerald-400">
+            {hiredCount}
+          </div>
+        </button>
       </div>
 
       <div className="flex flex-col md:flex-row gap-3">
