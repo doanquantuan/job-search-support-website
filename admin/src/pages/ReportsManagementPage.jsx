@@ -1,27 +1,18 @@
-import React, { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback } from "react";
 import {
-  AlertTriangle,
-  Search,
   CheckCircle2,
-  XCircle,
-  Clock,
-  Eye,
   RefreshCw,
   AlertCircle,
-  ExternalLink,
-  ShieldAlert,
   X,
 } from "lucide-react";
 import {
   Card,
   CardContent,
-  CardDescription,
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { TablePagination } from "@/components/ui/table-pagination";
-import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import {
   Table,
@@ -35,6 +26,14 @@ import apiClient from "@/lib/apiClient";
 import { formatDate } from "@/lib/utils";
 import { useNotificationStore } from "@/store/useNotificationStore";
 import { useToastStore } from "@/store/useToastStore";
+
+const getClientPortalUrl = () => {
+  if (import.meta.env.VITE_CLIENT_URL) return import.meta.env.VITE_CLIENT_URL;
+  if (typeof window !== "undefined" && window.location.hostname.startsWith("admin.")) {
+    return window.location.origin.replace("://admin.", "://");
+  }
+  return "http://localhost:3000";
+};
 
 export function ReportsManagementPage() {
   const [reports, setReports] = useState([]);
@@ -150,9 +149,10 @@ export function ReportsManagementPage() {
     }
   };
 
+  const clientPortalUrl = getClientPortalUrl();
+
   return (
     <div className="space-y-6">
-      {/* Title */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <h1 className="text-2xl font-bold tracking-tight uppercase">Xử lý báo cáo vi phạm</h1>
         <div className="flex items-center gap-2">
@@ -161,7 +161,7 @@ export function ReportsManagementPage() {
             size="sm"
             onClick={fetchReports}
             disabled={loading}
-            className="h-9 gap-1.5 text-xs"
+            className="h-9 gap-1.5 text-xs shadow-sm"
           >
             <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
             <span>Làm mới</span>
@@ -169,7 +169,6 @@ export function ReportsManagementPage() {
         </div>
       </div>
 
-      {/* Success Notification */}
       {actionSuccess && (
         <div className="flex items-center gap-2 p-3 rounded-lg bg-[#F0F9F3] border border-[#B7E1C4] text-[#166534] dark:bg-emerald-950/40 dark:border-emerald-800 dark:text-emerald-300 text-xs font-medium">
           <CheckCircle2 className="h-4 w-4 shrink-0 text-[#1E7B44] dark:text-emerald-400" />
@@ -177,7 +176,6 @@ export function ReportsManagementPage() {
         </div>
       )}
 
-      {/* Error Banner */}
       {error && (
         <div className="flex items-center justify-between p-3.5 rounded-lg bg-destructive/10 border border-destructive/20 text-destructive text-xs">
           <div className="flex items-center gap-2">
@@ -190,74 +188,68 @@ export function ReportsManagementPage() {
         </div>
       )}
 
-      <div className="flex items-center gap-2 flex-wrap">
-        <span className="text-xs text-muted-foreground font-medium shrink-0">Trạng thái:</span>
-        <div className="flex items-center gap-x-2 gap-y-1 text-xs flex-wrap">
-          {[
-            { key: "PENDING", label: "Chờ xử lý" },
-            { key: "INVESTIGATING", label: "Đang kiểm tra" },
-            { key: "RESOLVED", label: "Đã giải quyết" },
-            { key: "REJECTED", label: "Bác bỏ" },
-            { key: "ALL", label: "Tất cả" },
-          ].map((item) => (
-            <button
-              key={item.key}
-              type="button"
-              aria-pressed={statusFilter === item.key}
-              onClick={() => {
-                setStatusFilter(item.key);
+      <Card className="shadow-sm border-border/80 overflow-hidden">
+        <CardHeader className="px-6 py-4 border-b border-border/60 space-y-0">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+            <div className="flex items-baseline gap-2">
+              <CardTitle className="text-base font-bold text-foreground">
+                Danh sách khiếu nại
+              </CardTitle>
+              <span className="text-[13px] font-medium text-muted-foreground tabular-nums">
+                ({pagination.total})
+              </span>
+            </div>
+
+            <select
+              aria-label="Lọc theo trạng thái báo cáo"
+              value={statusFilter}
+              onChange={(e) => {
+                setStatusFilter(e.target.value);
                 setPagination((p) => ({ ...p, page: 1 }));
               }}
-              className={`px-1.5 py-2 border-b-2 text-xs transition-colors cursor-pointer ${
-                statusFilter === item.key
-                  ? "border-primary text-primary font-semibold"
-                  : "border-transparent font-medium text-muted-foreground hover:text-foreground"
-              }`}
+              className="h-9 rounded-md border border-input bg-card px-3 text-xs text-foreground shadow-sm focus:outline-none focus:ring-1 focus:ring-ring self-start sm:self-auto"
             >
-              {item.label}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      {/* Reports Table */}
-      <Card className="border-border/80 overflow-hidden">
-        <CardHeader className="p-4 border-b border-border/60 flex flex-row items-center justify-between">
-          <div>
-            <CardTitle className="text-sm font-semibold">
-              Danh sách khiếu nại ({pagination.total})
-            </CardTitle>
-            <CardDescription className="text-xs mt-0.5 tabular-nums">
-              Trang {pagination.page} / {pagination.totalPages}
-            </CardDescription>
+              <option value="PENDING">Trạng thái: Chờ xử lý</option>
+              <option value="INVESTIGATING">Trạng thái: Đang kiểm tra</option>
+              <option value="RESOLVED">Trạng thái: Đã giải quyết</option>
+              <option value="REJECTED">Trạng thái: Đã bác bỏ</option>
+              <option value="ALL">Trạng thái: Tất cả</option>
+            </select>
           </div>
         </CardHeader>
+
         <CardContent className="p-0">
           <Table>
             <TableHeader>
-              <TableRow className="bg-muted/40 hover:bg-muted/40">
-                <TableHead className="text-xs font-semibold">Tin bị khiếu nại</TableHead>
-                <TableHead className="text-xs font-semibold">Lý do vi phạm</TableHead>
-                <TableHead className="text-xs font-semibold">Mô tả chi tiết</TableHead>
-                <TableHead className="text-xs font-semibold">Trạng thái</TableHead>
-                <TableHead className="text-xs font-semibold">Thời gian</TableHead>
-                <TableHead className="text-xs font-semibold text-center w-[140px]">Thao tác</TableHead>
+              <TableRow className="hover:bg-transparent">
+                <TableHead className="px-6 text-[13px] font-semibold text-muted-foreground">
+                  Tin bị khiếu nại
+                </TableHead>
+                <TableHead className="px-4 text-[13px] font-semibold text-muted-foreground">
+                  Lý do & Mô tả
+                </TableHead>
+                <TableHead className="px-4 text-[13px] font-semibold text-muted-foreground">
+                  Trạng thái
+                </TableHead>
+                <TableHead className="px-4 text-[13px] font-semibold text-muted-foreground">
+                  Thời gian
+                </TableHead>
+                <TableHead className="px-6 text-[13px] font-semibold text-muted-foreground text-right">
+                  Thao tác
+                </TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {loading ? (
                 <TableRow>
-                  <TableCell colSpan={6} className="h-40 text-center">
-                    <div className="flex flex-col items-center justify-center gap-2 text-xs text-muted-foreground">
-                      <RefreshCw className="h-5 w-5 animate-spin text-primary" />
-                      <span>Đang tải danh sách báo cáo vi phạm...</span>
-                    </div>
+                  <TableCell colSpan={5} className="h-36 text-center text-xs text-muted-foreground">
+                    Đang tải danh sách báo cáo...
                   </TableCell>
                 </TableRow>
               ) : reports.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={6} className="h-32 text-center text-xs text-muted-foreground">
-                    Không có báo cáo vi phạm nào trong mục này.
+                  <TableCell colSpan={5} className="h-32 text-center text-xs text-muted-foreground">
+                    Không có báo cáo vi phạm nào phù hợp.
                   </TableCell>
                 </TableRow>
               ) : (
@@ -269,95 +261,79 @@ export function ReportsManagementPage() {
                   const isRejected = r.status === "REJECTED";
 
                   return (
-                    <TableRow key={reportId} className="hover:bg-muted/30">
-                      <TableCell>
-                        <div className="font-semibold text-xs text-foreground max-w-xs line-clamp-1">
+                    <TableRow key={reportId} className="hover:bg-muted/20">
+                      <TableCell className="px-6 py-3.5">
+                        <div className="font-semibold text-xs text-foreground max-w-xs truncate">
                           {r.jobPost?.title || `Tin tuyển dụng #${r.jobId?.slice(0, 8)}`}
                         </div>
                         <a
-                          href={`http://localhost:3000/jobs/${r.jobId}`}
+                          href={`${clientPortalUrl}/jobs/${r.jobId}`}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1 text-xs text-primary hover:underline mt-0.5"
+                          className="text-[13px] text-primary hover:underline font-medium"
                         >
-                          <span>Mở bài đăng</span>
-                          <ExternalLink className="h-3 w-3" />
+                          Mở bài đăng
                         </a>
                       </TableCell>
 
-                      <TableCell>
-                        <Badge variant="destructive" className="text-xs">
+                      <TableCell className="px-4 py-3.5 max-w-sm">
+                        <Badge variant="destructive" className="text-[12px]">
                           {r.reason}
                         </Badge>
-                      </TableCell>
-
-                      <TableCell className="text-xs text-muted-foreground max-w-sm">
-                        <p className="line-clamp-2">{r.description || "Không có mô tả kèm theo."}</p>
+                        {r.description && (
+                          <p className="text-[13px] text-muted-foreground line-clamp-2 mt-1">
+                            {r.description}
+                          </p>
+                        )}
                         {r.adminNote && (
-                          <p className="text-xs text-foreground font-medium mt-1">
-                            Ghi chú quản trị viên: {r.adminNote}
+                          <p className="text-[12px] text-foreground font-medium mt-1">
+                            Ghi chú: {r.adminNote}
                           </p>
                         )}
                       </TableCell>
 
-                      <TableCell>
+                      <TableCell className="px-4 py-3.5 whitespace-nowrap">
                         {isPending ? (
-                          <Badge variant="warning" className="text-xs gap-1">
-                            <Clock className="h-3 w-3" />
-                            Chờ giải quyết
-                          </Badge>
+                          <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[#9A5506] dark:text-amber-400">
+                            <span className="h-2 w-2 rounded-full bg-amber-500" />
+                            Chờ xử lý
+                          </span>
                         ) : isInvestigating ? (
-                          <Badge variant="info" className="text-xs">
+                          <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[#005A9C] dark:text-blue-400">
+                            <span className="h-2 w-2 rounded-full bg-[#005A9C] dark:bg-blue-400" />
                             Đang kiểm tra
-                          </Badge>
+                          </span>
                         ) : isResolved ? (
-                          <Badge variant="success" className="text-xs gap-1">
-                            <CheckCircle2 className="h-3 w-3" />
-                            Đã xử lý
-                          </Badge>
+                          <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[#1E7B44] dark:text-emerald-400">
+                            <span className="h-2 w-2 rounded-full bg-[#1E7B44] dark:bg-emerald-400" />
+                            Đã giải quyết
+                          </span>
                         ) : isRejected ? (
-                          <Badge variant="outline" className="text-xs text-foreground/80">
+                          <span className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
+                            <span className="h-2 w-2 rounded-full bg-muted-foreground/60" />
                             Đã bác bỏ
-                          </Badge>
+                          </span>
                         ) : (
-                          <Badge variant="secondary" className="text-xs">
-                            {r.status}
-                          </Badge>
+                          <span className="text-xs text-muted-foreground">{r.status}</span>
                         )}
                       </TableCell>
 
-                      <TableCell className="text-xs text-muted-foreground tabular-nums whitespace-nowrap">
+                      <TableCell className="px-4 py-3.5 text-xs text-muted-foreground tabular-nums whitespace-nowrap">
                         {formatDate(r.reportedAt || r.createdAt)}
                       </TableCell>
 
-                      <TableCell className="text-center whitespace-nowrap">
-                        {isPending ? (
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            onClick={() => {
-                              setSelectedReport(r);
-                              setActionStatus("RESOLVED");
-                              setAdminNote("");
-                            }}
-                            className="h-7 text-xs border-primary/40 text-primary hover:bg-primary/10 font-semibold"
-                          >
-                            Xử lý
-                          </Button>
-                        ) : (
-                          <Button
-                            size="sm"
-                            variant="ghost"
-                            onClick={() => {
-                              setSelectedReport(r);
-                              setActionStatus("REJECTED");
-                              setAdminNote(r.adminNote || "");
-                            }}
-                            className="h-7 text-xs text-foreground/80 hover:text-foreground"
-                          >
-                            Cập nhật lại
-                          </Button>
-                        )}
+                      <TableCell className="px-6 py-3.5 text-right whitespace-nowrap">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setSelectedReport(r);
+                            setActionStatus(isPending ? "RESOLVED" : "REJECTED");
+                            setAdminNote(r.adminNote || "");
+                          }}
+                          className="text-xs font-semibold text-primary hover:underline"
+                        >
+                          {isPending ? "Xử lý" : "Cập nhật"}
+                        </button>
                       </TableCell>
                     </TableRow>
                   );
@@ -376,46 +352,45 @@ export function ReportsManagementPage() {
         </CardContent>
       </Card>
 
-      {/* Action Dialog */}
       {selectedReport && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#152329]/50">
-          <Card className="w-full max-w-md shadow-lg border-border overflow-hidden">
-            <CardHeader className="pb-3 flex flex-row items-start justify-between gap-2">
-              <div className="flex items-center gap-2.5">
-                <div className="p-2 rounded-lg bg-primary/10 text-primary shrink-0">
-                  <ShieldAlert className="h-5 w-5" />
-                </div>
-                <div>
-                  <CardTitle className="text-sm font-semibold">
-                    Cập nhật kết quả xử lý báo cáo
-                  </CardTitle>
-                  <CardDescription className="text-xs mt-0.5">
-                    Lý do: <span className="font-semibold text-foreground">{selectedReport.reason}</span>
-                  </CardDescription>
-                </div>
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#152329]/50"
+          onClick={() => !submitting && setSelectedReport(null)}
+        >
+          <Card
+            className="w-full max-w-md shadow-lg border-border overflow-hidden"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <CardHeader className="px-6 py-4 border-b border-border/60 flex flex-row items-start justify-between gap-3 space-y-0">
+              <div className="min-w-0">
+                <CardTitle className="text-base font-bold text-foreground">
+                  Xử lý báo cáo vi phạm
+                </CardTitle>
+                <p className="text-[13px] text-muted-foreground truncate mt-0.5">
+                  Lý do: {selectedReport.reason}
+                </p>
               </div>
-              <Button
+              <button
                 type="button"
-                variant="ghost"
-                size="sm"
+                disabled={submitting}
                 onClick={() => setSelectedReport(null)}
-                className="h-7 w-7 p-0 rounded-md text-foreground/70 hover:text-foreground shrink-0"
                 aria-label="Đóng"
+                className="p-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted shrink-0"
               >
                 <X className="h-4 w-4" />
-              </Button>
+              </button>
             </CardHeader>
             <form onSubmit={handleConfirmReportAction}>
-              <CardContent className="space-y-3 pt-0">
+              <CardContent className="px-6 py-4 space-y-4">
                 <div className="space-y-1.5">
-                  <label className="text-xs font-semibold block">Quyết định xử lý</label>
+                  <label className="text-xs font-medium text-foreground block">Quyết định xử lý</label>
                   <div className="grid grid-cols-2 gap-2">
                     <button
                       type="button"
                       onClick={() => setActionStatus("RESOLVED")}
-                      className={`p-2 rounded-lg border text-xs font-semibold transition-colors cursor-pointer ${
+                      className={`p-2 rounded-md border text-xs font-semibold ${
                         actionStatus === "RESOLVED"
-                          ? "border-[#B7E1C4] bg-[#F0F9F3] text-[#166534] dark:border-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300"
+                          ? "border-[#1E7B44] bg-[#F0F9F3] text-[#166534] dark:border-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300"
                           : "border-border text-foreground/80 hover:bg-muted"
                       }`}
                     >
@@ -424,7 +399,7 @@ export function ReportsManagementPage() {
                     <button
                       type="button"
                       onClick={() => setActionStatus("REJECTED")}
-                      className={`p-2 rounded-lg border text-xs font-semibold transition-colors cursor-pointer ${
+                      className={`p-2 rounded-md border text-xs font-semibold ${
                         actionStatus === "REJECTED"
                           ? "border-primary bg-primary/10 text-primary"
                           : "border-border text-foreground/80 hover:bg-muted"
@@ -436,38 +411,41 @@ export function ReportsManagementPage() {
                 </div>
 
                 {actionStatus === "RESOLVED" && (
-                  <div className="flex items-start gap-2 p-2.5 rounded-lg border border-destructive/20 bg-destructive/5 text-destructive">
+                  <label
+                    htmlFor="alsoDeleteJob"
+                    className="flex items-start gap-2.5 p-3 rounded-md border border-destructive/20 bg-destructive/5 text-destructive text-xs font-medium cursor-pointer"
+                  >
                     <input
                       type="checkbox"
                       id="alsoDeleteJob"
                       checked={alsoDeleteJob}
                       onChange={(e) => setAlsoDeleteJob(e.target.checked)}
-                      className="mt-0.5 h-4 w-4 rounded-sm text-destructive focus:ring-destructive accent-destructive"
+                      className="mt-0.5 h-4 w-4 rounded-sm accent-destructive"
                     />
-                    <label htmlFor="alsoDeleteJob" className="text-xs font-medium cursor-pointer">
-                      Đồng thời gỡ bỏ tin tuyển dụng này khỏi hệ thống
-                    </label>
-                  </div>
+                    <span>Đồng thời gỡ bỏ tin tuyển dụng này khỏi hệ thống</span>
+                  </label>
                 )}
 
                 <div className="space-y-1.5">
-                  <label className="text-xs font-semibold block">Ghi chú của quản trị viên</label>
+                  <label className="text-xs font-medium text-foreground block">
+                    Ghi chú quản trị viên
+                  </label>
                   <textarea
-                    placeholder="VD: Đã xác minh bài đăng vi phạm và gỡ bỏ / Bài đăng hợp lệ..."
+                    placeholder="VD: Đã xác minh bài đăng vi phạm và gỡ bỏ..."
                     value={adminNote}
                     onChange={(e) => setAdminNote(e.target.value)}
-                    className="w-full min-h-[70px] p-2.5 text-sm rounded-md bg-card border border-border focus:outline-none focus:border-primary"
+                    className="w-full min-h-[76px] p-2.5 text-xs rounded-md bg-card border border-border focus:outline-none focus:border-primary"
                   />
                 </div>
               </CardContent>
-              <div className="p-4 bg-muted/30 border-t border-border flex justify-end gap-2">
+              <div className="px-6 py-3.5 border-t border-border/60 flex justify-end gap-2">
                 <Button
                   type="button"
                   variant="outline"
                   size="sm"
                   disabled={submitting}
                   onClick={() => setSelectedReport(null)}
-                  className="h-8 text-xs"
+                  className="h-9 text-xs"
                 >
                   Hủy
                 </Button>
@@ -475,7 +453,7 @@ export function ReportsManagementPage() {
                   type="submit"
                   size="sm"
                   disabled={submitting}
-                  className="h-8 text-xs font-semibold gap-1.5"
+                  className="h-9 text-xs font-semibold gap-1.5"
                 >
                   {submitting && <RefreshCw className="h-3.5 w-3.5 animate-spin" />}
                   <span>Lưu quyết định</span>

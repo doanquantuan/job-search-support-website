@@ -1,37 +1,21 @@
-import React, { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback } from "react";
 import {
-  Briefcase,
   Search,
-  AlertTriangle,
   CheckCircle2,
-  Trash2,
-  Eye,
-  MapPin,
-  DollarSign,
   RefreshCw,
   AlertCircle,
-  ExternalLink,
-  Power,
-  Building2,
-  Clock,
-  GraduationCap,
-  Users,
-  Check,
-  XCircle,
   Download,
   X,
 } from "lucide-react";
 import {
   Card,
   CardContent,
-  CardDescription,
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { TablePagination } from "@/components/ui/table-pagination";
 import { Input } from "@/components/ui/input";
-import { Badge } from "@/components/ui/badge";
 import {
   Table,
   TableBody,
@@ -42,6 +26,14 @@ import {
 } from "@/components/ui/table";
 import apiClient from "@/lib/apiClient";
 import { formatDate, formatNumber, exportToCSV } from "@/lib/utils";
+
+const getClientPortalUrl = () => {
+  if (import.meta.env.VITE_CLIENT_URL) return import.meta.env.VITE_CLIENT_URL;
+  if (typeof window !== "undefined" && window.location.hostname.startsWith("admin.")) {
+    return window.location.origin.replace("://admin.", "://");
+  }
+  return "http://localhost:3000";
+};
 
 export function JobsManagementPage() {
   const [jobs, setJobs] = useState([]);
@@ -220,9 +212,10 @@ export function JobsManagementPage() {
     ]);
   };
 
+  const clientPortalUrl = getClientPortalUrl();
+
   return (
     <div className="space-y-6">
-      {/* Title */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <h1 className="text-2xl font-bold tracking-tight uppercase">Quản lý việc làm</h1>
         <div className="flex items-center gap-2">
@@ -231,7 +224,7 @@ export function JobsManagementPage() {
             size="sm"
             onClick={handleExportCSV}
             disabled={loading || jobs.length === 0}
-            className="h-9 gap-1.5 text-xs shadow-xs"
+            className="h-9 gap-1.5 text-xs shadow-sm"
           >
             <Download className="h-3.5 w-3.5" />
             <span>Xuất CSV</span>
@@ -241,7 +234,7 @@ export function JobsManagementPage() {
             size="sm"
             onClick={fetchJobs}
             disabled={loading}
-            className="h-9 gap-1.5 text-xs shadow-xs"
+            className="h-9 gap-1.5 text-xs shadow-sm"
           >
             <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
             <span>Làm mới</span>
@@ -249,7 +242,6 @@ export function JobsManagementPage() {
         </div>
       </div>
 
-      {/* Success Notification */}
       {actionSuccess && (
         <div className="flex items-center gap-2 p-3 rounded-lg bg-[#F0F9F3] border border-[#B7E1C4] text-[#166534] dark:bg-emerald-950/40 dark:border-emerald-800 dark:text-emerald-300 text-xs font-medium">
           <CheckCircle2 className="h-4 w-4 text-[#1E7B44] dark:text-emerald-400 shrink-0" />
@@ -257,7 +249,6 @@ export function JobsManagementPage() {
         </div>
       )}
 
-      {/* Error Notification */}
       {error && (
         <div className="flex items-center justify-between p-3.5 rounded-lg bg-destructive/10 border border-destructive/20 text-destructive text-xs">
           <div className="flex items-center gap-2">
@@ -270,85 +261,79 @@ export function JobsManagementPage() {
         </div>
       )}
 
-      <div className="flex flex-col md:flex-row gap-3">
-        <div className="relative flex-1">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-          <Input
-            placeholder="Tìm theo tiêu đề tin, kỹ năng, quyền lợi..."
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-            className="pl-9 h-9 text-xs"
-          />
-        </div>
+      <Card className="shadow-sm border-border/80 overflow-hidden">
+        <CardHeader className="px-6 py-4 border-b border-border/60 space-y-0">
+          <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+            <div className="flex items-baseline gap-2">
+              <CardTitle className="text-base font-bold text-foreground">
+                Danh sách việc làm
+              </CardTitle>
+              <span className="text-[13px] font-medium text-muted-foreground tabular-nums">
+                ({pagination.total})
+              </span>
+            </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="text-xs text-muted-foreground font-medium shrink-0">Trạng thái:</span>
-          <div className="flex items-center gap-x-2 gap-y-1 text-xs flex-wrap">
-            {[
-              { key: "ALL", label: "Tất cả" },
-              { key: "PUBLISHED", label: "Đang bật" },
-              { key: "DRAFT", label: "Bản nháp" },
-              { key: "CLOSED", label: "Đã đóng" },
-            ].map((item) => (
-              <button
-                key={item.key}
-                type="button"
-                aria-pressed={statusFilter === item.key}
-                onClick={() => {
-                  setStatusFilter(item.key);
+            <div className="flex flex-col sm:flex-row sm:items-center gap-2.5">
+              <div className="relative w-full sm:w-64">
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                <Input
+                  placeholder="Tìm theo tiêu đề tin, kỹ năng..."
+                  value={searchTerm}
+                  onChange={(e) => setSearchTerm(e.target.value)}
+                  className="pl-9 h-9 text-xs"
+                />
+              </div>
+
+              <select
+                aria-label="Lọc theo trạng thái việc làm"
+                value={statusFilter}
+                onChange={(e) => {
+                  setStatusFilter(e.target.value);
                   setPagination((p) => ({ ...p, page: 1 }));
                 }}
-                className={`px-1.5 py-2 border-b-2 text-xs font-medium transition-colors cursor-pointer ${
-                  statusFilter === item.key
-                    ? "border-primary text-primary font-semibold"
-                    : "border-transparent text-muted-foreground hover:text-foreground"
-                }`}
+                className="h-9 rounded-md border border-input bg-card px-3 text-xs text-foreground shadow-sm focus:outline-none focus:ring-1 focus:ring-ring"
               >
-                {item.label}
-              </button>
-            ))}
-          </div>
-        </div>
-      </div>
-
-      {/* Jobs Table */}
-      <Card className="shadow-xs border-border/80 overflow-hidden">
-        <CardHeader className="p-4 border-b border-border/60 flex flex-row items-center justify-between">
-          <div>
-            <CardTitle className="text-sm font-semibold">
-              Danh sách việc làm ({pagination.total})
-            </CardTitle>
-            <CardDescription className="text-xs mt-0.5">
-              Trang {pagination.page} / {pagination.totalPages}
-            </CardDescription>
+                <option value="ALL">Trạng thái: Tất cả</option>
+                <option value="PUBLISHED">Trạng thái: Đang mở</option>
+                <option value="DRAFT">Trạng thái: Bản nháp</option>
+                <option value="CLOSED">Trạng thái: Đã đóng</option>
+              </select>
+            </div>
           </div>
         </CardHeader>
+
         <CardContent className="p-0">
           <Table>
             <TableHeader>
-              <TableRow className="bg-muted/40 hover:bg-muted/40">
-                <TableHead className="text-xs font-semibold">Tin tuyển dụng</TableHead>
-                <TableHead className="text-xs font-semibold">Doanh nghiệp</TableHead>
-                <TableHead className="text-xs font-semibold">Địa điểm & Mức lương</TableHead>
-                <TableHead className="text-xs font-semibold">Trạng thái</TableHead>
-                <TableHead className="text-xs font-semibold">Ngày đăng</TableHead>
-                <TableHead className="text-xs font-semibold text-center w-[216px]">Thao tác</TableHead>
+              <TableRow className="hover:bg-transparent">
+                <TableHead className="px-6 text-[13px] font-semibold text-muted-foreground">
+                  Tin tuyển dụng
+                </TableHead>
+                <TableHead className="px-4 text-[13px] font-semibold text-muted-foreground">
+                  Mức lương & Địa điểm
+                </TableHead>
+                <TableHead className="px-4 text-[13px] font-semibold text-muted-foreground">
+                  Trạng thái
+                </TableHead>
+                <TableHead className="px-4 text-[13px] font-semibold text-muted-foreground">
+                  Ngày đăng
+                </TableHead>
+                <TableHead className="px-6 text-[13px] font-semibold text-muted-foreground text-right">
+                  Thao tác
+                </TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {loading ? (
                 <TableRow>
-                  <TableCell colSpan={6} className="h-40 text-center">
-                    <div className="flex flex-col items-center justify-center gap-2 text-xs text-muted-foreground">
-                      <RefreshCw className="h-5 w-5 animate-spin text-primary" />
-                      <span>Đang tải danh sách tin tuyển dụng...</span>
-                    </div>
+                  <TableCell colSpan={5} className="h-36 text-center text-xs text-muted-foreground">
+                    Đang tải danh sách việc làm...
                   </TableCell>
                 </TableRow>
               ) : jobs.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={6} className="h-32 text-center text-xs text-muted-foreground">
-                    Không tìm thấy tin tuyển dụng nào.
+                  <TableCell colSpan={5} className="h-32 text-center text-xs text-muted-foreground">
+                    Không tìm thấy tin tuyển dụng nào phù hợp.
                   </TableCell>
                 </TableRow>
               ) : (
@@ -357,110 +342,83 @@ export function JobsManagementPage() {
                   const isPublished = j.status === "PUBLISHED" || j.status === "ACTIVE";
 
                   return (
-                    <TableRow key={jobId} className="hover:bg-muted/30">
-                      <TableCell>
-                        <div className="font-semibold text-xs text-foreground max-w-sm line-clamp-1">
+                    <TableRow key={jobId} className="hover:bg-muted/20">
+                      <TableCell className="px-6 py-3.5">
+                        <div className="font-semibold text-xs text-foreground max-w-md truncate">
                           {j.title}
                         </div>
-                        <div className="text-xs text-muted-foreground mt-0.5 tabular-nums">
-                          ID: {jobId.slice(0, 8)}...
+                        <div className="text-[13px] text-muted-foreground truncate max-w-md">
+                          {j.companyName || j.company?.companyName || "Chưa gắn công ty"}
                         </div>
                       </TableCell>
 
-                      <TableCell className="text-xs text-foreground font-medium">
-                        {j.companyName || j.company?.companyName || "Chưa gắn công ty"}
-                      </TableCell>
-
-                      <TableCell className="text-xs text-muted-foreground">
-                        <div className="flex items-center gap-1 text-[#1E7B44] dark:text-emerald-400 font-medium tabular-nums">
-                          <DollarSign className="h-3 w-3" />
-                          <span>{renderSalary(j)}</span>
+                      <TableCell className="px-4 py-3.5">
+                        <div className="text-xs font-medium text-[#1E7B44] dark:text-emerald-400 tabular-nums">
+                          {renderSalary(j)}
                         </div>
-                        <div className="flex items-center gap-1 text-xs text-muted-foreground mt-0.5">
-                          <MapPin className="h-3 w-3" />
-                          <span>{j.province || "Toàn quốc"}</span>
+                        <div className="text-[13px] text-muted-foreground">
+                          {j.province || "Toàn quốc"}
                         </div>
                       </TableCell>
 
-                      <TableCell className="whitespace-nowrap">
+                      <TableCell className="px-4 py-3.5 whitespace-nowrap">
                         {isPublished ? (
-                          <Badge variant="success" className="text-xs gap-1.5 whitespace-nowrap">
-                            <span className="h-1.5 w-1.5 rounded-full bg-[#1E7B44] dark:bg-emerald-400 shrink-0" />
-                            <span>Đang mở</span>
-                          </Badge>
+                          <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[#1E7B44] dark:text-emerald-400">
+                            <span className="h-2 w-2 rounded-full bg-[#1E7B44] dark:bg-emerald-400" />
+                            Đang mở
+                          </span>
                         ) : j.status === "DRAFT" ? (
-                          <Badge variant="outline" className="text-xs whitespace-nowrap">
+                          <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[#9A5506] dark:text-amber-400">
+                            <span className="h-2 w-2 rounded-full bg-amber-500" />
                             Bản nháp
-                          </Badge>
+                          </span>
                         ) : (
-                          <Badge variant="secondary" className="text-xs whitespace-nowrap">
+                          <span className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
+                            <span className="h-2 w-2 rounded-full bg-muted-foreground/60" />
                             {j.status === "CLOSED" ? "Đã đóng" : j.status}
-                          </Badge>
+                          </span>
                         )}
                       </TableCell>
 
-                      <TableCell className="text-xs text-muted-foreground tabular-nums whitespace-nowrap">
+                      <TableCell className="px-4 py-3.5 text-xs text-muted-foreground tabular-nums whitespace-nowrap">
                         {formatDate(j.createdAt || j.publishedAt)}
                       </TableCell>
 
-                      <TableCell className="text-center whitespace-nowrap">
-                        <div className="inline-flex items-center justify-center gap-1">
-                          <Button
-                            variant="ghost"
-                            size="sm"
+                      <TableCell className="px-6 py-3.5 text-right whitespace-nowrap">
+                        <div className="inline-flex items-center justify-end gap-4">
+                          <button
+                            type="button"
                             onClick={() => handlePreviewJob(j)}
-                            className="h-8 px-2.5 text-xs hover:bg-muted gap-1 text-foreground/80 hover:text-foreground"
-                            title="Xem nhanh chi tiết"
+                            className="text-xs font-semibold text-primary hover:underline"
                           >
-                            <Eye className="h-3.5 w-3.5 text-primary" />
-                            <span>Xem</span>
-                          </Button>
+                            Chi tiết
+                          </button>
 
                           {isPublished ? (
-                            <Button
-                              variant="ghost"
-                              size="sm"
+                            <button
+                              type="button"
                               onClick={() => handleToggleJobStatus(j, "CLOSED")}
-                              className="h-8 px-2.5 text-xs text-[#9A5506] dark:text-amber-400 hover:bg-[#FEF5E7] dark:hover:bg-amber-950/50 gap-1"
-                              title="Tạm đóng nhận hồ sơ"
+                              className="text-xs font-semibold text-[#9A5506] dark:text-amber-400 hover:underline"
                             >
-                              <Power className="h-3.5 w-3.5" />
-                              <span>Đóng</span>
-                            </Button>
+                              Đóng
+                            </button>
                           ) : (
-                            <Button
-                              variant="ghost"
-                              size="sm"
+                            <button
+                              type="button"
                               onClick={() => handleToggleJobStatus(j, "PUBLISHED")}
-                              className="h-8 px-2.5 text-xs text-[#1E7B44] dark:text-emerald-400 hover:bg-[#F0F9F3] dark:hover:bg-emerald-950/50 gap-1"
-                              title="Mở lại tin tuyển dụng"
+                              className="text-xs font-semibold text-[#1E7B44] dark:text-emerald-400 hover:underline"
                             >
-                              <Check className="h-3.5 w-3.5" />
-                              <span>Mở</span>
-                            </Button>
+                              Mở lại
+                            </button>
                           )}
 
-                          <Button
-                            variant="ghost"
-                            size="sm"
+                          <button
+                            type="button"
                             onClick={() => setSelectedJob(j)}
-                            className="h-8 px-2.5 text-xs text-destructive hover:bg-destructive/10 gap-1"
-                            title="Gỡ bỏ bài đăng vi phạm"
+                            className="text-xs font-semibold text-destructive hover:underline"
                           >
-                            <Trash2 className="h-3.5 w-3.5" />
-                            <span>Gỡ</span>
-                          </Button>
-
-                          <a
-                            href={`http://localhost:3000/jobs/${jobId}`}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="inline-flex items-center justify-center h-8 w-8 rounded-lg hover:bg-muted text-foreground/80 hover:text-foreground transition-colors"
-                            title="Xem trên trang người dùng"
-                            aria-label="Mở trang chi tiết công việc"
-                          >
-                            <ExternalLink className="h-3.5 w-3.5" />
-                          </a>
+                            Gỡ
+                          </button>
                         </div>
                       </TableCell>
                     </TableRow>
@@ -480,46 +438,48 @@ export function JobsManagementPage() {
         </CardContent>
       </Card>
 
-      {/* Delete Confirmation Modal */}
       {selectedJob && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#152329]/50">
-          <Card className="w-full max-w-md shadow-lg border-border">
-            <CardHeader className="pb-3">
-              <div className="flex items-center gap-2">
-                <div className="p-2 rounded-lg bg-destructive/10 text-destructive">
-                  <AlertTriangle className="h-5 w-5" />
-                </div>
-                <div>
-                  <CardTitle className="text-sm font-semibold">
-                    Xác nhận gỡ tin tuyển dụng
-                  </CardTitle>
-                  <CardDescription className="text-xs">
-                    Thao tác này sẽ gỡ bỏ bài đăng khỏi nền tảng Jobloria.
-                  </CardDescription>
-                </div>
-              </div>
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#152329]/50"
+          onClick={() => !submitting && setSelectedJob(null)}
+        >
+          <Card
+            className="w-full max-w-md shadow-lg border-border overflow-hidden"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <CardHeader className="px-6 py-4 border-b border-border/60 flex flex-row items-start justify-between gap-3 space-y-0">
+              <CardTitle className="text-base font-bold text-foreground">
+                Xác nhận gỡ tin tuyển dụng
+              </CardTitle>
+              <button
+                type="button"
+                disabled={submitting}
+                onClick={() => setSelectedJob(null)}
+                aria-label="Đóng"
+                className="p-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted shrink-0"
+              >
+                <X className="h-4 w-4" />
+              </button>
             </CardHeader>
-            <CardContent className="space-y-2 pt-0 text-xs">
+            <CardContent className="px-6 py-4 space-y-2 text-xs">
+              <p className="text-foreground font-semibold">{selectedJob.title}</p>
               <p className="text-muted-foreground">
-                Bài đăng: <span className="font-semibold text-foreground">{selectedJob.title}</span>
+                Doanh nghiệp: {selectedJob.companyName || "Chưa cập nhật"}
               </p>
-              <p className="text-muted-foreground">
-                Doanh nghiệp: <span className="font-semibold text-foreground">{selectedJob.companyName || "Chưa cập nhật"}</span>
-              </p>
-              <p className="text-destructive text-xs font-medium pt-1">
-                Lưu ý: Hành động xóa sẽ gỡ bỏ hoàn toàn tin đăng khỏi kết quả tìm kiếm của ứng viên.
+              <p className="text-destructive pt-1">
+                Tin tuyển dụng sẽ bị gỡ hoàn toàn khỏi hệ thống.
               </p>
             </CardContent>
-            <div className="p-4 bg-muted/30 border-t border-border flex justify-end gap-2">
+            <div className="px-6 py-3.5 border-t border-border/60 flex justify-end gap-2">
               <Button
                 type="button"
                 variant="outline"
                 size="sm"
                 disabled={submitting}
                 onClick={() => setSelectedJob(null)}
-                className="h-8 text-xs"
+                className="h-9 text-xs"
               >
-                Hủy bỏ
+                Hủy
               </Button>
               <Button
                 type="button"
@@ -527,132 +487,124 @@ export function JobsManagementPage() {
                 disabled={submitting}
                 variant="destructive"
                 onClick={handleConfirmDeleteJob}
-                className="h-8 text-xs font-semibold gap-1.5"
+                className="h-9 text-xs font-semibold gap-1.5"
               >
                 {submitting && <RefreshCw className="h-3.5 w-3.5 animate-spin" />}
-                <span>Xác nhận gỡ bỏ</span>
+                <span>Xác nhận gỡ</span>
               </Button>
             </div>
           </Card>
         </div>
       )}
-      {/* Job Preview Modal */}
+
       {previewJob && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#152329]/50">
-          <Card className="w-full max-w-2xl max-h-[90vh] flex flex-col shadow-lg border-border overflow-hidden">
-            <CardHeader className="pb-3 border-b border-border/70 flex flex-row items-center justify-between shrink-0">
-              <div className="space-y-1">
-                <div className="flex items-center gap-2 flex-wrap">
-                  <CardTitle className="text-base font-semibold text-foreground">
-                    {previewJob.title}
-                  </CardTitle>
-                  {previewJob.status === "PUBLISHED" ? (
-                    <Badge variant="success" className="text-xs">Đang mở</Badge>
-                  ) : previewJob.status === "CLOSED" ? (
-                    <Badge variant="secondary" className="text-xs">Đã đóng</Badge>
-                  ) : (
-                    <Badge variant="outline" className="text-xs">
-                      {previewJob.status === "DRAFT" ? "Bản nháp" : previewJob.status}
-                    </Badge>
-                  )}
-                </div>
-                <CardDescription className="text-xs text-muted-foreground flex items-center gap-2 tabular-nums">
-                  <span className="font-semibold text-foreground flex items-center gap-1">
-                    <Building2 className="h-3.5 w-3.5 text-primary" />
-                    {previewJob.companyName || "Chưa cập nhật"}
-                  </span>
-                  <span>•</span>
-                  <span>ID: {(previewJob.id || previewJob.jobId).slice(0, 8)}...</span>
-                </CardDescription>
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#152329]/50"
+          onClick={() => setPreviewJob(null)}
+        >
+          <Card
+            className="w-full max-w-xl max-h-[88vh] flex flex-col shadow-lg border-border overflow-hidden"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <CardHeader className="px-6 py-4 border-b border-border/60 flex flex-row items-start justify-between gap-4 space-y-0 shrink-0">
+              <div className="min-w-0">
+                <CardTitle className="text-base font-bold text-foreground">
+                  {previewJob.title}
+                </CardTitle>
+                <p className="text-[13px] text-muted-foreground mt-0.5 truncate">
+                  {previewJob.companyName || "Chưa cập nhật"}
+                </p>
               </div>
-              <Button
-                variant="ghost"
-                size="sm"
+              <button
+                type="button"
                 onClick={() => setPreviewJob(null)}
                 aria-label="Đóng"
-                className="h-8 w-8 p-0 rounded-md text-muted-foreground hover:text-foreground"
+                className="p-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted shrink-0"
               >
                 <X className="h-4 w-4" />
-              </Button>
+              </button>
             </CardHeader>
 
-            <CardContent className="p-4 overflow-y-auto space-y-4 text-xs">
+            <CardContent className="px-6 py-5 overflow-y-auto space-y-5 text-xs">
               {previewLoading ? (
-                <div className="py-16 flex flex-col items-center justify-center gap-2 text-muted-foreground">
-                  <RefreshCw className="h-6 w-6 animate-spin text-primary" />
-                  <span>Đang tải chi tiết bài đăng...</span>
+                <div className="py-12 text-center text-xs text-muted-foreground">
+                  Đang tải chi tiết tin tuyển dụng...
                 </div>
               ) : (
                 <>
-                  {/* Key Highlights Grid */}
-                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 p-3 rounded-lg bg-muted/30 border border-border">
+                  <dl className="grid grid-cols-2 gap-x-6 gap-y-4">
                     <div>
-                      <span className="text-xs text-muted-foreground block">Mức lương:</span>
-                      <span className="font-semibold text-[#1E7B44] dark:text-emerald-400 mt-0.5 block tabular-nums">
+                      <dt className="text-[13px] text-muted-foreground">Mức lương</dt>
+                      <dd className="mt-1 font-semibold text-[#1E7B44] dark:text-emerald-400 tabular-nums">
                         {renderSalary(previewData || previewJob)}
-                      </span>
+                      </dd>
                     </div>
                     <div>
-                      <span className="text-xs text-muted-foreground block">Địa điểm:</span>
-                      <span className="font-medium text-foreground mt-0.5 flex items-center gap-1">
-                        <MapPin className="h-3 w-3 text-muted-foreground" />
+                      <dt className="text-[13px] text-muted-foreground">Địa điểm</dt>
+                      <dd className="mt-1 font-medium text-foreground">
                         {previewData?.province || previewJob.province || "Toàn quốc"}
-                      </span>
+                      </dd>
                     </div>
                     <div>
-                      <span className="text-xs text-muted-foreground block">Kinh nghiệm:</span>
-                      <span className="font-medium text-foreground mt-0.5 block">
+                      <dt className="text-[13px] text-muted-foreground">Kinh nghiệm</dt>
+                      <dd className="mt-1 font-medium text-foreground">
                         {previewData?.experience || previewJob.experience || "Không yêu cầu"}
-                      </span>
+                      </dd>
                     </div>
                     <div>
-                      <span className="text-xs text-muted-foreground block">Hạn nộp hồ sơ:</span>
-                      <span className="font-medium text-foreground mt-0.5 flex items-center gap-1 tabular-nums">
-                        <Clock className="h-3 w-3 text-muted-foreground" />
+                      <dt className="text-[13px] text-muted-foreground">Hạn nộp</dt>
+                      <dd className="mt-1 font-medium text-foreground tabular-nums">
                         {formatDate(previewData?.deadline || previewJob.deadline)}
-                      </span>
+                      </dd>
                     </div>
-                  </div>
+                  </dl>
 
-                  {/* Skills badges */}
-                  {previewData?.skills && previewData.skills.length > 0 && (
-                    <div>
-                      <span className="font-semibold text-foreground block mb-1.5">Kỹ năng yêu cầu:</span>
+                  {previewData?.skills?.length > 0 && (
+                    <div className="pt-4 border-t border-border/60">
+                      <h3 className="text-[13px] font-semibold text-muted-foreground mb-2">
+                        Kỹ năng yêu cầu
+                      </h3>
                       <div className="flex flex-wrap gap-1.5">
                         {previewData.skills.map((s, idx) => (
-                          <Badge key={idx} variant="secondary" className="text-xs">
+                          <span
+                            key={idx}
+                            className="px-2.5 py-0.5 rounded-md bg-muted text-foreground text-[13px] font-medium"
+                          >
                             {typeof s === "string" ? s : s.skillName || s}
-                          </Badge>
+                          </span>
                         ))}
                       </div>
                     </div>
                   )}
 
-                  {/* Description */}
                   {previewData?.description && (
-                    <div className="space-y-1">
-                      <span className="font-semibold text-foreground block">Mô tả công việc:</span>
-                      <div className="p-3 rounded-md border border-border bg-card whitespace-pre-line text-muted-foreground leading-relaxed">
+                    <div className="pt-4 border-t border-border/60 space-y-1.5">
+                      <h3 className="text-[13px] font-semibold text-muted-foreground">
+                        Mô tả công việc
+                      </h3>
+                      <div className="whitespace-pre-line text-foreground/90 leading-relaxed">
                         {previewData.description}
                       </div>
                     </div>
                   )}
 
-                  {/* Requirements */}
                   {previewData?.requirements && (
-                    <div className="space-y-1">
-                      <span className="font-semibold text-foreground block">Yêu cầu ứng viên:</span>
-                      <div className="p-3 rounded-md border border-border bg-card whitespace-pre-line text-muted-foreground leading-relaxed">
+                    <div className="pt-4 border-t border-border/60 space-y-1.5">
+                      <h3 className="text-[13px] font-semibold text-muted-foreground">
+                        Yêu cầu ứng viên
+                      </h3>
+                      <div className="whitespace-pre-line text-foreground/90 leading-relaxed">
                         {previewData.requirements}
                       </div>
                     </div>
                   )}
 
-                  {/* Benefits */}
                   {previewData?.benefits && (
-                    <div className="space-y-1">
-                      <span className="font-semibold text-foreground block">Quyền lợi được hưởng:</span>
-                      <div className="p-3 rounded-md border border-border bg-card whitespace-pre-line text-muted-foreground leading-relaxed">
+                    <div className="pt-4 border-t border-border/60 space-y-1.5">
+                      <h3 className="text-[13px] font-semibold text-muted-foreground">
+                        Quyền lợi
+                      </h3>
+                      <div className="whitespace-pre-line text-foreground/90 leading-relaxed">
                         {previewData.benefits}
                       </div>
                     </div>
@@ -661,26 +613,16 @@ export function JobsManagementPage() {
               )}
             </CardContent>
 
-            <div className="p-3 bg-muted/30 border-t border-border flex items-center justify-between shrink-0">
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => setPreviewJob(null)}
-                className="h-8 text-xs"
+            <div className="px-6 py-3.5 border-t border-border/60 flex items-center justify-between gap-2 shrink-0">
+              <a
+                href={`${clientPortalUrl}/jobs/${previewJob.id || previewJob.jobId}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-xs font-semibold text-primary hover:underline"
               >
-                Đóng
-              </Button>
+                Mở trên trang chính
+              </a>
               <div className="flex items-center gap-2">
-                <a
-                  href={`http://localhost:3000/jobs/${previewJob.id || previewJob.jobId}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-border bg-background hover:bg-muted text-xs font-medium text-foreground transition-colors"
-                >
-                  <ExternalLink className="h-3 w-3" />
-                  <span>Mở trên trang chính</span>
-                </a>
-
                 {previewJob.status === "PUBLISHED" ? (
                   <Button
                     size="sm"
@@ -689,10 +631,9 @@ export function JobsManagementPage() {
                       handleToggleJobStatus(previewJob, "CLOSED");
                       setPreviewJob((prev) => ({ ...prev, status: "CLOSED" }));
                     }}
-                    className="h-8 text-xs border-[#F3D19E] text-[#9A5506] hover:bg-[#FEF5E7] dark:border-amber-700 dark:text-amber-400 dark:hover:bg-amber-950/50 gap-1"
+                    className="h-9 text-xs"
                   >
-                    <Power className="h-3.5 w-3.5" />
-                    <span>Đóng nhận hồ sơ</span>
+                    Đóng tin
                   </Button>
                 ) : (
                   <Button
@@ -701,10 +642,9 @@ export function JobsManagementPage() {
                       handleToggleJobStatus(previewJob, "PUBLISHED");
                       setPreviewJob((prev) => ({ ...prev, status: "PUBLISHED" }));
                     }}
-                    className="h-8 text-xs bg-[#1E7B44] hover:bg-[#166534] text-white gap-1"
+                    className="h-9 text-xs bg-[#1E7B44] hover:bg-[#166534] text-white"
                   >
-                    <Check className="h-3.5 w-3.5" />
-                    <span>Mở lại tin</span>
+                    Mở lại tin
                   </Button>
                 )}
 
@@ -716,10 +656,9 @@ export function JobsManagementPage() {
                     setPreviewJob(null);
                     setSelectedJob(j);
                   }}
-                  className="h-8 text-xs gap-1"
+                  className="h-9 text-xs font-semibold"
                 >
-                  <Trash2 className="h-3.5 w-3.5" />
-                  <span>Gỡ tin</span>
+                  Gỡ tin
                 </Button>
               </div>
             </div>

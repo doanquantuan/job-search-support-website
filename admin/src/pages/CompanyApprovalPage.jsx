@@ -1,29 +1,23 @@
-import React, { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { useSearchParams } from "react-router-dom";
 import {
   Building2,
   Search,
   CheckCircle2,
-  XCircle,
-  Eye,
-  FileText,
-  ShieldCheck,
   AlertCircle,
-  ExternalLink,
   RefreshCw,
   Download,
+  X,
 } from "lucide-react";
 import {
   Card,
   CardContent,
-  CardDescription,
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { TablePagination } from "@/components/ui/table-pagination";
 import { Input } from "@/components/ui/input";
-import { Badge } from "@/components/ui/badge";
 import {
   Table,
   TableBody,
@@ -231,7 +225,6 @@ export function CompanyApprovalPage() {
 
   return (
     <div className="space-y-6">
-      {/* Title */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <h1 className="text-2xl font-bold tracking-tight uppercase">Xác thực công ty</h1>
         <div className="flex items-center gap-2">
@@ -240,7 +233,7 @@ export function CompanyApprovalPage() {
             size="sm"
             onClick={handleExportCSV}
             disabled={loading || companies.length === 0}
-            className="h-9 gap-1.5 text-xs shadow-xs"
+            className="h-9 gap-1.5 text-xs shadow-sm"
           >
             <Download className="h-3.5 w-3.5" />
             <span>Xuất CSV</span>
@@ -250,7 +243,7 @@ export function CompanyApprovalPage() {
             size="sm"
             onClick={fetchCompanies}
             disabled={loading}
-            className="h-9 gap-1.5 text-xs shadow-xs"
+            className="h-9 gap-1.5 text-xs shadow-sm"
           >
             <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
             <span>Làm mới</span>
@@ -258,7 +251,6 @@ export function CompanyApprovalPage() {
         </div>
       </div>
 
-      {/* Success Toast */}
       {actionSuccess && (
         <div className="flex items-center gap-2 p-3 rounded-lg bg-[#F0F9F3] border border-[#B7E1C4] text-[#166534] dark:bg-emerald-950/40 dark:border-emerald-800 dark:text-emerald-300 text-xs font-medium">
           <CheckCircle2 className="h-4 w-4 text-[#1E7B44] dark:text-emerald-400 shrink-0" />
@@ -266,7 +258,6 @@ export function CompanyApprovalPage() {
         </div>
       )}
 
-      {/* Error Banner */}
       {error && (
         <div className="flex items-center justify-between p-3.5 rounded-lg bg-destructive/10 border border-destructive/20 text-destructive text-xs">
           <div className="flex items-center gap-2">
@@ -279,85 +270,79 @@ export function CompanyApprovalPage() {
         </div>
       )}
 
-      <div className="flex flex-col md:flex-row gap-3">
-        <div className="relative flex-1">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-          <Input
-            placeholder="Tìm kiếm theo tên công ty, mã số thuế, tỉnh thành..."
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-            className="pl-9 h-9 text-xs"
-          />
-        </div>
+      <Card className="shadow-sm border-border/80 overflow-hidden">
+        <CardHeader className="px-6 py-4 border-b border-border/60 space-y-0">
+          <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+            <div className="flex items-baseline gap-2">
+              <CardTitle className="text-base font-bold text-foreground">
+                Danh sách doanh nghiệp
+              </CardTitle>
+              <span className="text-[13px] font-medium text-muted-foreground tabular-nums">
+                ({pagination.total})
+              </span>
+            </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="text-xs text-muted-foreground font-medium shrink-0">Trạng thái:</span>
-          <div className="flex items-center gap-x-2 gap-y-1 text-xs flex-wrap">
-            {[
-              { key: "ALL", label: "Tất cả" },
-              { key: "PENDING", label: "Chờ xác thực" },
-              { key: "APPROVED", label: "Đã xác thực (Tick xanh)" },
-              { key: "REJECTED", label: "Từ chối" },
-            ].map((item) => (
-              <button
-                key={item.key}
-                type="button"
-                aria-pressed={statusFilter === item.key}
-                onClick={() => {
-                  setStatusFilter(item.key);
+            <div className="flex flex-col sm:flex-row sm:items-center gap-2.5">
+              <div className="relative w-full sm:w-64">
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                <Input
+                  placeholder="Tìm theo tên, MST, tỉnh thành..."
+                  value={searchTerm}
+                  onChange={(e) => setSearchTerm(e.target.value)}
+                  className="pl-9 h-9 text-xs"
+                />
+              </div>
+
+              <select
+                aria-label="Lọc theo trạng thái xác thực"
+                value={statusFilter}
+                onChange={(e) => {
+                  setStatusFilter(e.target.value);
                   setPagination((p) => ({ ...p, page: 1 }));
                 }}
-                className={`px-1.5 py-2 border-b-2 text-xs font-medium transition-colors cursor-pointer ${
-                  statusFilter === item.key
-                    ? "border-primary text-primary font-semibold"
-                    : "border-transparent text-muted-foreground hover:text-foreground"
-                }`}
+                className="h-9 rounded-md border border-input bg-card px-3 text-xs text-foreground shadow-sm focus:outline-none focus:ring-1 focus:ring-ring"
               >
-                {item.label}
-              </button>
-            ))}
-          </div>
-        </div>
-      </div>
-
-      {/* Companies Table */}
-      <Card className="shadow-xs border-border/80 overflow-hidden">
-        <CardHeader className="p-4 border-b border-border/60 flex flex-row items-center justify-between">
-          <div>
-            <CardTitle className="text-sm font-semibold">
-              Danh sách hồ sơ ({pagination.total})
-            </CardTitle>
-            <CardDescription className="text-xs mt-0.5">
-              Hiển thị trang {pagination.page} / {pagination.totalPages}
-            </CardDescription>
+                <option value="ALL">Trạng thái: Tất cả</option>
+                <option value="PENDING">Trạng thái: Chờ xác thực</option>
+                <option value="APPROVED">Trạng thái: Đã xác thực</option>
+                <option value="REJECTED">Trạng thái: Từ chối</option>
+              </select>
+            </div>
           </div>
         </CardHeader>
+
         <CardContent className="p-0">
           <Table>
             <TableHeader>
-              <TableRow className="bg-muted/40 hover:bg-muted/40">
-                <TableHead className="text-xs font-semibold">Doanh nghiệp</TableHead>
-                <TableHead className="text-xs font-semibold">Mã số thuế</TableHead>
-                <TableHead className="text-xs font-semibold">Quy mô & Địa điểm</TableHead>
-                <TableHead className="text-xs font-semibold">Trạng thái</TableHead>
-                <TableHead className="text-xs font-semibold">Giấy phép KD</TableHead>
-                <TableHead className="text-xs font-semibold text-center w-[196px]">Quyết định</TableHead>
+              <TableRow className="hover:bg-transparent">
+                <TableHead className="px-6 text-[13px] font-semibold text-muted-foreground">
+                  Doanh nghiệp
+                </TableHead>
+                <TableHead className="px-4 text-[13px] font-semibold text-muted-foreground">
+                  Mã số thuế
+                </TableHead>
+                <TableHead className="px-4 text-[13px] font-semibold text-muted-foreground">
+                  Quy mô & Địa điểm
+                </TableHead>
+                <TableHead className="px-4 text-[13px] font-semibold text-muted-foreground">
+                  Trạng thái
+                </TableHead>
+                <TableHead className="px-6 text-[13px] font-semibold text-muted-foreground text-right">
+                  Thao tác
+                </TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {loading ? (
                 <TableRow>
-                  <TableCell colSpan={6} className="h-40 text-center">
-                    <div className="flex flex-col items-center justify-center gap-2 text-xs text-muted-foreground">
-                      <RefreshCw className="h-5 w-5 animate-spin text-primary" />
-                      <span>Đang tải danh sách doanh nghiệp...</span>
-                    </div>
+                  <TableCell colSpan={5} className="h-36 text-center text-xs text-muted-foreground">
+                    Đang tải danh sách doanh nghiệp...
                   </TableCell>
                 </TableRow>
               ) : companies.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={6} className="h-32 text-center text-xs text-muted-foreground">
-                    Không có doanh nghiệp nào trong danh sách.
+                  <TableCell colSpan={5} className="h-32 text-center text-xs text-muted-foreground">
+                    Không có doanh nghiệp nào phù hợp.
                   </TableCell>
                 </TableRow>
               ) : (
@@ -368,9 +353,9 @@ export function CompanyApprovalPage() {
                   const isRejected = c.verificationStatus === "REJECTED";
 
                   return (
-                    <TableRow key={compId} className="hover:bg-muted/30">
-                      <TableCell>
-                        <div className="flex items-center gap-2.5">
+                    <TableRow key={compId} className="hover:bg-muted/20">
+                      <TableCell className="px-6 py-3.5">
+                        <div className="flex items-center gap-3">
                           {c.logo ? (
                             <img
                               src={c.logo}
@@ -382,122 +367,112 @@ export function CompanyApprovalPage() {
                               <Building2 className="h-4 w-4" />
                             </div>
                           )}
-                          <div>
-                            <div className="text-xs font-semibold text-foreground flex items-center gap-1.5">
-                              <span>{c.companyName || c.name}</span>
-                              {isApproved && (
-                                <ShieldCheck className="h-3.5 w-3.5 text-primary shrink-0" title="Đã có tick xanh xác thực" />
-                              )}
+                          <div className="min-w-0">
+                            <div className="text-xs font-semibold text-foreground truncate">
+                              {c.companyName || c.name}
                             </div>
-                            <div className="text-xs text-muted-foreground">
+                            <div className="text-[13px] text-muted-foreground truncate">
                               {c.industry || "Chưa cập nhật ngành nghề"}
                             </div>
                           </div>
                         </div>
                       </TableCell>
 
-                      <TableCell className="text-xs font-medium tabular-nums">
+                      <TableCell className="px-4 py-3.5 text-xs font-medium tabular-nums whitespace-nowrap">
                         {c.taxCode || "---"}
                       </TableCell>
 
-                      <TableCell className="text-xs text-muted-foreground">
-                        <div>{c.companySize || c.size || "1 - 50 nhân viên"}</div>
-                        <div className="text-xs text-muted-foreground">{c.province || c.location || "Toàn quốc"}</div>
+                      <TableCell className="px-4 py-3.5">
+                        <div className="text-xs text-foreground">
+                          {c.companySize || c.size || "1 - 50 nhân viên"}
+                        </div>
+                        <div className="text-[13px] text-muted-foreground">
+                          {c.province || c.location || "Toàn quốc"}
+                        </div>
                       </TableCell>
 
-                      <TableCell>
+                      <TableCell className="px-4 py-3.5 whitespace-nowrap">
                         {isPending && (
-                          <Badge variant="warning" className="text-xs gap-1.5">
-                            <span className="h-1.5 w-1.5 rounded-full bg-[#9A5506] dark:bg-amber-400" />
+                          <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[#9A5506] dark:text-amber-400">
+                            <span className="h-2 w-2 rounded-full bg-amber-500" />
                             Chờ xác thực
-                          </Badge>
+                          </span>
                         )}
                         {isApproved && (
-                          <Badge variant="success" className="text-xs gap-1">
-                            <CheckCircle2 className="h-3 w-3" />
-                            Đã xác minh
-                          </Badge>
+                          <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[#1E7B44] dark:text-emerald-400">
+                            <span className="h-2 w-2 rounded-full bg-[#1E7B44] dark:bg-emerald-400" />
+                            Đã xác thực
+                          </span>
                         )}
                         {isRejected && (
-                          <Badge variant="destructive" className="text-xs gap-1">
-                            <XCircle className="h-3 w-3" />
+                          <span className="inline-flex items-center gap-1.5 text-xs font-medium text-destructive">
+                            <span className="h-2 w-2 rounded-full bg-destructive" />
                             Từ chối
-                          </Badge>
+                          </span>
                         )}
                       </TableCell>
 
-                      <TableCell>
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          disabled={licenseLoading}
-                          onClick={() => handleViewLicense(c)}
-                          className="h-8 text-xs text-primary hover:text-primary hover:bg-primary/10 gap-1.5 font-medium"
-                        >
-                          <FileText className="h-3.5 w-3.5" />
-                          <span>Xem GPKD</span>
-                          <ExternalLink className="h-3 w-3" />
-                        </Button>
-                      </TableCell>
-
-                      <TableCell className="text-center whitespace-nowrap">
-                        <div className="inline-flex items-center justify-center gap-1.5">
+                      <TableCell className="px-6 py-3.5 text-right whitespace-nowrap">
+                        <div className="inline-flex items-center justify-end gap-4">
+                          <button
+                            type="button"
+                            disabled={licenseLoading}
+                            onClick={() => handleViewLicense(c)}
+                            className="text-xs font-semibold text-primary hover:underline disabled:opacity-50"
+                          >
+                            Xem GPKD
+                          </button>
                           {isPending && (
                             <>
-                              <Button
-                                variant="outline"
-                                size="sm"
+                              <button
+                                type="button"
                                 onClick={() => {
                                   setSelectedCompany(c);
                                   setActionType("APPROVE");
                                   setAdminNote("");
                                 }}
-                                className="h-7 px-2.5 text-xs border-[#B7E1C4] bg-white text-[#1E7B44] hover:bg-[#F0F9F3] dark:bg-transparent dark:border-emerald-700 dark:text-emerald-400 dark:hover:bg-emerald-950/50 gap-1"
+                                className="text-xs font-semibold text-[#1E7B44] dark:text-emerald-400 hover:underline"
                               >
-                                <CheckCircle2 className="h-3.5 w-3.5" />
-                                <span>Xác thực</span>
-                              </Button>
-                              <Button
-                                variant="ghost"
-                                size="sm"
+                                Xác thực
+                              </button>
+                              <button
+                                type="button"
                                 onClick={() => {
                                   setSelectedCompany(c);
                                   setActionType("REJECT");
                                   setRejectionReason("");
                                 }}
-                                className="h-7 px-2.5 text-xs text-destructive hover:bg-destructive/10 gap-1"
+                                className="text-xs font-semibold text-destructive hover:underline"
                               >
-                                <XCircle className="h-3.5 w-3.5" />
-                                <span>Từ chối</span>
-                              </Button>
+                                Từ chối
+                              </button>
                             </>
                           )}
                           {isApproved && (
-                            <Button
-                              variant="ghost"
-                              size="sm"
+                            <button
+                              type="button"
                               onClick={() => {
                                 setSelectedCompany(c);
                                 setActionType("REJECT");
                                 setRejectionReason("");
                               }}
-                              className="h-7 px-2.5 text-xs text-foreground/80 hover:text-destructive"
+                              className="text-xs font-semibold text-destructive hover:underline"
                             >
-                              Thu hồi xác minh
-                            </Button>
+                              Thu hồi
+                            </button>
                           )}
                           {isRejected && (
-                            <Button
-                              variant="ghost"
-                              size="sm"
+                            <button
+                              type="button"
                               onClick={() => {
                                 setSelectedCompany(c);
                                 setActionType("APPROVE");
+                                setAdminNote("");
                               }}
-                              className="h-7 px-2.5 text-xs text-foreground/80 hover:text-[#1E7B44] dark:hover:text-emerald-400"
+                              className="text-xs font-semibold text-[#1E7B44] dark:text-emerald-400 hover:underline"
                             >
-                              Xem xét lại
-                            </Button>
+                              Duyệt lại
+                            </button>
                           )}
                         </div>
                       </TableCell>
@@ -518,43 +493,55 @@ export function CompanyApprovalPage() {
         </CardContent>
       </Card>
 
-      {/* Modal Duyệt / Từ chối */}
       {selectedCompany && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#152329]/50">
-          <Card className="w-full max-w-md shadow-lg border-border">
-            <CardHeader className="pb-3">
-              <div className="flex items-center gap-2">
-                {actionType === "APPROVE" ? (
-                  <div className="p-2 rounded-lg bg-[#F0F9F3] border border-[#B7E1C4] text-[#1E7B44] dark:bg-emerald-500/10 dark:border-emerald-800 dark:text-emerald-400">
-                    <ShieldCheck className="h-5 w-5" />
-                  </div>
-                ) : (
-                  <div className="p-2 rounded-lg bg-destructive/10 text-destructive">
-                    <XCircle className="h-5 w-5" />
-                  </div>
-                )}
-                <div>
-                  <CardTitle className="text-sm font-semibold">
-                    {actionType === "APPROVE" ? "Phê duyệt xác thực công ty" : "Từ chối hồ sơ xác thực"}
-                  </CardTitle>
-                  <CardDescription className="text-xs">
-                    Công ty: <span className="font-semibold text-foreground">{selectedCompany.companyName || selectedCompany.name}</span>
-                  </CardDescription>
-                </div>
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#152329]/50"
+          onClick={() => {
+            if (!submitting) {
+              setSelectedCompany(null);
+              setActionType(null);
+            }
+          }}
+        >
+          <Card
+            className="w-full max-w-md shadow-lg border-border overflow-hidden"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <CardHeader className="px-6 py-4 border-b border-border/60 flex flex-row items-start justify-between gap-3 space-y-0">
+              <div className="min-w-0">
+                <CardTitle className="text-base font-bold text-foreground">
+                  {actionType === "APPROVE" ? "Xác thực doanh nghiệp" : "Từ chối hồ sơ xác thực"}
+                </CardTitle>
+                <p className="text-[13px] text-muted-foreground truncate mt-0.5">
+                  {selectedCompany.companyName || selectedCompany.name}
+                </p>
               </div>
+              <button
+                type="button"
+                disabled={submitting}
+                onClick={() => {
+                  setSelectedCompany(null);
+                  setActionType(null);
+                }}
+                aria-label="Đóng"
+                className="p-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted shrink-0"
+              >
+                <X className="h-4 w-4" />
+              </button>
             </CardHeader>
             <form onSubmit={handleConfirmVerification}>
-              <CardContent className="space-y-3 pt-0">
+              <CardContent className="px-6 py-4 space-y-3">
                 {actionType === "APPROVE" ? (
                   <div className="space-y-2">
                     <p className="text-xs text-muted-foreground leading-relaxed">
-                      Khi được xác thực, công ty sẽ nhận được{" "}
-                      <strong className="text-foreground">Tick xanh xác thực</strong> uy tín và được phép đăng tin tuyển dụng không giới hạn.
+                      Doanh nghiệp sẽ được cấp trạng thái xác thực và hiển thị trên hệ thống.
                     </p>
-                    <div className="space-y-1">
-                      <label className="text-xs font-semibold block">Ghi chú nội bộ Admin (tùy chọn):</label>
+                    <div className="space-y-1.5">
+                      <label className="text-xs font-medium text-foreground block">
+                        Ghi chú nội bộ (tùy chọn)
+                      </label>
                       <Input
-                        placeholder="VD: Đã đối chiếu MST trên cổng Thuế quốc gia..."
+                        placeholder="VD: Đã đối chiếu MST hợp lệ..."
                         value={adminNote}
                         onChange={(e) => setAdminNote(e.target.value)}
                         className="h-9 text-xs"
@@ -562,23 +549,25 @@ export function CompanyApprovalPage() {
                     </div>
                   </div>
                 ) : (
-                  <div className="space-y-2">
-                    <div className="space-y-1">
-                      <label className="text-xs font-semibold block">
-                        Lý do từ chối hồ sơ <span className="text-destructive">*</span>
+                  <div className="space-y-3">
+                    <div className="space-y-1.5">
+                      <label className="text-xs font-medium text-foreground block">
+                        Lý do từ chối <span className="text-destructive">*</span>
                       </label>
                       <textarea
                         required
-                        placeholder="VD: Bản scan GPKD bị mờ, Mã số thuế không trùng khớp với tên doanh nghiệp..."
+                        placeholder="VD: Bản scan GPKD bị mờ, MST không trùng khớp..."
                         value={rejectionReason}
                         onChange={(e) => setRejectionReason(e.target.value)}
-                        className="w-full min-h-[80px] p-2.5 text-sm rounded-md bg-card border border-border focus:outline-none focus:border-primary"
+                        className="w-full min-h-[80px] p-2.5 text-xs rounded-md bg-card border border-border focus:outline-none focus:border-primary"
                       />
                     </div>
-                    <div className="space-y-1">
-                      <label className="text-xs font-semibold block">Ghi chú nội bộ Admin (tùy chọn):</label>
+                    <div className="space-y-1.5">
+                      <label className="text-xs font-medium text-foreground block">
+                        Ghi chú nội bộ (tùy chọn)
+                      </label>
                       <Input
-                        placeholder="Ghi chú dành riêng cho ban quản trị..."
+                        placeholder="Ghi chú dành cho quản trị viên..."
                         value={adminNote}
                         onChange={(e) => setAdminNote(e.target.value)}
                         className="h-9 text-xs"
@@ -587,7 +576,7 @@ export function CompanyApprovalPage() {
                   </div>
                 )}
               </CardContent>
-              <div className="p-4 bg-muted/30 border-t border-border flex justify-end gap-2">
+              <div className="px-6 py-3.5 border-t border-border/60 flex justify-end gap-2">
                 <Button
                   type="button"
                   variant="outline"
@@ -597,7 +586,7 @@ export function CompanyApprovalPage() {
                     setSelectedCompany(null);
                     setActionType(null);
                   }}
-                  className="h-8 text-xs"
+                  className="h-9 text-xs"
                 >
                   Hủy
                 </Button>
@@ -606,10 +595,10 @@ export function CompanyApprovalPage() {
                   size="sm"
                   disabled={submitting}
                   variant={actionType === "APPROVE" ? "default" : "destructive"}
-                  className="h-8 text-xs font-semibold gap-1.5"
+                  className="h-9 text-xs font-semibold gap-1.5"
                 >
                   {submitting && <RefreshCw className="h-3.5 w-3.5 animate-spin" />}
-                  <span>{actionType === "APPROVE" ? "Xác nhận cấp Tick Xanh" : "Xác nhận từ chối"}</span>
+                  <span>{actionType === "APPROVE" ? "Xác nhận duyệt" : "Xác nhận từ chối"}</span>
                 </Button>
               </div>
             </form>
