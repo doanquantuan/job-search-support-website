@@ -106,6 +106,7 @@ export const NotificationBell = ({ viewAllPath, variant = "light" }) => {
     <div className="relative shrink-0" ref={containerRef}>
       <button
         type="button"
+        data-testid="notification-bell-button"
         onClick={handleToggle}
         className={`relative rounded-full flex items-center justify-center shrink-0 transition-colors outline-none cursor-pointer ${
           variant === "dark"
@@ -124,6 +125,7 @@ export const NotificationBell = ({ viewAllPath, variant = "light" }) => {
         {unreadCount > 0 && (
           <motion.span
             key={unreadCount}
+            data-testid="notification-unread-badge"
             initial={{ scale: 0.6 }}
             animate={{ scale: 1 }}
             transition={{ type: "spring", stiffness: 450, damping: 20 }}

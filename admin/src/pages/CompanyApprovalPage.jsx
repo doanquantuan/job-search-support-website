@@ -362,7 +362,7 @@ export function CompanyApprovalPage() {
           </div>
         </CardHeader>
         <CardContent className="p-0">
-          <Table>
+          <Table data-testid="admin-company-table">
             <TableHeader>
               <TableRow className="bg-muted/40 hover:bg-muted/40">
                 <TableHead className="text-xs font-semibold">Doanh nghiệp</TableHead>
