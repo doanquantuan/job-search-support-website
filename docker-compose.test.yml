@@ -1,0 +1,150 @@
+name: jobsearch-test
+
+services:
+  postgres-test:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ${TEST_PG_USER:-test}
+      POSTGRES_PASSWORD: ${TEST_PG_PASSWORD:-test}
+      POSTGRES_DB: postgres
+    ports:
+      - "55432:5432"
+    tmpfs:
+      - /var/lib/postgresql/data
+    volumes:
+      - ./scripts/test-db-init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${TEST_PG_USER:-test}"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  rabbitmq-test:
+    image: rabbitmq:3.13-management-alpine
+    environment:
+      RABBITMQ_DEFAULT_USER: guest
+      RABBITMQ_DEFAULT_PASS: guest
+    ports:
+      - "56672:5672"
+      - "15673:15672"
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  company-service:
+    profiles: ["stack"]
+    build:
+      context: .
+      dockerfile: services/company-service/Dockerfile
+    ports:
+      - "55004:5004"
+    environment:
+      PORT: 5004
+      NODE_ENV: test
+      DATABASE_URL: postgresql://test:test@postgres-test:5432/job_search_company_test?schema=public
+      RABBITMQ_URL: amqp://guest:guest@rabbitmq-test:5672
+      JOB_SERVICE_URL: http://job-service:5003
+      JWT_ACCESS_SECRET: ${TEST_JWT_SECRET:-test_jwt_access_secret_32_chars_min}
+      INTERNAL_SERVICE_KEY: ${TEST_INTERNAL_KEY:-test_internal_service_key_32_chars}
+      ENFORCE_INTERNAL_AUTH: "true"
+      CORS_ORIGIN: http://localhost:53000,http://localhost:53001
+    depends_on:
+      postgres-test:
+        condition: service_healthy
+      rabbitmq-test:
+        condition: service_healthy
+
+  job-service:
+    profiles: ["stack"]
+    build:
+      context: .
+      dockerfile: services/job-service/Dockerfile
+    ports:
+      - "55003:5003"
+    environment:
+      PORT: 5003
+      NODE_ENV: test
+      DATABASE_URL: postgresql://test:test@postgres-test:5432/job_search_job_test?schema=public
+      RABBITMQ_URL: amqp://guest:guest@rabbitmq-test:5672
+      COMPANY_SERVICE_URL: http://company-service:5004
+      JWT_ACCESS_SECRET: ${TEST_JWT_SECRET:-test_jwt_access_secret_32_chars_min}
+      INTERNAL_SERVICE_KEY: ${TEST_INTERNAL_KEY:-test_internal_service_key_32_chars}
+      ENFORCE_INTERNAL_AUTH: "true"
+      CORS_ORIGIN: http://localhost:53000,http://localhost:53001
+    depends_on:
+      postgres-test:
+        condition: service_healthy
+      rabbitmq-test:
+        condition: service_healthy
+
+  notification-service:
+    profiles: ["stack"]
+    build:
+      context: .
+      dockerfile: services/notification-service/Dockerfile
+    ports:
+      - "55007:5007"
+    environment:
+      PORT: 5007
+      NODE_ENV: test
+      DATABASE_URL: postgresql://test:test@postgres-test:5432/job_search_notification_test?schema=public
+      RABBITMQ_URL: amqp://guest:guest@rabbitmq-test:5672
+      JWT_ACCESS_SECRET: ${TEST_JWT_SECRET:-test_jwt_access_secret_32_chars_min}
+      INTERNAL_SERVICE_KEY: ${TEST_INTERNAL_KEY:-test_internal_service_key_32_chars}
+      CORS_ORIGIN: http://localhost:53000,http://localhost:53001
+    depends_on:
+      postgres-test:
+        condition: service_healthy
+      rabbitmq-test:
+        condition: service_healthy
+
+  gateway:
+    profiles: ["stack"]
+    build:
+      context: .
+      dockerfile: gateway/Dockerfile
+    ports:
+      - "55000:5000"
+    environment:
+      PORT: 5000
+      NODE_ENV: test
+      COMPANY_SERVICE_URL: http://company-service:5004
+      JOB_SERVICE_URL: http://job-service:5003
+      NOTIFICATION_SERVICE_URL: http://notification-service:5007
+      CLIENT_URL: http://localhost:53000
+      ADMIN_URL: http://localhost:53001
+    depends_on:
+      company-service:
+        condition: service_healthy
+      job-service:
+        condition: service_healthy
+      notification-service:
+        condition: service_healthy
+
+  frontend:
+    profiles: ["stack"]
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+      args:
+        VITE_API_URL: /api/v1
+        VITE_SOCKET_URL: /
+    ports:
+      - "53000:80"
+    depends_on:
+      - gateway
+      - notification-service
+
+  admin:
+    profiles: ["stack"]
+    build:
+      context: .
+      dockerfile: admin/Dockerfile
+      args:
+        VITE_API_URL: /api/v1
+    ports:
+      - "53001:80"
+    depends_on:
+      - gateway

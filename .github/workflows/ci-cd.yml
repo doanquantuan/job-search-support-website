@@ -169,11 +169,66 @@ jobs:
           path: services/recommend-service/coverage/
           if-no-files-found: error
 
+  integration-tests:
+    name: 3 Integration (PostgreSQL + RabbitMQ)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --prefix shared
+      - run: npm ci --prefix services/company-service && npm --prefix services/company-service run db:generate
+      - run: npm ci --prefix services/notification-service && npm --prefix services/notification-service run db:generate
+      - run: docker compose -f docker-compose.test.yml up -d --wait
+      - run: |
+          npm run test:integration:company
+          npm run test:integration:notification
+      - if: always()
+        run: docker compose -f docker-compose.test.yml down -v
+
+  e2e-smoke:
+    name: 4 E2E Smoke (Playwright)
+    if: github.event_name == 'pull_request' && (github.base_ref == 'develop' || github.base_ref == 'main')
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-playwright-${{ hashFiles('e2e/package.json') }}
+      - working-directory: e2e
+        run: |
+          npm install
+          npx playwright install --with-deps chromium
+      - run: docker compose -f docker-compose.test.yml --profile stack up -d --build --wait
+      - run: npm run test:e2e:smoke
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: failure()
+        with:
+          name: playwright-smoke-report
+          path: |
+            e2e/playwright-report/
+            e2e/test-results/
+            e2e/reports/
+      - if: always()
+        run: docker compose -f docker-compose.test.yml --profile stack down -v
+
   ci:
     name: CI required checks
     runs-on: ubuntu-latest
     if: always()
-    needs: [build, quality, node-tests, gateway-tests, python-tests]
+    needs: [build, quality, node-tests, gateway-tests, python-tests, integration-tests]
     env:
       RESULTS: ${{ toJSON(needs) }}
     steps:

@@ -39,6 +39,10 @@ yarn-error.log*
 # Local CI reports
 coverage/
 reports/
+e2e/.auth/
+e2e/playwright-report/
+e2e/test-results/
+e2e/reports/
 __pycache__/
 .pytest_cache/
 .ruff_cache/
