@@ -1,8 +1,12 @@
+import { jest } from '@jest/globals';
 import {
   getPublicCompaniesQuerySchema,
   getAdminCompaniesQuerySchema,
   suggestCompaniesQuerySchema,
+  updateCompanyProfileSchema,
 } from '../../src/validators/company.validator.js';
+import { validate, validateQuery } from '../../src/middlewares/validate.middleware.js';
+import { BadRequestError } from '#shared/utils/errors.util.js';
 
 describe('Company Validators Unit Tests', () => {
   describe('getPublicCompaniesQuerySchema', () => {
@@ -85,6 +89,72 @@ describe('Company Validators Unit Tests', () => {
       expect(() => suggestCompaniesQuerySchema.parse({})).toThrow();
       expect(() => suggestCompaniesQuerySchema.parse({ q: '   ' })).toThrow();
       expect(() => suggestCompaniesQuerySchema.parse({ q: 'fpt', limit: 50 })).toThrow();
+    });
+  });
+
+  describe('updateCompanyProfileSchema', () => {
+    it('chuẩn hóa foundedYear, founded và retainedEnvironments qua nhiều định dạng', () => {
+      const parsed = updateCompanyProfileSchema.parse({
+        companyName: 'FPT Software',
+        foundedYear: '2010',
+        founded: '',
+        retainedEnvironments: '["environments/a.webp"]',
+        website: '',
+      });
+      expect(parsed.foundedYear).toBe(2010);
+      expect(parsed.founded).toBeNull();
+      expect(parsed.retainedEnvironments).toEqual(['environments/a.webp']);
+
+      const withNulls = updateCompanyProfileSchema.parse({
+        foundedYear: null,
+        founded: '2015',
+        retainedEnvironments: ['environments/b.webp'],
+      });
+      expect(withNulls.foundedYear).toBeNull();
+      expect(withNulls.founded).toBe(2015);
+      expect(withNulls.retainedEnvironments).toEqual(['environments/b.webp']);
+
+      expect(updateCompanyProfileSchema.safeParse({ retainedEnvironments: '' }).success).toBe(false);
+      expect(updateCompanyProfileSchema.safeParse({ foundedYear: 'abc' }).success).toBe(false);
+      expect(updateCompanyProfileSchema.safeParse({ founded: 'abc' }).success).toBe(false);
+      expect(updateCompanyProfileSchema.safeParse({ retainedEnvironments: 'not-json' }).success).toBe(false);
+      expect(updateCompanyProfileSchema.safeParse({ retainedEnvironments: '{"a":1}' }).success).toBe(false);
+      expect(updateCompanyProfileSchema.safeParse({ retainedEnvironments: 123 }).success).toBe(false);
+    });
+  });
+
+  describe('validate & validateQuery middlewares', () => {
+    it('parse location JSON/object, chuyển lỗi Zod thành BadRequestError và forward lỗi lạ', () => {
+      const mw = validate(updateCompanyProfileSchema);
+
+      const reqJsonLoc = { body: { location: JSON.stringify({ province: 'Hà Nội', address: 'Cầu Giấy' }) } };
+      const next1 = jest.fn();
+      mw(reqJsonLoc, {}, next1);
+      expect(reqJsonLoc.validatedBody.province).toBe('Hà Nội');
+      expect(next1).toHaveBeenCalledWith();
+
+      const reqBadJsonLoc = { body: { location: '{invalid-json', companyName: 'Valid Co' } };
+      const next2 = jest.fn();
+      mw(reqBadJsonLoc, {}, next2);
+      expect(next2).toHaveBeenCalledWith();
+
+      const reqObjLoc = { body: { location: { province: 'Đà Nẵng' } } };
+      const next3 = jest.fn();
+      mw(reqObjLoc, {}, next3);
+      expect(reqObjLoc.validatedBody.province).toBe('Đà Nẵng');
+
+      const nextZodErr = jest.fn();
+      mw({ body: { email: 'not-an-email' } }, {}, nextZodErr);
+      expect(nextZodErr.mock.calls[0][0]).toBeInstanceOf(BadRequestError);
+
+      const badSchema = { parse: () => { throw new Error('boom'); } };
+      const nextGeneric = jest.fn();
+      validate(badSchema)({ body: {} }, {}, nextGeneric);
+      expect(nextGeneric.mock.calls[0][0].message).toBe('boom');
+
+      const nextQueryGeneric = jest.fn();
+      validateQuery(badSchema)({ query: {} }, {}, nextQueryGeneric);
+      expect(nextQueryGeneric.mock.calls[0][0].message).toBe('boom');
     });
   });
 });

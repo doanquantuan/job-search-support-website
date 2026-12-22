@@ -89,4 +89,23 @@ describe('CompanyFollowerService Unit Tests', () => {
       activeJobsCount: 6,
     });
   });
+
+  it('kiểm tra các nhánh đầu vào thiếu cho follow/unfollow/getFollowStatus/getFollowerUserIds', async () => {
+    await expect(companyFollowerService.followCompany('user-1', '')).rejects.toThrow(
+      'Mã công ty không hợp lệ'
+    );
+    await expect(companyFollowerService.unfollowCompany('user-1', '')).rejects.toThrow(
+      'Mã công ty không hợp lệ'
+    );
+    expect(await companyFollowerService.getFollowStatus('', 'comp-1')).toEqual({
+      isFollowing: false,
+    });
+    mockFollowerRepo.isFollowing.mockResolvedValueOnce(true);
+    expect(await companyFollowerService.getFollowStatus('user-1', 'comp-1')).toEqual({
+      isFollowing: true,
+    });
+
+    mockFollowerRepo.findFollowerUserIds.mockResolvedValueOnce(['u1', 'u2']);
+    expect(await companyFollowerService.getFollowerUserIds('comp-1')).toEqual(['u1', 'u2']);
+  });
 });
