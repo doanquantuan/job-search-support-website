@@ -13,6 +13,7 @@ export const config = {
   adminUrl: process.env.ADMIN_URL || 'http://localhost:3001',
 
   arcjet: {
+    enabled: process.env.ARCJET_ENABLED !== 'false',
     key: process.env.ARCJET_KEY || '',
     env: process.env.ARCJET_ENV || process.env.NODE_ENV || 'development',
   },

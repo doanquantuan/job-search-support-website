@@ -24,7 +24,7 @@ const createServiceProxy = (targetUrl, serviceName, pathFilter, extraOptions = {
       },
       error: (err, req, res) => {
         console.error(`[Gateway Proxy Error] Không thể kết nối đến ${serviceName} (${targetUrl}):`, err.message);
-        if (!res.headersSent) {
+        if (res && typeof res.status === 'function' && !res.headersSent && !res.writableEnded) {
           res.status(503).json({
             status: 'error',
             message: `Dịch vụ ${serviceName} tạm thời không khả dụng. Vui lòng thử lại sau.`,

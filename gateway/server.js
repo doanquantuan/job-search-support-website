@@ -32,5 +32,15 @@ const gracefulShutdown = () => {
   });
 };
 
+process.on('uncaughtException', (err) => {
+  console.error('[API-Gateway UncaughtException]:', err);
+  process.exit(1);
+});
+
+process.on('unhandledRejection', (reason) => {
+  console.error('[API-Gateway UnhandledRejection]:', reason);
+  process.exit(1);
+});
+
 process.on('SIGTERM', gracefulShutdown);
 process.on('SIGINT', gracefulShutdown);
