@@ -191,6 +191,7 @@ export const CompanyVerificationPage = () => {
         ...formData,
         verificationStatus: "PENDING",
         submittedAt: new Date().toISOString(),
+        rejectionReason: null,
         rejectReason: null,
       }));
     } catch (err) {
@@ -304,7 +305,8 @@ export const CompanyVerificationPage = () => {
                   <h4 className="font-semibold text-[#C83E2B]">Hồ sơ xác thực bị từ chối</h4>
                   <p className="text-[#465860] mt-0.5 leading-relaxed">
                     <strong className="text-[#152329]">Lý do:</strong>{" "}
-                    {verification?.rejectReason ||
+                    {verification?.rejectionReason ||
+                      verification?.rejectReason ||
                       "Ảnh chụp giấy phép kinh doanh bị mờ hoặc mã số thuế chưa trùng khớp."}
                   </p>
                 </div>
