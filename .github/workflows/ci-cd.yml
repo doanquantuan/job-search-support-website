@@ -312,9 +312,17 @@ jobs:
           release="$GITHUB_SHA-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
           remote_archive="/tmp/jobloria-$release.tar.gz"
           remote_root="/tmp/jobloria-$release"
+          : > "$RUNNER_TEMP/staging-deploy.log"
           scp -P "$DEPLOY_PORT" -i "$ssh_dir/key" -o IdentitiesOnly=yes -o BatchMode=yes \
             -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$ssh_dir/known_hosts" \
-            -o ConnectTimeout=15 release.tar.gz "$DEPLOY_USER@$DEPLOY_HOST:$remote_archive"
+            -o ConnectTimeout=15 release.tar.gz "$DEPLOY_USER@$DEPLOY_HOST:$remote_archive" \
+            2>&1 | tee -a "$RUNNER_TEMP/staging-deploy.log"
+          scp_status=${PIPESTATUS[0]}
+          if (( scp_status != 0)); then
+            echo "Release upload to $DEPLOY_HOST failed with exit code $scp_status." >&2
+            exit "$scp_status"
+          fi
+          set +e
           ssh -T -p "$DEPLOY_PORT" -i "$ssh_dir/key" -o IdentitiesOnly=yes -o BatchMode=yes \
             -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$ssh_dir/known_hosts" \
             -o ConnectTimeout=15 "$DEPLOY_USER@$DEPLOY_HOST" \
@@ -332,9 +340,25 @@ jobs:
           rm -rf -- "$root"
           mkdir -p -- "$root"
           tar -xzf "$archive" -C "$root"
-          bash "$release_dir/scripts/deploy.sh" "$release_dir"
+          status=0
+          bash "$release_dir/scripts/deploy.sh" "$release_dir" || status=$?
+          if (( status != 0)); then
+            source "$release_dir/scripts/release-common.sh"
+            echo "Remote staging deployment failed with exit code $status." >&2
+            echo "Deployment state:" >&2
+            if [[ -f "$state_dir/pending" ]]; then cat "$state_dir/pending" >&2; fi
+            if [[ -f "$state_dir/active.json" ]]; then cat "$state_dir/active.json" >&2; fi
+            latest_log=$(ls -1t "$state_dir/logs/$release-"*.log 2>/dev/null | head -n 1)
+            if [[ -n "$latest_log" ]]; then
+              echo "Latest host deployment log: $latest_log" >&2
+              tail -n 200 "$latest_log" >&2
+            fi
+            compose "$release_dir" ps >&2 || true
+          fi
+          exit "$status"
           DEPLOY_REMOTE
           deployment_status=${PIPESTATUS[0]}
+          set -e
           exit "$deployment_status"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: '!cancelled()'
