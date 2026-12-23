@@ -309,10 +309,33 @@ jobs:
           trap 'rm -rf "$ssh_dir"' EXIT
           printf '%s\n' "$DEPLOY_KEY" > "$ssh_dir/key"
           printf '%s\n' "$KNOWN_HOSTS" > "$ssh_dir/known_hosts"
+          release="$GITHUB_SHA-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          remote_archive="/tmp/jobloria-$release.tar.gz"
+          remote_root="/tmp/jobloria-$release"
+          scp -P "$DEPLOY_PORT" -i "$ssh_dir/key" -o IdentitiesOnly=yes -o BatchMode=yes \
+            -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$ssh_dir/known_hosts" \
+            -o ConnectTimeout=15 release.tar.gz "$DEPLOY_USER@$DEPLOY_HOST:$remote_archive"
           ssh -T -p "$DEPLOY_PORT" -i "$ssh_dir/key" -o IdentitiesOnly=yes -o BatchMode=yes \
             -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$ssh_dir/known_hosts" \
             -o ConnectTimeout=15 "$DEPLOY_USER@$DEPLOY_HOST" \
-            < release.tar.gz 2>&1 | tee "$RUNNER_TEMP/staging-deploy.log"
+            bash -s -- "$remote_archive" "$remote_root" 2>&1 <<'DEPLOY_REMOTE' | tee "$RUNNER_TEMP/staging-deploy.log"
+          set -Eeuo pipefail
+          archive=$1
+          root=$2
+          release=$(basename "$root")
+          release_dir="$root/$release"
+          cleanup() {
+            rm -rf -- "$root"
+            rm -f -- "$archive"
+          }
+          trap cleanup EXIT
+          rm -rf -- "$root"
+          mkdir -p -- "$root"
+          tar -xzf "$archive" -C "$root"
+          bash "$release_dir/scripts/deploy.sh" "$release_dir"
+          DEPLOY_REMOTE
+          deployment_status=${PIPESTATUS[0]}
+          exit "$deployment_status"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: '!cancelled()'
         with:
