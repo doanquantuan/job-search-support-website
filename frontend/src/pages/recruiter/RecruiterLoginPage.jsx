@@ -14,7 +14,7 @@ export function RecruiterLoginPage() {
   }, [user, logout]);
 
   return (
-    <AuthFormLayout>
+    <AuthFormLayout className="recruiter-auth">
       <LoginForm mode="recruiter" />
     </AuthFormLayout>
   );

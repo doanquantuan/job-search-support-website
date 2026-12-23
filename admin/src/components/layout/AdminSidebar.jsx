@@ -7,7 +7,6 @@ import {
   ClipboardList,
   AlertTriangle,
   FolderTree,
-  Settings,
   ChevronLeft,
   ChevronRight,
   LogOut,
@@ -45,7 +44,6 @@ export function AdminSidebar({ collapsed, setCollapsed }) {
       badge: pendingReportsCount > 0 ? String(pendingReportsCount) : null,
       badgeVariant: "destructive",
     },
-    { title: "Cài đặt hệ thống", to: "/settings", icon: Settings },
   ];
 
   return (

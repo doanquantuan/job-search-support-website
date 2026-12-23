@@ -136,11 +136,8 @@ export const CandidateATSPage = () => {
       {/* Header Bar (trực tiếp trên nền trang, không bọc khung viền riêng) */}
       <div>
         <h1 className="text-[22px] leading-[28px] font-semibold text-[#152329] tracking-tight">
-          Hồ sơ ứng viên & Quy trình tuyển dụng
+          Hồ sơ ứng viên
         </h1>
-        <p className="text-[13px] text-[#4F616A] mt-1">
-          Theo dõi ứng viên theo luồng Kanban hoặc bảng danh sách, xem CV đính kèm và cập nhật vòng tuyển dụng.
-        </p>
       </div>
 
       {/* KPI Metric Strip (tách riêng khối số liệu tổng quan) */}
@@ -242,11 +239,6 @@ export const CandidateATSPage = () => {
               searchKeyword
                 ? "Không tìm thấy ứng viên phù hợp"
                 : "Chưa có hồ sơ ứng tuyển nào"
-            }
-            description={
-              searchKeyword
-                ? "Hãy thử tìm với tên, email hoặc từ khóa kỹ năng khác."
-                : "Hồ sơ của ứng viên nộp cho vị trí này sẽ xuất hiện tại đây theo từng giai đoạn tuyển dụng."
             }
             actionText={searchKeyword ? "Xóa tìm kiếm" : "Xem tất cả vị trí"}
             onAction={() => {

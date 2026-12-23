@@ -1,11 +1,9 @@
 import { useEffect } from "react";
-import { useNavigate, Link } from "react-router-dom";
+import { Link } from "react-router-dom";
 import {
   Bell,
   Sun,
   Moon,
-  User,
-  Settings,
   LogOut,
   Building2,
   AlertTriangle,
@@ -19,7 +17,6 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
-  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { useAdminAuthStore } from "@/store/useAdminAuthStore";
@@ -27,7 +24,6 @@ import { useNotificationStore } from "@/store/useNotificationStore";
 import { useUIStore } from "@/store/useUIStore";
 
 export function AdminHeader() {
-  const navigate = useNavigate();
   const { adminUser, logout } = useAdminAuthStore();
   const { isDark, toggleTheme, isSidebarCollapsed, toggleSidebar } = useUIStore();
   const {
@@ -162,17 +158,6 @@ export function AdminHeader() {
               <p className="text-xs font-semibold text-foreground">{adminUser?.fullName || "Quản trị viên"}</p>
               <p className="text-xs text-muted-foreground truncate">{adminUser?.email || "admin@jobloria.vn"}</p>
             </div>
-            <div className="p-1">
-              <DropdownMenuItem onClick={() => navigate("/settings")}>
-                <User className="mr-2 h-3.5 w-3.5" />
-                <span>Hồ sơ cá nhân</span>
-              </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => navigate("/settings")}>
-                <Settings className="mr-2 h-3.5 w-3.5" />
-                <span>Cài đặt hệ thống</span>
-              </DropdownMenuItem>
-            </div>
-            <DropdownMenuSeparator />
             <div className="p-1">
               <DropdownMenuItem onClick={logout} className="text-destructive focus:bg-destructive/10">
                 <LogOut className="mr-2 h-3.5 w-3.5" />

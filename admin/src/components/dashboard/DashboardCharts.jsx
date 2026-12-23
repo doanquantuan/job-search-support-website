@@ -488,12 +488,27 @@ export function TopJobsPerformanceCard({ jobPerformances }) {
 
   const renderStatusBadge = (status) => {
     if (status === "PUBLISHED") {
-      return <Badge variant="success" className="text-[12px]">Đang bật</Badge>;
+      return (
+        <span className="inline-flex items-center gap-2 text-xs font-medium text-foreground whitespace-nowrap">
+          <span className="h-2 w-2 rounded-full bg-[#1E7B44] dark:bg-emerald-400" />
+          Đang bật
+        </span>
+      );
     }
     if (status === "DRAFT") {
-      return <Badge variant="warning" className="text-[12px]">Bản nháp</Badge>;
+      return (
+        <span className="inline-flex items-center gap-2 text-xs font-medium text-foreground whitespace-nowrap">
+          <span className="h-2 w-2 rounded-full bg-amber-500" />
+          Bản nháp
+        </span>
+      );
     }
-    return <Badge variant="secondary" className="text-[12px]">Đã đóng</Badge>;
+    return (
+      <span className="inline-flex items-center gap-2 text-xs font-medium text-muted-foreground whitespace-nowrap">
+        <span className="h-2 w-2 rounded-full bg-slate-400" />
+        Đã đóng
+      </span>
+    );
   };
 
   return (

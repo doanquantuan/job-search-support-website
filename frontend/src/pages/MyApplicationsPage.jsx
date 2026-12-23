@@ -1,23 +1,15 @@
-import React, { useState, useEffect, useCallback } from "react";
-import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { useState, useEffect, useCallback } from "react";
+import { Link, useSearchParams } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import {
-  fadeInUp,
-  fadeInDown,
-  scaleIn,
-  scaleInBounce,
-  slideInLeft,
   staggerContainer,
   listItemEnter,
-  shakeIn,
 } from "@/lib/motionVariants";
 import {
   Briefcase,
-  Building2,
   Calendar,
   Clock,
   Eye,
-  FileCheck,
   FileSearch,
   CheckCircle2,
   XCircle,
@@ -34,7 +26,6 @@ import {
   BellRing,
   Check,
   MessageSquare,
-  Sparkles,
   Loader2,
 } from "lucide-react";
 
@@ -177,7 +168,6 @@ const getStatusTimelineLabel = (status) => {
 };
 
 export const MyApplicationsPage = () => {
-  const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const highlightedAppId = searchParams.get("applicationId");
 
@@ -314,74 +304,9 @@ export const MyApplicationsPage = () => {
         };
       });
       setApplications(enriched);
-    } catch (err) {
-      console.warn("Backend offline, sử dụng dữ liệu mẫu cho đơn ứng tuyển:", err.message);
-      setApplications([
-        {
-          id: "app-demo-1",
-          applicationId: "app-demo-1",
-          jobId: "job-1",
-          jobTitle: "Senior Frontend Engineer (React/TypeScript)",
-          companyName: "VNG Corporation",
-          companyLogo: "https://images.unsplash.com/photo-1549923746-c502d488b3ea?w=120&auto=format&fit=crop&q=80",
-          location: "TP. Hồ Chí Minh",
-          salary: "25 – 40 triệu",
-          appliedAt: "2026-11-01T09:30:00.000Z",
-          applicationStatus: "INTERVIEW",
-          cvTitle: "CV_NguyenMinhAnh_Frontend.pdf",
-          cvUrl: "https://example.com/cv.pdf",
-          coverLetter: "Tôi có hơn 4 năm kinh nghiệm chuyên sâu về React và TypeScript...",
-          statusHistories: [
-            {
-              historyId: "h-2",
-              applicationStatus: "INTERVIEW",
-              changedAt: "2026-11-03T10:00:00.000Z",
-              note: "Mời bạn tham gia vòng phỏng vấn kỹ thuật online vào 14h ngày 05/11",
-            },
-            {
-              historyId: "h-1",
-              applicationStatus: "VIEWED",
-              changedAt: "2026-11-02T15:30:00.000Z",
-              note: "Nhà tuyển dụng đã mở xem hồ sơ",
-            },
-            {
-              historyId: "h-0",
-              applicationStatus: "APPLIED",
-              changedAt: "2026-11-01T09:30:00.000Z",
-              note: "Ứng viên gửi hồ sơ thành công",
-            },
-          ],
-        },
-        {
-          id: "app-demo-2",
-          applicationId: "app-demo-2",
-          jobId: "job-2",
-          jobTitle: "Backend Developer Intern",
-          companyName: "CÔNG TY CỔ PHẦN VIỄN THÔNG FPT",
-          companyLogo: "https://images.unsplash.com/photo-1572021335469-31706a17aaef?w=120&auto=format&fit=crop&q=80",
-          location: "Hà Nội",
-          salary: "Thỏa thuận",
-          appliedAt: "2026-10-19T14:25:12.000Z",
-          applicationStatus: "APPLIED",
-          cvTitle: "CV_NguyenMinhAnh_Backend.pdf",
-          cvUrl: "https://example.com/cv.pdf",
-          lastRemindedAt: "2026-10-26T08:00:00.000Z",
-          statusHistories: [
-            {
-              historyId: "h-fpt-1",
-              applicationStatus: "APPLIED",
-              changedAt: "2026-10-19T14:25:12.000Z",
-              note: "NTD đã tiếp nhận hồ sơ",
-            },
-            {
-              historyId: "h-fpt-0",
-              applicationStatus: "APPLIED",
-              changedAt: "2026-10-19T14:25:00.000Z",
-              note: "Ứng viên gửi hồ sơ thành công",
-            },
-          ],
-        },
-      ]);
+    } catch {
+      setApplications([]);
+      setError("Không thể tải đơn ứng tuyển. Vui lòng thử lại.");
     } finally {
       setLoading(false);
     }

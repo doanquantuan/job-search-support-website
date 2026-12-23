@@ -38,7 +38,7 @@ export const RecruiterNotificationsPage = () => {
         <div>
           <div className="flex flex-wrap items-center gap-3">
             <h1 className="text-[22px] leading-[28px] font-semibold text-[#152329] tracking-tight">
-              Trung tâm thông báo
+              Thông báo
             </h1>
             <span className="inline-flex items-center gap-1.5 text-[13px] font-medium text-[#152329]">
               <span
@@ -46,12 +46,9 @@ export const RecruiterNotificationsPage = () => {
                   isSocketConnected ? "bg-[#1E7B44]" : "bg-[#9FB3BC]"
                 }`}
               />
-              <span>{isSocketConnected ? "Đang kết nối trực tuyến" : "Đang kết nối lại"}</span>
+              <span>{isSocketConnected ? "Trực tuyến" : "Đang kết nối lại"}</span>
             </span>
           </div>
-          <p className="text-[13px] text-[#4F616A] mt-1">
-            Theo dõi trực tiếp kết quả xác thực công ty, hồ sơ ứng viên mới nộp và cập nhật tin tuyển dụng.
-          </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2 shrink-0">
@@ -72,7 +69,7 @@ export const RecruiterNotificationsPage = () => {
             className="h-9 px-3.5 rounded-[4px] bg-[#005F78] hover:bg-[#004457] disabled:opacity-50 text-white text-[13px] font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
           >
             <CheckCheck className="w-4 h-4" />
-            <span>Đánh dấu tất cả đã đọc</span>
+            <span>Đọc tất cả</span>
           </button>
         </div>
       </div>
@@ -109,9 +106,6 @@ export const RecruiterNotificationsPage = () => {
                 ? "Bạn đã đọc hết thông báo"
                 : "Chưa có thông báo nào trong mục này"}
             </h3>
-            <p className="text-[13px] text-[#4F616A] max-w-md mt-1">
-              Khi có ứng viên nộp hồ sơ, rút đơn hoặc quản trị viên cập nhật trạng thái xác thực công ty, thông báo sẽ hiển thị tại đây.
-            </p>
           </div>
         ) : (
           <div className="divide-y divide-[#E5E9F0]">

@@ -122,50 +122,22 @@ export function ApplicationsManagementPage() {
   }, [fetchApplications]);
 
   const renderStatusBadge = (status) => {
-    switch (status) {
-      case "APPLIED":
-        return (
-          <Badge variant="info" className="text-xs">
-            Mới nộp
-          </Badge>
-        );
-      case "REVIEWING":
-        return (
-          <Badge variant="warning" className="text-xs">
-            Đang xem xét
-          </Badge>
-        );
-      case "INTERVIEW":
-        return (
-          <Badge
-            variant="outline"
-            className="text-xs bg-[#EFF6F8] text-[#005F78] border-[#B8D7E2] dark:bg-sky-950/60 dark:text-sky-300 dark:border-sky-800"
-          >
-            Phỏng vấn
-          </Badge>
-        );
-      case "HIRED":
-        return (
-          <Badge variant="success" className="text-xs gap-1">
-            <CheckCircle2 className="h-3 w-3" />
-            Trúng tuyển
-          </Badge>
-        );
-      case "REJECTED":
-        return (
-          <Badge variant="destructive" className="text-xs">
-            Từ chối
-          </Badge>
-        );
-      case "WITHDRAWN":
-        return (
-          <Badge variant="outline" className="text-xs text-foreground/80">
-            Đã rút đơn
-          </Badge>
-        );
-      default:
-        return <Badge variant="secondary" className="text-xs">{status}</Badge>;
-    }
+    const map = {
+      APPLIED: { label: "Mới nộp", dot: "bg-[#005F78]" },
+      VIEWED: { label: "Đã xem", dot: "bg-[#007694]" },
+      REVIEWING: { label: "Đang xem xét", dot: "bg-amber-500" },
+      INTERVIEW: { label: "Phỏng vấn", dot: "bg-[#D98218]" },
+      HIRED: { label: "Trúng tuyển", dot: "bg-[#1E7B44] dark:bg-emerald-400" },
+      REJECTED: { label: "Từ chối", dot: "bg-destructive" },
+      WITHDRAWN: { label: "Đã rút đơn", dot: "bg-slate-400" },
+    };
+    const cfg = map[status] || { label: status, dot: "bg-slate-400" };
+    return (
+      <span className="inline-flex items-center gap-2 text-xs font-medium text-foreground whitespace-nowrap">
+        <span className={`h-2 w-2 rounded-full shrink-0 ${cfg.dot}`} />
+        <span>{cfg.label}</span>
+      </span>
+    );
   };
 
   const totalCount = pagination.total;
@@ -235,10 +207,6 @@ export function ApplicationsManagementPage() {
             statusFilter === "ALL" ? "ring-2 ring-primary ring-offset-2 ring-offset-background" : ""
           }`}
         >
-          <ClipboardList
-            className="pointer-events-none absolute -right-3 -bottom-3 h-20 w-20 -rotate-12 text-white/[0.09]"
-            aria-hidden="true"
-          />
 
           <div className="relative z-10 flex items-center gap-2.5">
             <div className="h-9 w-9 rounded-lg bg-white/15 ring-1 ring-white/25 flex items-center justify-center shrink-0">
@@ -262,10 +230,6 @@ export function ApplicationsManagementPage() {
           }`}
         >
           <span className="absolute left-0 top-3.5 bottom-3.5 w-1 rounded-r-full bg-[#005A9C]" />
-          <Clock
-            className="pointer-events-none absolute -right-3 -bottom-3 h-20 w-20 -rotate-12 text-[#005A9C]/[0.07] dark:text-blue-400/[0.1]"
-            aria-hidden="true"
-          />
 
           <div className="relative z-10 flex items-center justify-between gap-2">
             <div className="flex items-center gap-2.5">
@@ -292,10 +256,6 @@ export function ApplicationsManagementPage() {
           }`}
         >
           <span className="absolute left-0 top-3.5 bottom-3.5 w-1 rounded-r-full bg-amber-500" />
-          <UserCheck
-            className="pointer-events-none absolute -right-3 -bottom-3 h-20 w-20 -rotate-12 text-amber-500/[0.08] dark:text-amber-400/[0.1]"
-            aria-hidden="true"
-          />
 
           <div className="relative z-10 flex items-center justify-between gap-2">
             <div className="flex items-center gap-2.5">
@@ -324,10 +284,6 @@ export function ApplicationsManagementPage() {
           }`}
         >
           <span className="absolute left-0 top-3.5 bottom-3.5 w-1 rounded-r-full bg-[#1E7B44]" />
-          <CheckCircle2
-            className="pointer-events-none absolute -right-3 -bottom-3 h-20 w-20 -rotate-12 text-emerald-600/[0.08] dark:text-emerald-400/[0.1]"
-            aria-hidden="true"
-          />
 
           <div className="relative z-10 flex items-center justify-between gap-2">
             <div className="flex items-center gap-2.5">

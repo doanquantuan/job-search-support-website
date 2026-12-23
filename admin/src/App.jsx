@@ -16,8 +16,6 @@ const ReportsManagementPage = lazy(() => import("@/pages/ReportsManagementPage")
 
 const OccupationsPage = lazy(() => import("@/pages/OccupationsPage").then(module => ({ default: module.OccupationsPage })));
 
-const SettingsPage = lazy(() => import("@/pages/SettingsPage").then(module => ({ default: module.SettingsPage })));
-
 const ApplicationsManagementPage = lazy(() => import("@/pages/ApplicationsManagementPage").then(module => ({ default: module.ApplicationsManagementPage })));
 
 export function App() {
@@ -36,7 +34,6 @@ export function App() {
               <Route path="/applications" element={<ApplicationsManagementPage />} />
               <Route path="/occupations" element={<OccupationsPage />} />
               <Route path="/reports" element={<ReportsManagementPage />} />
-              <Route path="/settings" element={<SettingsPage />} />
             </Route>
           </Route>
 

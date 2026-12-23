@@ -263,11 +263,6 @@ export function DashboardPage() {
           to="/users"
           className="group relative overflow-hidden rounded-xl bg-[#1B365D] p-4 text-white shadow-sm flex flex-col gap-3"
         >
-          <Users
-            className="pointer-events-none absolute -right-3 -bottom-3 h-20 w-20 -rotate-12 text-white/[0.09]"
-            aria-hidden="true"
-          />
-
           <div className="relative z-10 flex items-center gap-2.5">
             <span className="text-xs font-semibold text-white/90 leading-snug">
               Tổng người dùng
@@ -288,10 +283,6 @@ export function DashboardPage() {
           className="group relative overflow-hidden rounded-xl bg-card border border-border/80 p-4 pl-5 shadow-sm flex flex-col gap-3"
         >
           <span className="absolute left-0 top-3.5 bottom-3.5 w-1 rounded-r-full bg-[#005A9C]" />
-          <BadgeCheck
-            className="pointer-events-none absolute -right-3 -bottom-3 h-20 w-20 -rotate-12 text-[#005A9C]/[0.08] dark:text-blue-400/[0.1]"
-            aria-hidden="true"
-          />
 
           <div className="relative z-10 flex items-center gap-2.5">
             <span className="text-xs font-semibold text-foreground/80 leading-snug">
@@ -313,10 +304,6 @@ export function DashboardPage() {
           className="group relative overflow-hidden rounded-xl bg-card border border-border/80 p-4 pl-5 shadow-sm flex flex-col gap-3"
         >
           <span className="absolute left-0 top-3.5 bottom-3.5 w-1 rounded-r-full bg-amber-500" />
-          <Building2
-            className="pointer-events-none absolute -right-3 -bottom-3 h-20 w-20 -rotate-12 text-amber-500/[0.08] dark:text-amber-400/[0.1]"
-            aria-hidden="true"
-          />
 
           <div className="relative z-10 flex items-center gap-2.5">
             <span className="text-xs font-semibold text-foreground/80 leading-snug">
@@ -338,10 +325,6 @@ export function DashboardPage() {
           className="group relative overflow-hidden rounded-xl bg-card border border-border/80 p-4 pl-5 shadow-sm flex flex-col gap-3"
         >
           <span className="absolute left-0 top-3.5 bottom-3.5 w-1 rounded-r-full bg-[#1E7B44]" />
-          <Briefcase
-            className="pointer-events-none absolute -right-3 -bottom-3 h-20 w-20 -rotate-12 text-emerald-600/[0.08] dark:text-emerald-400/[0.1]"
-            aria-hidden="true"
-          />
 
           <div className="relative z-10 flex items-center gap-2.5">
             <span className="text-xs font-semibold text-foreground/80 leading-snug">
@@ -363,10 +346,6 @@ export function DashboardPage() {
           className="group relative overflow-hidden rounded-xl bg-card border border-border/80 p-4 pl-5 shadow-sm flex flex-col gap-3"
         >
           <span className="absolute left-0 top-3.5 bottom-3.5 w-1 rounded-r-full bg-destructive" />
-          <AlertTriangle
-            className="pointer-events-none absolute -right-3 -bottom-3 h-20 w-20 -rotate-12 text-destructive/[0.08] dark:text-destructive/[0.12]"
-            aria-hidden="true"
-          />
 
           <div className="relative z-10 flex items-center gap-2.5">
             <span className="text-xs font-semibold text-foreground/80 leading-snug">

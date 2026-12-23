@@ -14,7 +14,7 @@ export const RecruiterRegisterPage = () => {
   }, [user, logout]);
 
   return (
-    <AuthFormLayout>
+    <AuthFormLayout className="recruiter-auth">
       <RecruiterRegisterForm />
     </AuthFormLayout>
   );

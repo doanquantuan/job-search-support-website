@@ -78,11 +78,8 @@ export const RecruiterJobListPage = () => {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-[22px] leading-[28px] font-semibold text-[#152329] tracking-tight">
-            Quản lý tin tuyển dụng
+            Tin tuyển dụng
           </h1>
-          <p className="text-[13px] text-[#4F616A] mt-1">
-            Theo dõi, đóng hoặc mở nhận hồ sơ và quản lý toàn bộ vị trí tuyển dụng của doanh nghiệp.
-          </p>
         </div>
 
         <Link
@@ -138,7 +135,7 @@ export const RecruiterJobListPage = () => {
         </Link>
 
         <div className="p-5 text-left">
-          <p className="text-[13px] font-medium text-[#4F616A]">Tổng lượt xem tin</p>
+          <p className="text-[13px] font-medium text-[#4F616A]">Lượt xem</p>
           <div className="mt-1.5 flex items-baseline gap-2">
             <span className="text-[26px] leading-[32px] font-semibold text-[#152329] tabular-nums">
               {(metrics.totalViews ?? 0).toLocaleString("vi-VN")}
@@ -187,12 +184,7 @@ export const RecruiterJobListPage = () => {
                 ? "Chưa có tin tuyển dụng nào đã đóng"
                 : "Doanh nghiệp chưa có tin tuyển dụng nào"
             }
-            description={
-              searchTerm
-                ? "Hãy thử tìm kiếm với từ khóa khác hoặc xóa bộ lọc hiện tại."
-                : "Bắt đầu đăng tin tuyển dụng để tiếp cận ứng viên phù hợp cho công ty."
-            }
-            actionText={searchTerm ? "Xóa tìm kiếm" : "Đăng tin tuyển dụng ngay"}
+            actionText={searchTerm ? "Xóa tìm kiếm" : "Đăng tin mới"}
             onAction={() => {
               if (searchTerm) {
                 setSearchTerm("");
@@ -232,11 +224,11 @@ export const RecruiterJobListPage = () => {
                             <Link
                               to={`/jobs/${jid}`}
                               target="_blank"
-                              className="font-semibold text-[14px] text-[#152329] hover:text-[#005F78] transition-colors line-clamp-1 inline-flex items-center gap-1.5"
+                              className="flex min-w-0 items-start gap-1.5 text-[14px] font-semibold text-[#152329] transition-colors hover:text-[#005F78]"
                               title={job.title}
                             >
-                              <span className="truncate">{job.title}</span>
-                              <ExternalLink className="w-3.5 h-3.5 opacity-0 group-hover:opacity-70 transition-opacity shrink-0" />
+                              <span className="min-w-0 [overflow-wrap:anywhere]">{job.title}</span>
+                              <ExternalLink aria-hidden="true" className="mt-0.5 h-3.5 w-3.5 shrink-0 opacity-0 transition-opacity group-hover:opacity-70 group-focus-within:opacity-70" />
                             </Link>
                             <div className="flex items-center gap-1.5 text-[12px] text-[#4F616A]">
                               <span className="truncate">{job.industry || "Công nghệ"}</span>
