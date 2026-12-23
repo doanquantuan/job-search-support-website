@@ -26,7 +26,7 @@ export const PrivacyPolicyPage = () => {
             </p>
             <ul className="list-disc pl-5 space-y-1">
               <li>
-                <strong>Thông tin tài khoản:</strong> Họ tên, địa chỉ email, ảnh đại diện (bao gồm thông tin cơ bản khi bạn đăng nhập qua Google OAuth hoặc Facebook).
+                <strong>Thông tin tài khoản:</strong> Họ tên, địa chỉ email, ảnh đại diện (bao gồm thông tin cơ bản khi bạn đăng nhập qua Google OAuth hoặc GitHub).
               </li>
               <li>
                 <strong>Hồ sơ ứng viên &amp; CV:</strong> Số điện thoại, kinh nghiệm làm việc, học vấn, kỹ năng và tệp CV bạn chủ động tải lên.

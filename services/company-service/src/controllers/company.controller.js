@@ -83,6 +83,15 @@ class CompanyController {
     }
   }
 
+  async getCompanyFilters(_req, res, next) {
+    try {
+      const filters = await companyService.getCompanyFilters();
+      return successResponse(res, 'Lấy bộ lọc doanh nghiệp thành công.', filters);
+    } catch (error) {
+      next(error);
+    }
+  }
+
   async getCompanies(req, res, next) {
     try {
       const query = req.validatedQuery || req.query;

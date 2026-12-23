@@ -133,11 +133,8 @@ export const RecruiterAnalyticsPage = () => {
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
           <h1 className="text-[22px] leading-[28px] font-semibold text-[#152329] tracking-tight">
-            Báo cáo & Thống kê tuyển dụng
+            Báo cáo tuyển dụng
           </h1>
-          <p className="text-[13px] text-[#4F616A] mt-1">
-            Theo dõi chi tiết lượt xem tin đăng, lượng hồ sơ nộp và tỷ lệ chuyển đổi theo thời gian.
-          </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5">
@@ -162,38 +159,36 @@ export const RecruiterAnalyticsPage = () => {
         </div>
       </div>
 
-      {/* Unified Overview Card: Bộ lọc thời gian + KPI + Xu hướng & Phễu chuyển đổi */}
-      <div className="bg-white border border-[#D5E2E7] rounded-[4px] overflow-hidden">
-        {/* Time Range Filter Toolbar */}
-        <div className="px-5 py-3.5 border-b border-[#E5E9F0] flex items-center justify-between flex-wrap gap-3">
-          <FilterTabs
-            tabs={TIME_RANGES}
-            activeTab={timeRange}
-            onTabChange={setTimeRange}
-          />
+      <div className="flex items-center justify-between flex-wrap gap-3">
+        <FilterTabs
+          tabs={TIME_RANGES}
+          activeTab={timeRange}
+          onTabChange={setTimeRange}
+        />
 
-          <div className="text-[12px] text-[#4F616A] flex items-center gap-1.5 font-medium tabular-nums">
-            {loading ? (
-              <span className="inline-flex items-center gap-1.5 text-[#005F78]">
-                <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                <span>Đang cập nhật số liệu...</span>
+        <div className="text-[12px] text-[#4F616A] flex items-center gap-1.5 font-medium tabular-nums">
+          {loading ? (
+            <span className="inline-flex items-center gap-1.5 text-[#005F78]">
+              <Loader2 className="w-3.5 h-3.5 animate-spin" />
+              <span>Đang cập nhật số liệu...</span>
+            </span>
+          ) : (
+            <>
+              <Clock className="w-3.5 h-3.5 text-[#4F616A]" />
+              <span>
+                Cập nhật lúc:{" "}
+                {new Date().toLocaleTimeString("vi-VN", {
+                  hour: "2-digit",
+                  minute: "2-digit",
+                })}{" "}
+                hôm nay
               </span>
-            ) : (
-              <>
-                <Clock className="w-3.5 h-3.5 text-[#4F616A]" />
-                <span>
-                  Cập nhật lúc:{" "}
-                  {new Date().toLocaleTimeString("vi-VN", {
-                    hour: "2-digit",
-                    minute: "2-digit",
-                  })}{" "}
-                  hôm nay
-                </span>
-              </>
-            )}
-          </div>
+            </>
+          )}
         </div>
+      </div>
 
+      <div className="bg-white border border-[#D5E2E7] rounded-[4px] overflow-hidden">
         {/* KPI Metric Strip */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-[#E5E9F0] border-b border-[#E5E9F0]">
           <div className="p-5">
@@ -252,7 +247,7 @@ export const RecruiterAnalyticsPage = () => {
             <div className="flex items-start justify-between gap-3 mb-4">
               <div>
                 <h2 className="text-[16px] leading-[22px] font-semibold text-[#152329]">
-                  Xu hướng nhận hồ sơ ứng tuyển
+                  Hồ sơ theo thời gian
                 </h2>
                 <p className="text-[12px] text-[#4F616A] mt-0.5">
                   Phân bổ hồ sơ trong {TIME_RANGES.find((t) => t.id === timeRange)?.label.toLowerCase()}
@@ -316,11 +311,8 @@ export const RecruiterAnalyticsPage = () => {
             <div className="space-y-4">
               <div>
                 <h2 className="text-[16px] leading-[22px] font-semibold text-[#152329]">
-                  Phễu tuyển dụng & Tỷ lệ qua vòng
+                  Hồ sơ theo vòng
                 </h2>
-                <p className="text-[12px] text-[#4F616A] mt-0.5">
-                  Tỷ lệ duy trì hồ sơ ứng viên qua từng bước
-                </p>
               </div>
 
               <div className="space-y-3">
@@ -359,7 +351,6 @@ export const RecruiterAnalyticsPage = () => {
       {/* Bảng hiệu quả theo từng tin (tách thành khối bảng chi tiết riêng) */}
       <SectionCard
         title="Hiệu quả theo từng tin tuyển dụng"
-        subtitle="Chi tiết lượt xem, hồ sơ nhận được và tỷ lệ chuyển đổi theo từng vị trí"
         size="sm"
         rightAction={
           <Link

@@ -1,15 +1,15 @@
 import googleStrategy from './google.strategy.js';
-import facebookStrategy from './facebook.strategy.js';
+import githubStrategy from './github.strategy.js';
 import { BadRequestError } from '#shared/utils/errors.util.js';
 
 const strategies = {
   GOOGLE: googleStrategy,
-  FACEBOOK: facebookStrategy,
+  GITHUB: githubStrategy,
 };
 
 /**
  * Factory lấy Strategy tương ứng với provider
- * @param {string} providerName - 'GOOGLE' | 'FACEBOOK' | ...
+ * @param {string} providerName - 'GOOGLE' | 'GITHUB'
  */
 function getOAuthStrategy(providerName) {
   if (!providerName || typeof providerName !== 'string') {

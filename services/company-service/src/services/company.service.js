@@ -23,6 +23,14 @@ const publishNotificationEvent = async (routingKey, data) => {
 };
 
 class CompanyService {
+  _getJobServiceBaseUrl() {
+    if (process.env.JOB_SERVICE_URL) {
+      return process.env.JOB_SERVICE_URL.replace(/\/+$/, '');
+    }
+    const currentPort = String(process.env.PORT || '5003');
+    return currentPort === '5003' ? 'http://localhost:5004' : 'http://localhost:5003';
+  }
+
   /**
    * Helper format dữ liệu company trả về
    */
@@ -271,6 +279,10 @@ class CompanyService {
     return this._formatCompanyResponse(company);
   }
 
+  async getCompanyFilters() {
+    return companyRepository.findPublicFilterOptions();
+  }
+
   // Lấy danh sách công ty hỗ trợ tìm kiếm, lọc và phân trang
   async getCompanies({
     page = 1,
@@ -279,7 +291,9 @@ class CompanyService {
     province,
     location,
     industry,
+    industries,
     size,
+    sizes,
     companySize,
     verificationStatus,
     sortBy = 'default',
@@ -299,11 +313,13 @@ class CompanyService {
       where.verificationStatus = 'APPROVED';
     }
 
-    // Tìm kiếm theo từ khóa (tên công ty, mô tả, lĩnh vực)
     if (search && search.trim()) {
       const query = search.trim();
       where.OR = [
         { companyName: { contains: query, mode: 'insensitive' } },
+        { taxCode: { contains: query, mode: 'insensitive' } },
+        { province: { contains: query, mode: 'insensitive' } },
+        { email: { contains: query, mode: 'insensitive' } },
         { description: { contains: query, mode: 'insensitive' } },
         { industry: { contains: query, mode: 'insensitive' } },
       ];
@@ -316,13 +332,17 @@ class CompanyService {
     }
 
     // Lọc theo ngành nghề
-    if (industry && industry.trim()) {
+    if (industries?.length) {
+      where.industry = { in: industries, mode: 'insensitive' };
+    } else if (industry && industry.trim()) {
       where.industry = { contains: industry.trim(), mode: 'insensitive' };
     }
 
     // Lọc theo quy mô
     const effectiveSize = size || companySize;
-    if (effectiveSize) {
+    if (sizes?.length) {
+      where.companySize = { in: sizes };
+    } else if (effectiveSize) {
       where.companySize = effectiveSize;
     }
 
@@ -340,53 +360,71 @@ class CompanyService {
       where,
       skip,
       take: limitNum,
-      orderBy,
+      orderBy: [orderBy, { companyId: 'asc' }],
     });
 
     const totalPages = Math.ceil(total / limitNum) || 1;
 
-    // Lấy số lượng việc làm đang mở (PUBLISHED) của các công ty từ job-service
     let countsMap = {};
     if (companies.length > 0) {
       try {
         const cIds = companies.map((c) => c.companyId).join(',');
-        const jobServiceBaseUrl = process.env.JOB_SERVICE_URL || 'http://localhost:5003';
+        const jobServiceBaseUrl = this._getJobServiceBaseUrl();
         const countsRes = await fetch(`${jobServiceBaseUrl}/api/v1/jobs/internal/company-counts?companyIds=${cIds}`);
         if (countsRes.ok) {
           const countsJson = await countsRes.json();
           countsMap = countsJson.data || {};
         }
       } catch (_err) {
-        // Bỏ qua lỗi kết nối nội bộ
       }
     }
 
-    const formattedCompanies = companies.map((c) => ({
-      id: c.companyId,
-      companyId: c.companyId,
-      name: c.companyName,
-      companyName: c.companyName,
-      logo: c.logo,
-      environmentImages: Array.isArray(c.environmentImages) ? c.environmentImages : [],
-      coverImage: Array.isArray(c.environmentImages) && c.environmentImages.length > 0 ? c.environmentImages[0] : null,
-      industry: c.industry,
-      size: c.companySize,
-      companySize: c.companySize,
-      description: c.description,
-      website: c.website,
-      email: c.email,
-      phone: c.phone,
-      province: c.province,
-      location: c.province,
-      address: c.address,
-      foundedYear: c.foundedYear || null,
-      founded: c.foundedYear ? String(c.foundedYear) : null,
-      verificationStatus: c.verificationStatus,
-      viewCount: c.viewCount ?? 0,
-      activeJobsCount: countsMap[c.companyId] || 0,
-      createdAt: c.createdAt,
-      updatedAt: c.updatedAt,
-    }));
+    const formattedCompanies = companies.map((c) => {
+      const latestLicense = Array.isArray(c.documents) && c.documents.length > 0
+        ? c.documents.find((d) => d.documentType === 'BUSINESS_LICENSE') || c.documents[0]
+        : null;
+      const latestVerification = Array.isArray(c.verifications) && c.verifications.length > 0
+        ? c.verifications[0]
+        : null;
+
+      return {
+        id: c.companyId,
+        companyId: c.companyId,
+        name: c.companyName,
+        companyName: c.companyName,
+        taxCode: c.taxCode || null,
+        logo: c.logo,
+        environmentImages: Array.isArray(c.environmentImages) ? c.environmentImages : [],
+        coverImage: Array.isArray(c.environmentImages) && c.environmentImages.length > 0 ? c.environmentImages[0] : null,
+        industry: c.industry,
+        size: c.companySize,
+        companySize: c.companySize,
+        description: c.description,
+        website: c.website,
+        email: c.email,
+        phone: c.phone,
+        province: c.province,
+        location: c.province,
+        address: c.address,
+        foundedYear: c.foundedYear || null,
+        founded: c.foundedYear ? String(c.foundedYear) : null,
+        verificationStatus: c.verificationStatus,
+        hasLicenseDocument: Boolean(latestLicense?.fileUrl),
+        licenseFileName: latestLicense?.fileName || null,
+        latestVerification: latestVerification
+          ? {
+              status: latestVerification.status,
+              rejectionReason: latestVerification.rejectionReason || null,
+              adminNote: latestVerification.adminNote || null,
+              verifiedAt: latestVerification.verifiedAt || null,
+            }
+          : null,
+        viewCount: c.viewCount ?? 0,
+        activeJobsCount: countsMap[c.companyId] || 0,
+        createdAt: c.createdAt,
+        updatedAt: c.updatedAt,
+      };
+    });
 
     return {
       companies: formattedCompanies,
@@ -420,13 +458,13 @@ class CompanyService {
 
     let activeJobsCount = 0;
     try {
-      const countRes = await fetch(`http://localhost:5003/api/v1/jobs/internal/company/${companyId}/count`);
+      const jobServiceBaseUrl = this._getJobServiceBaseUrl();
+      const countRes = await fetch(`${jobServiceBaseUrl}/api/v1/jobs/internal/company/${companyId}/count`);
       if (countRes.ok) {
         const countJson = await countRes.json();
         activeJobsCount = countJson.data?.activeJobsCount || 0;
       }
     } catch (_err) {
-      // Bỏ qua lỗi kết nối nội bộ
     }
 
     return {

@@ -20,6 +20,7 @@ enum AccountStatus {
 
 enum OAuthProvider {
   GOOGLE
+  // Historical identity links are kept for existing accounts.
   FACEBOOK
   GITHUB
 }

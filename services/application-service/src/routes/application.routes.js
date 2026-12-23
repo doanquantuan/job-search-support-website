@@ -2,15 +2,17 @@ import express from 'express';
 import applicationController from '../controllers/application.controller.js';
 import analyticsController from '../controllers/analytics.controller.js';
 import { authenticate, authorize } from '#shared/middlewares/auth.middleware.js';
+import { requireInternalService } from '#shared/middlewares/internal-service.middleware.js';
 import { validateUuidParams } from '#shared/middlewares/validate.middleware.js';
 
 const router = express.Router();
 
 // -------------------------------------------------------------
-// Tuyến nội bộ (Internal RPC giữa các microservices - không bắt buộc JWT)
+// Tuyến nội bộ dùng khóa xác thực giữa các service.
 // -------------------------------------------------------------
 router.get(
   '/internal/check/:jobId/:jobSeekerId',
+  requireInternalService,
   validateUuidParams('jobId', 'jobSeekerId'),
   applicationController.checkAppliedStatusInternal,
 );

@@ -1,4 +1,5 @@
 import { jest } from '@jest/globals';
+import { getCompaniesQuerySchema } from '../../src/validators/company.validator.js';
 
 const mockCompanyRepository = {
   findById: jest.fn(),
@@ -105,6 +106,49 @@ describe('CompanyService Unit Tests', () => {
   });
 
   describe('getCompanies', () => {
+    it('combines every selected industry and size before paginating and sorts names ascending when requested', async () => {
+      mockCompanyRepository.findAndCountAll.mockResolvedValue({ companies: [], total: 5 });
+      const query = getCompaniesQuerySchema.parse({
+        industries: ['Công nghệ thông tin', 'Fintech & Tài chính'],
+        sizes: ['SIZE_201_500', 'SIZE_501_1000'],
+        location: 'Hà Nội',
+        sortBy: 'name',
+        order: 'asc',
+        page: '2',
+        limit: '2',
+      });
+
+      const result = await companyService.getCompanies(query);
+
+      expect(mockCompanyRepository.findAndCountAll).toHaveBeenCalledWith({
+        where: {
+          verificationStatus: 'APPROVED',
+          province: { contains: 'Hà Nội', mode: 'insensitive' },
+          industry: { in: ['Công nghệ thông tin', 'Fintech & Tài chính'], mode: 'insensitive' },
+          companySize: { in: ['SIZE_201_500', 'SIZE_501_1000'] },
+        },
+        skip: 2,
+        take: 2,
+        orderBy: [{ companyName: 'asc' }, { companyId: 'asc' }],
+      });
+      expect(result.pagination).toEqual({ total: 5, page: 2, limit: 2, totalPages: 3 });
+    });
+
+    it('accepts single query values and keeps the existing singular industry filter compatible', async () => {
+      mockCompanyRepository.findAndCountAll.mockResolvedValue({ companies: [], total: 0 });
+      const query = getCompaniesQuerySchema.parse({ industry: 'Fintech', sizes: 'SIZE_501_1000' });
+
+      await companyService.getCompanies(query);
+
+      expect(mockCompanyRepository.findAndCountAll).toHaveBeenCalledWith(expect.objectContaining({
+        where: {
+          verificationStatus: 'APPROVED',
+          industry: { contains: 'Fintech', mode: 'insensitive' },
+          companySize: { in: ['SIZE_501_1000'] },
+        },
+      }));
+    });
+
     it('should return paginated company list', async () => {
       const mockCompanies = [
         {
@@ -126,6 +170,93 @@ describe('CompanyService Unit Tests', () => {
       expect(result.data).toHaveLength(1);
       expect(result.data[0].environmentImages).toEqual([]);
       expect(mockCompanyRepository.findAndCountAll).toHaveBeenCalled();
+    });
+
+    it('includes taxCode, license metadata, latestVerification and searches by taxCode/province', async () => {
+      mockCompanyRepository.findAndCountAll.mockResolvedValue({
+        total: 1,
+        companies: [
+          {
+            companyId,
+            companyName: 'FPT Software',
+            taxCode: '0101234567',
+            companySize: 'SIZE_1001_5000',
+            province: 'Hà Nội',
+            verificationStatus: 'PENDING',
+            documents: [
+              {
+                documentType: 'BUSINESS_LICENSE',
+                fileName: 'gpkd-fpt.pdf',
+                fileUrl: 'private/licenses/gpkd-fpt.pdf',
+              },
+            ],
+            verifications: [
+              {
+                status: 'REJECTED',
+                rejectionReason: 'Bản scan bị mờ',
+                adminNote: 'Cần chụp lại',
+                verifiedAt: '2026-01-01T00:00:00.000Z',
+              },
+            ],
+          },
+        ],
+      });
+
+      const result = await companyService.getCompanies({
+        verificationStatus: 'ALL',
+        search: '0101234567',
+      });
+
+      expect(mockCompanyRepository.findAndCountAll).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            OR: expect.arrayContaining([
+              { taxCode: { contains: '0101234567', mode: 'insensitive' } },
+              { province: { contains: '0101234567', mode: 'insensitive' } },
+            ]),
+          }),
+        })
+      );
+      expect(result.companies[0].taxCode).toBe('0101234567');
+      expect(result.companies[0].hasLicenseDocument).toBe(true);
+      expect(result.companies[0].licenseFileName).toBe('gpkd-fpt.pdf');
+      expect(result.companies[0].latestVerification).toEqual({
+        status: 'REJECTED',
+        rejectionReason: 'Bản scan bị mờ',
+        adminNote: 'Cần chụp lại',
+        verifiedAt: '2026-01-01T00:00:00.000Z',
+      });
+    });
+
+    it('calls job-service on port 5004 when company-service runs on 5003 and maps activeJobsCount', async () => {
+      const originalFetch = global.fetch;
+      const originalPort = process.env.PORT;
+      const originalJobUrl = process.env.JOB_SERVICE_URL;
+
+      process.env.PORT = '5003';
+      delete process.env.JOB_SERVICE_URL;
+      global.fetch = jest.fn().mockResolvedValue({
+        ok: true,
+        json: async () => ({ data: { [companyId]: 7 } }),
+      });
+
+      mockCompanyRepository.findAndCountAll.mockResolvedValue({
+        total: 1,
+        companies: [{ companyId, companyName: 'Tech Corp', verificationStatus: 'APPROVED' }],
+      });
+
+      try {
+        const result = await companyService.getCompanies({ verificationStatus: 'ALL' });
+        expect(global.fetch).toHaveBeenCalledWith(
+          `http://localhost:5004/api/v1/jobs/internal/company-counts?companyIds=${companyId}`
+        );
+        expect(result.companies[0].activeJobsCount).toBe(7);
+      } finally {
+        global.fetch = originalFetch;
+        if (originalPort === undefined) delete process.env.PORT;
+        else process.env.PORT = originalPort;
+        if (originalJobUrl !== undefined) process.env.JOB_SERVICE_URL = originalJobUrl;
+      }
     });
   });
 

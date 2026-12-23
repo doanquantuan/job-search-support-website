@@ -1,6 +1,5 @@
 import tailwindcssAnimate from "tailwindcss-animate";
 
-/** @type {import('tailwindcss').Config} */
 export default {
   darkMode: ["class"],
   content: [
@@ -18,7 +17,7 @@ export default {
     extend: {
       fontFamily: {
         sans: [
-          "Inter",
+          '"Be Vietnam Pro"',
           "-apple-system",
           "BlinkMacSystemFont",
           '"Segoe UI"',
@@ -28,14 +27,21 @@ export default {
           "sans-serif",
         ],
       },
+      fontSize: {
+        xs: ["0.875rem", { lineHeight: "1.35rem" }],
+        sm: ["1rem", { lineHeight: "1.5rem" }],
+        base: ["1.125rem", { lineHeight: "1.65rem" }],
+        lg: ["1.25rem", { lineHeight: "1.75rem" }],
+        xl: ["1.375rem", { lineHeight: "1.9rem" }],
+        "2xl": ["1.75rem", { lineHeight: "2.2rem" }],
+        "3xl": ["2rem", { lineHeight: "2.45rem" }],
+      },
       colors: {
         border: "hsl(var(--border))",
         input: "hsl(var(--input))",
         ring: "hsl(var(--ring))",
         background: "hsl(var(--background))",
         foreground: "hsl(var(--foreground))",
-        // Bảng màu chuẩn từ color pattern người dùng:
-        // #1B365D (Deep Navy) | #005A9C (Ocean Blue) | #60C1E5 (Sky Blue) | #A0E0EF (Ice Blue)
         brand: {
           navy: "#1B365D",
           ocean: "#005A9C",

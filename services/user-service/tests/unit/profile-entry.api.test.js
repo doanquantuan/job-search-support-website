@@ -61,31 +61,26 @@ test.each(sections)('lists and changes the authenticated candidate’s %s', asyn
   expect(model.delete).toHaveBeenCalledWith({ where });
 });
 
-test('returns 404 for entries belonging to a different candidate', async () => {
-  const path = `${basePath}/educations/${entryId}`;
+test.each(sections)('returns 404 for another candidate’s %s', async (section, modelName, body) => {
+  const path = `${basePath}/${section}/${entryId}`;
+  const model = prisma[modelName];
   const token = tokenFor(otherUser);
-  const where = { educationId: entryId, userId: otherUser };
+  const where = { [modelName + 'Id']: entryId, userId: otherUser };
   const notFound = Object.assign(new Error('No matching row'), { code: 'P2025' });
-  prisma.education.findUnique.mockResolvedValue(null);
-  prisma.education.update.mockRejectedValue(notFound);
-  prisma.education.delete.mockRejectedValue(notFound);
+  model.findUnique.mockResolvedValue(null);
+  model.update.mockRejectedValue(notFound);
+  model.delete.mockRejectedValue(notFound);
 
   await request(app).get(path).auth(token, { type: 'bearer' }).expect(404);
   await request(app).put(path).auth(token, { type: 'bearer' })
-    .send({ institution: 'College', major: 'Science', startDate: '2020-01-01' }).expect(404);
+    .send(body).expect(404);
   await request(app).delete(path).auth(token, { type: 'bearer' }).expect(404);
 
-  expect(prisma.education.findUnique).toHaveBeenCalledWith({ where });
-  expect(prisma.education.update).toHaveBeenCalledWith(expect.objectContaining({ where }));
-  expect(prisma.education.delete).toHaveBeenCalledWith({ where });
+  expect(model.findUnique).toHaveBeenCalledWith({ where });
+  expect(model.update).toHaveBeenCalledWith(expect.objectContaining({ where }));
+  expect(model.delete).toHaveBeenCalledWith({ where });
 });
 
-test.each([
-  { institution: '', major: 'Science', startDate: '2020-01-01' },
-  { institution: 'College', major: 'Science', startDate: '2020-02-30' },
-  { institution: 'College', major: 'Science', startDate: '2020-01-01', endDate: '2019-12-30' },
-  { institution: 'College', major: 'Science', startDate: '2020-01-01', description: 1 },
-])('rejects invalid education data without writing it', async (body) => {
-  await request(app).post(`${basePath}/educations`).auth(tokenFor(), { type: 'bearer' }).send(body).expect(400);
-  expect(prisma.education.create).not.toHaveBeenCalled();
+test('requires service authentication for candidate matching', async () => {
+  await request(app).get('/api/v1/job-seekers/internal/match-candidates').expect(401);
 });

@@ -393,7 +393,7 @@ export const CandidateDrawer = ({
                             type="text"
                             value={interviewLocation}
                             onChange={(e) => setInterviewLocation(e.target.value)}
-                            placeholder="Google Meet link hoặc phòng họp trụ sở"
+                            placeholder="Link họp hoặc địa chỉ"
                             className={inputClass}
                           />
                         </div>
@@ -422,7 +422,7 @@ export const CandidateDrawer = ({
                       rows={4}
                       value={note}
                       onChange={(e) => setNote(e.target.value)}
-                      placeholder="Ghi lại nhận xét về ứng viên, điểm mạnh, mức lương kỳ vọng hoặc kết quả phỏng vấn..."
+                      placeholder="Ghi chú nội bộ"
                       className="w-full p-3 rounded-[4px] border border-[#D5E2E7] bg-white text-[13px] text-[#152329] placeholder:text-[#4F616A] leading-relaxed focus:outline-none focus:border-[#005F78]"
                     />
                     <p className="text-[12px] text-[#4F616A]">

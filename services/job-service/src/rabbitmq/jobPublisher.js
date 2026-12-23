@@ -47,9 +47,14 @@ export async function matchAndNotifyCandidates(jobData) {
     }
 
     // Gọi user-service để tìm ứng viên phù hợp kỹ năng
-    const userSvcUrl = `http://localhost:5002/api/v1/job-seekers/internal/match-candidates${skills ? `?skills=${encodeURIComponent(skills)}` : ''}`;
-    const res = await fetch(userSvcUrl);
-    if (!res.ok) return;
+    const userServiceUrl = (process.env.USER_SERVICE_URL || 'http://localhost:5002').replace(/\/+$/, '');
+    const applicationServiceUrl = (process.env.APPLICATION_SERVICE_URL || 'http://localhost:5005').replace(/\/+$/, '');
+    const headers = { 'x-internal-service-key': process.env.INTERNAL_SERVICE_KEY || '' };
+    const userSvcUrl = `${userServiceUrl}/api/v1/job-seekers/internal/match-candidates${skills ? `?skills=${encodeURIComponent(skills)}` : ''}`;
+    const res = await fetch(userSvcUrl, { headers, signal: AbortSignal.timeout(5000) });
+    if (!res.ok) {
+      throw new Error('User service candidate matching returned HTTP ' + res.status);
+    }
 
     const json = await res.json();
     const userIds = json?.data?.userIds || [];
@@ -60,7 +65,10 @@ export async function matchAndNotifyCandidates(jobData) {
 
       // Không gửi gợi ý việc làm nếu ứng viên đã nộp đơn vào tin tuyển dụng này
       try {
-        const appRes = await fetch(`http://localhost:5005/api/v1/applications/internal/check/${jobData.jobId}/${userId}`);
+        const appRes = await fetch(`${applicationServiceUrl}/api/v1/applications/internal/check/${jobData.jobId}/${userId}`, {
+          headers,
+          signal: AbortSignal.timeout(5000),
+        });
         if (appRes.ok) {
           const appJson = await appRes.json();
           if (appJson?.data?.hasApplied) {

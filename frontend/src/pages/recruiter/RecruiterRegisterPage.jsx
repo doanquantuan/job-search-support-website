@@ -1,6 +1,6 @@
-import React, { useEffect } from 'react';
+import { useEffect } from 'react';
 import { RecruiterRegisterForm } from '@/features/recruiter/components/RecruiterRegisterForm';
-import { AuthSplitLayout } from '@/features/auth/components/AuthSplitLayout';
+import { AuthFormLayout } from '@/features/auth/components/AuthFormLayout';
 import { useAuthStore } from '@/store/useAuthStore';
 
 export const RecruiterRegisterPage = () => {
@@ -14,9 +14,9 @@ export const RecruiterRegisterPage = () => {
   }, [user, logout]);
 
   return (
-    <AuthSplitLayout variant="recruiter-register">
+    <AuthFormLayout className="recruiter-auth">
       <RecruiterRegisterForm />
-    </AuthSplitLayout>
+    </AuthFormLayout>
   );
 };
 

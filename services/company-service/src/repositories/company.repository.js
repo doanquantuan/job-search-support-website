@@ -26,6 +26,20 @@ class CompanyRepository {
   }
 
 
+  async findPublicFilterOptions() {
+    const where = { verificationStatus: 'APPROVED' };
+    const [industries, provinces, sizes] = await Promise.all([
+      prisma.company.groupBy({ by: ['industry'], where, orderBy: { industry: 'asc' } }),
+      prisma.company.groupBy({ by: ['province'], where, orderBy: { province: 'asc' } }),
+      prisma.company.groupBy({ by: ['companySize'], where, orderBy: { companySize: 'asc' } }),
+    ]);
+    return {
+      industries: industries.map(({ industry }) => industry).filter((value) => value.trim()),
+      provinces: provinces.map(({ province }) => province).filter((value) => value.trim()),
+      sizes: sizes.map(({ companySize }) => companySize),
+    };
+  }
+
   async findAndCountAll({ where = {}, skip = 0, take = 10, orderBy = { createdAt: 'desc' } }) {
     const [companies, total] = await Promise.all([
       prisma.company.findMany({

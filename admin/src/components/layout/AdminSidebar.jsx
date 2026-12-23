@@ -1,4 +1,3 @@
-import React, { useState, useEffect } from "react";
 import { NavLink, Link } from "react-router-dom";
 import {
   LayoutDashboard,
@@ -8,14 +7,12 @@ import {
   ClipboardList,
   AlertTriangle,
   FolderTree,
-  Settings,
-  ShieldCheck,
   ChevronLeft,
   ChevronRight,
   LogOut,
   ExternalLink,
 } from "lucide-react";
-import { cn } from "@/lib/utils";
+import { cn, getClientPortalUrl } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
 import { useAdminAuthStore } from "@/store/useAdminAuthStore";
 import { useNotificationStore } from "@/store/useNotificationStore";
@@ -23,8 +20,9 @@ import logo from "@/assets/logo.png";
 import logoMark from "@/assets/logo-mark.png";
 
 export function AdminSidebar({ collapsed, setCollapsed }) {
-  const { adminUser, logout } = useAdminAuthStore();
+  const { logout } = useAdminAuthStore();
   const { pendingCompaniesCount, pendingReportsCount } = useNotificationStore();
+  const clientPortalUrl = getClientPortalUrl();
 
   const navItems = [
     { title: "Tổng quan", to: "/", icon: LayoutDashboard },
@@ -46,7 +44,6 @@ export function AdminSidebar({ collapsed, setCollapsed }) {
       badge: pendingReportsCount > 0 ? String(pendingReportsCount) : null,
       badgeVariant: "destructive",
     },
-    { title: "Cài đặt hệ thống", to: "/settings", icon: Settings },
   ];
 
   return (
@@ -56,7 +53,6 @@ export function AdminSidebar({ collapsed, setCollapsed }) {
         collapsed ? "w-16" : "w-64"
       )}
     >
-      {/* 1. Brand Logo Header */}
       <div className={cn("flex h-16 items-center border-b transition-colors", collapsed ? "justify-center px-2" : "justify-between px-4")}>
         <Link to="/" className="flex items-center gap-2.5 overflow-hidden">
           {collapsed ? (
@@ -64,7 +60,7 @@ export function AdminSidebar({ collapsed, setCollapsed }) {
           ) : (
             <div className="flex items-center gap-2 min-w-0">
               <img src={logo} alt="Jobloria" className="h-7 w-auto shrink-0 object-contain" />
-              <Badge variant="secondary" className="text-[11px] py-0 px-1.5 h-5 font-semibold bg-primary/10 text-primary border-primary/20 shrink-0">
+              <Badge variant="secondary" className="text-[12px] py-0 px-1.5 h-5 font-semibold bg-primary/10 text-primary border-primary/20 shrink-0">
                 ADMIN
               </Badge>
             </div>
@@ -72,9 +68,8 @@ export function AdminSidebar({ collapsed, setCollapsed }) {
         </Link>
       </div>
 
-      {/* 2. Navigation Items */}
       <div className="flex-1 overflow-y-auto py-4 px-3 space-y-1">
-        <div className={cn("px-2 mb-2 text-[12px] font-semibold text-muted-foreground", collapsed && "sr-only")}>
+        <div className={cn("px-2 mb-2 text-xs font-semibold text-muted-foreground", collapsed && "sr-only")}>
           Quản trị hệ thống
         </div>
 
@@ -89,7 +84,7 @@ export function AdminSidebar({ collapsed, setCollapsed }) {
                 cn(
                   "flex items-center gap-3 rounded-lg px-3 py-2.5 text-xs font-medium transition-colors group",
                   isActive
-                    ? "bg-primary text-primary-foreground shadow-xs font-semibold"
+                    ? "bg-primary text-primary-foreground shadow-sm font-semibold"
                     : "text-muted-foreground hover:bg-accent hover:text-foreground",
                   collapsed && "justify-center px-2"
                 )
@@ -103,7 +98,7 @@ export function AdminSidebar({ collapsed, setCollapsed }) {
               {!collapsed && item.badge && (
                 <Badge
                   variant={item.badgeVariant || "secondary"}
-                  className="ml-auto text-[12px] px-1.5 py-0.5 font-semibold"
+                  className="ml-auto text-xs px-1.5 py-0.5 font-semibold"
                 >
                   {item.badge}
                 </Badge>
@@ -113,11 +108,9 @@ export function AdminSidebar({ collapsed, setCollapsed }) {
         })}
       </div>
 
-      {/* 3. Bottom Links & User Section */}
       <div className="p-3 border-t space-y-2">
-        {/* Link xem trang người dùng Client */}
         <a
-          href="http://localhost:3000"
+          href={clientPortalUrl}
           target="_blank"
           rel="noreferrer"
           className={cn(
@@ -130,7 +123,6 @@ export function AdminSidebar({ collapsed, setCollapsed }) {
           {!collapsed && <span>Xem trang Client</span>}
         </a>
 
-        {/* Nút Đăng xuất */}
         <button
           type="button"
           onClick={logout}
@@ -144,7 +136,6 @@ export function AdminSidebar({ collapsed, setCollapsed }) {
           {!collapsed && <span>Đăng xuất</span>}
         </button>
 
-        {/* Nút Thu gọn Sidebar */}
         <button
           type="button"
           onClick={() => setCollapsed(!collapsed)}
@@ -159,4 +150,3 @@ export function AdminSidebar({ collapsed, setCollapsed }) {
 }
 
 export default AdminSidebar;
-

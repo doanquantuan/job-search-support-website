@@ -140,8 +140,8 @@ const validateResendOTP = (req, res, next) => {
 const validateOAuth = (req, res, next) => {
   const { provider, token, role } = req.body;
 
-  if (!provider || typeof provider !== 'string') {
-    return next(new BadRequestError('Nhà cung cấp xác thực (provider) là bắt buộc'));
+  if (typeof provider !== 'string' || provider.trim().toUpperCase() !== 'GOOGLE') {
+    return next(new BadRequestError('Nhà cung cấp xác thực không được hỗ trợ qua tuyến này'));
   }
 
   if (!token || typeof token !== 'string') {

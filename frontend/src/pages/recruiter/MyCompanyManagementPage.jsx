@@ -789,11 +789,8 @@ export const MyCompanyManagementPage = () => {
             <div className="space-y-5">
               <div className="pb-4 border-b border-[#E5E9F0]">
                 <h2 className="text-[17px] leading-[24px] font-semibold text-[#152329]">
-                  Hồ sơ pháp lý & Định danh doanh nghiệp
+                  Thông tin pháp lý
                 </h2>
-                <p className="text-[13px] text-[#4F616A] mt-0.5">
-                  Thông tin pháp nhân hiển thị trên tin tuyển dụng và trang công khai của doanh nghiệp.
-                </p>
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
@@ -912,11 +909,8 @@ export const MyCompanyManagementPage = () => {
             <div className="space-y-5">
               <div className="pb-4 border-b border-[#E5E9F0]">
                 <h2 className="text-[17px] leading-[24px] font-semibold text-[#152329]">
-                  Địa chỉ trụ sở & Kênh liên lạc
+                  Địa chỉ và liên hệ
                 </h2>
-                <p className="text-[13px] text-[#4F616A] mt-0.5">
-                  Giúp ứng viên định vị địa điểm làm việc và liên hệ trực tiếp với bộ phận tuyển dụng.
-                </p>
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
@@ -1005,11 +999,8 @@ export const MyCompanyManagementPage = () => {
             <div className="space-y-6">
               <div className="pb-4 border-b border-[#E5E9F0]">
                 <h2 className="text-[17px] leading-[24px] font-semibold text-[#152329]">
-                  Môi trường làm việc & Chế độ phúc lợi
+                  Môi trường và phúc lợi
                 </h2>
-                <p className="text-[13px] text-[#4F616A] mt-0.5">
-                  Chia sẻ văn hóa doanh nghiệp, chế độ đãi ngộ và hình ảnh văn phòng thực tế.
-                </p>
               </div>
 
               {/* Mô tả công ty */}
@@ -1026,7 +1017,7 @@ export const MyCompanyManagementPage = () => {
                   rows={6}
                   value={companyData.description}
                   onChange={(e) => handleInputChange("description", e.target.value)}
-                  placeholder="Chia sẻ sứ mệnh, sản phẩm, văn hóa làm việc và thành tựu nổi bật của doanh nghiệp..."
+                  placeholder="Giới thiệu công ty"
                   className="w-full p-3 rounded-[4px] border border-[#D5E2E7] bg-white text-[14px] text-[#152329] placeholder:text-[#4F616A] leading-relaxed focus:outline-none focus:border-[#005F78]"
                   required
                 />
@@ -1240,10 +1231,7 @@ export const MyCompanyManagementPage = () => {
         </div>
 
         {/* Footer Action Bar (gộp liền cuối form, cuộn tự nhiên không nổi cố định) */}
-        <div className="bg-[#FAFBFD] border-t border-[#E5E9F0] px-5 sm:px-6 py-4 rounded-b-[4px] flex flex-col sm:flex-row items-center justify-between gap-3">
-          <p className="text-[13px] text-[#4F616A]">
-            Cập nhật đầy đủ thông tin doanh nghiệp và hình ảnh văn phòng giúp tăng tỷ lệ ứng viên quan tâm.
-          </p>
+        <div className="bg-[#FAFBFD] border-t border-[#E5E9F0] px-5 sm:px-6 py-4 rounded-b-[4px] flex justify-end">
 
           <div className="flex items-center gap-2.5 w-full sm:w-auto justify-end shrink-0">
             <button

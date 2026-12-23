@@ -121,6 +121,11 @@ const updateCompanyProfileSchema = z.object({
     .optional(),
 });
 
+// Express provides one value as a string and repeated query keys as an array.
+const queryList = (schema) => z.union([schema, z.array(schema)])
+  .transform((values) => Array.isArray(values) ? values : [values])
+  .optional();
+
 // Schema truy vấn danh sách công ty (search, filter, pagination)
 const getCompaniesQuerySchema = z.object({
   page: z.coerce.number().int().positive().default(1),
@@ -129,7 +134,9 @@ const getCompaniesQuerySchema = z.object({
   province: z.string().trim().optional(),
   location: z.string().trim().optional(),
   industry: z.string().trim().optional(),
+  industries: queryList(z.string().refine((value) => Boolean(value.trim()), 'Lĩnh vực hoạt động không hợp lệ')),
   size: companySizeEnum.optional(),
+  sizes: queryList(companySizeEnum),
   companySize: companySizeEnum.optional(),
   verificationStatus: z.enum(['PENDING', 'APPROVED', 'REJECTED', 'ADDITIONAL_INFO_REQUIRED', 'ALL']).optional(),
   sortBy: z.enum(['createdAt', 'companyName', 'name', 'views', 'default']).default('default'),

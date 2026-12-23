@@ -173,7 +173,7 @@ export const CompanyVerificationPage = () => {
     }
 
     try {
-      if (verification?.verificationStatus === "REJECTED" || isResubmitting) {
+      if (needsUpdate || isResubmitting) {
         await companyApi.updateVerification(body);
       } else {
         await companyApi.registerVerification(body);
@@ -210,13 +210,14 @@ export const CompanyVerificationPage = () => {
   const isApproved = status === "APPROVED";
   const isPending = status === "PENDING";
   const isRejected = status === "REJECTED";
+  const needsUpdate = isRejected || status === "ADDITIONAL_INFO_REQUIRED";
 
   const activeStep = isApproved ? 3 : isPending ? 2 : 1;
 
   const steps = [
-    { id: 1, title: "Nộp hồ sơ pháp lý", desc: "Điền mã số thuế & giấy phép kinh doanh" },
-    { id: 2, title: "Quản trị viên thẩm định", desc: "Đối chiếu hồ sơ trong 24–48 giờ làm việc" },
-    { id: 3, title: "Hoàn tất xác thực", desc: "Cấp trạng thái xác thực doanh nghiệp" },
+    { id: 1, title: "Nộp hồ sơ" },
+    { id: 2, title: "Xét duyệt" },
+    { id: 3, title: "Hoàn tất" },
   ];
 
   return (
@@ -227,9 +228,6 @@ export const CompanyVerificationPage = () => {
           <h1 className="text-[22px] leading-[28px] font-semibold text-[#152329] tracking-tight">
             Xác thực doanh nghiệp
           </h1>
-          <p className="text-[13px] text-[#4F616A] mt-1">
-            Xác minh tư cách pháp nhân để mở đầy đủ quyền đăng tin tuyển dụng và gia tăng độ tin cậy với ứng viên.
-          </p>
         </div>
 
         <button
@@ -272,7 +270,7 @@ export const CompanyVerificationPage = () => {
                   Doanh nghiệp đã được xác thực chính thức
                 </h4>
                 <p className="text-[#465860] mt-0.5 leading-relaxed">
-                  Hồ sơ pháp lý của bạn đã được Quản trị viên phê duyệt. Tất cả tin tuyển dụng của công ty sẽ hiển thị trạng thái đã xác thực.
+                  Bạn có thể đăng tin tuyển dụng.
                 </p>
               </div>
             </div>
@@ -283,7 +281,7 @@ export const CompanyVerificationPage = () => {
               <Clock className="w-5 h-5 text-[#9A5506] shrink-0 mt-0.5" />
               <div className="text-[13px]">
                 <h4 className="font-semibold text-[#152329]">
-                  Hồ sơ xác thực đang trong hàng đợi phê duyệt
+                  Hồ sơ đang chờ duyệt
                 </h4>
                 <p className="text-[#465860] mt-0.5 leading-relaxed">
                   Bạn đã nộp hồ sơ ngày{" "}
@@ -296,16 +294,17 @@ export const CompanyVerificationPage = () => {
             </div>
           )}
 
-          {isRejected && (
+          {needsUpdate && (
             <div className="p-4 rounded-[4px] bg-[#FEF2F2] border border-[#FECACA] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div className="flex items-start gap-3">
                 <AlertTriangle className="w-5 h-5 text-[#C83E2B] shrink-0 mt-0.5" />
                 <div className="text-[13px]">
-                  <h4 className="font-semibold text-[#C83E2B]">Hồ sơ xác thực bị từ chối</h4>
+                  <h4 className="font-semibold text-[#C83E2B]">
+                    {isRejected ? "Hồ sơ xác thực bị từ chối" : "Hồ sơ cần bổ sung"}
+                  </h4>
                   <p className="text-[#465860] mt-0.5 leading-relaxed">
                     <strong className="text-[#152329]">Lý do:</strong>{" "}
-                    {verification?.rejectReason ||
-                      "Ảnh chụp giấy phép kinh doanh bị mờ hoặc mã số thuế chưa trùng khớp."}
+                    {verification?.rejectReason || "Chưa có ghi chú từ bộ phận xét duyệt."}
                   </p>
                 </div>
               </div>
@@ -315,7 +314,7 @@ export const CompanyVerificationPage = () => {
                   onClick={() => setIsResubmitting(true)}
                   className="h-9 px-4 rounded-[4px] bg-[#C83E2B] hover:bg-[#A63222] text-white text-[13px] font-semibold shrink-0 transition-colors cursor-pointer"
                 >
-                  Nộp bổ sung hồ sơ
+                  Bổ sung hồ sơ
                 </button>
               )}
             </div>
@@ -348,7 +347,6 @@ export const CompanyVerificationPage = () => {
                     </div>
                     <div className="min-w-0">
                       <p className="font-semibold text-[14px] text-[#152329]">{step.title}</p>
-                      <p className="text-[12px] text-[#4F616A] mt-0.5">{step.desc}</p>
                     </div>
                   </div>
                 );

@@ -11,22 +11,25 @@ from pypdf.generic import DecodedStreamObject, DictionaryObject, NameObject
 
 from app.api.recommendation import router
 from app.services.candidate_matching import CandidateMatching, read_pdf
+from app.services.recommendation_service import RecommendationService
+from app.services.reranking_service import RerankingService
 
 
-def resume_pdf():
+def resume_pdf(*page_texts):
     writer = PdfWriter()
-    page = writer.add_blank_page(width=300, height=200)
-    font = DictionaryObject({
-        NameObject("/Type"): NameObject("/Font"),
-        NameObject("/Subtype"): NameObject("/Type1"),
-        NameObject("/BaseFont"): NameObject("/Helvetica"),
-    })
-    page[NameObject("/Resources")] = DictionaryObject({
-        NameObject("/Font"): DictionaryObject({NameObject("/F1"): font}),
-    })
-    stream = DecodedStreamObject()
-    stream.set_data(b"BT /F1 12 Tf 20 150 Td (Python developer with FastAPI and PostgreSQL) Tj ET")
-    page[NameObject("/Contents")] = stream
+    for page_text in page_texts or ("Python developer with FastAPI and PostgreSQL",):
+        page = writer.add_blank_page(width=300, height=200)
+        font = DictionaryObject({
+            NameObject("/Type"): NameObject("/Font"),
+            NameObject("/Subtype"): NameObject("/Type1"),
+            NameObject("/BaseFont"): NameObject("/Helvetica"),
+        })
+        page[NameObject("/Resources")] = DictionaryObject({
+            NameObject("/Font"): DictionaryObject({NameObject("/F1"): font}),
+        })
+        stream = DecodedStreamObject()
+        stream.set_data(f"BT /F1 12 Tf 20 150 Td ({page_text}) Tj ET".encode("ascii"))
+        page[NameObject("/Contents")] = stream
     buffer = BytesIO()
     writer.write(buffer)
     return buffer.getvalue()
@@ -100,3 +103,25 @@ def test_upload_passes_bytes_through_match_endpoint():
     assert response.status_code == 200
     assert response.json()["data"]["jobs"] == [{"jobId": "available"}]
     matching.match.assert_called_once_with({"userId": "candidate"}, {}, "upload", pdf=pdf)
+
+
+def test_long_pdf_tail_participates_in_matching():
+    pdf = resume_pdf("general experience " * 800, "Specialized Kubernetes platform engineering")
+    assert len(read_pdf(pdf)) > 12_000
+    generic = SimpleNamespace(id="generic", score=0.5, payload={"job_id": "generic", "jd": "General developer"})
+    specialist = SimpleNamespace(id="specialist", score=0.9, payload={"job_id": "specialist", "jd": "Platform engineer"})
+    retrieval = Mock()
+    retrieval.retrieve.side_effect = lambda *, resume, top_k: [specialist, generic] if "Kubernetes" in resume else [generic]
+    cross_encoder = Mock()
+    cross_encoder.predict.return_value = [0.9, 0.5]
+    service = RecommendationService(retrieval, RerankingService(cross_encoder))
+    catalog = Mock()
+    catalog.cards.return_value = {"generic": {"jobId": "generic"}, "specialist": {"jobId": "specialist"}}
+    matching = CandidateMatching(Mock(), service, catalog)
+
+    jobs = matching.match({"userId": "candidate"}, {}, "upload", pdf=pdf)
+
+    assert [job["jobId"] for job in jobs] == ["specialist", "generic"]
+    pairs = cross_encoder.predict.call_args.args[0]
+    assert sum("Kubernetes" in resume for resume, _ in pairs) == 1
+    assert all(call.kwargs["top_k"] == 50 for call in retrieval.retrieve.call_args_list)

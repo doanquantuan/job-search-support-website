@@ -1,6 +1,5 @@
 import React, { Suspense, lazy, useEffect } from "react";
 import { BrowserRouter, Routes, Route, Navigate, useLocation, matchPath } from "react-router-dom";
-import { GoogleOAuthProvider } from "@react-oauth/google";
 import { MotionConfig } from "framer-motion";
 import { ProtectedRoute } from "./components/common/ProtectedRoute";
 import { PageLoader } from "./components/common/PageLoader";
@@ -9,6 +8,7 @@ import { useNotificationSocket } from "./hooks/useNotificationSocket";
 
 // Lazy-loaded page routes for code splitting
 const LoginPage = lazy(() => import("./pages/LoginPage"));
+const GitHubCallbackPage = lazy(() => import("./pages/GitHubCallbackPage"));
 const RegisterPage = lazy(() => import("./pages/RegisterPage"));
 const VerifyOtpPage = lazy(() => import("./pages/VerifyOtpPage"));
 const ForgotPasswordPage = lazy(() => import("./pages/ForgotPasswordPage"));
@@ -43,11 +43,11 @@ const RecruiterAnalyticsPage = lazy(() => import("./pages/recruiter/RecruiterAna
 const RecruiterNotificationsPage = lazy(() => import("./pages/recruiter/RecruiterNotificationsPage"));
 const JobAlertsPage = lazy(() => import("./pages/JobAlertsPage"));
 
-const GOOGLE_CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID || "";
 
 const ROUTE_TITLES = [
   { path: "/", title: "Jobloria - Việc làm IT Việt Nam" },
   { path: "/login", title: "Đăng nhập - Jobloria" },
+  { path: "/auth/github/callback", title: "Đăng nhập bằng GitHub - Jobloria" },
   { path: "/register", title: "Đăng ký tài khoản - Jobloria" },
   { path: "/verify-otp", title: "Xác thực OTP - Jobloria" },
   { path: "/forgot-password", title: "Quên mật khẩu - Jobloria" },
@@ -101,13 +101,13 @@ const NotificationSocketBridge = () => {
 export const App = () => {
   return (
     <MotionConfig reducedMotion="user">
-      <GoogleOAuthProvider clientId={GOOGLE_CLIENT_ID}>
       <BrowserRouter>
         <DocumentTitleManager />
         <NotificationSocketBridge />
         <Suspense fallback={<PageLoader />}>
           <Routes>
             <Route path="/login"           element={<LoginPage />} />
+            <Route path="/auth/github/callback" element={<GitHubCallbackPage />} />
             <Route path="/register"        element={<RegisterPage />} />
             <Route path="/verify-otp"      element={<VerifyOtpPage />} />
             <Route path="/forgot-password" element={<ForgotPasswordPage />} />
@@ -224,7 +224,6 @@ export const App = () => {
         {/* Global Toast Notification Container */}
         <ToastContainer />
       </BrowserRouter>
-    </GoogleOAuthProvider>
     </MotionConfig>
   );
 };

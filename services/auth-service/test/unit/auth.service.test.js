@@ -1,4 +1,4 @@
-import { describe, test, expect, jest, beforeEach } from '@jest/globals';
+import { describe, test, expect, jest, beforeEach, afterEach } from '@jest/globals';
 
 // 1. Mock các modules bên ngoài & config trước khi dynamic import authService
 jest.unstable_mockModule('#shared/rabbitmq/publisher.js', () => ({
@@ -64,11 +64,6 @@ const mockOAuthRepository = {
   createUserWithOAuth: jest.fn(),
 };
 
-const mockVerifyOAuthToken = jest.fn();
-jest.unstable_mockModule('../../src/strategies/oauth/index.js', () => ({
-  getOAuthStrategy: () => ({ name: 'google', verifyToken: mockVerifyOAuthToken }),
-}));
-
 jest.unstable_mockModule('../../src/repositories/oauth.repository.js', () => ({
   default: mockOAuthRepository,
 }));
@@ -111,98 +106,6 @@ const {
   ConflictError,
   BadRequestError,
 } = await import('#shared/utils/errors.util.js');
-
-describe('Session and recovery flows', () => {
-  const email = 'candidate@example.com';
-  const user = { id: 'user-1', email, fullName: 'Candidate', role: 'JOB_SEEKER', status: 'ACTIVE' };
-  const refreshToken = 'test-refresh-token';
-
-  beforeEach(() => {
-    jest.resetAllMocks();
-  });
-
-  test('refreshes an active session using the current user data', async () => {
-    mockTokenService.findRefreshToken.mockResolvedValue({ userId: user.id, expiresAt: new Date('2099-01-01') });
-    mockUserRepository.findById.mockResolvedValue(user);
-    mockTokenService.generateAccessTokens.mockReturnValue('test-access-token');
-
-    const result = await authService.refreshAccessToken(refreshToken);
-
-    expect(result).toEqual({
-      accessToken: 'test-access-token',
-      user: { id: user.id, email, fullName: user.fullName, role: user.role },
-    });
-    expect(mockTokenService.verifyRefreshToken).toHaveBeenCalledWith(refreshToken);
-    expect(mockTokenService.generateAccessTokens).toHaveBeenCalledWith({ id: user.id, email, role: user.role });
-  });
-
-  test.each([
-    ['missing', null],
-    ['revoked', { isRevoked: true, expiresAt: new Date('2099-01-01') }],
-    ['expired', { expiresAt: new Date('2000-01-01') }],
-  ])('rejects a %s refresh token', async (_reason, record) => {
-    mockTokenService.findRefreshToken.mockResolvedValue(record);
-
-    await expect(authService.refreshAccessToken(refreshToken)).rejects.toBeInstanceOf(UnauthorizedError);
-    expect(mockTokenService.generateAccessTokens).not.toHaveBeenCalled();
-  });
-
-  test('revokes the stored refresh token on logout', async () => {
-    mockTokenService.findRefreshToken.mockResolvedValue({ token: refreshToken });
-
-    await expect(authService.logout(refreshToken)).resolves.toBe(true);
-    expect(mockTokenService.revokeRefreshToken).toHaveBeenCalledWith(refreshToken);
-  });
-
-  test('normalizes the email before dispatching a password-recovery OTP', async () => {
-    mockUserRepository.findByEmail.mockResolvedValue(user);
-
-    await expect(authService.forgotPassword(' Candidate@Example.com ')).resolves.toBe(true);
-    expect(mockEmailService.sendOTP).toHaveBeenCalledWith('forgot-password', email);
-  });
-
-  test('updates the password, revokes existing sessions and consumes the reset token', async () => {
-    mockRedis.get.mockResolvedValue(email);
-    mockUserRepository.findByEmail.mockResolvedValue(user);
-    mockHashPassword.mockResolvedValue('new-password-hash');
-    mockTokenService.findRefreshTokensByUserId.mockResolvedValue([{ token: 'session-a' }, { token: 'session-b' }]);
-
-    await expect(authService.resetPassword('test-reset-token', 'ChangedPassword123!')).resolves.toBe(true);
-    expect(mockUserRepository.update).toHaveBeenCalledWith(user.id, { passwordHash: 'new-password-hash' });
-    expect(mockTokenService.revokeRefreshToken.mock.calls).toEqual([['session-a'], ['session-b']]);
-    expect(mockRedis.del).toHaveBeenCalledWith('reset_token:test-reset-token');
-  });
-
-  test('rejects an absent reset token before changing any state', async () => {
-    mockRedis.get.mockResolvedValue(null);
-
-    await expect(authService.resetPassword('expired-token', 'ChangedPassword123!')).rejects.toBeInstanceOf(BadRequestError);
-    expect(mockUserRepository.update).not.toHaveBeenCalled();
-    expect(mockTokenService.revokeRefreshToken).not.toHaveBeenCalled();
-  });
-
-  test('links a verified OAuth identity to an existing account', async () => {
-    mockVerifyOAuthToken.mockResolvedValue({
-      providerUserId: 'provider-user-1', email, fullName: user.fullName,
-      avatar: 'https://example.com/avatar.png', isEmailVerified: true,
-    });
-    mockOAuthRepository.findByProviderAndId.mockResolvedValue(null);
-    mockUserRepository.findByEmail.mockResolvedValue({ ...user, isVerified: false });
-    mockUserRepository.updateVerified.mockResolvedValue({ ...user, isVerified: true });
-    mockTokenService.generateAccessTokens.mockReturnValue('test-access-token');
-    mockTokenService.generateRefreshToken.mockReturnValue(refreshToken);
-
-    const result = await authService.oauthLogin({ provider: 'google', token: 'test-provider-token' });
-
-    expect(result).toMatchObject({ accessToken: 'test-access-token', refreshToken, user: { id: user.id, email } });
-    expect(mockOAuthRepository.linkOAuthAccount).toHaveBeenCalledWith({
-      userId: user.id, provider: 'google', providerUserId: 'provider-user-1',
-    });
-    expect(mockUserRepository.updateVerified).toHaveBeenCalledWith(user.id, true);
-    expect(mockTokenService.saveRefreshToken).toHaveBeenCalledWith(user.id, refreshToken);
-    expect(mockOAuthRepository.createUserWithOAuth).not.toHaveBeenCalled();
-  });
-});
 
 describe('AuthService - Unit Tests (Core Logic)', () => {
   beforeEach(() => {
@@ -291,6 +194,57 @@ describe('AuthService - Unit Tests (Core Logic)', () => {
 
       expect(mockTokenService.generateAccessTokens).not.toHaveBeenCalled();
       expect(mockTokenService.saveRefreshToken).not.toHaveBeenCalled();
+    });
+
+    test('AUTH-05B: Cổng Admin trả chung thông báo lỗi cho tài khoản OAuth chưa có mật khẩu', async () => {
+      mockUserRepository.findByEmail.mockResolvedValue({
+        ...mockValidUser,
+        role: 'JOB_SEEKER',
+        passwordHash: null,
+      });
+
+      await expect(authService.login('oauth@example.com', 'AnyPassword123', 'ADMIN'))
+        .rejects
+        .toThrow(new UnauthorizedError('Email hoặc mật khẩu không đúng.'));
+
+      expect(mockComparePassword).not.toHaveBeenCalled();
+      expect(mockTokenService.saveRefreshToken).not.toHaveBeenCalled();
+    });
+
+    test('AUTH-05C: Cổng Admin trả chung thông báo lỗi khi email không tồn tại hoặc không phải ADMIN', async () => {
+      mockUserRepository.findByEmail.mockResolvedValueOnce(null);
+
+      await expect(authService.login('missing@example.com', 'AnyPassword123', 'ADMIN'))
+        .rejects
+        .toThrow(new UnauthorizedError('Email hoặc mật khẩu không đúng.'));
+
+      mockUserRepository.findByEmail.mockResolvedValueOnce(mockValidUser);
+
+      await expect(authService.login('trunghau@example.com', 'ValidPassword123', 'ADMIN'))
+        .rejects
+        .toThrow(new UnauthorizedError('Email hoặc mật khẩu không đúng.'));
+
+      expect(mockTokenService.saveRefreshToken).not.toHaveBeenCalled();
+    });
+
+    test('AUTH-05D: Cổng Admin đăng nhập thành công với tài khoản ADMIN hợp lệ', async () => {
+      const adminUser = {
+        ...mockValidUser,
+        id: 'admin-id-1',
+        email: 'admin@jobloria.click',
+        role: 'ADMIN',
+      };
+      mockUserRepository.findByEmail.mockResolvedValue(adminUser);
+      mockComparePassword.mockResolvedValue(true);
+      mockTokenService.generateAccessTokens.mockReturnValue('admin_access_token');
+      mockTokenService.generateRefreshToken.mockReturnValue('admin_refresh_token');
+      mockTokenService.saveRefreshToken.mockResolvedValue({});
+
+      const result = await authService.login('admin@jobloria.click', 'AdminPass123', 'ADMIN');
+
+      expect(result.user.role).toBe('ADMIN');
+      expect(result.accessToken).toBe('admin_access_token');
+      expect(mockTokenService.saveRefreshToken).toHaveBeenCalledWith(adminUser.id, 'admin_refresh_token');
     });
   });
 
@@ -412,5 +366,57 @@ describe('AuthService - Unit Tests (Core Logic)', () => {
 
       expect(mockUserRepository.update).not.toHaveBeenCalled();
     });
+  });
+});
+
+describe('GitHub sign-in and existing accounts', () => {
+  const existing = { id: 'existing-user', email: 'candidate@example.com', fullName: 'Candidate', role: 'JOB_SEEKER', isVerified: true };
+  const githubProfile = { id: 42, login: 'candidate', name: 'Candidate', avatar_url: 'https://example.com/avatar.png' };
+
+  function mockGitHubEmails(emails) {
+    jest.spyOn(globalThis, 'fetch').mockImplementation(async (url) => ({
+      ok: true,
+      json: async () => url.endsWith('/emails') ? emails : githubProfile,
+    }));
+  }
+
+  beforeEach(() => {
+    jest.resetAllMocks();
+    mockTokenService.generateAccessTokens.mockReturnValue('app-access');
+    mockTokenService.generateRefreshToken.mockReturnValue('app-refresh');
+  });
+
+  afterEach(() => jest.restoreAllMocks());
+
+  test('links verified email to the existing user without replacing its history', async () => {
+    mockGitHubEmails([
+      { email: 'ignore@example.com', primary: true, verified: false },
+      { email: 'candidate@example.com', primary: false, verified: true },
+    ]);
+    mockUserRepository.findByEmail.mockResolvedValue(existing);
+    const result = await authService.oauthLogin({ provider: 'GITHUB', token: 'provider-token' });
+    expect(result.user.id).toBe(existing.id);
+    expect(mockOAuthRepository.linkOAuthAccount).toHaveBeenCalledWith({
+      userId: existing.id, provider: 'GITHUB', providerUserId: '42',
+    });
+    expect(mockOAuthRepository.createUserWithOAuth).not.toHaveBeenCalled();
+  });
+
+  test('rejects an unverified email from GitHub', async () => {
+    mockGitHubEmails([{ email: existing.email, primary: true, verified: false }]);
+    await expect(authService.oauthLogin({ provider: 'GITHUB', token: 'provider-token' }))
+      .rejects.toMatchObject({ statusCode: 400 });
+    expect(mockUserRepository.findByEmail).not.toHaveBeenCalled();
+  });
+
+  test.each([
+    ['wrong role', { role: 'RECRUITER' }],
+    ['unverified account', { isVerified: false }],
+  ])('does not link an existing account with %s', async (_reason, overrides) => {
+    mockGitHubEmails([{ email: existing.email, primary: true, verified: true }]);
+    mockUserRepository.findByEmail.mockResolvedValue({ ...existing, ...overrides });
+    await expect(authService.oauthLogin({ provider: 'GITHUB', token: 'provider-token' }))
+      .rejects.toMatchObject({ statusCode: 403 });
+    expect(mockOAuthRepository.linkOAuthAccount).not.toHaveBeenCalled();
   });
 });

@@ -273,7 +273,12 @@ class NotificationService {
         // Kiểm tra an toàn 3: Không lưu thông báo gợi ý nếu ứng viên đã ứng tuyển vào job này
         if (recipientId && data.jobId) {
           try {
-            const checkRes = await fetch(`http://localhost:5005/api/v1/applications/internal/check/${data.jobId}/${recipientId}`);
+            const baseUrl = (process.env.APPLICATION_SERVICE_URL || 'http://localhost:5005').replace(/\/+$/, '');
+            const checkUrl = `${baseUrl}/api/v1/applications/internal/check/${data.jobId}/${recipientId}`;
+            const checkRes = await fetch(checkUrl, {
+              headers: { 'x-internal-service-key': process.env.INTERNAL_SERVICE_KEY || '' },
+              signal: AbortSignal.timeout(5000),
+            });
             if (checkRes.ok) {
               const checkJson = await checkRes.json();
               if (checkJson?.data?.hasApplied) {

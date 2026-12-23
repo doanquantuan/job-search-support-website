@@ -18,7 +18,6 @@ const getInitialSidebarState = () => {
   }
 };
 
-// Áp dụng class dark ban đầu
 const initialDark = getInitialTheme();
 if (typeof document !== "undefined") {
   if (initialDark) {

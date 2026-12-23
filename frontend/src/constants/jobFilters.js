@@ -212,22 +212,6 @@ export const matchJobByExperience = (job, experienceFilter) => {
   return true;
 };
 
-// Danh sách địa điểm cho Company Search
-export const COMPANY_LOCATIONS = [
-  { value: 'all', label: 'Tất cả địa điểm' },
-  { value: 'Hà Nội', label: 'Hà Nội' },
-  { value: 'TP. Hồ Chí Minh', label: 'TP. Hồ Chí Minh' },
-  { value: 'Đà Nẵng', label: 'Đà Nẵng' },
-  { value: 'Cần Thơ', label: 'Cần Thơ' },
-  { value: 'Bình Dương', label: 'Bình Dương' },
-  { value: 'Hải Phòng', label: 'Hải Phòng' },
-  { value: 'Đồng Nai', label: 'Đồng Nai' },
-  { value: 'Bắc Ninh', label: 'Bắc Ninh' },
-];
-
-// Từ khóa tìm kiếm công ty phổ biến
-export const POPULAR_COMPANY_KEYWORDS = ['FPT', 'VNG', 'Shopee', 'MoMo', 'Viettel', 'Techcombank'];
-
 // Tùy chọn sắp xếp việc làm (JobListPage)
 export const JOB_SORT_OPTIONS = [
   { value: 'newest', label: 'Mới nhất' },

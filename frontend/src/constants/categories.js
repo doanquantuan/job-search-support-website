@@ -1,5 +1,4 @@
 import {
-  Briefcase,
   Laptop,
   Cpu,
   Layers,
@@ -645,25 +644,6 @@ export const INDUSTRY_DROPDOWN_OPTIONS = [
   })),
 ];
 
-// 6. Options lĩnh vực cho Sidebar lọc công ty (CompanyFilterSidebar)
-export const COMPANY_SIDEBAR_INDUSTRIES = MASTER_CATEGORIES.filter(
-  (c) => c.isCompanyIndustry
-).map((c) => ({
-  id: c.id,
-  label: c.shortName || c.name,
-}));
-
-// 7. Tabs danh mục nhanh cho CompanyListPage
-export const COMPANY_LIST_TABS = [
-  { id: 'all', label: 'Tất cả công ty công nghệ' },
-  { id: 'featured', label: '★ Doanh nghiệp IT nổi bật' },
-  { id: 'it_services_company', label: 'Phần mềm & IT Outsourcing' },
-  { id: 'fintech_company', label: 'Fintech & Ngân hàng số' },
-  { id: 'product_saas_company', label: 'Sản phẩm công nghệ (Product)' },
-  { id: 'Hà Nội', label: 'Hà Nội' },
-  { id: 'TP. Hồ Chí Minh', label: 'TP. Hồ Chí Minh' },
-];
-
 /**
  * Helper: Kiểm tra một việc làm (job) có khớp với danh mục / chuyên môn IT được chọn không.
  * Tự động đối soát linh hoạt qua Tên, Danh mục, Tiêu đề, Dữ liệu Occupation/Specialization của Admin và toàn bộ từ khóa bí danh (aliases).
@@ -747,43 +727,6 @@ export const matchJobByCategory = (job, categoryFilter) => {
     category.includes(query) ||
     skills.includes(query) ||
     description.includes(query)
-  );
-};
-
-/**
- * Helper: Kiểm tra một công ty (company) có khớp với lĩnh vực công nghệ được chọn không.
- */
-export const matchCompanyByIndustry = (company, industryFilter) => {
-  if (!company || !industryFilter || industryFilter === 'Tất cả' || industryFilter === 'all') {
-    return true;
-  }
-
-  const query = industryFilter.toLowerCase();
-  const industry = (company.industry || '').toLowerCase();
-  const name = (company.name || company.companyName || '').toLowerCase();
-  const desc = (company.description || '').toLowerCase();
-  const tags = Array.isArray(company.tags) ? company.tags.join(' ').toLowerCase() : '';
-
-  const catObj = MASTER_CATEGORIES.find(
-    (c) =>
-      c.name.toLowerCase() === query ||
-      (c.shortName && c.shortName.toLowerCase() === query) ||
-      c.id === industryFilter
-  );
-
-  if (catObj && catObj.aliases) {
-    const isMatched = catObj.aliases.some((alias) => {
-      const a = alias.toLowerCase();
-      return industry.includes(a) || name.includes(a) || tags.includes(a);
-    });
-    if (isMatched) return true;
-  }
-
-  return (
-    industry.includes(query) ||
-    name.includes(query) ||
-    tags.includes(query) ||
-    desc.includes(query)
   );
 };
 

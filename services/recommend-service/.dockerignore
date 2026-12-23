@@ -9,5 +9,15 @@ venv/
 tests/
 
 .env.*
+**/.env
+**/.env.*
+**/*.env
+**/.envrc
+**/*.pem
+**/*.key
+**/*.pfx
+**/*.p12
+**/id_rsa
+**/id_ed25519
 coverage/
 .ruff_cache/
