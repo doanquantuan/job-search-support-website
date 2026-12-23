@@ -181,7 +181,10 @@ jobs:
 
   package:
     name: 4 Build and publish (${{ matrix.image }})
-    if: github.repository == 'doanquantuan/job-search-support-website' && github.event_name != 'pull_request' && github.ref == 'refs/heads/develop'
+    if: >-
+      github.repository == 'doanquantuan/job-search-support-website' &&
+      (github.event_name == 'push' || github.event_name == 'workflow_dispatch') &&
+      (github.ref == 'refs/heads/develop' || github.ref == 'refs/heads/main')
     needs: ci
     runs-on: ubuntu-latest
     timeout-minutes: 35

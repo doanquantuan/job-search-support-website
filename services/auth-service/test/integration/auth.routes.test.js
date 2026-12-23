@@ -189,6 +189,7 @@ describe('Auth Service - API Integration Tests', () => {
       expect(cookies).toBeDefined();
       expect(cookies[0]).toContain('refreshToken=refresh_token_jwt_456');
       expect(cookies[0]).toContain('HttpOnly');
+      expect(cookies[0]).toContain('Max-Age=604800');
     });
 
     test('IT-06: Trả về 401 Unauthorized khi sai thông tin đăng nhập', async () => {

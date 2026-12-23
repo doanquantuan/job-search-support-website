@@ -1,6 +1,27 @@
 import prisma from '../config/prisma.js';
 import { parsePagination, formatPaginationResponse } from '#shared/utils/pagination.util.js';
 
+const applicantDetails = {
+  jobPost: true,
+  candidate: true,
+  statusHistories: { orderBy: { changedAt: 'desc' } },
+};
+
+function withJobSeeker(application) {
+  if (!application) return application;
+  const { candidate, ...details } = application;
+  // Preserve the application response used by the recruiter and admin clients.
+  return {
+    ...details,
+    jobSeeker: {
+      userId: candidate.id,
+      createdAt: candidate.createdAt,
+      updatedAt: candidate.updatedAt,
+      user: candidate,
+    },
+  };
+}
+
 class ApplicationRepository {
   /**
    * Tạo đơn ứng tuyển mới và tạo bản ghi lịch sử trạng thái ban đầu (APPLIED)
@@ -17,6 +38,15 @@ class ApplicationRepository {
     companyId,
   }) {
     return prisma.$transaction(async (tx) => {
+      await tx.user.createMany({
+        skipDuplicates: true,
+        data: {
+          id: jobSeekerId,
+          email: `seeker_${jobSeekerId.slice(0, 8)}@placeholder.local`,
+          role: 'JOB_SEEKER',
+        },
+      });
+
       await tx.jobPost.upsert({
         where: { jobId },
         update: {
@@ -61,41 +91,14 @@ class ApplicationRepository {
   }
 
   /**
-   * Đảm bảo JobSeeker tồn tại trước khi tạo CV hoặc thực hiện thao tác phụ thuộc
-   */
-  async ensureJobSeekerExists(jobSeekerId) {
-    return prisma.$transaction(async (tx) => {
-      await tx.user.upsert({
-        where: { id: jobSeekerId },
-        update: {},
-        create: { id: jobSeekerId, email: `seeker_${jobSeekerId.slice(0, 8)}@placeholder.local` },
-      });
-      return tx.jobSeeker.upsert({
-        where: { userId: jobSeekerId },
-        update: {},
-        create: { userId: jobSeekerId },
-      });
-    });
-  }
-
-  /**
    * Tìm đơn ứng tuyển theo applicationId kèm chi tiết Job và lịch sử trạng thái
    */
   async findApplicationById(applicationId) {
-    return prisma.application.findUnique({
+    const application = await prisma.application.findUnique({
       where: { applicationId },
-      include: {
-        jobPost: true,
-        jobSeeker: {
-          include: {
-            user: true,
-          },
-        },
-        statusHistories: {
-          orderBy: { changedAt: 'desc' },
-        },
-      },
+      include: applicantDetails,
     });
+    return withJobSeeker(application);
   }
 
   /**
@@ -167,22 +170,12 @@ class ApplicationRepository {
         skip,
         take,
         orderBy: { appliedAt: 'desc' },
-        include: {
-          jobPost: true,
-          jobSeeker: {
-            include: {
-              user: true,
-            },
-          },
-          statusHistories: {
-            orderBy: { changedAt: 'desc' },
-          },
-        },
+        include: applicantDetails,
       }),
     ]);
 
     return formatPaginationResponse({
-      data: applications,
+      data: applications.map(withJobSeeker),
       total: totalItems,
       page,
       limit,
@@ -223,22 +216,12 @@ class ApplicationRepository {
         skip,
         take,
         orderBy: { appliedAt: 'desc' },
-        include: {
-          jobPost: true,
-          jobSeeker: {
-            include: {
-              user: true,
-            },
-          },
-          statusHistories: {
-            orderBy: { changedAt: 'desc' },
-          },
-        },
+        include: applicantDetails,
       }),
     ]);
 
     return formatPaginationResponse({
-      data: applications,
+      data: applications.map(withJobSeeker),
       total: totalItems,
       page,
       limit,
@@ -267,20 +250,11 @@ class ApplicationRepository {
         },
       });
 
-      return tx.application.findUnique({
+      const application = await tx.application.findUnique({
         where: { applicationId },
-        include: {
-          jobPost: true,
-          jobSeeker: {
-            include: {
-              user: true,
-            },
-          },
-          statusHistories: {
-            orderBy: { changedAt: 'desc' },
-          },
-        },
+        include: applicantDetails,
       });
+      return withJobSeeker(application);
     });
   }
 
