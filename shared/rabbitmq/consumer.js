@@ -50,6 +50,7 @@ export async function consume(options) {
     maxRetryCount = 3,
     retryDelayMs = 2000,
     maxRetryDelayMs = 60000,
+    retryDelaysMs = null,
     allowQueueRecreate = process.env.NODE_ENV !== 'production',
     onChannel = null,
     _isReconnect = false,
@@ -58,6 +59,14 @@ export async function consume(options) {
   if (!exchange || !queue || typeof handler !== 'function') {
     throw new Error('Thiếu exchange, queue hoặc handler');
   }
+
+  const effectiveRetryDelays =
+    Array.isArray(retryDelaysMs) && retryDelaysMs.length > 0
+      ? retryDelaysMs
+      : Array.from({ length: Math.max(0, maxRetryCount) }, (_, idx) =>
+          Math.min(retryDelayMs * (2 ** idx), maxRetryDelayMs)
+        );
+  const effectiveMaxRetries = effectiveRetryDelays.length;
 
   // Tự động đăng ký khôi phục consumer khi kết nối RabbitMQ phục hồi (chống nhân đôi theo queue)
   if (!_isReconnect) {
@@ -79,7 +88,10 @@ export async function consume(options) {
 
   const dlx = deadLetterExchange || `${exchange}.dlx`;
   const dlq = `${queue}.dlq`;
-  const retryQueue = `${queue}.retry`;
+  const retryQueues = effectiveRetryDelays.map((ttl, idx) => ({
+    name: `${queue}.retry.${idx + 1}`,
+    ttl,
+  }));
 
   let activeChannel = await createConfirmChannel();
 
@@ -115,15 +127,30 @@ export async function consume(options) {
     }
   }
 
-  // 3. Cấu hình Retry Queue dùng per-message TTL để quay lại main queue sau thời gian backoff
-  const retryQueueOptions = {
-    durable: true,
-    arguments: {
-      'x-dead-letter-exchange': '',
-      'x-dead-letter-routing-key': queue,
-    },
-  };
-  await activeChannel.assertQueue(retryQueue, retryQueueOptions);
+  // 3. Cấu hình Tiered Retry Queues (queue-level x-message-ttl theo từng bậc backoff, tránh head-of-line blocking)
+  for (const tier of retryQueues) {
+    const tierOptions = {
+      durable: true,
+      arguments: {
+        'x-message-ttl': tier.ttl,
+        'x-dead-letter-exchange': '',
+        'x-dead-letter-routing-key': queue,
+      },
+    };
+    try {
+      await activeChannel.assertQueue(tier.name, tierOptions);
+    } catch (err) {
+      const isPreconditionFailed =
+        err.message && (err.message.includes('PRECONDITION_FAILED') || err.message.includes('inequivalent arg'));
+      if (isPreconditionFailed && allowQueueRecreate) {
+        activeChannel = await createConfirmChannel();
+        await activeChannel.deleteQueue(tier.name).catch(() => {});
+        await activeChannel.assertQueue(tier.name, tierOptions);
+      } else {
+        throw err;
+      }
+    }
+  }
 
   for (const key of routingKeys) {
     await activeChannel.bindQueue(queue, exchange, key);
@@ -160,17 +187,16 @@ export async function consume(options) {
         const contentType = message.properties?.contentType || 'application/json';
         const originalExchange = rawHeaders['x-original-exchange'] || exchange;
 
-        if (!isNonRetryable && currentRetryCount < maxRetryCount) {
+        if (!isNonRetryable && currentRetryCount < effectiveMaxRetries) {
           const nextRetry = currentRetryCount + 1;
-          const delayMs = Math.min(retryDelayMs * (2 ** currentRetryCount), maxRetryDelayMs);
+          const targetTier = retryQueues[currentRetryCount];
           console.warn(
-            `[RabbitMQ] Đẩy message vào retry queue ${retryQueue} (lần ${nextRetry}/${maxRetryCount}, delay ${delayMs}ms)...`
+            `[RabbitMQ] Đẩy message vào tiered retry queue ${targetTier.name} (lần ${nextRetry}/${effectiveMaxRetries}, TTL ${targetTier.ttl}ms)...`
           );
 
           try {
-            await sendToQueueConfirmed(activeChannel, retryQueue, message.content, {
+            await sendToQueueConfirmed(activeChannel, targetTier.name, message.content, {
               persistent: true,
-              expiration: String(delayMs),
               contentType,
               headers: {
                 ...rawHeaders,
@@ -183,7 +209,7 @@ export async function consume(options) {
             activeChannel.ack(message);
           } catch (retryPublishErr) {
             console.error(
-              `[RabbitMQ] Không thể đẩy message sang retry queue ${retryQueue}:`,
+              `[RabbitMQ] Không thể đẩy message sang retry queue ${targetTier.name}:`,
               retryPublishErr.message
             );
             activeChannel.nack(message, false, false);
@@ -221,7 +247,8 @@ export async function consume(options) {
     { noAck: false }
   );
 
-  console.log(`[RabbitMQ] Listening on queue: ${queue} (Retry: ${retryQueue}, DLQ: ${dlq})`);
+  const retrySummary = retryQueues.map((t) => `${t.name}(${t.ttl}ms)`).join(', ');
+  console.log(`[RabbitMQ] Listening on queue: ${queue} (Retry tiers: ${retrySummary || 'none'}, DLQ: ${dlq})`);
 
   return activeChannel;
 }

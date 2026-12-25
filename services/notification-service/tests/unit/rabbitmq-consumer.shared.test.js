@@ -51,7 +51,7 @@ describe('Shared RabbitMQ Consumer - Retry, Backoff & DLQ', () => {
     mockChannel = createMockConfirmChannel();
   });
 
-  it('khai báo DLX, DLQ, Main Queue và Retry Queue đúng cấu hình', async () => {
+  it('khai báo DLX, DLQ, Main Queue và Tiered Retry Queues đúng cấu hình', async () => {
     await consume({
       exchange: 'test_exchange',
       queue: 'test_queue',
@@ -66,16 +66,33 @@ describe('Shared RabbitMQ Consumer - Retry, Backoff & DLQ', () => {
       durable: true,
       arguments: { 'x-dead-letter-exchange': 'test_exchange.dlx' },
     });
-    expect(mockChannel.assertQueue).toHaveBeenCalledWith('test_queue.retry', {
+    expect(mockChannel.assertQueue).toHaveBeenCalledWith('test_queue.retry.1', {
       durable: true,
       arguments: {
+        'x-message-ttl': 2000,
+        'x-dead-letter-exchange': '',
+        'x-dead-letter-routing-key': 'test_queue',
+      },
+    });
+    expect(mockChannel.assertQueue).toHaveBeenCalledWith('test_queue.retry.2', {
+      durable: true,
+      arguments: {
+        'x-message-ttl': 4000,
+        'x-dead-letter-exchange': '',
+        'x-dead-letter-routing-key': 'test_queue',
+      },
+    });
+    expect(mockChannel.assertQueue).toHaveBeenCalledWith('test_queue.retry.3', {
+      durable: true,
+      arguments: {
+        'x-message-ttl': 8000,
         'x-dead-letter-exchange': '',
         'x-dead-letter-routing-key': 'test_queue',
       },
     });
   });
 
-  it('đẩy sang retry queue với exponential backoff và giữ nguyên routingKey gốc', async () => {
+  it('đẩy sang tiered retry queue tương ứng theo từng bậc backoff và giữ nguyên routingKey gốc', async () => {
     const handler = jest.fn().mockRejectedValue(new Error('DB timeout'));
     await consume({
       exchange: 'job_exchange',
@@ -95,11 +112,10 @@ describe('Shared RabbitMQ Consumer - Retry, Backoff & DLQ', () => {
     await mockChannel.getCallback()(msg);
 
     expect(mockChannel.sendToQueue).toHaveBeenCalledWith(
-      'sync_queue.retry',
+      'sync_queue.retry.1',
       msg.content,
       expect.objectContaining({
         persistent: true,
-        expiration: '2000',
         headers: expect.objectContaining({
           'x-retry-count': 1,
           'x-original-routing-key': 'job.created',
@@ -109,10 +125,11 @@ describe('Shared RabbitMQ Consumer - Retry, Backoff & DLQ', () => {
       }),
       expect.any(Function)
     );
+    expect(mockChannel.sendToQueue.mock.calls[0][2].expiration).toBeUndefined();
     expect(mockChannel.ack).toHaveBeenCalledWith(msg);
     expect(mockChannel.nack).not.toHaveBeenCalled();
 
-    // Lần retry thứ 2 có delay tăng gấp đôi (4000ms) và khôi phục fields.routingKey cho handler
+    // Lần retry thứ 2 đẩy sang tier 2 (4000ms) và khôi phục fields.routingKey cho handler
     const retriedMsg = {
       fields: { routingKey: 'sync_queue' },
       properties: {
@@ -134,10 +151,9 @@ describe('Shared RabbitMQ Consumer - Retry, Backoff & DLQ', () => {
       })
     );
     expect(mockChannel.sendToQueue).toHaveBeenLastCalledWith(
-      'sync_queue.retry',
+      'sync_queue.retry.2',
       retriedMsg.content,
       expect.objectContaining({
-        expiration: '4000',
         headers: expect.objectContaining({ 'x-retry-count': 2 }),
       }),
       expect.any(Function)

@@ -1,8 +1,8 @@
 import asyncio
 import json
 import logging
-from datetime import datetime, timedelta, timezone
-from typing import Any, Dict
+from datetime import datetime, timezone
+from typing import Any, Dict, Sequence
 
 import aio_pika
 from aio_pika.abc import AbstractIncomingMessage
@@ -56,15 +56,26 @@ class JobRabbitMQConsumer:
         max_retry_count: int = 3,
         retry_delay_ms: int = 2000,
         max_retry_delay_ms: int = 60000,
+        retry_delays_ms: Sequence[int] | None = None,
     ):
         self.rabbitmq_url = rabbitmq_url
         self.exchange_name = exchange_name
         self.queue_name = queue_name
         self.dlx_exchange_name = f"{exchange_name}.dlx"
         self.dlq_name = f"{queue_name}.dlq"
-        self.retry_queue_name = f"{queue_name}.retry"
+        if retry_delays_ms is not None and len(retry_delays_ms) > 0:
+            self.retry_delays_ms = tuple(int(d) for d in retry_delays_ms)
+        else:
+            self.retry_delays_ms = tuple(
+                min(retry_delay_ms * (2 ** idx), max_retry_delay_ms)
+                for idx in range(max(0, max_retry_count))
+            )
+        self.retry_tiers = tuple(
+            (f"{queue_name}.retry.{idx + 1}", ttl)
+            for idx, ttl in enumerate(self.retry_delays_ms)
+        )
         self.job_catalog = job_catalog
-        self.max_retry_count = max_retry_count
+        self.max_retry_count = len(self.retry_tiers)
         self.retry_delay_ms = retry_delay_ms
         self.max_retry_delay_ms = max_retry_delay_ms
         self.connection = None
@@ -78,7 +89,7 @@ class JobRabbitMQConsumer:
         headers: Dict[str, Any],
         routing_key: str,
         next_retry: int,
-        delay_ms: int,
+        retry_queue_name: str,
         error_message: str,
     ) -> None:
         retry_headers = {
@@ -92,10 +103,9 @@ class JobRabbitMQConsumer:
             body=body,
             content_type="application/json",
             delivery_mode=aio_pika.DeliveryMode.PERSISTENT,
-            expiration=timedelta(milliseconds=delay_ms),
             headers=retry_headers,
         )
-        await self.channel.default_exchange.publish(msg, routing_key=self.retry_queue_name)
+        await self.channel.default_exchange.publish(msg, routing_key=retry_queue_name)
 
     async def _publish_to_dlq(
         self,
@@ -161,7 +171,7 @@ class JobRabbitMQConsumer:
                 error_message = str(exc)
                 if self.channel is not None and retry_count < self.max_retry_count:
                     next_retry = retry_count + 1
-                    delay_ms = min(self.retry_delay_ms * (2 ** retry_count), self.max_retry_delay_ms)
+                    retry_queue_name, delay_ms = self.retry_tiers[retry_count]
                     logger.warning(
                         "Job sync failed for %s (%s). Retrying %d/%d in %dms via %s",
                         job_id,
@@ -169,10 +179,10 @@ class JobRabbitMQConsumer:
                         next_retry,
                         self.max_retry_count,
                         delay_ms,
-                        self.retry_queue_name,
+                        retry_queue_name,
                     )
                     await self._publish_to_retry(
-                        message.body, headers, routing_key, next_retry, delay_ms, error_message
+                        message.body, headers, routing_key, next_retry, retry_queue_name, error_message
                     )
                     return
 
@@ -215,24 +225,27 @@ class JobRabbitMQConsumer:
                     durable=True,
                     arguments={"x-dead-letter-exchange": self.dlx_exchange_name},
                 )
-                await self.channel.declare_queue(
-                    self.retry_queue_name,
-                    durable=True,
-                    arguments={
-                        "x-dead-letter-exchange": "",
-                        "x-dead-letter-routing-key": self.queue_name,
-                    },
-                )
+                for tier_queue, tier_ttl in self.retry_tiers:
+                    await self.channel.declare_queue(
+                        tier_queue,
+                        durable=True,
+                        arguments={
+                            "x-message-ttl": tier_ttl,
+                            "x-dead-letter-exchange": "",
+                            "x-dead-letter-routing-key": self.queue_name,
+                        },
+                    )
 
                 for key in JOB_EVENTS:
                     await queue.bind(exchange, routing_key=key)
 
                 await queue.consume(self.handle_message)
+                retry_summary = ", ".join(f"{name}({ttl}ms)" for name, ttl in self.retry_tiers)
                 logger.info(
-                    "RabbitMQ consumer started on exchange=%s queue=%s (retry=%s dlq=%s)",
+                    "RabbitMQ consumer started on exchange=%s queue=%s (retry_tiers=[%s] dlq=%s)",
                     self.exchange_name,
                     self.queue_name,
-                    self.retry_queue_name,
+                    retry_summary,
                     self.dlq_name,
                 )
                 await self._stop_event.wait()

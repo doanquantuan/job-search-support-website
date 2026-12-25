@@ -37,11 +37,16 @@ def _make_consumer(sync_fn, max_retry_count=3, retry_delay_ms=2000):
     return consumer, default_exchange, dlx_exchange
 
 
-def test_retry_with_exponential_backoff_and_original_routing_key():
+def test_retry_with_tiered_retry_queues_and_original_routing_key():
     def failing_sync(_ids):
         raise RuntimeError("Qdrant unavailable")
 
     consumer, default_exchange, dlx_exchange = _make_consumer(failing_sync)
+    assert consumer.retry_tiers == (
+        ("recommend_job_events_queue.retry.1", 2000),
+        ("recommend_job_events_queue.retry.2", 4000),
+        ("recommend_job_events_queue.retry.3", 8000),
+    )
     body = json.dumps({"data": {"jobId": "job-42"}}).encode("utf-8")
 
     asyncio.run(
@@ -49,15 +54,28 @@ def test_retry_with_exponential_backoff_and_original_routing_key():
             SimpleNamespace(body=body, routing_key="job.created", headers={}, process=fake_process)
         )
     )
+    asyncio.run(
+        consumer.handle_message(
+            SimpleNamespace(
+                body=body,
+                routing_key="recommend_job_events_queue",
+                headers={"x-retry-count": 1, "x-original-routing-key": "job.created"},
+                process=fake_process,
+            )
+        )
+    )
 
     assert len(dlx_exchange.published) == 0
-    assert len(default_exchange.published) == 1
-    retry_rk, retry_msg = default_exchange.published[0]
-    assert retry_rk == "recommend_job_events_queue.retry"
-    assert retry_msg.headers["x-retry-count"] == 1
-    assert retry_msg.headers["x-original-routing-key"] == "job.created"
-    assert retry_msg.headers["x-last-error"] == "Qdrant unavailable"
-    assert retry_msg.properties.expiration == "2000"
+    assert len(default_exchange.published) == 2
+    retry1_rk, retry1_msg = default_exchange.published[0]
+    retry2_rk, retry2_msg = default_exchange.published[1]
+    assert retry1_rk == "recommend_job_events_queue.retry.1"
+    assert retry1_msg.headers["x-retry-count"] == 1
+    assert retry1_msg.headers["x-original-routing-key"] == "job.created"
+    assert retry1_msg.headers["x-last-error"] == "Qdrant unavailable"
+    assert retry1_msg.properties.expiration is None
+    assert retry2_rk == "recommend_job_events_queue.retry.2"
+    assert retry2_msg.headers["x-retry-count"] == 2
 
 
 def test_routes_to_dlq_after_max_retries():
