@@ -95,7 +95,6 @@ export const CompanyListPage = () => {
       currentPage: urlPage,
     });
     setIsHydrated(true);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // Đồng bộ URL + gọi API khi bộ lọc hoặc trang thay đổi sau khi hydrate
