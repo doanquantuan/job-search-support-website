@@ -1,4 +1,41 @@
-import { createChannel, onRabbitMQReconnect } from './connection.js';
+import { createConfirmChannel, onRabbitMQReconnect } from './connection.js';
+
+const reconnectUnsubscribers = new Map();
+
+export function getMessageRoutingKey(message, event = null) {
+  return (
+    message?.properties?.headers?.['x-original-routing-key'] ||
+    message?.fields?.routingKey ||
+    event?.event ||
+    ''
+  );
+}
+
+function sendToQueueConfirmed(channel, queue, content, options) {
+  if (typeof channel.waitForConfirms === 'function') {
+    return new Promise((resolve, reject) => {
+      channel.sendToQueue(queue, content, options, (err) => {
+        if (err) reject(err);
+        else resolve();
+      });
+    });
+  }
+  channel.sendToQueue(queue, content, options);
+  return Promise.resolve();
+}
+
+function publishConfirmed(channel, exchange, routingKey, content, options) {
+  if (typeof channel.waitForConfirms === 'function') {
+    return new Promise((resolve, reject) => {
+      channel.publish(exchange, routingKey, content, options, (err) => {
+        if (err) reject(err);
+        else resolve();
+      });
+    });
+  }
+  channel.publish(exchange, routingKey, content, options);
+  return Promise.resolve();
+}
 
 export async function consume(options) {
   const {
@@ -11,6 +48,10 @@ export async function consume(options) {
     deadLetterExchange = null,
     deadLetterExchangeType = 'topic',
     maxRetryCount = 3,
+    retryDelayMs = 2000,
+    maxRetryDelayMs = 60000,
+    allowQueueRecreate = process.env.NODE_ENV !== 'production',
+    onChannel = null,
     _isReconnect = false,
   } = options;
 
@@ -18,9 +59,14 @@ export async function consume(options) {
     throw new Error('Thiếu exchange, queue hoặc handler');
   }
 
-  // Tự động đăng ký khôi phục consumer khi kết nối RabbitMQ bị ngắt và kết nối lại
+  // Tự động đăng ký khôi phục consumer khi kết nối RabbitMQ phục hồi (chống nhân đôi theo queue)
   if (!_isReconnect) {
-    onRabbitMQReconnect(async () => {
+    const consumerKey = `${exchange}:${queue}`;
+    const prevUnsubscribe = reconnectUnsubscribers.get(consumerKey);
+    if (prevUnsubscribe) {
+      prevUnsubscribe();
+    }
+    const unsubscribe = onRabbitMQReconnect(async () => {
       console.log(`[RabbitMQ] Tự động khôi phục consumer trên queue ${queue}...`);
       try {
         await consume({ ...options, _isReconnect: true });
@@ -28,12 +74,14 @@ export async function consume(options) {
         console.error(`[RabbitMQ] Khôi phục consumer trên queue ${queue} thất bại:`, err.message);
       }
     });
+    reconnectUnsubscribers.set(consumerKey, unsubscribe);
   }
 
   const dlx = deadLetterExchange || `${exchange}.dlx`;
   const dlq = `${queue}.dlq`;
+  const retryQueue = `${queue}.retry`;
 
-  let activeChannel = await createChannel();
+  let activeChannel = await createConfirmChannel();
 
   // 1. Cấu hình Dead Letter Exchange (DLX) và Dead Letter Queue (DLQ)
   await activeChannel.assertExchange(dlx, deadLetterExchangeType, { durable: true });
@@ -53,9 +101,12 @@ export async function consume(options) {
   try {
     await activeChannel.assertQueue(queue, queueOptions);
   } catch (err) {
-    if (err.message && (err.message.includes('PRECONDITION_FAILED') || err.message.includes('inequivalent arg'))) {
+    const isPreconditionFailed =
+      err.message && (err.message.includes('PRECONDITION_FAILED') || err.message.includes('inequivalent arg'));
+
+    if (isPreconditionFailed && allowQueueRecreate) {
       console.warn(`[RabbitMQ] Queue ${queue} bị lệch cấu hình cũ trên broker (${err.message}). Đang tự động tạo lại queue chuẩn...`);
-      activeChannel = await createChannel();
+      activeChannel = await createConfirmChannel();
       await activeChannel.deleteQueue(queue).catch(() => {});
       await activeChannel.assertQueue(queue, queueOptions);
       console.log(`[RabbitMQ] Đã tái tạo thành công queue: ${queue}`);
@@ -64,57 +115,115 @@ export async function consume(options) {
     }
   }
 
+  // 3. Cấu hình Retry Queue dùng per-message TTL để quay lại main queue sau thời gian backoff
+  const retryQueueOptions = {
+    durable: true,
+    arguments: {
+      'x-dead-letter-exchange': '',
+      'x-dead-letter-routing-key': queue,
+    },
+  };
+  await activeChannel.assertQueue(retryQueue, retryQueueOptions);
+
   for (const key of routingKeys) {
     await activeChannel.bindQueue(queue, exchange, key);
   }
 
   await activeChannel.prefetch(prefetch);
 
+  if (typeof onChannel === 'function') {
+    onChannel(activeChannel);
+  }
+
   await activeChannel.consume(
     queue,
     async (message) => {
       if (!message) return;
 
+      const rawHeaders = message.properties?.headers || {};
+      const originalRoutingKey = getMessageRoutingKey(message);
+      const effectiveMessage =
+        originalRoutingKey && message.fields?.routingKey !== originalRoutingKey
+          ? { ...message, fields: { ...message.fields, routingKey: originalRoutingKey } }
+          : message;
+
       try {
         const event = JSON.parse(message.content.toString());
-        await handler(event, message);
+        await handler(event, effectiveMessage);
         activeChannel.ack(message);
       } catch (error) {
-        console.error(`[RabbitMQ] Consumer xử lý message trên queue ${queue} thất bại:`, error.message);
+        const errorMessage = String(error?.message || error).slice(0, 500);
+        console.error(`[RabbitMQ] Consumer xử lý message trên queue ${queue} thất bại:`, errorMessage);
 
         const isNonRetryable = error instanceof SyntaxError || error?.nonRetryable === true;
-        const xDeath = message.properties.headers?.['x-death'];
-        const deathCount = (xDeath && xDeath[0] && xDeath[0].count) ? xDeath[0].count : 0;
-        const manualRetryCount = message.properties.headers?.['x-retry-count'] || 0;
-        const currentRetryCount = Math.max(deathCount, manualRetryCount);
+        const currentRetryCount = Number(rawHeaders['x-retry-count'] || 0);
+        const contentType = message.properties?.contentType || 'application/json';
+        const originalExchange = rawHeaders['x-original-exchange'] || exchange;
 
         if (!isNonRetryable && currentRetryCount < maxRetryCount) {
-          console.warn(`[RabbitMQ] Requeue message để thử lại (lần ${currentRetryCount + 1}/${maxRetryCount})...`);
-          // Ack message cũ và publish lại chính queue đó với x-retry-count + giữ nguyên routing key gốc
-          activeChannel.sendToQueue(queue, message.content, {
-            persistent: true,
-            contentType: message.properties.contentType || 'application/json',
-            headers: {
-              ...(message.properties.headers || {}),
-              'x-retry-count': currentRetryCount + 1,
-              'x-original-routing-key':
-                message.properties.headers?.['x-original-routing-key'] || message.fields?.routingKey,
-            },
-          });
-          activeChannel.ack(message);
+          const nextRetry = currentRetryCount + 1;
+          const delayMs = Math.min(retryDelayMs * (2 ** currentRetryCount), maxRetryDelayMs);
+          console.warn(
+            `[RabbitMQ] Đẩy message vào retry queue ${retryQueue} (lần ${nextRetry}/${maxRetryCount}, delay ${delayMs}ms)...`
+          );
+
+          try {
+            await sendToQueueConfirmed(activeChannel, retryQueue, message.content, {
+              persistent: true,
+              expiration: String(delayMs),
+              contentType,
+              headers: {
+                ...rawHeaders,
+                'x-retry-count': nextRetry,
+                'x-original-routing-key': originalRoutingKey,
+                'x-original-exchange': originalExchange,
+                'x-last-error': errorMessage,
+              },
+            });
+            activeChannel.ack(message);
+          } catch (retryPublishErr) {
+            console.error(
+              `[RabbitMQ] Không thể đẩy message sang retry queue ${retryQueue}:`,
+              retryPublishErr.message
+            );
+            activeChannel.nack(message, false, false);
+          }
         } else {
           console.error(`[RabbitMQ] Đẩy message vào DLQ: ${dlq}`);
-          // nack với requeue = false sẽ tự động chuyển message sang Dead Letter Exchange (DLX)
-          activeChannel.nack(message, false, false);
+          const dlqHeaders = {
+            ...rawHeaders,
+            'x-retry-count': currentRetryCount,
+            'x-original-routing-key': originalRoutingKey,
+            'x-original-exchange': originalExchange,
+            'x-failed-queue': queue,
+            'x-failed-at': new Date().toISOString(),
+            'x-error-message': errorMessage,
+            'x-non-retryable': isNonRetryable,
+          };
+
+          try {
+            await publishConfirmed(activeChannel, dlx, originalRoutingKey || queue, message.content, {
+              persistent: true,
+              contentType,
+              headers: dlqHeaders,
+            });
+            activeChannel.ack(message);
+          } catch (dlqPublishErr) {
+            console.error(
+              `[RabbitMQ] Publish kèm metadata sang DLX ${dlx} thất bại, fallback nack sang DLQ:`,
+              dlqPublishErr.message
+            );
+            activeChannel.nack(message, false, false);
+          }
         }
       }
     },
     { noAck: false }
   );
 
-  console.log(`[RabbitMQ] Listening on queue: ${queue} (DLQ: ${dlq})`);
+  console.log(`[RabbitMQ] Listening on queue: ${queue} (Retry: ${retryQueue}, DLQ: ${dlq})`);
 
   return activeChannel;
 }
 
-export default { consume };
+export default { consume, getMessageRoutingKey };

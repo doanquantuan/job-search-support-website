@@ -30,7 +30,10 @@ class EmailService {
                     delay: 2000
                 },
                 removeOnComplete: true,
-                removeOnFail: false
+                removeOnFail: {
+                    count: 1000,
+                    age: 7 * 24 * 3600
+                }
             }
         );
     }

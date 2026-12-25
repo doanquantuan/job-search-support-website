@@ -1,0 +1,248 @@
+import { describe, it, expect, beforeEach, jest } from '@jest/globals';
+
+const reconnectCallbacks = new Set();
+const onRabbitMQReconnect = jest.fn((cb) => {
+  reconnectCallbacks.add(cb);
+  return () => reconnectCallbacks.delete(cb);
+});
+
+let mockChannel;
+const createConfirmChannel = jest.fn(async () => mockChannel);
+
+jest.unstable_mockModule('#shared/rabbitmq/connection.js', () => ({
+  createConfirmChannel,
+  onRabbitMQReconnect,
+}));
+
+const { consume, getMessageRoutingKey } = await import('#shared/rabbitmq/consumer.js');
+
+function createMockConfirmChannel() {
+  const state = { consumerCallback: null };
+  const ch = {
+    assertExchange: jest.fn().mockResolvedValue(true),
+    assertQueue: jest.fn().mockResolvedValue(true),
+    bindQueue: jest.fn().mockResolvedValue(true),
+    deleteQueue: jest.fn().mockResolvedValue(true),
+    prefetch: jest.fn().mockResolvedValue(true),
+    waitForConfirms: jest.fn().mockResolvedValue(true),
+    ack: jest.fn(),
+    nack: jest.fn(),
+    sendToQueue: jest.fn((_queue, _content, _opts, cb) => {
+      if (typeof cb === 'function') cb(null);
+      return true;
+    }),
+    publish: jest.fn((_exchange, _rk, _content, _opts, cb) => {
+      if (typeof cb === 'function') cb(null);
+      return true;
+    }),
+    consume: jest.fn(async (_queue, cb) => {
+      state.consumerCallback = cb;
+      return { consumerTag: 'tag-1' };
+    }),
+    getCallback: () => state.consumerCallback,
+  };
+  return ch;
+}
+
+describe('Shared RabbitMQ Consumer - Retry, Backoff & DLQ', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    reconnectCallbacks.clear();
+    mockChannel = createMockConfirmChannel();
+  });
+
+  it('khai báo DLX, DLQ, Main Queue và Retry Queue đúng cấu hình', async () => {
+    await consume({
+      exchange: 'test_exchange',
+      queue: 'test_queue',
+      routingKeys: ['job.created'],
+      handler: jest.fn(),
+    });
+
+    expect(mockChannel.assertExchange).toHaveBeenCalledWith('test_exchange.dlx', 'topic', { durable: true });
+    expect(mockChannel.assertQueue).toHaveBeenCalledWith('test_queue.dlq', { durable: true });
+    expect(mockChannel.bindQueue).toHaveBeenCalledWith('test_queue.dlq', 'test_exchange.dlx', '#');
+    expect(mockChannel.assertQueue).toHaveBeenCalledWith('test_queue', {
+      durable: true,
+      arguments: { 'x-dead-letter-exchange': 'test_exchange.dlx' },
+    });
+    expect(mockChannel.assertQueue).toHaveBeenCalledWith('test_queue.retry', {
+      durable: true,
+      arguments: {
+        'x-dead-letter-exchange': '',
+        'x-dead-letter-routing-key': 'test_queue',
+      },
+    });
+  });
+
+  it('đẩy sang retry queue với exponential backoff và giữ nguyên routingKey gốc', async () => {
+    const handler = jest.fn().mockRejectedValue(new Error('DB timeout'));
+    await consume({
+      exchange: 'job_exchange',
+      queue: 'sync_queue',
+      routingKeys: ['job.created'],
+      maxRetryCount: 3,
+      retryDelayMs: 2000,
+      handler,
+    });
+
+    const msg = {
+      fields: { routingKey: 'job.created' },
+      properties: { headers: {}, contentType: 'application/json' },
+      content: Buffer.from(JSON.stringify({ data: { jobId: 'job-1' } })),
+    };
+
+    await mockChannel.getCallback()(msg);
+
+    expect(mockChannel.sendToQueue).toHaveBeenCalledWith(
+      'sync_queue.retry',
+      msg.content,
+      expect.objectContaining({
+        persistent: true,
+        expiration: '2000',
+        headers: expect.objectContaining({
+          'x-retry-count': 1,
+          'x-original-routing-key': 'job.created',
+          'x-original-exchange': 'job_exchange',
+          'x-last-error': 'DB timeout',
+        }),
+      }),
+      expect.any(Function)
+    );
+    expect(mockChannel.ack).toHaveBeenCalledWith(msg);
+    expect(mockChannel.nack).not.toHaveBeenCalled();
+
+    // Lần retry thứ 2 có delay tăng gấp đôi (4000ms) và khôi phục fields.routingKey cho handler
+    const retriedMsg = {
+      fields: { routingKey: 'sync_queue' },
+      properties: {
+        headers: {
+          'x-retry-count': 1,
+          'x-original-routing-key': 'job.created',
+        },
+        contentType: 'application/json',
+      },
+      content: msg.content,
+    };
+
+    await mockChannel.getCallback()(retriedMsg);
+
+    expect(handler).toHaveBeenLastCalledWith(
+      { data: { jobId: 'job-1' } },
+      expect.objectContaining({
+        fields: expect.objectContaining({ routingKey: 'job.created' }),
+      })
+    );
+    expect(mockChannel.sendToQueue).toHaveBeenLastCalledWith(
+      'sync_queue.retry',
+      retriedMsg.content,
+      expect.objectContaining({
+        expiration: '4000',
+        headers: expect.objectContaining({ 'x-retry-count': 2 }),
+      }),
+      expect.any(Function)
+    );
+  });
+
+  it('đẩy thẳng sang DLX kèm metadata lỗi khi nonRetryable hoặc quá maxRetryCount', async () => {
+    const handler = jest.fn().mockRejectedValue(Object.assign(new Error('Thiếu field bắt buộc'), { nonRetryable: true }));
+    await consume({
+      exchange: 'notif_exchange',
+      queue: 'notif_queue',
+      routingKeys: ['auth.password_changed'],
+      deadLetterExchange: 'custom_dlx',
+      maxRetryCount: 3,
+      handler,
+    });
+
+    const msg = {
+      fields: { routingKey: 'auth.password_changed' },
+      properties: { headers: {}, contentType: 'application/json' },
+      content: Buffer.from(JSON.stringify({ eventId: 'e-1' })),
+    };
+
+    await mockChannel.getCallback()(msg);
+
+    expect(mockChannel.sendToQueue).not.toHaveBeenCalled();
+    expect(mockChannel.publish).toHaveBeenCalledWith(
+      'custom_dlx',
+      'auth.password_changed',
+      msg.content,
+      expect.objectContaining({
+        persistent: true,
+        headers: expect.objectContaining({
+          'x-error-message': 'Thiếu field bắt buộc',
+          'x-failed-queue': 'notif_queue',
+          'x-non-retryable': true,
+          'x-original-routing-key': 'auth.password_changed',
+          'x-failed-at': expect.any(String),
+        }),
+      }),
+      expect.any(Function)
+    );
+    expect(mockChannel.ack).toHaveBeenCalledWith(msg);
+  });
+
+  it('fallback nack(false, false) nếu publish sang DLX thất bại', async () => {
+    mockChannel.publish.mockImplementationOnce((_ex, _rk, _c, _o, cb) => cb(new Error('Channel closed')));
+    const handler = jest.fn().mockRejectedValue(new Error('Persistent DB failure'));
+
+    await consume({
+      exchange: 'ex',
+      queue: 'q_fallback',
+      routingKeys: ['k'],
+      maxRetryCount: 2,
+      handler,
+    });
+
+    const msg = {
+      fields: { routingKey: 'k' },
+      properties: { headers: { 'x-retry-count': 2 }, contentType: 'application/json' },
+      content: Buffer.from('{}'),
+    };
+
+    await mockChannel.getCallback()(msg);
+
+    expect(mockChannel.nack).toHaveBeenCalledWith(msg, false, false);
+    expect(mockChannel.ack).not.toHaveBeenCalled();
+  });
+
+  it('không nhân đôi reconnect listener khi đăng ký lại cùng một queue', async () => {
+    await consume({ exchange: 'ex_dup', queue: 'q_dup', routingKeys: ['a'], handler: jest.fn() });
+    await consume({ exchange: 'ex_dup', queue: 'q_dup', routingKeys: ['a'], handler: jest.fn() });
+
+    expect(reconnectCallbacks.size).toBe(1);
+  });
+
+  it('không tự deleteQueue khi PRECONDITION_FAILED nếu allowQueueRecreate = false', async () => {
+    mockChannel.assertQueue.mockImplementation(async (name) => {
+      if (name === 'prod_queue') {
+        throw new Error('PRECONDITION_FAILED - inequivalent arg');
+      }
+      return true;
+    });
+
+    await expect(
+      consume({
+        exchange: 'prod_ex',
+        queue: 'prod_queue',
+        routingKeys: ['a'],
+        allowQueueRecreate: false,
+        handler: jest.fn(),
+      })
+    ).rejects.toThrow('PRECONDITION_FAILED');
+
+    expect(mockChannel.deleteQueue).not.toHaveBeenCalled();
+  });
+
+  it('getMessageRoutingKey ưu tiên x-original-routing-key rồi mới đến fields.routingKey', () => {
+    expect(
+      getMessageRoutingKey({
+        fields: { routingKey: 'sync_queue' },
+        properties: { headers: { 'x-original-routing-key': 'job.updated' } },
+      })
+    ).toBe('job.updated');
+
+    expect(getMessageRoutingKey({ fields: { routingKey: 'job.created' } })).toBe('job.created');
+  });
+});

@@ -1,6 +1,7 @@
 import asyncio
 import json
 import logging
+from datetime import datetime, timedelta, timezone
 from typing import Any, Dict
 
 import aio_pika
@@ -52,34 +53,142 @@ class JobRabbitMQConsumer:
         exchange_name: str,
         queue_name: str,
         job_catalog,
+        max_retry_count: int = 3,
+        retry_delay_ms: int = 2000,
+        max_retry_delay_ms: int = 60000,
     ):
         self.rabbitmq_url = rabbitmq_url
         self.exchange_name = exchange_name
         self.queue_name = queue_name
+        self.dlx_exchange_name = f"{exchange_name}.dlx"
+        self.dlq_name = f"{queue_name}.dlq"
+        self.retry_queue_name = f"{queue_name}.retry"
         self.job_catalog = job_catalog
+        self.max_retry_count = max_retry_count
+        self.retry_delay_ms = retry_delay_ms
+        self.max_retry_delay_ms = max_retry_delay_ms
         self.connection = None
         self.channel = None
+        self.dlx_exchange = None
         self._stop_event = asyncio.Event()
+
+    async def _publish_to_retry(
+        self,
+        body: bytes,
+        headers: Dict[str, Any],
+        routing_key: str,
+        next_retry: int,
+        delay_ms: int,
+        error_message: str,
+    ) -> None:
+        retry_headers = {
+            **headers,
+            "x-retry-count": next_retry,
+            "x-original-routing-key": routing_key,
+            "x-original-exchange": headers.get("x-original-exchange") or self.exchange_name,
+            "x-last-error": error_message[:500],
+        }
+        msg = aio_pika.Message(
+            body=body,
+            content_type="application/json",
+            delivery_mode=aio_pika.DeliveryMode.PERSISTENT,
+            expiration=timedelta(milliseconds=delay_ms),
+            headers=retry_headers,
+        )
+        await self.channel.default_exchange.publish(msg, routing_key=self.retry_queue_name)
+
+    async def _publish_to_dlq(
+        self,
+        body: bytes,
+        headers: Dict[str, Any],
+        routing_key: str,
+        retry_count: int,
+        error_message: str,
+        non_retryable: bool,
+    ) -> None:
+        dlq_headers = {
+            **headers,
+            "x-retry-count": retry_count,
+            "x-original-routing-key": routing_key,
+            "x-original-exchange": headers.get("x-original-exchange") or self.exchange_name,
+            "x-failed-queue": self.queue_name,
+            "x-failed-at": datetime.now(timezone.utc).isoformat(),
+            "x-error-message": error_message[:500],
+            "x-non-retryable": non_retryable,
+        }
+        msg = aio_pika.Message(
+            body=body,
+            content_type="application/json",
+            delivery_mode=aio_pika.DeliveryMode.PERSISTENT,
+            headers=dlq_headers,
+        )
+        await self.dlx_exchange.publish(msg, routing_key=routing_key or self.queue_name)
 
     async def handle_message(self, message: AbstractIncomingMessage) -> None:
         async with message.process(requeue=False):
+            headers = dict(getattr(message, "headers", None) or {})
+            routing_key = str(headers.get("x-original-routing-key") or message.routing_key or "")
+            retry_count = int(headers.get("x-retry-count", 0) or 0)
+
             try:
                 payload = json.loads(message.body.decode("utf-8"))
             except (UnicodeDecodeError, json.JSONDecodeError) as exc:
                 logger.error("Malformed RabbitMQ message: %s", exc)
+                if self.dlx_exchange is not None:
+                    await self._publish_to_dlq(
+                        message.body, headers, routing_key, retry_count, str(exc), True
+                    )
                 return
 
-            routing_key = message.routing_key or ""
             job_data = payload.get("data", payload) if isinstance(payload, dict) else {}
-            job_id = str(job_data.get("jobId") or job_data.get("id") or "")
+            job_id = str(job_data.get("jobId") or job_data.get("id") or "") if isinstance(job_data, dict) else ""
 
             if not job_id:
                 logger.warning("Skipping message without jobId (routing_key=%s)", routing_key)
+                if self.dlx_exchange is not None:
+                    await self._publish_to_dlq(
+                        message.body, headers, routing_key, retry_count, "Missing jobId", True
+                    )
                 return
 
-            if routing_key in JOB_EVENTS:
+            if routing_key not in JOB_EVENTS:
+                return
+
+            try:
                 await asyncio.to_thread(self.job_catalog.sync, [job_id])
-                logger.info("Deleted job %s from Qdrant", job_id)
+                logger.info("Synced job %s with Qdrant (event=%s)", job_id, routing_key)
+            except Exception as exc:
+                error_message = str(exc)
+                if self.channel is not None and retry_count < self.max_retry_count:
+                    next_retry = retry_count + 1
+                    delay_ms = min(self.retry_delay_ms * (2 ** retry_count), self.max_retry_delay_ms)
+                    logger.warning(
+                        "Job sync failed for %s (%s). Retrying %d/%d in %dms via %s",
+                        job_id,
+                        error_message,
+                        next_retry,
+                        self.max_retry_count,
+                        delay_ms,
+                        self.retry_queue_name,
+                    )
+                    await self._publish_to_retry(
+                        message.body, headers, routing_key, next_retry, delay_ms, error_message
+                    )
+                    return
+
+                logger.error(
+                    "Job sync failed permanently for %s after %d retries: %s. Routing to DLQ %s",
+                    job_id,
+                    retry_count,
+                    error_message,
+                    self.dlq_name,
+                )
+                if self.dlx_exchange is not None:
+                    await self._publish_to_dlq(
+                        message.body, headers, routing_key, retry_count, error_message, False
+                    )
+                    return
+                raise
 
     async def start(self) -> None:
         while not self._stop_event.is_set():
@@ -88,21 +197,43 @@ class JobRabbitMQConsumer:
                 self.channel = await self.connection.channel()
                 await self.channel.set_qos(prefetch_count=10)
 
+                self.dlx_exchange = await self.channel.declare_exchange(
+                    self.dlx_exchange_name,
+                    aio_pika.ExchangeType.TOPIC,
+                    durable=True,
+                )
+                dlq = await self.channel.declare_queue(self.dlq_name, durable=True)
+                await dlq.bind(self.dlx_exchange, routing_key="#")
+
                 exchange = await self.channel.declare_exchange(
                     self.exchange_name,
                     aio_pika.ExchangeType.TOPIC,
                     durable=True,
                 )
-                queue = await self.channel.declare_queue(self.queue_name, durable=True)
+                queue = await self.channel.declare_queue(
+                    self.queue_name,
+                    durable=True,
+                    arguments={"x-dead-letter-exchange": self.dlx_exchange_name},
+                )
+                await self.channel.declare_queue(
+                    self.retry_queue_name,
+                    durable=True,
+                    arguments={
+                        "x-dead-letter-exchange": "",
+                        "x-dead-letter-routing-key": self.queue_name,
+                    },
+                )
 
                 for key in JOB_EVENTS:
                     await queue.bind(exchange, routing_key=key)
 
                 await queue.consume(self.handle_message)
                 logger.info(
-                    "RabbitMQ consumer started on exchange=%s queue=%s",
+                    "RabbitMQ consumer started on exchange=%s queue=%s (retry=%s dlq=%s)",
                     self.exchange_name,
                     self.queue_name,
+                    self.retry_queue_name,
+                    self.dlq_name,
                 )
                 await self._stop_event.wait()
             except asyncio.CancelledError:
