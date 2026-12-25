@@ -116,6 +116,12 @@ export function CompanyApprovalPage() {
   const [sortOption, setSortOption] = useState("createdAt:desc");
   const [searchTerm, setSearchTerm] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
+  const [statusStats, setStatusStats] = useState({
+    ALL: 0,
+    PENDING: 0,
+    APPROVED: 0,
+    REJECTED: 0,
+  });
   const [pagination, setPagination] = useState({
     page: 1,
     limit: 10,
@@ -163,7 +169,7 @@ export function CompanyApprovalPage() {
     setPagination((p) => ({ ...p, page: 1 }));
   };
 
-  const fetchCompanies = useCallback(async () => {
+  const fetchCompanies = useCallback(async (signal) => {
     setLoading(true);
     setError(null);
     try {
@@ -171,7 +177,7 @@ export function CompanyApprovalPage() {
       const params = {
         page: pagination.page,
         limit: pagination.limit,
-        verificationStatus: statusFilter,
+        verificationStatus: statusFilter || "ALL",
         sortBy: selectedSort.sortBy,
         order: selectedSort.order,
       };
@@ -179,11 +185,14 @@ export function CompanyApprovalPage() {
       if (sizeFilter !== "ALL") params.companySize = sizeFilter;
       if (provinceFilter !== "ALL") params.province = provinceFilter;
 
-      const res = await apiClient.get("/companies", { params });
+      const res = await apiClient.get("/companies/admin", { params, signal });
       const data = res.data?.data;
 
       if (data) {
         setCompanies(data.companies || data.data || []);
+        if (data.stats) {
+          setStatusStats(data.stats);
+        }
         if (data.pagination) {
           setPagination((prev) => ({
             ...prev,
@@ -194,18 +203,25 @@ export function CompanyApprovalPage() {
         }
       }
     } catch (err) {
+      if (err?.name === "CanceledError" || err?.code === "ERR_CANCELED") {
+        return;
+      }
       console.error("Lỗi khi tải danh sách doanh nghiệp:", err);
       setError(
         err.response?.data?.message ||
           "Không thể kết nối đến máy chủ. Vui lòng kiểm tra lại kết nối và thử lại."
       );
     } finally {
-      setLoading(false);
+      if (!signal?.aborted) {
+        setLoading(false);
+      }
     }
   }, [pagination.page, pagination.limit, statusFilter, sizeFilter, provinceFilter, sortOption, debouncedSearch]);
 
   useEffect(() => {
-    fetchCompanies();
+    const abortController = new AbortController();
+    fetchCompanies(abortController.signal);
+    return () => abortController.abort();
   }, [fetchCompanies]);
 
   const handleViewLicense = async (company) => {
@@ -257,6 +273,15 @@ export function CompanyApprovalPage() {
             ? "Đã xác thực công ty thành công!"
             : "Đã từ chối cấp xác thực!")
       );
+
+      const prevStatus = selectedCompany.verificationStatus;
+      if (prevStatus && prevStatus !== targetStatus) {
+        setStatusStats((prev) => ({
+          ...prev,
+          [prevStatus]: Math.max(0, (prev[prevStatus] || 0) - 1),
+          [targetStatus]: (prev[targetStatus] || 0) + 1,
+        }));
+      }
 
       const updatedVerification = {
         status: targetStatus,
@@ -385,7 +410,7 @@ export function CompanyApprovalPage() {
           <Button
             variant="outline"
             size="sm"
-            onClick={fetchCompanies}
+            onClick={() => fetchCompanies()}
             disabled={loading}
             className="h-9 gap-1.5 text-xs shadow-sm"
           >
@@ -401,7 +426,7 @@ export function CompanyApprovalPage() {
             <AlertCircle className="h-4 w-4 shrink-0" />
             <span>{error}</span>
           </div>
-          <Button variant="outline" size="sm" onClick={fetchCompanies} className="h-7 text-xs">
+          <Button variant="outline" size="sm" onClick={() => fetchCompanies()} className="h-7 text-xs">
             Thử lại
           </Button>
         </div>
@@ -481,11 +506,13 @@ export function CompanyApprovalPage() {
               onChange={handleFilterChange(setStatusFilter)}
               className={SELECT_CLASS}
             >
-              <option value="ALL">Trạng thái: Tất cả</option>
-              <option value="PENDING">Trạng thái: Chờ xác thực</option>
-              <option value="APPROVED">Trạng thái: Đã xác thực</option>
-              <option value="REJECTED">Trạng thái: Từ chối</option>
-              <option value="ADDITIONAL_INFO_REQUIRED">Trạng thái: Cần bổ sung</option>
+              <option value="ALL">Trạng thái: Tất cả ({statusStats.ALL || 0})</option>
+              <option value="PENDING">Trạng thái: Chờ xác thực ({statusStats.PENDING || 0})</option>
+              <option value="APPROVED">Trạng thái: Đã xác thực ({statusStats.APPROVED || 0})</option>
+              <option value="REJECTED">Trạng thái: Từ chối ({statusStats.REJECTED || 0})</option>
+              <option value="ADDITIONAL_INFO_REQUIRED">
+                Trạng thái: Cần bổ sung ({statusStats.ADDITIONAL_INFO_REQUIRED || 0})
+              </option>
             </select>
 
             <select
