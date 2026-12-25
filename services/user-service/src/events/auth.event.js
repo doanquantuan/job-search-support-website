@@ -1,5 +1,4 @@
 import { consume } from '#shared/rabbitmq/consumer.js';
-import { onRabbitMQReconnect } from '#shared/rabbitmq/connection.js';
 import prisma from '../config/prisma.js';
 
 const EXCHANGE_NAME = 'auth_events';
@@ -122,16 +121,13 @@ export async function startAuthEventConsumer() {
     routingKeys: ROUTING_KEYS,
     handler: async (event) => {
       const eventData = event.data || event;
+      if (!eventData?.userId) {
+        throw Object.assign(new Error('Auth event thiếu userId'), { nonRetryable: true });
+      }
       await handleUserEvent(eventData);
     },
   });
 }
-
-// Đăng ký tự động lắng nghe lại khi RabbitMQ bị rớt mạng và kết nối lại
-onRabbitMQReconnect(async () => {
-  console.log('[user-service] Đang khởi động lại AuthEventConsumer sau khi RabbitMQ reconnect...');
-  await startAuthEventConsumer();
-});
 
 export default {
   startAuthEventConsumer,

@@ -105,6 +105,11 @@ export async function createChannel() {
   return conn.createChannel();
 }
 
+export async function createConfirmChannel() {
+  const conn = await connectRabbitMQ();
+  return conn.createConfirmChannel();
+}
+
 export async function closeRabbitMQ() {
   isClosingExplicitly = true;
   try {
@@ -121,6 +126,7 @@ export async function closeRabbitMQ() {
 export default {
   connectRabbitMQ,
   createChannel,
+  createConfirmChannel,
   closeRabbitMQ,
   onRabbitMQReconnect,
 };

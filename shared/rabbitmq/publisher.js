@@ -1,4 +1,5 @@
 import { connectRabbitMQ } from './connection.js';
+import { extractTraceId, generateTraceId, getCurrentTraceId, TRACE_HEADER } from '../utils/trace.util.js';
 
 let confirmChannel = null;
 let channelPromise = null;
@@ -39,11 +40,24 @@ export async function publish({
   exchangeType = 'topic',
   routingKey,
   data,
+  headers = {},
+  traceId = null,
   maxRetries = 2,
 }) {
   if (!exchange || !routingKey) {
     throw new Error('exchange và routingKey là bắt buộc');
   }
+
+  const effectiveTraceId =
+    (typeof traceId === 'string' && traceId.trim()) ||
+    extractTraceId(headers) ||
+    getCurrentTraceId() ||
+    generateTraceId();
+
+  const messageHeaders = {
+    ...headers,
+    [TRACE_HEADER]: effectiveTraceId,
+  };
 
   let attempt = 0;
   while (attempt <= maxRetries) {
@@ -57,6 +71,7 @@ export async function publish({
       const payload = Buffer.from(
         JSON.stringify({
           event: routingKey,
+          traceId: effectiveTraceId,
           timestamp: new Date().toISOString(),
           data,
         })
@@ -70,6 +85,8 @@ export async function publish({
           {
             persistent: true,
             contentType: 'application/json',
+            correlationId: effectiveTraceId,
+            headers: messageHeaders,
           },
           (error) => {
             if (error) reject(error);

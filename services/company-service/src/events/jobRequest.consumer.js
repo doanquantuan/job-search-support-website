@@ -1,4 +1,4 @@
-import { consume } from '#shared/rabbitmq/consumer.js';
+import { consume, getMessageRoutingKey } from '#shared/rabbitmq/consumer.js';
 import { publish } from '#shared/rabbitmq/publisher.js';
 import companyRepository from '../repositories/company.repository.js';
 import prisma from '../config/prisma.js';
@@ -47,7 +47,7 @@ class JobRequestConsumer {
   async handleJobRequest(event, message) {
     const payload = event.data || event;
     const { correlationId, replyTo, userId, companyId, companyIds } = payload;
-    const routingKey = message?.fields?.routingKey;
+    const routingKey = getMessageRoutingKey(message, event);
 
     if (!correlationId || !replyTo) {
       console.warn('[RabbitMQ] Bỏ qua request thiếu correlationId hoặc replyTo:', payload);

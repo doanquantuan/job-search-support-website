@@ -1,5 +1,5 @@
 import { consume } from '#shared/rabbitmq/consumer.js';
-import { closeRabbitMQ, onRabbitMQReconnect } from '#shared/rabbitmq/connection.js';
+import { closeRabbitMQ } from '#shared/rabbitmq/connection.js';
 import config from '../config/env.config.js';
 import notificationService from '../services/notification.service.js';
 
@@ -52,6 +52,9 @@ export async function startNotificationConsumer() {
       routingKeys: ROUTING_KEYS,
       prefetch: 10,
       deadLetterExchange: dlx,
+      onChannel: (activeChannel) => {
+        channel = activeChannel;
+      },
       handler: async (event, message) => {
         const routingKey =
           message?.properties?.headers?.['x-original-routing-key'] ||
@@ -97,12 +100,6 @@ export async function stopNotificationConsumer() {
     console.error('[RabbitMQ Consumer] Lỗi khi dừng consumer:', error.message);
   }
 }
-
-// Tự động lắng nghe lại nếu RabbitMQ bị ngắt kết nối và phục hồi
-onRabbitMQReconnect(async () => {
-  console.log('[notification-service] Đang tái khởi động Notification Consumer sau khi RabbitMQ reconnect...');
-  await startNotificationConsumer();
-});
 
 export default {
   startNotificationConsumer,

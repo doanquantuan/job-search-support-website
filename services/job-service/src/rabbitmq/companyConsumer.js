@@ -1,14 +1,18 @@
 import crypto from 'crypto';
 import { publish } from '#shared/rabbitmq/publisher.js';
 import { consume } from '#shared/rabbitmq/consumer.js';
+import { createRpcReplyTarget } from '#shared/rabbitmq/rpc.js';
 import redis from '../config/redis.js';
 
 const CACHE_TTL_SECONDS = 3600;
 
-class CompanyMessageBroker {
-  constructor() {
+export class CompanyMessageBroker {
+  constructor(instanceId) {
     this.exchange = 'company_exchange';
-    this.responseQueue = 'job_service_company_response_queue';
+    const replyTarget = createRpcReplyTarget('job_service', 'company', instanceId);
+    this.instanceId = replyTarget.instanceId;
+    this.responseQueue = replyTarget.responseQueue;
+    this.replyTo = replyTarget.replyTo;
     this.pendingRequests = new Map();
     this.isConsumerStarted = false;
   }
@@ -21,14 +25,18 @@ class CompanyMessageBroker {
         exchange: this.exchange,
         exchangeType: 'topic',
         queue: this.responseQueue,
-        routingKeys: ['company.response'],
+        routingKeys: [this.replyTo],
+        durable: false,
+        exclusive: true,
+        autoDelete: true,
+        enableRetryAndDlq: false,
         handler: async (event) => {
           this.handleResponse(event);
         },
       });
 
       this.isConsumerStarted = true;
-      console.log(`[RabbitMQ] Company response consumer ready on queue: ${this.responseQueue}`);
+      console.log(`[RabbitMQ] Company response consumer ready on exclusive queue: ${this.responseQueue}`);
     } catch (error) {
       console.error(`[RabbitMQ] Không thể khởi tạo Company response consumer (lần ${retryCount + 1}):`, error.message);
       if (process.env.NODE_ENV !== 'test') {
@@ -77,7 +85,7 @@ class CompanyMessageBroker {
         data: {
           ...messageData,
           correlationId,
-          replyTo: 'company.response',
+          replyTo: this.replyTo,
         },
       }).catch((err) => {
         clearTimeout(timer);

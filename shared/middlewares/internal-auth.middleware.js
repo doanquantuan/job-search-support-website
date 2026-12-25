@@ -1,5 +1,6 @@
 import crypto from 'node:crypto';
 import { UnauthorizedError, ForbiddenError } from '../utils/errors.util.js';
+import { getCurrentTraceId, TRACE_HEADER } from '../utils/trace.util.js';
 
 let hasWarnedMissingKey = false;
 
@@ -56,7 +57,12 @@ export const getInternalServiceHeaders = () => {
   const key = typeof process.env.INTERNAL_SERVICE_KEY === 'string'
     ? process.env.INTERNAL_SERVICE_KEY.trim()
     : '';
-  return key ? { 'x-internal-service-key': key } : {};
+  const headers = key ? { 'x-internal-service-key': key } : {};
+  const traceId = getCurrentTraceId();
+  if (traceId) {
+    headers[TRACE_HEADER] = traceId;
+  }
+  return headers;
 };
 
 export default {
