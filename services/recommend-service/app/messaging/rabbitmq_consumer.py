@@ -1,6 +1,7 @@
 import asyncio
 import json
 import logging
+import uuid
 from datetime import datetime, timezone
 from typing import Any, Dict, Sequence
 
@@ -91,9 +92,11 @@ class JobRabbitMQConsumer:
         next_retry: int,
         retry_queue_name: str,
         error_message: str,
+        trace_id: str,
     ) -> None:
         retry_headers = {
             **headers,
+            "x-trace-id": trace_id,
             "x-retry-count": next_retry,
             "x-original-routing-key": routing_key,
             "x-original-exchange": headers.get("x-original-exchange") or self.exchange_name,
@@ -102,6 +105,7 @@ class JobRabbitMQConsumer:
         msg = aio_pika.Message(
             body=body,
             content_type="application/json",
+            correlation_id=trace_id,
             delivery_mode=aio_pika.DeliveryMode.PERSISTENT,
             headers=retry_headers,
         )
@@ -115,9 +119,11 @@ class JobRabbitMQConsumer:
         retry_count: int,
         error_message: str,
         non_retryable: bool,
+        trace_id: str,
     ) -> None:
         dlq_headers = {
             **headers,
+            "x-trace-id": trace_id,
             "x-retry-count": retry_count,
             "x-original-routing-key": routing_key,
             "x-original-exchange": headers.get("x-original-exchange") or self.exchange_name,
@@ -129,6 +135,7 @@ class JobRabbitMQConsumer:
         msg = aio_pika.Message(
             body=body,
             content_type="application/json",
+            correlation_id=trace_id,
             delivery_mode=aio_pika.DeliveryMode.PERSISTENT,
             headers=dlq_headers,
         )
@@ -139,25 +146,36 @@ class JobRabbitMQConsumer:
             headers = dict(getattr(message, "headers", None) or {})
             routing_key = str(headers.get("x-original-routing-key") or message.routing_key or "")
             retry_count = int(headers.get("x-retry-count", 0) or 0)
+            trace_id = str(
+                headers.get("x-trace-id")
+                or headers.get("x-correlation-id")
+                or getattr(message, "correlation_id", None)
+                or uuid.uuid4()
+            )
 
             try:
                 payload = json.loads(message.body.decode("utf-8"))
             except (UnicodeDecodeError, json.JSONDecodeError) as exc:
-                logger.error("Malformed RabbitMQ message: %s", exc)
+                logger.error("Malformed RabbitMQ message (trace_id=%s): %s", trace_id, exc)
                 if self.dlx_exchange is not None:
                     await self._publish_to_dlq(
-                        message.body, headers, routing_key, retry_count, str(exc), True
+                        message.body, headers, routing_key, retry_count, str(exc), True, trace_id
                     )
                 return
+
+            if isinstance(payload, dict) and isinstance(payload.get("traceId"), str) and payload["traceId"].strip():
+                trace_id = payload["traceId"].strip()
 
             job_data = payload.get("data", payload) if isinstance(payload, dict) else {}
             job_id = str(job_data.get("jobId") or job_data.get("id") or "") if isinstance(job_data, dict) else ""
 
             if not job_id:
-                logger.warning("Skipping message without jobId (routing_key=%s)", routing_key)
+                logger.warning(
+                    "Skipping message without jobId (routing_key=%s trace_id=%s)", routing_key, trace_id
+                )
                 if self.dlx_exchange is not None:
                     await self._publish_to_dlq(
-                        message.body, headers, routing_key, retry_count, "Missing jobId", True
+                        message.body, headers, routing_key, retry_count, "Missing jobId", True, trace_id
                     )
                 return
 
@@ -166,15 +184,16 @@ class JobRabbitMQConsumer:
 
             try:
                 await asyncio.to_thread(self.job_catalog.sync, [job_id])
-                logger.info("Synced job %s with Qdrant (event=%s)", job_id, routing_key)
+                logger.info("Synced job %s with Qdrant (event=%s trace_id=%s)", job_id, routing_key, trace_id)
             except Exception as exc:
                 error_message = str(exc)
                 if self.channel is not None and retry_count < self.max_retry_count:
                     next_retry = retry_count + 1
                     retry_queue_name, delay_ms = self.retry_tiers[retry_count]
                     logger.warning(
-                        "Job sync failed for %s (%s). Retrying %d/%d in %dms via %s",
+                        "Job sync failed for %s (trace_id=%s err=%s). Retrying %d/%d in %dms via %s",
                         job_id,
+                        trace_id,
                         error_message,
                         next_retry,
                         self.max_retry_count,
@@ -182,20 +201,27 @@ class JobRabbitMQConsumer:
                         retry_queue_name,
                     )
                     await self._publish_to_retry(
-                        message.body, headers, routing_key, next_retry, retry_queue_name, error_message
+                        message.body,
+                        headers,
+                        routing_key,
+                        next_retry,
+                        retry_queue_name,
+                        error_message,
+                        trace_id,
                     )
                     return
 
                 logger.error(
-                    "Job sync failed permanently for %s after %d retries: %s. Routing to DLQ %s",
+                    "Job sync failed permanently for %s after %d retries (trace_id=%s): %s. Routing to DLQ %s",
                     job_id,
                     retry_count,
+                    trace_id,
                     error_message,
                     self.dlq_name,
                 )
                 if self.dlx_exchange is not None:
                     await self._publish_to_dlq(
-                        message.body, headers, routing_key, retry_count, error_message, False
+                        message.body, headers, routing_key, retry_count, error_message, False, trace_id
                     )
                     return
                 raise

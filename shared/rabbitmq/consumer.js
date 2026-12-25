@@ -1,4 +1,5 @@
 import { createConfirmChannel, onRabbitMQReconnect } from './connection.js';
+import { extractTraceId, generateTraceId, runWithTraceId, TRACE_HEADER } from '../utils/trace.util.js';
 
 const reconnectUnsubscribers = new Map();
 
@@ -176,6 +177,10 @@ export async function consume(options) {
 
       const rawHeaders = message.properties?.headers || {};
       const originalRoutingKey = getMessageRoutingKey(message);
+      const traceId =
+        extractTraceId(rawHeaders) ||
+        message.properties?.correlationId ||
+        generateTraceId();
       const effectiveMessage =
         originalRoutingKey && message.fields?.routingKey !== originalRoutingKey
           ? { ...message, fields: { ...message.fields, routingKey: originalRoutingKey } }
@@ -183,35 +188,42 @@ export async function consume(options) {
 
       try {
         const event = JSON.parse(message.content.toString());
-        await handler(event, effectiveMessage);
+        const resolvedTraceId =
+          (typeof event?.traceId === 'string' && event.traceId.trim()) || traceId;
+        await runWithTraceId(resolvedTraceId, () => handler(event, effectiveMessage));
         activeChannel.ack(message);
       } catch (error) {
         const errorMessage = String(error?.message || error).slice(0, 500);
-        console.error(`[RabbitMQ] Consumer xử lý message trên queue ${queue} thất bại:`, errorMessage);
-
-        const isNonRetryable = error instanceof SyntaxError || error?.nonRetryable === true;
-        const currentRetryCount = Number(rawHeaders['x-retry-count'] || 0);
-        const contentType = message.properties?.contentType || 'application/json';
-        const originalExchange = rawHeaders['x-original-exchange'] || exchange;
+        console.error(
+          `[RabbitMQ][traceId=${traceId}] Consumer xử lý message trên queue ${queue} thất bại:`,
+          errorMessage
+        );
 
         if (!enableRetryAndDlq) {
           activeChannel.nack(message, false, false);
           return;
         }
 
+        const isNonRetryable = error instanceof SyntaxError || error?.nonRetryable === true;
+        const currentRetryCount = Number(rawHeaders['x-retry-count'] || 0);
+        const contentType = message.properties?.contentType || 'application/json';
+        const originalExchange = rawHeaders['x-original-exchange'] || exchange;
+
         if (!isNonRetryable && currentRetryCount < effectiveMaxRetries) {
           const nextRetry = currentRetryCount + 1;
           const targetTier = retryQueues[currentRetryCount];
           console.warn(
-            `[RabbitMQ] Đẩy message vào tiered retry queue ${targetTier.name} (lần ${nextRetry}/${effectiveMaxRetries}, TTL ${targetTier.ttl}ms)...`
+            `[RabbitMQ][traceId=${traceId}] Đẩy message vào tiered retry queue ${targetTier.name} (lần ${nextRetry}/${effectiveMaxRetries}, TTL ${targetTier.ttl}ms)...`
           );
 
           try {
             await sendToQueueConfirmed(activeChannel, targetTier.name, message.content, {
               persistent: true,
               contentType,
+              correlationId: traceId,
               headers: {
                 ...rawHeaders,
+                [TRACE_HEADER]: traceId,
                 'x-retry-count': nextRetry,
                 'x-original-routing-key': originalRoutingKey,
                 'x-original-exchange': originalExchange,
@@ -221,15 +233,16 @@ export async function consume(options) {
             activeChannel.ack(message);
           } catch (retryPublishErr) {
             console.error(
-              `[RabbitMQ] Không thể đẩy message sang retry queue ${targetTier.name}:`,
+              `[RabbitMQ][traceId=${traceId}] Không thể đẩy message sang retry queue ${targetTier.name}:`,
               retryPublishErr.message
             );
             activeChannel.nack(message, false, false);
           }
         } else {
-          console.error(`[RabbitMQ] Đẩy message vào DLQ: ${dlq}`);
+          console.error(`[RabbitMQ][traceId=${traceId}] Đẩy message vào DLQ: ${dlq}`);
           const dlqHeaders = {
             ...rawHeaders,
+            [TRACE_HEADER]: traceId,
             'x-retry-count': currentRetryCount,
             'x-original-routing-key': originalRoutingKey,
             'x-original-exchange': originalExchange,
@@ -243,12 +256,13 @@ export async function consume(options) {
             await publishConfirmed(activeChannel, dlx, originalRoutingKey || queue, message.content, {
               persistent: true,
               contentType,
+              correlationId: traceId,
               headers: dlqHeaders,
             });
             activeChannel.ack(message);
           } catch (dlqPublishErr) {
             console.error(
-              `[RabbitMQ] Publish kèm metadata sang DLX ${dlx} thất bại, fallback nack sang DLQ:`,
+              `[RabbitMQ][traceId=${traceId}] Publish kèm metadata sang DLX ${dlx} thất bại, fallback nack sang DLQ:`,
               dlqPublishErr.message
             );
             activeChannel.nack(message, false, false);

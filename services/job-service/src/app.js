@@ -5,9 +5,11 @@ import cookieParser from 'cookie-parser';
 import config from './config/env.config.js';
 import routes from './routes/index.js';
 import errorHandler from '#shared/middlewares/error.middleware.js';
+import { traceMiddleware } from '#shared/utils/trace.util.js';
 import { NotFoundError } from '#shared/utils/errors.util.js';
 
 const app = express();
+app.use(traceMiddleware);
 
 const allowedOrigins = config.CORS_ORIGIN
   ? config.CORS_ORIGIN.split(',').map((o) => o.trim())

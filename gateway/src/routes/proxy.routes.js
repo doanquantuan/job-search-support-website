@@ -14,6 +14,9 @@ const createServiceProxy = (targetUrl, serviceName, pathFilter, extraOptions = {
         // Gateway đã toàn quyền xác thực CORS tập trung, tránh để microservice chặn nhầm
         if (!proxyReq.headersSent && !proxyReq.destroyed) {
           proxyReq.removeHeader('origin');
+          if (req?.traceId) {
+            proxyReq.setHeader('x-trace-id', req.traceId);
+          }
         }
         // Tránh unhandled 'error' event trên response socket khi client đóng kết nối đột ngột
         if (res && typeof res.listenerCount === 'function' && res.listenerCount('error') === 0) {

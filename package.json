@@ -41,7 +41,8 @@
     "test:e2e:auth:ui": "npx playwright test --config=test/playwright.config.js --ui",
     "test:e2e:job": "npx playwright test test/e2e/job.e2e.spec.js --config=test/playwright.config.js",
     "rabbitmq:dlq:list": "node scripts/replay-dlq.mjs --list",
-    "rabbitmq:dlq:replay": "node scripts/replay-dlq.mjs"
+    "rabbitmq:dlq:replay": "node scripts/replay-dlq.mjs",
+    "rabbitmq:dlq:monitor": "node scripts/monitor-dlq.mjs"
   },
   "repository": {
     "type": "git",

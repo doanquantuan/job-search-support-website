@@ -16,7 +16,11 @@ async function listen(server, t) {
 test('gateway forwards Jobs requests and handles CORS for configured frontend', async t => {
   const jobs = await listen(createServer((req, res) => {
     res.setHeader('Content-Type', 'application/json');
-    res.end(JSON.stringify({ url: req.url, forwardedOrigin: req.headers.origin ?? null }));
+    res.end(JSON.stringify({
+      url: req.url,
+      forwardedOrigin: req.headers.origin ?? null,
+      traceId: req.headers['x-trace-id'] ?? null,
+    }));
   }), t);
   const origin = 'https://jobloria.example';
   process.env.NODE_ENV = 'test';
@@ -29,10 +33,22 @@ test('gateway forwards Jobs requests and handles CORS for configured frontend', 
   const gateway = await listen(createServer(app), t);
 
   const path = '/api/v1/jobs?page=1&limit=1';
-  const response = await fetch(gateway + path, { headers: { Origin: origin } });
+  const response = await fetch(gateway + path, {
+    headers: { Origin: origin, 'x-trace-id': 'trace-gw-001' },
+  });
   assert.equal(response.status, 200);
   assert.equal(response.headers.get('access-control-allow-origin'), origin);
-  assert.deepEqual(await response.json(), { url: path, forwardedOrigin: null });
+  assert.equal(response.headers.get('x-trace-id'), 'trace-gw-001');
+  assert.deepEqual(await response.json(), {
+    url: path,
+    forwardedOrigin: null,
+    traceId: 'trace-gw-001',
+  });
+
+  const generatedRes = await fetch(gateway + path, { headers: { Origin: origin } });
+  const generatedTraceId = generatedRes.headers.get('x-trace-id');
+  assert.ok(generatedTraceId && generatedTraceId.length >= 16);
+  assert.equal((await generatedRes.json()).traceId, generatedTraceId);
 
   const outsideOrigin = await fetch(gateway + path, { headers: { Origin: 'https://outside.example' } });
   assert.equal(outsideOrigin.ok, false);

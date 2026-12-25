@@ -15,6 +15,8 @@ jest.unstable_mockModule('#shared/rabbitmq/connection.js', () => ({
 }));
 
 const { consume, getMessageRoutingKey } = await import('#shared/rabbitmq/consumer.js');
+const { getCurrentTraceId } = await import('#shared/utils/trace.util.js');
+const { evaluateDlqStatus, formatPrometheusMetrics } = await import('#shared/rabbitmq/dlq-monitor.js');
 
 function createMockConfirmChannel() {
   const state = { consumerCallback: null };
@@ -276,6 +278,56 @@ describe('Shared RabbitMQ Consumer - Retry, Backoff & DLQ', () => {
       'company_exchange',
       'reply.job_service.company.inst01'
     );
+  });
+
+  it('truyền và giữ nguyên x-trace-id xuyên suốt handler, retry queue và DLQ', async () => {
+    let observedTraceId = null;
+    const handler = jest.fn(async () => {
+      observedTraceId = getCurrentTraceId();
+      throw new Error('Downstream timeout');
+    });
+
+    await consume({
+      exchange: 'trace_ex',
+      queue: 'trace_q',
+      routingKeys: ['job.created'],
+      maxRetryCount: 1,
+      handler,
+    });
+
+    const msg = {
+      fields: { routingKey: 'job.created' },
+      properties: { headers: { 'x-trace-id': 'trace-abc-999' }, contentType: 'application/json' },
+      content: Buffer.from(JSON.stringify({ data: { jobId: 'j1' } })),
+    };
+
+    await mockChannel.getCallback()(msg);
+
+    expect(observedTraceId).toBe('trace-abc-999');
+    expect(mockChannel.sendToQueue).toHaveBeenCalledWith(
+      'trace_q.retry.1',
+      msg.content,
+      expect.objectContaining({
+        correlationId: 'trace-abc-999',
+        headers: expect.objectContaining({ 'x-trace-id': 'trace-abc-999' }),
+      }),
+      expect.any(Function)
+    );
+  });
+
+  it('evaluateDlqStatus và formatPrometheusMetrics phát hiện và xuất metric khi DLQ > 0', () => {
+    const report = evaluateDlqStatus([
+      { name: 'notification_service_queue.dlq', messages: 2, consumers: 0 },
+      { name: 'user_service_auth_events.dlq', messages: 0, consumers: 0 },
+    ]);
+    expect(report.healthy).toBe(false);
+    expect(report.totalMessages).toBe(2);
+    expect(report.alerts).toHaveLength(1);
+    expect(report.alerts[0].name).toBe('notification_service_queue.dlq');
+
+    const prom = formatPrometheusMetrics(report);
+    expect(prom).toContain('jobloria_rabbitmq_dlq_messages{queue="notification_service_queue.dlq"} 2');
+    expect(prom).toContain('jobloria_rabbitmq_dlq_alerting 1');
   });
 
   it('getMessageRoutingKey ưu tiên x-original-routing-key rồi mới đến fields.routingKey', () => {

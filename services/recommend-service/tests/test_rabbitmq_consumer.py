@@ -51,7 +51,12 @@ def test_retry_with_tiered_retry_queues_and_original_routing_key():
 
     asyncio.run(
         consumer.handle_message(
-            SimpleNamespace(body=body, routing_key="job.created", headers={}, process=fake_process)
+            SimpleNamespace(
+                body=body,
+                routing_key="job.created",
+                headers={"x-trace-id": "trace-py-123"},
+                process=fake_process,
+            )
         )
     )
     asyncio.run(
@@ -72,6 +77,8 @@ def test_retry_with_tiered_retry_queues_and_original_routing_key():
     assert retry1_rk == "recommend_job_events_queue.retry.1"
     assert retry1_msg.headers["x-retry-count"] == 1
     assert retry1_msg.headers["x-original-routing-key"] == "job.created"
+    assert retry1_msg.headers["x-trace-id"] == "trace-py-123"
+    assert retry1_msg.correlation_id == "trace-py-123"
     assert retry1_msg.headers["x-last-error"] == "Qdrant unavailable"
     assert retry1_msg.properties.expiration is None
     assert retry2_rk == "recommend_job_events_queue.retry.2"

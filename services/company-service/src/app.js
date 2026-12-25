@@ -7,12 +7,14 @@ import { fileURLToPath } from 'node:url';
 import config from './config/env.config.js';
 import routes from './routes/index.js';
 import errorHandler from '#shared/middlewares/error.middleware.js';
+import { traceMiddleware } from '#shared/utils/trace.util.js';
 import { NotFoundError } from '#shared/utils/errors.util.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 const app = express();
+app.use(traceMiddleware);
 
 const allowedOrigins = config.CORS_ORIGIN
   ? config.CORS_ORIGIN.split(',').map((o) => o.trim())

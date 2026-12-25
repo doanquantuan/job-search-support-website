@@ -5,9 +5,11 @@ import cookieParser from 'cookie-parser';
 import config from './config/env.config.js';
 import routes from './routes/index.js';
 import errorHandler from './middlewares/error.middleware.js';
+import { traceMiddleware } from '#shared/utils/trace.util.js';
 import { NotFoundError } from './utils/errors.util.js';
 
 const app = express();
+app.use(traceMiddleware);
 
 // Middlewares
 app.use(

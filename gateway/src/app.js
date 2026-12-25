@@ -1,3 +1,4 @@
+import crypto from 'node:crypto';
 import express from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
@@ -9,6 +10,19 @@ import { setupProxies } from './routes/proxy.routes.js';
 import { errorHandler } from './middlewares/error.middleware.js';
 
 const app = express();
+
+// 0. Distributed Trace ID
+app.use((req, res, next) => {
+  const incoming = req.headers['x-trace-id'] || req.headers['x-correlation-id'];
+  const traceId =
+    typeof incoming === 'string' && incoming.trim()
+      ? incoming.trim().slice(0, 128)
+      : crypto.randomUUID();
+  req.traceId = traceId;
+  req.headers['x-trace-id'] = traceId;
+  res.setHeader('x-trace-id', traceId);
+  next();
+});
 
 // 1. Logging
 if (config.nodeEnv !== 'test') {
@@ -61,6 +75,10 @@ app.use(
       'X-Requested-With',
       'x-visitor-id',
       'X-Visitor-Id',
+      'x-trace-id',
+      'X-Trace-Id',
+      'x-correlation-id',
+      'X-Correlation-Id',
     ],
   })
 );
