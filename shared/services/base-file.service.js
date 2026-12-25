@@ -89,6 +89,10 @@ export class BaseFileService {
 
     const key = this.generateFileKey(extension, folder, '.webp');
 
+    if (process.env.STORAGE_MODE === 'local') {
+      return { key, url: `/uploads/${key}` };
+    }
+
     try {
       const command = new PutObjectCommand({
         Bucket: this.bucketName,
@@ -158,6 +162,14 @@ export class BaseFileService {
 
     const bucket = targetBucket || this.privateBucketName || this.bucketName;
     const key = this.generateFileKey(originalname, folder, '.pdf');
+
+    if (process.env.STORAGE_MODE === 'local') {
+      return {
+        key,
+        url: `/uploads/${key}`,
+        size: fileBuffer.length,
+      };
+    }
 
     try {
       const command = new PutObjectCommand({
@@ -259,8 +271,11 @@ export class BaseFileService {
    * Tạo presigned URL truy cập file bảo mật tạm thời
    */
   async getPresignedUrl(key, expiresIn = 3600, targetBucket = null) {
+    const cleanKey = this.extractKey(key);
+    if (process.env.STORAGE_MODE === 'local') {
+      return `/uploads/${cleanKey}`;
+    }
     try {
-      const cleanKey = this.extractKey(key);
       const bucket = targetBucket || (/^(documents|licenses)\//.test(cleanKey) ? this.privateBucketName : this.bucketName);
       const command = new GetObjectCommand({
         Bucket: bucket,
@@ -281,6 +296,9 @@ export class BaseFileService {
     const key = this.extractKey(urlOrKey);
     if (!this.isAllowedDeleteKey(key)) {
       console.warn(`[FileService] Từ chối xóa key R2 không nằm trong whitelist prefix: ${urlOrKey}`);
+      return;
+    }
+    if (process.env.STORAGE_MODE === 'local') {
       return;
     }
     const bucket = targetBucket || (/^(documents|licenses)\//.test(key) ? this.privateBucketName : this.bucketName);

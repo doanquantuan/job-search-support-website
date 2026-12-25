@@ -49,6 +49,7 @@ services:
       JWT_ACCESS_SECRET: ${TEST_JWT_SECRET:-test_jwt_access_secret_32_chars_min}
       INTERNAL_SERVICE_KEY: ${TEST_INTERNAL_KEY:-test_internal_service_key_32_chars}
       ENFORCE_INTERNAL_AUTH: "true"
+      STORAGE_MODE: local
       CORS_ORIGIN: http://localhost:53000,http://localhost:53001,http://127.0.0.1:53000,http://127.0.0.1:53001
     depends_on:
       postgres-test:
@@ -72,6 +73,7 @@ services:
       JWT_ACCESS_SECRET: ${TEST_JWT_SECRET:-test_jwt_access_secret_32_chars_min}
       INTERNAL_SERVICE_KEY: ${TEST_INTERNAL_KEY:-test_internal_service_key_32_chars}
       ENFORCE_INTERNAL_AUTH: "true"
+      STORAGE_MODE: local
       CORS_ORIGIN: http://localhost:53000,http://localhost:53001,http://127.0.0.1:53000,http://127.0.0.1:53001
     depends_on:
       postgres-test:
