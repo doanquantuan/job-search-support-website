@@ -42,14 +42,14 @@ services:
       - "55004:5004"
     environment:
       PORT: 5004
-      NODE_ENV: test
+      NODE_ENV: development
       DATABASE_URL: postgresql://test:test@postgres-test:5432/job_search_company_test?schema=public
       RABBITMQ_URL: amqp://guest:guest@rabbitmq-test:5672
       JOB_SERVICE_URL: http://job-service:5003
       JWT_ACCESS_SECRET: ${TEST_JWT_SECRET:-test_jwt_access_secret_32_chars_min}
       INTERNAL_SERVICE_KEY: ${TEST_INTERNAL_KEY:-test_internal_service_key_32_chars}
       ENFORCE_INTERNAL_AUTH: "true"
-      CORS_ORIGIN: http://localhost:53000,http://localhost:53001
+      CORS_ORIGIN: http://localhost:53000,http://localhost:53001,http://127.0.0.1:53000,http://127.0.0.1:53001
     depends_on:
       postgres-test:
         condition: service_healthy
@@ -65,14 +65,14 @@ services:
       - "55003:5003"
     environment:
       PORT: 5003
-      NODE_ENV: test
+      NODE_ENV: development
       DATABASE_URL: postgresql://test:test@postgres-test:5432/job_search_job_test?schema=public
       RABBITMQ_URL: amqp://guest:guest@rabbitmq-test:5672
       COMPANY_SERVICE_URL: http://company-service:5004
       JWT_ACCESS_SECRET: ${TEST_JWT_SECRET:-test_jwt_access_secret_32_chars_min}
       INTERNAL_SERVICE_KEY: ${TEST_INTERNAL_KEY:-test_internal_service_key_32_chars}
       ENFORCE_INTERNAL_AUTH: "true"
-      CORS_ORIGIN: http://localhost:53000,http://localhost:53001
+      CORS_ORIGIN: http://localhost:53000,http://localhost:53001,http://127.0.0.1:53000,http://127.0.0.1:53001
     depends_on:
       postgres-test:
         condition: service_healthy
@@ -88,12 +88,12 @@ services:
       - "55007:5007"
     environment:
       PORT: 5007
-      NODE_ENV: test
+      NODE_ENV: development
       DATABASE_URL: postgresql://test:test@postgres-test:5432/job_search_notification_test?schema=public
       RABBITMQ_URL: amqp://guest:guest@rabbitmq-test:5672
       JWT_ACCESS_SECRET: ${TEST_JWT_SECRET:-test_jwt_access_secret_32_chars_min}
       INTERNAL_SERVICE_KEY: ${TEST_INTERNAL_KEY:-test_internal_service_key_32_chars}
-      CORS_ORIGIN: http://localhost:53000,http://localhost:53001
+      CORS_ORIGIN: http://localhost:53000,http://localhost:53001,http://127.0.0.1:53000,http://127.0.0.1:53001
     depends_on:
       postgres-test:
         condition: service_healthy
@@ -109,12 +109,13 @@ services:
       - "55000:5000"
     environment:
       PORT: 5000
-      NODE_ENV: test
+      NODE_ENV: development
+      ARCJET_ENABLED: "false"
       COMPANY_SERVICE_URL: http://company-service:5004
       JOB_SERVICE_URL: http://job-service:5003
       NOTIFICATION_SERVICE_URL: http://notification-service:5007
-      CLIENT_URL: http://localhost:53000
-      ADMIN_URL: http://localhost:53001
+      CLIENT_URL: http://127.0.0.1:53000
+      ADMIN_URL: http://127.0.0.1:53001
     depends_on:
       company-service:
         condition: service_healthy
@@ -134,8 +135,10 @@ services:
     ports:
       - "53000:80"
     depends_on:
-      - gateway
-      - notification-service
+      gateway:
+        condition: service_healthy
+      notification-service:
+        condition: service_healthy
 
   admin:
     profiles: ["stack"]
@@ -147,4 +150,5 @@ services:
     ports:
       - "53001:80"
     depends_on:
-      - gateway
+      gateway:
+        condition: service_healthy

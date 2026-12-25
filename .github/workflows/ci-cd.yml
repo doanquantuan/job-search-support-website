@@ -211,8 +211,25 @@ jobs:
         run: |
           npm install
           npx playwright install --with-deps chromium
+      - run: docker compose -f docker-compose.test.yml up -d --wait
+      - name: Deploy test database schemas and seed E2E data
+        run: |
+          npm ci --prefix shared
+          npm ci --prefix services/company-service && npm --prefix services/company-service run db:generate
+          npm ci --prefix services/notification-service && npm --prefix services/notification-service run db:generate
+          npm ci --prefix services/job-service && npm --prefix services/job-service run db:generate
+          DATABASE_URL="postgresql://test:test@127.0.0.1:55432/job_search_company_test?schema=public" npm --prefix services/company-service run db:deploy
+          DATABASE_URL="postgresql://test:test@127.0.0.1:55432/job_search_notification_test?schema=public" npm --prefix services/notification-service run db:deploy
+          DATABASE_URL="postgresql://test:test@127.0.0.1:55432/job_search_job_test?schema=public" npm --prefix services/job-service run db:deploy
+          (cd services/company-service && DATABASE_URL="postgresql://test:test@127.0.0.1:55432/job_search_company_test?schema=public" node --input-type=module -e "import prisma from './src/config/prisma.js'; import { seedTestCompanies } from './prisma/seed.test.js'; await seedTestCompanies(prisma); await prisma.\$disconnect();")
       - run: docker compose -f docker-compose.test.yml --profile stack up -d --build --wait
-      - run: npm run test:e2e:smoke
+      - name: Verify stack endpoints before Playwright
+        run: |
+          docker compose -f docker-compose.test.yml --profile stack ps
+          curl -fsS http://127.0.0.1:55000/health
+          curl -fsS http://127.0.0.1:53000/health
+          curl -fsS http://127.0.0.1:53001/health
+      - run: npm --prefix e2e run test:smoke -- --project=chromium --project=mobile-chrome
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: failure()
         with:
