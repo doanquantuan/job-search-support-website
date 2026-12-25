@@ -6,6 +6,13 @@ const mockCompanyRepository = {
   findByRecruiterId: jest.fn(),
   findByTaxCode: jest.fn(),
   findAndCountAll: jest.fn(),
+  findPublicList: jest.fn(),
+  findPublicIdsForJobSort: jest.fn(),
+  findPublicByIds: jest.fn(),
+  findAdminList: jest.fn(),
+  findPublicFilterOptions: jest.fn(),
+  getVerificationStats: jest.fn(),
+  suggestPublicCompanies: jest.fn(),
   create: jest.fn(),
   update: jest.fn(),
   updateCompany: jest.fn(),
@@ -70,6 +77,37 @@ describe('CompanyService Unit Tests', () => {
       expect(result.companyName).toBe('Tech Corp');
       expect(result.environmentImages).toEqual(['https://pub-cdn.r2.dev/environments/office1.webp']);
       expect(result.documents).toBeUndefined(); // Sensitive documents stripped
+      expect(result.email).toBeUndefined();
+      expect(result.phone).toBeUndefined();
+      expect(result.taxCode).toBeUndefined();
+    });
+
+    it('should throw NotFoundError for non-APPROVED company when requester is guest', async () => {
+      mockCompanyRepository.findById.mockResolvedValue({
+        companyId,
+        recruiterId,
+        companyName: 'Pending Corp',
+        verificationStatus: 'PENDING',
+      });
+
+      await expect(companyService.getPublicCompanyProfile(companyId, null)).rejects.toThrow(
+        'Không tìm thấy thông tin doanh nghiệp'
+      );
+    });
+
+    it('should allow admin to view non-APPROVED company profile', async () => {
+      mockCompanyRepository.findById.mockResolvedValue({
+        companyId,
+        recruiterId,
+        companyName: 'Pending Corp',
+        verificationStatus: 'PENDING',
+      });
+
+      const result = await companyService.getPublicCompanyProfile(companyId, {
+        id: 'admin-1',
+        role: 'ADMIN',
+      });
+      expect(result.companyName).toBe('Pending Corp');
     });
 
     it('should throw NotFoundError if company does not exist', async () => {
@@ -105,9 +143,24 @@ describe('CompanyService Unit Tests', () => {
     });
   });
 
+  describe('getCompanyFilters', () => {
+    it('should return distinct public filter options', async () => {
+      mockCompanyRepository.findPublicFilterOptions.mockResolvedValue({
+        industries: ['Công nghệ thông tin', 'Fintech'],
+        provinces: ['Hà Nội', 'TP. Hồ Chí Minh'],
+        sizes: ['SIZE_51_200', 'SIZE_201_500'],
+      });
+
+      const result = await companyService.getCompanyFilters();
+
+      expect(mockCompanyRepository.findPublicFilterOptions).toHaveBeenCalledTimes(1);
+      expect(result.industries).toEqual(['Công nghệ thông tin', 'Fintech']);
+    });
+  });
+
   describe('getCompanies', () => {
     it('combines every selected industry and size before paginating and sorts names ascending when requested', async () => {
-      mockCompanyRepository.findAndCountAll.mockResolvedValue({ companies: [], total: 5 });
+      mockCompanyRepository.findPublicList.mockResolvedValue({ companies: [], total: 5 });
       const query = getCompaniesQuerySchema.parse({
         industries: ['Công nghệ thông tin', 'Fintech & Tài chính'],
         sizes: ['SIZE_201_500', 'SIZE_501_1000'],
@@ -120,36 +173,34 @@ describe('CompanyService Unit Tests', () => {
 
       const result = await companyService.getCompanies(query);
 
-      expect(mockCompanyRepository.findAndCountAll).toHaveBeenCalledWith({
-        where: {
-          verificationStatus: 'APPROVED',
-          province: { contains: 'Hà Nội', mode: 'insensitive' },
-          industry: { in: ['Công nghệ thông tin', 'Fintech & Tài chính'], mode: 'insensitive' },
-          companySize: { in: ['SIZE_201_500', 'SIZE_501_1000'] },
-        },
-        skip: 2,
-        take: 2,
-        orderBy: [{ companyName: 'asc' }, { companyId: 'asc' }],
-      });
+      expect(mockCompanyRepository.findPublicList).toHaveBeenCalledWith(
+        expect.objectContaining({
+          province: 'Hà Nội',
+          sizes: ['SIZE_201_500', 'SIZE_501_1000'],
+          sortBy: 'name',
+          order: 'asc',
+          skip: 2,
+          take: 2,
+        })
+      );
       expect(result.pagination).toEqual({ total: 5, page: 2, limit: 2, totalPages: 3 });
     });
 
     it('accepts single query values and keeps the existing singular industry filter compatible', async () => {
-      mockCompanyRepository.findAndCountAll.mockResolvedValue({ companies: [], total: 0 });
+      mockCompanyRepository.findPublicList.mockResolvedValue({ companies: [], total: 0 });
       const query = getCompaniesQuerySchema.parse({ industry: 'Fintech', sizes: 'SIZE_501_1000' });
 
       await companyService.getCompanies(query);
 
-      expect(mockCompanyRepository.findAndCountAll).toHaveBeenCalledWith(expect.objectContaining({
-        where: {
-          verificationStatus: 'APPROVED',
-          industry: { contains: 'Fintech', mode: 'insensitive' },
-          companySize: { in: ['SIZE_501_1000'] },
-        },
-      }));
+      expect(mockCompanyRepository.findPublicList).toHaveBeenCalledWith(
+        expect.objectContaining({
+          sizes: ['SIZE_501_1000'],
+          industryTermGroups: [['Fintech']],
+        })
+      );
     });
 
-    it('should return paginated company list', async () => {
+    it('should return paginated public company list with resolved industry groups and sizes', async () => {
       const mockCompanies = [
         {
           companyId,
@@ -159,21 +210,85 @@ describe('CompanyService Unit Tests', () => {
         },
       ];
 
-      mockCompanyRepository.findAndCountAll.mockResolvedValue({
+      mockCompanyRepository.findPublicList.mockResolvedValue({
         companies: mockCompanies,
         total: 1,
       });
 
-      const result = await companyService.getCompanies({ page: 1, limit: 10, keyword: 'Tech' });
+      const result = await companyService.getCompanies({
+        page: 1,
+        limit: 10,
+        keyword: 'Tech',
+        industries: ['fintech_company'],
+        sizes: ['SIZE_51_200', 'SIZE_201_500'],
+      });
 
       expect(result.pagination.total).toBe(1);
       expect(result.data).toHaveLength(1);
       expect(result.data[0].environmentImages).toEqual([]);
-      expect(mockCompanyRepository.findAndCountAll).toHaveBeenCalled();
+      expect(mockCompanyRepository.findPublicList).toHaveBeenCalledWith(
+        expect.objectContaining({
+          search: 'Tech',
+          sizes: ['SIZE_51_200', 'SIZE_201_500'],
+          industryTermGroups: [expect.arrayContaining(['fintech'])],
+        })
+      );
+    });
+
+    it('should sort companies by activeJobsCount descending when sortBy=jobs', async () => {
+      mockCompanyRepository.findPublicIdsForJobSort.mockResolvedValue([
+        { companyId: 'c1', viewCount: 50, createdAt: new Date('2026-01-01') },
+        { companyId: 'c2', viewCount: 10, createdAt: new Date('2026-01-02') },
+      ]);
+      jest.spyOn(globalThis, 'fetch').mockResolvedValue({
+        ok: true,
+        json: async () => ({ data: { c1: 2, c2: 9 } }),
+      });
+      mockCompanyRepository.findPublicByIds.mockResolvedValue([
+        { companyId: 'c2', companyName: 'Top Hiring', verificationStatus: 'APPROVED' },
+        { companyId: 'c1', companyName: 'Fewer Jobs', verificationStatus: 'APPROVED' },
+      ]);
+
+      const result = await companyService.getCompanies({ page: 1, limit: 6, sortBy: 'jobs' });
+
+      expect(mockCompanyRepository.findPublicByIds).toHaveBeenCalledWith(['c2', 'c1']);
+      expect(result.data.map((c) => c.companyId)).toEqual(['c2', 'c1']);
+      expect(result.data[0].activeJobsCount).toBe(9);
+      globalThis.fetch.mockRestore();
+    });
+  });
+
+  describe('getCompaniesForAdmin', () => {
+    it('should return admin companies list with stats', async () => {
+      mockCompanyRepository.findAdminList.mockResolvedValue({
+        companies: [
+          {
+            companyId,
+            companyName: 'Pending Corp',
+            taxCode: '0101234567',
+            email: 'hr@pending.vn',
+            verificationStatus: 'PENDING',
+            verifications: [],
+          },
+        ],
+        total: 1,
+      });
+      mockCompanyRepository.getVerificationStats.mockResolvedValue({
+        ALL: 3,
+        PENDING: 1,
+        APPROVED: 2,
+        REJECTED: 0,
+        ADDITIONAL_INFO_REQUIRED: 0,
+      });
+
+      const result = await companyService.getCompaniesForAdmin({ verificationStatus: 'PENDING' });
+
+      expect(result.stats).toMatchObject({ ALL: 3, PENDING: 1, APPROVED: 2 });
+      expect(result.data[0]).toMatchObject({ taxCode: '0101234567', email: 'hr@pending.vn' });
     });
 
     it('includes taxCode, license metadata, latestVerification and searches by taxCode/province', async () => {
-      mockCompanyRepository.findAndCountAll.mockResolvedValue({
+      mockCompanyRepository.findAdminList.mockResolvedValue({
         total: 1,
         companies: [
           {
@@ -201,26 +316,29 @@ describe('CompanyService Unit Tests', () => {
           },
         ],
       });
+      mockCompanyRepository.getVerificationStats.mockResolvedValue({
+        ALL: 1,
+        PENDING: 1,
+        APPROVED: 0,
+        REJECTED: 0,
+        ADDITIONAL_INFO_REQUIRED: 0,
+      });
 
-      const result = await companyService.getCompanies({
+      const result = await companyService.getCompaniesForAdmin({
         verificationStatus: 'ALL',
         search: '0101234567',
       });
 
-      expect(mockCompanyRepository.findAndCountAll).toHaveBeenCalledWith(
+      expect(mockCompanyRepository.findAdminList).toHaveBeenCalledWith(
         expect.objectContaining({
-          where: expect.objectContaining({
-            OR: expect.arrayContaining([
-              { taxCode: { contains: '0101234567', mode: 'insensitive' } },
-              { province: { contains: '0101234567', mode: 'insensitive' } },
-            ]),
-          }),
+          verificationStatus: 'ALL',
+          search: '0101234567',
         })
       );
       expect(result.companies[0].taxCode).toBe('0101234567');
       expect(result.companies[0].hasLicenseDocument).toBe(true);
       expect(result.companies[0].licenseFileName).toBe('gpkd-fpt.pdf');
-      expect(result.companies[0].latestVerification).toEqual({
+      expect(result.companies[0].latestVerification).toMatchObject({
         status: 'REJECTED',
         rejectionReason: 'Bản scan bị mờ',
         adminNote: 'Cần chụp lại',
@@ -240,15 +358,16 @@ describe('CompanyService Unit Tests', () => {
         json: async () => ({ data: { [companyId]: 7 } }),
       });
 
-      mockCompanyRepository.findAndCountAll.mockResolvedValue({
+      mockCompanyRepository.findPublicList.mockResolvedValue({
         total: 1,
         companies: [{ companyId, companyName: 'Tech Corp', verificationStatus: 'APPROVED' }],
       });
 
       try {
-        const result = await companyService.getCompanies({ verificationStatus: 'ALL' });
+        const result = await companyService.getCompanies({});
         expect(global.fetch).toHaveBeenCalledWith(
-          `http://localhost:5004/api/v1/jobs/internal/company-counts?companyIds=${companyId}`
+          `http://localhost:5004/api/v1/jobs/internal/company-counts?companyIds=${companyId}`,
+          expect.objectContaining({ signal: expect.anything() })
         );
         expect(result.companies[0].activeJobsCount).toBe(7);
       } finally {

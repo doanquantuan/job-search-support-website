@@ -1,14 +1,16 @@
 import express from 'express';
 import companyController from '../controllers/company.controller.js';
 import companyFollowerController from '../controllers/companyFollower.controller.js';
-import { authenticate, authorize } from '#shared/middlewares/auth.middleware.js';
+import { authenticate, optionalAuthenticate, authorize } from '#shared/middlewares/auth.middleware.js';
 import { uploadSingleDocument, uploadCompanyMedia } from '../middlewares/upload.middleware.js';
 import validate, { validateQuery } from '../middlewares/validate.middleware.js';
 import {
   registerVerificationSchema,
   updateVerificationSchema,
   updateCompanyProfileSchema,
-  getCompaniesQuerySchema,
+  getPublicCompaniesQuerySchema,
+  getAdminCompaniesQuerySchema,
+  suggestCompaniesQuerySchema,
 } from '../validators/company.validator.js';
 
 const router = express.Router();
@@ -82,13 +84,30 @@ router.put(
   companyController.updateMyCompany
 );
 
+// Lấy danh sách tùy chọn bộ lọc doanh nghiệp công khai
 router.get('/filters', companyController.getCompanyFilters);
 
-// Lấy danh sách doanh nghiệp (công khai, hỗ trợ tìm kiếm, lọc và phân trang)
+// Lấy danh sách doanh nghiệp công khai (luôn chỉ trả APPROVED, hỗ trợ tìm kiếm, lọc và phân trang)
 router.get(
   '/',
-  validateQuery(getCompaniesQuerySchema),
+  validateQuery(getPublicCompaniesQuerySchema),
   companyController.getCompanies
+);
+
+// Gợi ý nhanh tên công ty công khai (autocomplete)
+router.get(
+  '/suggest',
+  validateQuery(suggestCompaniesQuerySchema),
+  companyController.suggestCompanies
+);
+
+// Lấy danh sách doanh nghiệp dành cho Admin (mọi trạng thái + thống kê theo trạng thái)
+router.get(
+  '/admin',
+  authenticate,
+  authorize(['ADMIN']),
+  validateQuery(getAdminCompaniesQuerySchema),
+  companyController.getCompaniesForAdmin
 );
 
 // Lấy danh sách công ty đang theo dõi của người dùng hiện tại
@@ -133,9 +152,10 @@ router.post(
   companyController.recordCompanyView
 );
 
-// Xem hồ sơ doanh nghiệp công khai (dành cho Ứng viên / Khách vãng lai)
+// Xem hồ sơ doanh nghiệp công khai (Khách chỉ xem được APPROVED; Admin & Recruiter sở hữu xem được mọi trạng thái)
 router.get(
   '/:id',
+  optionalAuthenticate,
   companyController.getPublicCompanyProfile
 );
 

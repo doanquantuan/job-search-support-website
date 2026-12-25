@@ -121,30 +121,77 @@ const updateCompanyProfileSchema = z.object({
     .optional(),
 });
 
-// Express provides one value as a string and repeated query keys as an array.
-const queryList = (schema) => z.union([schema, z.array(schema)])
-  .transform((values) => Array.isArray(values) ? values : [values])
+const parseStringArray = (maxItems = 10) =>
+  z
+    .preprocess((val) => {
+      if (val === undefined || val === null || val === '') return undefined;
+      const items = Array.isArray(val)
+        ? val
+        : String(val)
+            .split(',')
+            .map((item) => item.trim());
+      const cleaned = [...new Set(items.map((item) => String(item).trim()).filter(Boolean))];
+      return cleaned.length > 0 ? cleaned : undefined;
+    }, z.array(z.string().trim().min(1).max(100)).max(maxItems))
+    .optional();
+
+const parseSizeArray = z
+  .preprocess((val) => {
+    if (val === undefined || val === null || val === '') return undefined;
+    const items = Array.isArray(val)
+      ? val
+      : String(val)
+          .split(',')
+          .map((item) => item.trim());
+    const cleaned = [...new Set(items.map((item) => String(item).trim()).filter(Boolean))];
+    return cleaned.length > 0 ? cleaned : undefined;
+  }, z.array(companySizeEnum).max(5))
   .optional();
 
-// Schema truy vấn danh sách công ty (search, filter, pagination)
-const getCompaniesQuerySchema = z.object({
+const baseCompanyQueryFields = {
   page: z.coerce.number().int().positive().default(1),
   limit: z.coerce.number().int().positive().max(100).default(10),
-  search: z.string().trim().optional(),
-  province: z.string().trim().optional(),
-  location: z.string().trim().optional(),
-  industry: z.string().trim().optional(),
-  industries: queryList(z.string().refine((value) => Boolean(value.trim()), 'Lĩnh vực hoạt động không hợp lệ')),
+  search: z.string().trim().max(120).optional(),
+  keyword: z.string().trim().max(120).optional(),
+  province: z.string().trim().max(100).optional(),
+  location: z.string().trim().max(100).optional(),
+  industry: z.string().trim().max(100).optional(),
+  industries: parseStringArray(10),
+  industryGroup: z.string().trim().max(100).optional(),
   size: companySizeEnum.optional(),
-  sizes: queryList(companySizeEnum),
   companySize: companySizeEnum.optional(),
-  verificationStatus: z.enum(['PENDING', 'APPROVED', 'REJECTED', 'ADDITIONAL_INFO_REQUIRED', 'ALL']).optional(),
-  sortBy: z.enum(['createdAt', 'companyName', 'name', 'views', 'default']).default('default'),
+  sizes: parseSizeArray,
+  sortBy: z
+    .enum(['createdAt', 'newest', 'companyName', 'name', 'views', 'jobs', 'default'])
+    .default('default'),
   order: z.enum(['asc', 'desc']).default('desc'),
+};
+
+// Schema truy vấn danh sách công ty công khai (ép APPROVED ở tầng service, không nhận verificationStatus)
+const getPublicCompaniesQuerySchema = z.object(baseCompanyQueryFields);
+
+// Schema truy vấn danh sách công ty cho Admin (hỗ trợ lọc mọi trạng thái & đếm stats)
+const getAdminCompaniesQuerySchema = z.object({
+  ...baseCompanyQueryFields,
+  verificationStatus: z
+    .enum(['PENDING', 'APPROVED', 'REJECTED', 'ADDITIONAL_INFO_REQUIRED', 'ALL'])
+    .default('ALL'),
 });
+
+// Schema gợi ý tên công ty (autocomplete)
+const suggestCompaniesQuerySchema = z.object({
+  q: z.string().trim().min(1, 'Vui lòng nhập từ khóa gợi ý').max(100),
+  limit: z.coerce.number().int().min(1).max(10).default(5),
+});
+
+// Alias giữ tương thích cho các import cũ
+const getCompaniesQuerySchema = getPublicCompaniesQuerySchema;
 
 export {
   getCompaniesQuerySchema,
+  getPublicCompaniesQuerySchema,
+  getAdminCompaniesQuerySchema,
+  suggestCompaniesQuerySchema,
   companySizeEnum,
   registerVerificationSchema,
   updateVerificationSchema,
