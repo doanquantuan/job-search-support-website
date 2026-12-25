@@ -13,10 +13,10 @@ const config = {
   INTERNAL_SERVICE_KEY: process.env.INTERNAL_SERVICE_KEY,
   RABBITMQ: {
     URL: process.env.RABBITMQ_URL || 'amqp://guest:guest@localhost:5672',
-    EXCHANGE: 'job_search_topic_exchange',
-    DLX_EXCHANGE: 'job_search_dlx',
-    DLQ_QUEUE: 'notification_service_dlq',
-    MAIN_QUEUE: 'notification_service_queue',
+    EXCHANGE: process.env.RABBITMQ_EXCHANGE || 'job_search_topic_exchange',
+    DLX_EXCHANGE: process.env.RABBITMQ_DLX_EXCHANGE || 'job_search_dlx',
+    DLQ_QUEUE: process.env.RABBITMQ_DLQ_QUEUE || 'notification_service_dlq',
+    MAIN_QUEUE: process.env.RABBITMQ_MAIN_QUEUE || 'notification_service_queue',
   },
   CORS_ORIGIN: process.env.CORS_ORIGIN || '*',
 };

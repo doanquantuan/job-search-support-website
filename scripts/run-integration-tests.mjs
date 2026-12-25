@@ -2,7 +2,24 @@ import { execSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import dotenv from 'dotenv';
+
+function parseEnvFile(filePath) {
+  if (!fs.existsSync(filePath)) return {};
+  const result = {};
+  for (const rawLine of fs.readFileSync(filePath, 'utf8').split(/\r?\n/)) {
+    const line = rawLine.trim();
+    if (!line || line.startsWith('#')) continue;
+    const eqIndex = line.indexOf('=');
+    if (eqIndex <= 0) continue;
+    const key = line.slice(0, eqIndex).trim();
+    let value = line.slice(eqIndex + 1).trim();
+    if ((value.startsWith('"') && value.endsWith('"')) || (value.startsWith("'") && value.endsWith("'"))) {
+      value = value.slice(1, -1);
+    }
+    result[key] = value;
+  }
+  return result;
+}
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const rootDir = path.resolve(__dirname, '..');
@@ -35,8 +52,8 @@ let rabbitUrl = process.env.RABBITMQ_URL;
 if (useLocal) {
   const serviceEnvPath = path.join(serviceDir, '.env');
   const rootEnvPath = path.join(rootDir, '.env');
-  const parsedServiceEnv = fs.existsSync(serviceEnvPath) ? dotenv.parse(fs.readFileSync(serviceEnvPath)) : {};
-  const parsedRootEnv = fs.existsSync(rootEnvPath) ? dotenv.parse(fs.readFileSync(rootEnvPath)) : {};
+  const parsedServiceEnv = parseEnvFile(serviceEnvPath);
+  const parsedRootEnv = parseEnvFile(rootEnvPath);
 
   if (!databaseUrl && parsedServiceEnv.DATABASE_URL && testDbNameByService[serviceName]) {
     const localUrl = new URL(parsedServiceEnv.DATABASE_URL);
@@ -82,6 +99,10 @@ const env = {
   DATABASE_URL: databaseUrl,
   DATABASE_URL_TEST: databaseUrl,
   RABBITMQ_URL: rabbitUrl || 'amqp://guest:guest@127.0.0.1:56672',
+  RABBITMQ_EXCHANGE: process.env.RABBITMQ_EXCHANGE || 'job_search_topic_exchange_test',
+  RABBITMQ_DLX_EXCHANGE: process.env.RABBITMQ_DLX_EXCHANGE || 'job_search_dlx_test',
+  RABBITMQ_MAIN_QUEUE: process.env.RABBITMQ_MAIN_QUEUE || 'notification_service_queue_test',
+  RABBITMQ_DLQ_QUEUE: process.env.RABBITMQ_DLQ_QUEUE || 'notification_service_dlq_test',
   JWT_ACCESS_SECRET: process.env.JWT_ACCESS_SECRET || 'test_jwt_access_secret_32_chars_min',
   INTERNAL_SERVICE_KEY: process.env.INTERNAL_SERVICE_KEY || 'test_internal_service_key_32_chars',
 };
