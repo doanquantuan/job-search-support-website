@@ -53,7 +53,9 @@ test.describe('Company Verification & Realtime Notification E2E', () => {
       const row = approvalPage.table.locator('tr', { hasText: companyName }).first();
       await expect(row).toBeVisible();
       await row.getByRole('button', { name: 'Xác thực' }).click();
-      await adminPage.getByRole('button', { name: 'Xác nhận cấp Tick Xanh' }).click();
+      await adminPage
+        .getByRole('button', { name: /Xác nhận duyệt|Xác nhận cấp Tick Xanh/i })
+        .click();
 
       // 3. Recruiter nhận badge/thông báo realtime không cần F5
       await expect(bell.unreadBadge).toBeVisible({ timeout: 15_000 });
@@ -89,6 +91,7 @@ test.describe('Company Verification & Realtime Notification E2E', () => {
         (res) =>
           res.url().includes('/api/v1/companies') &&
           !res.url().includes('/suggest') &&
+          !res.url().includes('/filters') &&
           res.url().includes('search=')
       );
       await page.goto(`/companies?search=${encodeURIComponent(companyName)}`);

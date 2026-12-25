@@ -21,7 +21,9 @@ test.describe('Resilience & Degraded Mode E2E', () => {
     const listPage = new CompanyListPage(page);
     await listPage.goto();
 
-    const retryBtn = page.getByRole('button', { name: 'Thử lại' });
+    const errorHeading = page.getByText('Không tải được danh sách công ty');
+    await expect(errorHeading).toBeVisible();
+    const retryBtn = errorHeading.locator('..').getByRole('button', { name: 'Thử lại' });
     await expect(retryBtn).toBeVisible();
     await retryBtn.click();
     await expect(listPage.cards.first()).toBeVisible();

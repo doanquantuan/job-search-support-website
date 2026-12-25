@@ -18,13 +18,17 @@ test.describe('Company Discovery & Follow E2E', () => {
     await listPage.selectSort('Nhiều việc tuyển nhất');
     await expect(page).toHaveURL(/sort=jobs/);
 
-    await listPage.toggleFilterCheckbox('Fintech & Ví điện tử');
-    await expect(page).toHaveURL(/industries=fintech_company/);
+    const selectedIndustry = await listPage.toggleFirstIndustryCheckbox();
+    await expect
+      .poll(() => new URL(page.url()).searchParams.getAll('industries'))
+      .toContain(selectedIndustry);
 
     // F5 tải lại trang phải giữ nguyên bộ lọc trên URL
     await page.reload();
     await expect(page).toHaveURL(/sort=jobs/);
-    await expect(page).toHaveURL(/industries=fintech_company/);
+    await expect
+      .poll(() => new URL(page.url()).searchParams.getAll('industries'))
+      .toContain(selectedIndustry);
 
     await listPage.resetFilters();
     await expect(page).toHaveURL(/\/companies$/);
