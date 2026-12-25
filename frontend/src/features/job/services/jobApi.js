@@ -1,6 +1,4 @@
 import { apiClient } from '@/lib/apiClient';
-import { matchJobByCategory } from '@/constants/categories';
-import { matchJobBySalary, matchJobByExperience } from '@/constants/jobFilters';
 
 // Cache đơn giản ở client để tránh gọi API company nhiều lần
 const companyCache = new Map();
@@ -108,6 +106,7 @@ export const formatJobData = (raw) => {
   return {
     id,
     jobId: id,
+    status: raw.status || 'PUBLISHED',
     title,
     province,
     location: province,
@@ -262,11 +261,10 @@ export const jobApi = {
       if (location && location !== 'all') params.province = location;
       if (companyId) params.companyId = companyId;
 
-      // Map sortBy sang backend field
       const sortMap = {
         newest: { sortBy: 'publishedAt', sortOrder: 'desc' },
         salary_high: { sortBy: 'salaryMax', sortOrder: 'desc' },
-        salary_low: { sortBy: 'salaryMin', sortOrder: 'asc' },
+        salary_low: { sortBy: 'salaryMax', sortOrder: 'asc' },
         deadline_near: { sortBy: 'deadline', sortOrder: 'asc' },
       };
       if (sortMap[sortBy]) {
@@ -274,26 +272,57 @@ export const jobApi = {
         params.sortOrder = sortMap[sortBy].sortOrder;
       }
 
-      // Map level sang enum backend
+      const salaryParamMap = {
+        under_10: { salaryType: 'RANGE', maxSalary: 10000000 },
+        '10_15': { salaryType: 'RANGE', minSalary: 10000000, maxSalary: 15000000 },
+        '15_25': { salaryType: 'RANGE', minSalary: 15000000, maxSalary: 25000000 },
+        '25_50': { salaryType: 'RANGE', minSalary: 25000000, maxSalary: 50000000 },
+        over_50: { salaryType: 'RANGE', minSalary: 50000000 },
+        deal: { salaryType: 'NEGOTIABLE' },
+      };
+      if (salary && salary !== 'all' && salaryParamMap[salary]) {
+        Object.assign(params, salaryParamMap[salary]);
+      }
+
+      const experienceParamMap = {
+        'Chưa có kinh nghiệm': { experienceMax: 0 },
+        'Dưới 1 năm': { experienceMax: 1 },
+        '1 - 3 năm': { experienceMin: 1, experienceMax: 3 },
+        '3 - 5 năm': { experienceMin: 3, experienceMax: 5 },
+        'Trên 5 năm': { experienceMin: 5 },
+      };
+      if (experience && experience !== 'all' && experienceParamMap[experience]) {
+        Object.assign(params, experienceParamMap[experience]);
+      }
+
       const levelEnumMap = {
         'Thực tập sinh': 'INTERN',
         'Fresher': 'FRESHER',
         'Nhân viên': 'JUNIOR',
         'Chuyên viên': 'SENIOR',
         'Trưởng nhóm / Quản lý': 'LEAD',
+        'Giám đốc': 'MANAGER',
       };
       if (level && level !== 'all' && levelEnumMap[level]) {
         params.jobLevel = levelEnumMap[level];
       }
 
-      // Map workType sang enum backend
       const workModeEnumMap = {
         'Remote': 'REMOTE',
         'Hybrid': 'HYBRID',
         'Tại văn phòng': 'ONSITE',
       };
-      if (workType && workType !== 'all' && workModeEnumMap[workType]) {
-        params.workMode = workModeEnumMap[workType];
+      const employmentTypeEnumMap = {
+        'Toàn thời gian': 'FULL_TIME',
+        'Bán thời gian': 'PART_TIME',
+        'Thực tập': 'INTERNSHIP',
+      };
+      if (workType && workType !== 'all') {
+        if (workModeEnumMap[workType]) {
+          params.workMode = workModeEnumMap[workType];
+        } else if (employmentTypeEnumMap[workType]) {
+          params.employmentType = employmentTypeEnumMap[workType];
+        }
       }
 
       // Map industry / occupationId sang query param backend
@@ -650,31 +679,6 @@ export const jobApi = {
         totalApplications: jobs.reduce((acc, curr) => acc + (curr.applicationsCount || 0), 0),
         totalViews: jobs.reduce((acc, curr) => acc + (curr.viewCount || 0), 0),
       };
-    }
-  },
-
-  /**
-   * Ghi nhận lượt xem tin tuyển dụng (hỗ trợ cả người dùng đăng nhập và khách vãng lai)
-   */
-  async recordJobView(jobId) {
-    if (!jobId) return;
-    try {
-      let visitorId = localStorage.getItem('job_visitor_id');
-      const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-      if (!visitorId || !uuidRegex.test(visitorId)) {
-        visitorId =
-          typeof crypto !== 'undefined' && crypto.randomUUID
-            ? crypto.randomUUID()
-            : '11111111-1111-4111-8111-111111111111';
-        localStorage.setItem('job_visitor_id', visitorId);
-      }
-
-      await apiClient.post(
-        `/job-views/${jobId}`,
-        { visitorId }
-      );
-    } catch (_err) {
-      // Silent fail để không làm gián đoạn trải nghiệm xem việc làm
     }
   },
 

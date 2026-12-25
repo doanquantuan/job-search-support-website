@@ -3,7 +3,7 @@ import specializationRepository from '../repositories/specialization.repository.
 import { NotFoundError, ConflictError } from '#shared/utils/errors.util.js';
 
 class OccupationService {
-  // --- OCCUPATION (Ngành nghề) ---
+
   async getAllOccupations() {
     return await occupationRepository.findAll();
   }
@@ -45,7 +45,6 @@ class OccupationService {
     return await occupationRepository.delete(occupationId);
   }
 
-  // --- SPECIALIZATION (Chuyên ngành) ---
   async getAllSpecializations(occupationId = null) {
     if (occupationId) {
       await this.getOccupationById(occupationId);

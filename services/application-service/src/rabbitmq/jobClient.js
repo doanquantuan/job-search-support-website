@@ -149,27 +149,6 @@ class JobClient {
     return null;
   }
 
-  /**
-   * Lấy dữ liệu phân tích lượt xem (job views) qua RabbitMQ
-   */
-  async getJobViewsAnalytics(userId, timeRange = '7d', jobIds) {
-    try {
-      const res = await this.sendRequest('job.get_views_analytics', { userId, timeRange, jobIds });
-      if (res) return res;
-    } catch (err) {
-      console.warn('[application-service] RabbitMQ getJobViewsAnalytics lỗi:', err.message);
-    }
-
-    return {
-      totalCurrentViews: 0,
-      totalPrevViews: 0,
-      viewsGrowth: '+0%',
-      chartViews: [],
-      viewsPerJob: {},
-      jobMetaPerJob: {},
-    };
-  }
-
   close() {
     for (const [, req] of this.pendingRequests.entries()) {
       clearTimeout(req.timer);

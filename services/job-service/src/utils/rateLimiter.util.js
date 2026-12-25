@@ -1,14 +1,7 @@
 import redis from '../config/redis.js';
 
 class RateLimiter {
-  /**
-   * Kiểm tra giới hạn số lượt request sử dụng Redis (với fallback in-memory)
-   * @param {string} keyPrefix - tiền tố định danh (vd: 'rate:report:user' hoặc 'rate:report:ip')
-   * @param {string} identifier - user ID hoặc IP
-   * @param {number} maxAttempts - số lượt cho phép
-   * @param {number} windowSeconds - khung thời gian tính bằng giây (vd: 3600 = 1 giờ)
-   * @returns {Promise<{ allowed: boolean, count: number, ttl: number }>}
-   */
+
   async checkRateLimit(keyPrefix, identifier, maxAttempts, windowSeconds = 3600) {
     if (!identifier) {
       return { allowed: true, count: 0, ttl: 0 };
@@ -33,11 +26,9 @@ class RateLimiter {
       }
     }
 
-    // Fallback: Sử dụng in-memory Map nếu Redis tạm ngưng hoạt động
     return this.checkInMemory(key, maxAttempts, windowSeconds);
   }
 
-  // Khởi tạo Map lưu trữ dự phòng
   static inMemoryMap = new Map();
 
   checkInMemory(key, maxAttempts, windowSeconds) {

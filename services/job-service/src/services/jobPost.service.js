@@ -1,6 +1,5 @@
 import prisma from '../config/prisma.js';
 import jobPostRepository from '../repositories/jobPost.repository.js';
-import jobViewHistoryRepository from '../repositories/jobViewHistory.repository.js';
 import companyMessageBroker from '../rabbitmq/companyConsumer.js';
 import {
   publishJobCreated,
@@ -45,18 +44,15 @@ const parseExperience = (exp) => {
 const sanitizeJobFields = (fields) => {
   const sanitized = { ...fields };
 
-  // 1. Loại bỏ các trường rác không thuộc bảng JobPost
   delete sanitized.industry;
   delete sanitized.occupationId;
   delete sanitized.jobId;
 
-  // 2. Map quantity -> vacancies
   if (sanitized.quantity !== undefined && sanitized.vacancies === undefined) {
     sanitized.vacancies = Number(sanitized.quantity) || 1;
   }
   delete sanitized.quantity;
 
-  // 3. Parse experience chuỗi nếu experienceMin/Max chưa có
   if (sanitized.experience && (sanitized.experienceMin === undefined || sanitized.experienceMin === null)) {
     const parsed = parseExperience(sanitized.experience);
     sanitized.experienceMin = parsed.experienceMin;
@@ -64,7 +60,6 @@ const sanitizeJobFields = (fields) => {
   }
   delete sanitized.experience;
 
-  // 4. Chuẩn hóa skills thành mảng chuỗi
   if (sanitized.skills) {
     if (Array.isArray(sanitized.skills)) {
       sanitized.skills = sanitized.skills
@@ -75,7 +70,6 @@ const sanitizeJobFields = (fields) => {
     }
   }
 
-  // 5. Mặc định educationLevel & workingHours nếu thiếu
   if (!sanitized.educationLevel) {
     sanitized.educationLevel = 'NO_REQUIREMENT';
   }
@@ -83,7 +77,6 @@ const sanitizeJobFields = (fields) => {
     sanitized.workingHours = 'Thứ 2 - Thứ 6 (08:30 - 17:30)';
   }
 
-  // 6. Chuẩn hóa deadline: nếu là chuỗi rỗng "" hoặc không hợp lệ -> gán null
   if (sanitized.deadline !== undefined) {
     if (!sanitized.deadline || (typeof sanitized.deadline === 'string' && !sanitized.deadline.trim())) {
       sanitized.deadline = null;
@@ -97,9 +90,7 @@ const sanitizeJobFields = (fields) => {
 };
 
 class JobPostService {
-  /**
-   * Helper lấy companyId của nhà tuyển dụng với cơ chế ưu tiên RabbitMQ và fallback sang HTTP
-   */
+
   async _getCompanyIdForUser(userId) {
     if (!userId) return null;
     try {
@@ -107,7 +98,7 @@ class JobPostService {
       if (companyId) return companyId;
     } catch (err) {
       console.warn('[JobPostService] Broker error:', err.message);
-      // Fallback sang direct HTTP endpoint của company-service (bỏ qua khi chạy test)
+
       if (process.env.NODE_ENV !== 'test') {
         try {
           const companyBaseUrl = process.env.COMPANY_SERVICE_URL || 'http://localhost:5004';
@@ -196,10 +187,8 @@ class JobPostService {
 
     const newJob = await jobPostRepository.create(jobData, resolvedSpecializationIds);
 
-    // Gửi sự kiện job.created qua Message Broker
     publishJobCreated(newJob).catch(() => {});
 
-    // Đồng bộ lên Elasticsearch (chỉ index khi không phải bản nháp DRAFT)
     if (newJob.status !== 'DRAFT') {
       indexJob(newJob).catch(() => {});
     }
@@ -248,8 +237,6 @@ class JobPostService {
     if (status !== 'PUBLISHED') {
       return this._searchJobsFromDB(queryParams);
     }
-
-    // ── NLP / Query Understanding: Bóc tách thực thể từ keyword ───────────
     let effectiveKeyword = keyword;
     let effectiveProvince = province;
     let effectiveJobLevel = jobLevel;
@@ -267,7 +254,6 @@ class JobPostService {
       effectiveKeyword = parsed.cleanKeyword;
       parsedEntities = parsed.entities;
 
-      // Ưu tiên filter truyền qua query param; nếu không có thì lấy từ NLP parser
       if (!effectiveProvince && parsed.extractedFilters.province) {
         effectiveProvince = parsed.extractedFilters.province;
       }
@@ -297,7 +283,20 @@ class JobPostService {
       }
     }
 
-    // ── Tìm kiếm qua Elasticsearch ──────────────────────────────────────────
+    const resolvedParams = {
+      ...queryParams,
+      keyword: effectiveKeyword,
+      province: effectiveProvince,
+      jobLevel: effectiveJobLevel,
+      workMode: effectiveWorkMode,
+      employmentType: effectiveEmploymentType,
+      salaryType: effectiveSalaryType,
+      minSalary: effectiveMinSalary,
+      maxSalary: effectiveMaxSalary,
+      experienceMin: effectiveExperienceMin,
+      experienceMax: effectiveExperienceMax,
+    };
+
     try {
       const { hits, total } = await searchJobsInES({
         keyword: effectiveKeyword,
@@ -322,12 +321,17 @@ class JobPostService {
         limit: take,
       });
 
-      // Lấy thông tin công ty theo batch qua RabbitMQ
-      const uniqueCompanyIds = [...new Set(hits.map((j) => j.companyId).filter(Boolean))];
+      const missingCompanyIds = [
+        ...new Set(
+          hits
+            .filter((j) => j.companyId && (!j.companyName || !j.companyLogo))
+            .map((j) => j.companyId)
+        ),
+      ];
       let companyMap = new Map();
-      if (uniqueCompanyIds.length > 0) {
+      if (missingCompanyIds.length > 0) {
         try {
-          const companies = await companyMessageBroker.getCompaniesBatch(uniqueCompanyIds);
+          const companies = await companyMessageBroker.getCompaniesBatch(missingCompanyIds);
           if (Array.isArray(companies)) {
             companies.forEach((c) => companyMap.set(c.companyId, c));
           }
@@ -339,7 +343,6 @@ class JobPostService {
       const jobs = hits.map((job) => {
         const companyInfo = companyMap.get(job.companyId);
 
-        // Định dạng hiển thị mức lương
         let salary = 'Thỏa thuận';
         if (job.salaryType === 'RANGE') {
           if (job.salaryMin && job.salaryMax) {
@@ -353,7 +356,6 @@ class JobPostService {
           }
         }
 
-        // Định dạng hiển thị kinh nghiệm
         let experience = 'Không yêu cầu kinh nghiệm';
         if (job.experienceMin != null && job.experienceMax != null) {
           experience = `${job.experienceMin} - ${job.experienceMax} năm`;
@@ -368,7 +370,7 @@ class JobPostService {
           title: job.title,
           companyId: job.companyId,
           companyName: companyInfo?.companyName || companyInfo?.name || job.companyName || null,
-          logo: companyInfo?.logo || null,
+          logo: companyInfo?.logo || job.companyLogo || null,
           salary,
           salaryType: job.salaryType ?? null,
           salaryMin: job.salaryMin != null ? Number(job.salaryMin) : null,
@@ -390,7 +392,7 @@ class JobPostService {
 
       if (total === 0 && (!effectiveKeyword || !effectiveKeyword.trim())) {
         console.warn('[JobPostService] Elasticsearch trả về 0 kết quả cho truy vấn chung, fallback sang PostgreSQL');
-        return this._searchJobsFromDB(queryParams);
+        return this._searchJobsFromDB(resolvedParams);
       }
 
       return {
@@ -420,16 +422,12 @@ class JobPostService {
         source: 'elasticsearch',
       };
     } catch (esErr) {
-      // ── Fallback sang PostgreSQL nếu Elasticsearch gặp lỗi ────────────────
+
       console.warn('[JobPostService] Elasticsearch lỗi, fallback sang PostgreSQL:', esErr.message);
-      return this._searchJobsFromDB(queryParams);
+      return this._searchJobsFromDB(resolvedParams);
     }
   }
 
-  /**
-   * Fallback: Tìm kiếm trực tiếp từ PostgreSQL (logic cũ).
-   * Được gọi khi Elasticsearch không khả dụng.
-   */
   async _searchJobsFromDB(queryParams = {}) {
     const {
       page = 1,
@@ -461,14 +459,23 @@ class JobPostService {
     const where = {};
 
     if (status && status !== 'ALL') where.status = status;
+    if (status === 'PUBLISHED') {
+      where.AND = where.AND || [];
+      where.AND.push({ OR: [{ deadline: null }, { deadline: { gte: new Date() } }] });
+    }
     if (province) where.province = { contains: province, mode: 'insensitive' };
     if (companyId) where.companyId = companyId;
     if (salaryType) where.salaryType = salaryType;
 
-    if (salaryType === 'RANGE') {
+    const hasMinSalary = minSalary != null && minSalary !== '';
+    const hasMaxSalary = maxSalary != null && maxSalary !== '';
+    if (hasMinSalary || hasMaxSalary) {
+      if (!where.salaryType) {
+        where.salaryType = 'RANGE';
+      }
       const salaryConditions = [];
-      if (minSalary != null && minSalary !== '') salaryConditions.push({ salaryMax: { gte: parseFloat(minSalary) } });
-      if (maxSalary != null && maxSalary !== '') salaryConditions.push({ salaryMin: { lte: parseFloat(maxSalary) } });
+      if (hasMinSalary) salaryConditions.push({ salaryMax: { gte: parseFloat(minSalary) } });
+      if (hasMaxSalary) salaryConditions.push({ salaryMin: { lte: parseFloat(maxSalary) } });
       if (salaryConditions.length > 0) {
         where.AND = where.AND || [];
         where.AND.push(...salaryConditions);
@@ -615,7 +622,6 @@ class JobPostService {
       throw new NotFoundError('Không tìm thấy tin tuyển dụng');
     }
 
-    // Gửi message qua message broker cho company-service kèm companyId để lấy thông tin chi tiết công ty
     let companyInfo = null;
     let companyName = null;
     let companyLogo = null;
@@ -672,11 +678,16 @@ class JobPostService {
       : [];
     const companyMap = new Map((companies || []).map((company) => [company.companyId, company]));
     return {
-      jobs: jobs.map(({ description, requirements, ...job }) => ({
-        ...job,
-        companyName: companyMap.get(job.companyId)?.companyName || null,
-        logo: companyMap.get(job.companyId)?.logo || null,
-      })),
+      jobs: jobs.map((rawJob) => {
+        const job = { ...rawJob };
+        delete job.description;
+        delete job.requirements;
+        return {
+          ...job,
+          companyName: companyMap.get(job.companyId)?.companyName || null,
+          logo: companyMap.get(job.companyId)?.logo || null,
+        };
+      }),
       nextCursor: null,
     };
   }
@@ -737,17 +748,6 @@ class JobPostService {
       orderBy: { createdAt: 'desc' },
     });
 
-    // Lấy viewCount thực tế theo danh sách jobIds
-    const jobIds = jobs.map((j) => j.jobId);
-    let viewsMap = {};
-    if (jobIds.length > 0 && process.env.NODE_ENV !== 'test') {
-      try {
-        viewsMap = await jobViewHistoryRepository.countViewsByJobIds(jobIds);
-      } catch (err) {
-        console.warn('[JobPostService] Lỗi countViewsByJobIds:', err.message);
-      }
-    }
-
     const formattedJobs = jobs.map((job) => {
       let salary = 'Thỏa thuận';
       if (job.salaryType === 'RANGE') {
@@ -780,7 +780,7 @@ class JobPostService {
         experience,
         industry: occupationName,
         workplaceType: job.workMode,
-        viewCount: viewsMap[job.jobId] || 0,
+        viewCount: 0,
         applicationsCount: 0,
       };
     });
@@ -858,19 +858,6 @@ class JobPostService {
     const diff = currentWeekPublished - prevWeekPublished;
     const publishedGrowth = `${diff >= 0 ? '+' : ''}${diff} tin trong tuần này`;
 
-    // Tính tổng lượt xem từ tất cả tin tuyển dụng của recruiter/company
-    let totalViews = 0;
-    try {
-      const allJobs = await jobPostRepository.findMany({ where, select: { jobId: true } });
-      const jobIds = allJobs.map((j) => j.jobId);
-      if (jobIds.length > 0) {
-        const viewsMap = await jobViewHistoryRepository.countViewsByJobIds(jobIds);
-        totalViews = Object.values(viewsMap).reduce((acc, count) => acc + count, 0);
-      }
-    } catch (err) {
-      console.warn('[JobPostService] Lỗi tính tổng lượt xem trong getRecruiterJobMetrics:', err.message);
-    }
-
     return {
       total,
       published: statusCounts.PUBLISHED || 0,
@@ -878,7 +865,7 @@ class JobPostService {
       closed: statusCounts.CLOSED || 0,
       expired: statusCounts.EXPIRED || 0,
       publishedGrowth,
-      totalViews,
+      totalViews: 0,
       totalApplications: 0,
     };
   }
@@ -891,7 +878,6 @@ class JobPostService {
 
     await this._verifyJobOwnership(job, userId, 'Bạn không có quyền chỉnh sửa tin tuyển dụng này');
 
-    // Chặn nhà tuyển dụng tự ý sửa hoặc mở lại tin khi đang bị AUTO_HIDDEN hoặc BANNED do vi phạm
     if (job.status === 'AUTO_HIDDEN' || job.status === 'BANNED') {
       throw new ForbiddenError('Tin tuyển dụng đang bị tạm ẩn hoặc cấm do vi phạm quy định và đang được quản trị viên xử lý. Bạn không thể chỉnh sửa.');
     }
@@ -923,16 +909,13 @@ class JobPostService {
 
     const updatedJob = await jobPostRepository.update(jobId, jobFields, resolvedSpecializationIds);
 
-    // Publish event job.updated
     publishJobUpdated(updatedJob).catch(() => {});
 
-    // Nếu tin chuyển từ DRAFT (hoặc trạng thái khác) sang PUBLISHED thì thông báo cho ứng viên
     if (updatedJob.status === 'PUBLISHED' && job.status !== 'PUBLISHED') {
       matchAndNotifyCandidates(updatedJob).catch(() => {});
       notifyCompanyFollowers(updatedJob).catch(() => {});
     }
 
-    // Đồng bộ lên Elasticsearch (chỉ index khi không phải DRAFT/CLOSED/AUTO_HIDDEN/BANNED, ngược lại xóa khỏi ES)
     if (updatedJob.status !== 'DRAFT' && updatedJob.status !== 'CLOSED' && updatedJob.status !== 'AUTO_HIDDEN' && updatedJob.status !== 'BANNED') {
       indexJob(updatedJob).catch(() => {});
     } else {
@@ -955,7 +938,6 @@ class JobPostService {
     const deleted = await jobPostRepository.delete(jobId);
     publishJobDeleted(jobId).catch(() => {});
 
-    // Xóa khỏi Elasticsearch
     deleteJobFromES(jobId).catch(() => {});
 
     return deleted;
@@ -970,7 +952,6 @@ class JobPostService {
     if (role !== 'ADMIN') {
       await this._verifyJobOwnership(job, userId, 'Bạn không có quyền thay đổi trạng thái tin tuyển dụng này');
 
-      // Chặn nhà tuyển dụng tự ý chuyển trạng thái nếu tin đang bị AUTO_HIDDEN hoặc BANNED
       if (job.status === 'AUTO_HIDDEN' || job.status === 'BANNED') {
         throw new ForbiddenError('Tin tuyển dụng đang bị tạm ẩn hoặc cấm do vi phạm quy định. Bạn không thể thay đổi trạng thái.');
       }
@@ -978,16 +959,13 @@ class JobPostService {
 
     const updated = await jobPostRepository.updateStatus(jobId, status);
 
-    // Publish event job.status_changed
     publishJobStatusChanged(jobId, status).catch(() => {});
 
-    // Nếu tin chuyển từ DRAFT sang PUBLISHED thì thông báo cho ứng viên phù hợp & người theo dõi
     if (status === 'PUBLISHED' && job.status !== 'PUBLISHED') {
       matchAndNotifyCandidates(updated).catch(() => {});
       notifyCompanyFollowers(updated).catch(() => {});
     }
 
-    // Đồng bộ lên Elasticsearch: nếu bị AUTO_HIDDEN, BANNED hoặc DRAFT thì xóa khỏi index, ngược lại cập nhật
     if (status === 'AUTO_HIDDEN' || status === 'BANNED' || status === 'DRAFT') {
       deleteJobFromES(jobId).catch(() => {});
     } else {

@@ -2,11 +2,8 @@ import esClient from '../config/elasticsearch.js';
 import config from '../config/env.config.js';
 import jobSynonyms from '../config/synonyms.js';
 
-
 const INDEX = config.ELASTICSEARCH_INDEX;
 
-
-// ─── Mapping & Settings ──────────────────────────────────────────────────────
 const INDEX_SETTINGS = {
   settings: {
     analysis: {
@@ -15,7 +12,7 @@ const INDEX_SETTINGS = {
           type: 'synonym_graph',
           synonyms: jobSynonyms,
         },
-        // Edge n-gram filter cho autocomplete (2 -> 20 ký tự)
+
         autocomplete_filter: {
           type: 'edge_ngram',
           min_gram: 2,
@@ -23,13 +20,13 @@ const INDEX_SETTINGS = {
         },
       },
       analyzer: {
-        // 1. Analyzer khi lưu dữ liệu (Index Analyzer)
+
         vietnamese_analyzer: {
           type: 'custom',
           tokenizer: 'standard',
           filter: ['lowercase', 'asciifolding'],
         },
-        // 2. Analyzer khi truy vấn tìm kiếm (Search Analyzer)
+
         vietnamese_search_analyzer: {
           type: 'custom',
           tokenizer: 'standard',
@@ -39,13 +36,13 @@ const INDEX_SETTINGS = {
             'job_synonyms_filter',
           ],
         },
-        // 3. Analyzer tạo ngram cho Autocomplete
+
         autocomplete_index_analyzer: {
           type: 'custom',
           tokenizer: 'standard',
           filter: ['lowercase', 'asciifolding', 'autocomplete_filter'],
         },
-        // 4. Analyzer search khi Autocomplete (chỉ lowercase + fold, không cắt gram)
+
         autocomplete_search_analyzer: {
           type: 'custom',
           tokenizer: 'standard',
@@ -60,20 +57,18 @@ const INDEX_SETTINGS = {
       userId: { type: 'keyword' },
       companyId: { type: 'keyword' },
 
-      // Trường completion suggester chuyên dụng cho Autocomplete siêu tốc
       suggest: {
         type: 'completion',
         analyzer: 'autocomplete_search_analyzer',
       },
 
-      // ── Text fields (Full-text search với boosting) ──────────────────────
       title: {
         type: 'text',
         analyzer: 'vietnamese_analyzer',
         search_analyzer: 'vietnamese_search_analyzer',
         fields: {
           keyword: { type: 'keyword', ignore_above: 512 },
-          // Field phục vụ gợi ý autocomplete khi gõ từng từ
+
           autocomplete: {
             type: 'text',
             analyzer: 'autocomplete_index_analyzer',
@@ -122,6 +117,7 @@ const INDEX_SETTINGS = {
           },
         },
       },
+      companyLogo: { type: 'keyword', index: false },
       specializationNames: {
         type: 'text',
         analyzer: 'vietnamese_analyzer',
@@ -141,7 +137,6 @@ const INDEX_SETTINGS = {
         search_analyzer: 'vietnamese_search_analyzer',
       },
 
-      // ── Keyword fields (Exact filter) ────────────────────────────────────
       province: { type: 'keyword' },
       address: { type: 'keyword' },
       workingHours: { type: 'keyword' },
@@ -152,18 +147,15 @@ const INDEX_SETTINGS = {
       employmentType: { type: 'keyword' },
       status: { type: 'keyword' },
 
-      // ── IDs cho filter chính xác ─────────────────────────────────────────
       specializationIds: { type: 'keyword' },
       occupationIds: { type: 'keyword' },
 
-      // ── Numeric fields ───────────────────────────────────────────────────
       salaryMin: { type: 'float' },
       salaryMax: { type: 'float' },
       experienceMin: { type: 'float' },
       experienceMax: { type: 'float' },
       vacancies: { type: 'integer' },
 
-      // ── Date fields ──────────────────────────────────────────────────────
       publishedAt: { type: 'date' },
       deadline: { type: 'date' },
       createdAt: { type: 'date' },
@@ -172,11 +164,6 @@ const INDEX_SETTINGS = {
   },
 };
 
-// ─── Index Management ─────────────────────────────────────────────────────────
-
-/**
- * Tạo index "jobs" nếu chưa tồn tại với mapping & analyzer tùy chỉnh.
- */
 export async function ensureIndex() {
   try {
     const exists = await esClient.indices.exists({ index: INDEX });
@@ -195,23 +182,11 @@ export async function ensureIndex() {
   }
 }
 
-/**
- * Đếm số lượng document hiện có trong index "jobs".
- * @returns {Promise<number>}
- */
 export async function getIndexedJobCount() {
   const { count } = await esClient.count({ index: INDEX });
   return count ?? 0;
 }
 
-// ─── Document Mapper ──────────────────────────────────────────────────────────
-
-/**
- * Chuyển đổi Job Post từ Prisma format sang Elasticsearch document.
- * @param {object} job - Job post object từ Prisma (có include specializations).
- * @param {object|null} companyInfo - Thông tin công ty từ company-service.
- * @returns {object} Elasticsearch document
- */
 export function mapJobToESDocument(job, companyInfo = null) {
   const specializationNames = [];
   const specializationIds = [];
@@ -236,7 +211,6 @@ export function mapJobToESDocument(job, companyInfo = null) {
   const specNames = [...new Set(specializationNames)];
   const jobSkills = Array.isArray(job.skills) ? job.skills : [];
 
-  // Xây dựng các cụm từ gợi ý completion (input cho Completion Suggester)
   const suggestInputs = [job.title, compName, ...specNames, ...jobSkills].filter((str) => str && str.trim().length > 0);
 
   return {
@@ -244,27 +218,24 @@ export function mapJobToESDocument(job, companyInfo = null) {
     userId: job.userId,
     companyId: job.companyId,
 
-    // Completion suggester
     suggest: {
       input: suggestInputs,
       weight: job.status === 'PUBLISHED' ? 10 : 1,
     },
 
-    // Text fields
     title: job.title || '',
     description: job.description || '',
     requirements: job.requirements || '',
     benefits: job.benefits || '',
     skills: jobSkills,
     companyName: compName,
+    companyLogo: companyInfo?.logo || null,
 
-    // Specialization & Occupation
     specializationIds: [...new Set(specializationIds)],
     specializationNames: specNames.join(' '),
     occupationIds: [...new Set(occupationIds)],
     occupationNames: [...new Set(occupationNames)].join(' '),
 
-    // Keyword fields
     province: job.province || '',
     address: job.address || '',
     workingHours: job.workingHours || '',
@@ -275,22 +246,18 @@ export function mapJobToESDocument(job, companyInfo = null) {
     employmentType: job.employmentType,
     status: job.status,
 
-    // Numeric fields
     salaryMin: job.salaryMin != null ? parseFloat(job.salaryMin) : null,
     salaryMax: job.salaryMax != null ? parseFloat(job.salaryMax) : null,
     experienceMin: job.experienceMin != null ? parseFloat(job.experienceMin) : null,
     experienceMax: job.experienceMax != null ? parseFloat(job.experienceMax) : null,
     vacancies: job.vacancies ?? null,
 
-    // Date fields
     publishedAt: job.publishedAt ? new Date(job.publishedAt).toISOString() : null,
     deadline: job.deadline ? new Date(job.deadline).toISOString() : null,
     createdAt: job.createdAt ? new Date(job.createdAt).toISOString() : null,
     updatedAt: job.updatedAt ? new Date(job.updatedAt).toISOString() : null,
   };
 }
-
-// ─── CRUD Operations ──────────────────────────────────────────────────────────
 
 export async function indexJob(job, companyInfo = null) {
   try {
@@ -354,22 +321,12 @@ export async function bulkIndexJobs(items) {
   }
 }
 
-// ─── Autocomplete Function ───────────────────────────────────────────────────
-
-/**
- * Gợi ý tìm kiếm (Autocomplete) siêu tốc khi người dùng đang gõ từ khóa.
- * Kết hợp Completion Suggester (ưu tiên cao) và Edge N-gram search.
- *
- * @param {string} prefix - Từ khóa người dùng đang gõ (vd: "reac", "lap trin")
- * @param {number} limit - Số lượng gợi ý trả về (mặc định 10)
- * @returns {Promise<Array<{text: string, type: string, jobId?: string}>>}
- */
 export async function autocompleteJobsInES(prefix, limit = 10) {
   if (!prefix || !prefix.trim()) return [];
   const cleanPrefix = prefix.trim();
 
   try {
-    // Truy vấn kết hợp cả completion suggester lẫn multi_match trên các field .autocomplete
+
     const response = await esClient.search({
       index: INDEX,
       suggest: {
@@ -410,7 +367,6 @@ export async function autocompleteJobsInES(prefix, limit = 10) {
     const suggestions = [];
     const seenTexts = new Set();
 
-    // 1. Lấy kết quả từ Completion Suggester (chính xác & độ trễ thấp nhất)
     const completionOptions = response.suggest?.job_suggest?.[0]?.options || [];
     for (const opt of completionOptions) {
       const text = opt.text;
@@ -424,7 +380,6 @@ export async function autocompleteJobsInES(prefix, limit = 10) {
       }
     }
 
-    // 2. Bổ sung từ Search Hits (gợi ý theo Title hoặc Company của job cụ thể)
     const hits = response.hits?.hits || [];
     for (const hit of hits) {
       const { jobId, title, companyName } = hit._source || {};
@@ -447,8 +402,6 @@ export async function autocompleteJobsInES(prefix, limit = 10) {
     return [];
   }
 }
-
-// ─── Search Query ─────────────────────────────────────────────────────────────
 
 export async function searchJobsInES(params) {
   const {
@@ -481,7 +434,6 @@ export async function searchJobsInES(params) {
   const must = [];
   const filter = [];
 
-  // 1. Full-text search với Fuzzy & Synonyms (nếu có keyword)
   if (keyword && keyword.trim()) {
     const trimmed = keyword.trim();
     must.push({
@@ -506,8 +458,18 @@ export async function searchJobsInES(params) {
     });
   }
 
-  // 2. Exact filters
   if (status) filter.push({ term: { status } });
+  if (status === 'PUBLISHED') {
+    filter.push({
+      bool: {
+        should: [
+          { bool: { must_not: [{ exists: { field: 'deadline' } }] } },
+          { range: { deadline: { gte: 'now' } } },
+        ],
+        minimum_should_match: 1,
+      },
+    });
+  }
   if (province) filter.push({ term: { province } });
   if (companyId) filter.push({ term: { companyId } });
   if (salaryType) filter.push({ term: { salaryType } });
@@ -516,7 +478,6 @@ export async function searchJobsInES(params) {
   if (workMode) filter.push({ term: { workMode } });
   if (employmentType) filter.push({ term: { employmentType } });
 
-  // 3. Filter theo Specialization
   if (specializationId) {
     filter.push({ term: { specializationIds: specializationId } });
   } else if (specializationIds) {
@@ -526,16 +487,17 @@ export async function searchJobsInES(params) {
     filter.push({ terms: { specializationIds: idList } });
   }
 
-  // 4. Filter theo Occupation
   if (occupationId) {
     filter.push({ term: { occupationIds: occupationId } });
   }
 
-  // 5. Salary range filter
-  if (salaryType === 'RANGE') {
-    const minVal = minSalary != null && minSalary !== '' ? parseFloat(minSalary) : null;
-    const maxVal = maxSalary != null && maxSalary !== '' ? parseFloat(maxSalary) : null;
+  const minVal = minSalary != null && minSalary !== '' ? parseFloat(minSalary) : null;
+  const maxVal = maxSalary != null && maxSalary !== '' ? parseFloat(maxSalary) : null;
 
+  if (minVal !== null || maxVal !== null) {
+    if (!salaryType) {
+      filter.push({ term: { salaryType: 'RANGE' } });
+    }
     if (minVal !== null) {
       filter.push({ range: { salaryMax: { gte: minVal } } });
     }
@@ -544,7 +506,6 @@ export async function searchJobsInES(params) {
     }
   }
 
-  // 6. Experience range filter
   if (experienceMin != null && experienceMin !== '') {
     filter.push({
       bool: {
@@ -568,7 +529,6 @@ export async function searchJobsInES(params) {
     });
   }
 
-  // ── Sắp xếp ──────────────────────────────────────────────────────────────
   const allowedSortFields = {
     createdAt: 'createdAt',
     publishedAt: 'publishedAt',

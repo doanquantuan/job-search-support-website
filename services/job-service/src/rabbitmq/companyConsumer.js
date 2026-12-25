@@ -3,19 +3,16 @@ import { publish } from '#shared/rabbitmq/publisher.js';
 import { consume } from '#shared/rabbitmq/consumer.js';
 import redis from '../config/redis.js';
 
-const CACHE_TTL_SECONDS = 3600; // 1 giờ
+const CACHE_TTL_SECONDS = 3600;
 
 class CompanyMessageBroker {
   constructor() {
     this.exchange = 'company_exchange';
     this.responseQueue = 'job_service_company_response_queue';
-    this.pendingRequests = new Map(); // correlationId -> { resolve, reject, timer }
+    this.pendingRequests = new Map();
     this.isConsumerStarted = false;
   }
 
-  /**
-   * Khởi tạo Consumer lắng nghe các message phản hồi từ company-service
-   */
   async initConsumer(retryCount = 0) {
     if (this.isConsumerStarted) return;
 
@@ -40,9 +37,6 @@ class CompanyMessageBroker {
     }
   }
 
-  /**
-   * Xử lý message phản hồi nhận được từ company-service
-   */
   handleResponse(event) {
     const payload = event.data || event;
     const { correlationId, success, data, error } = payload;
@@ -62,9 +56,6 @@ class CompanyMessageBroker {
     }
   }
 
-  /**
-   * Gửi message qua Publisher và chờ Consumer nhận phản hồi
-   */
   async sendRequest(routingKey, messageData, timeoutMs = 2500) {
     await this.initConsumer();
 
@@ -96,42 +87,33 @@ class CompanyMessageBroker {
     });
   }
 
-  /**
-   * Gửi message cho company-service kèm userId (nhà tuyển dụng) để lấy companyId khi tạo jobPost
-   */
   async getCompanyIdByUserId(userId) {
     const res = await this.sendRequest('company.get_by_user', { userId });
     if (typeof res === 'string') return res;
     return res?.companyId || res?.id;
   }
 
-  /**
-   * Lấy thông tin chi tiết company (ưu tiên Redis cache)
-   */
   async getCompanyById(companyId) {
     if (!companyId) return null;
 
-    // 1. Kiểm tra cache Redis trước
     if (redis && redis.status === 'ready') {
       try {
         const cached = await redis.get(`cache:company:${companyId}`);
         if (cached) {
           return JSON.parse(cached);
         }
-      } catch {
-        // Fallback tự nhiên nếu Redis lỗi
+      } catch (err) {
+        console.warn(err.message);
       }
     }
 
-    // 2. Gọi qua Message Broker nếu Cache miss
     const data = await this.sendRequest('company.get_by_id', { companyId });
 
-    // 3. Ghi lại vào Cache Redis
     if (data && redis && redis.status === 'ready') {
       try {
         await redis.set(`cache:company:${companyId}`, JSON.stringify(data), 'EX', CACHE_TTL_SECONDS);
-      } catch {
-        // Bỏ qua lỗi ghi cache
+      } catch (err) {
+        console.warn(err.message);
       }
     }
 
@@ -144,9 +126,6 @@ class CompanyMessageBroker {
     return res?.companyName || res?.name || res?.title;
   }
 
-  /**
-   * Lấy hàng loạt thông tin công ty theo danh sách companyIds (có cache Redis)
-   */
   async getCompaniesBatch(companyIds) {
     if (!Array.isArray(companyIds) || companyIds.length === 0) return [];
 
@@ -177,18 +156,16 @@ class CompanyMessageBroker {
       }
     }
 
-    // Nếu đã hit cache toàn bộ, trả về ngay lập tức không cần gọi RabbitMQ!
     if (missingIds.length === 0) {
       return results;
     }
 
-    // 2. Gọi qua RabbitMQ lấy những ID còn thiếu
     try {
       const res = await this.sendRequest('company.get_batch_by_ids', { companyIds: missingIds });
       if (Array.isArray(res)) {
         for (const comp of res) {
           results.push(comp);
-          // Ghi cache cho từng công ty vừa lấy
+
           if (redis && redis.status === 'ready' && comp?.companyId) {
             redis.set(`cache:company:${comp.companyId}`, JSON.stringify(comp), 'EX', CACHE_TTL_SECONDS).catch(() => {});
           }

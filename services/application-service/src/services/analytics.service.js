@@ -1,6 +1,5 @@
 import prisma from '../config/prisma.js';
 import companyClient from '../rabbitmq/companyClient.js';
-import jobClient from '../rabbitmq/jobClient.js';
 
 class AnalyticsService {
   /**
@@ -140,20 +139,15 @@ class AnalyticsService {
       };
     }
 
-    // 3. Lấy dữ liệu Lượt xem (views) từ job-service qua RabbitMQ Request-Reply
-    let viewsData = {
+    // 3. Mặc định dữ liệu lượt xem (JobViewHistory đã được gỡ bỏ khỏi job-service)
+    const viewsData = {
       totalCurrentViews: 0,
       totalPrevViews: 0,
       viewsGrowth: '+0%',
       chartViews: [],
       viewsPerJob: {},
+      jobMetaPerJob: {},
     };
-
-    try {
-      viewsData = await jobClient.getJobViewsAnalytics(recruiterId, timeRange, jobIds);
-    } catch (err) {
-      console.warn('[AnalyticsService] Không thể kết nối tới job-service lấy views qua RabbitMQ, fallback 0:', err.message);
-    }
 
     // 4. Truy vấn dữ liệu đơn ứng tuyển (applications) từ DB application-service
     const appWhere = { jobId: { in: jobIds } };

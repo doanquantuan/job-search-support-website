@@ -38,7 +38,8 @@
     "test:e2e:smoke": "npm --prefix e2e run test:smoke",
     "test:e2e:auth": "npx playwright test --config=test/playwright.config.js",
     "test:e2e:auth:headed": "npx playwright test --config=test/playwright.config.js --headed",
-    "test:e2e:auth:ui": "npx playwright test --config=test/playwright.config.js --ui"
+    "test:e2e:auth:ui": "npx playwright test --config=test/playwright.config.js --ui",
+    "test:e2e:job": "npx playwright test test/e2e/job.e2e.spec.js --config=test/playwright.config.js"
   },
   "repository": {
     "type": "git",

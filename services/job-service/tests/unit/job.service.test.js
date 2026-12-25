@@ -1,6 +1,5 @@
 import { jest } from '@jest/globals';
-
-// ─── 1. MOCK CÁC DEPENDENCIES ───────────────────────────────────────────────
+import { createJobPostRepoMock, createJobPublisherMock } from '../helpers/testMocks.js';
 
 const mockOccupationUpsert = jest.fn();
 
@@ -11,27 +10,13 @@ jest.unstable_mockModule('../../src/config/prisma.js', () => ({
   },
 }));
 
-const mockJobPostRepository = {
-  create: jest.fn(),
-  findById: jest.fn(),
-  findMany: jest.fn(),
-  update: jest.fn(),
-  updateStatus: jest.fn(),
-  delete: jest.fn(),
-};
+const mockJobPostRepository = createJobPostRepoMock(jest);
 
 jest.unstable_mockModule('../../src/repositories/jobPost.repository.js', () => ({
   default: mockJobPostRepository,
 }));
 
-jest.unstable_mockModule('../../src/rabbitmq/jobPublisher.js', () => ({
-  publishJobCreated: jest.fn().mockResolvedValue(true),
-  publishJobUpdated: jest.fn().mockResolvedValue(true),
-  publishJobDeleted: jest.fn().mockResolvedValue(true),
-  publishJobStatusChanged: jest.fn().mockResolvedValue(true),
-  matchAndNotifyCandidates: jest.fn().mockResolvedValue(true),
-  notifyCompanyFollowers: jest.fn().mockResolvedValue(true),
-}));
+jest.unstable_mockModule('../../src/rabbitmq/jobPublisher.js', () => createJobPublisherMock(jest));
 
 const mockCompanyConsumer = {
   getCompanyIdByUserId: jest.fn(),
@@ -43,7 +28,6 @@ jest.unstable_mockModule('../../src/rabbitmq/companyConsumer.js', () => ({
   default: mockCompanyConsumer,
 }));
 
-// Mock Elasticsearch Search Module
 const mockSearchJobsInES = jest.fn();
 const mockAutocompleteJobsInES = jest.fn();
 const mockIndexJob = jest.fn().mockResolvedValue(true);
@@ -58,10 +42,7 @@ jest.unstable_mockModule('../../src/search/jobIndex.js', () => ({
   deleteJobFromES: mockDeleteJobFromES,
 }));
 
-// Dynamic import sau khi unstable_mockModule đã đăng ký
 const { default: jobService } = await import('../../src/services/jobPost.service.js');
-
-// ─── 2. TEST SUITES ──────────────────────────────────────────────────────────
 
 describe('JobPostService Unit Tests', () => {
   const userId = 'user-123-uuid';
@@ -73,7 +54,6 @@ describe('JobPostService Unit Tests', () => {
     jest.clearAllMocks();
   });
 
-  // ─── CREATE JOB POST ──────────────────────────────────────────────────────
   describe('createJobPost', () => {
     it('should create job post successfully when companyId is provided', async () => {
       const inputData = {
@@ -159,7 +139,6 @@ describe('JobPostService Unit Tests', () => {
     });
   });
 
-  // ─── SEARCH & GET JOB POSTS ───────────────────────────────────────────────
   describe('searchJobs (Elasticsearch & NLP)', () => {
     it('should search jobs via Elasticsearch and return structured results with scores', async () => {
       const mockHits = [
@@ -368,7 +347,6 @@ describe('JobPostService Unit Tests', () => {
     });
   });
 
-  // ─── AUTOCOMPLETE ─────────────────────────────────────────────────────────
   describe('autocompleteJobs', () => {
     it('should return empty array if prefix is empty or whitespace', async () => {
       const res1 = await jobService.autocompleteJobs('');
@@ -392,7 +370,6 @@ describe('JobPostService Unit Tests', () => {
     });
   });
 
-  // ─── GET JOB POST BY ID ───────────────────────────────────────────────────
   describe('getJobPostById', () => {
     it('should return job detail when job exists and merge company info', async () => {
       const mockJob = { jobId, title: 'Job 1', companyId };
@@ -418,7 +395,6 @@ describe('JobPostService Unit Tests', () => {
     });
   });
 
-  // ─── UPDATE JOB POST ──────────────────────────────────────────────────────
   describe('updateJobPost', () => {
     it('should throw NotFoundError if job does not exist', async () => {
       mockJobPostRepository.findById.mockResolvedValue(null);
@@ -446,6 +422,17 @@ describe('JobPostService Unit Tests', () => {
       );
     });
 
+    it('should allow recruiter in the same company to update job even if not original creator', async () => {
+      mockJobPostRepository.findById.mockResolvedValue({ jobId, userId: otherUserId, companyId, status: 'PUBLISHED' });
+      mockCompanyConsumer.getCompanyIdByUserId.mockResolvedValue(companyId);
+      mockJobPostRepository.update.mockResolvedValue({ jobId, title: 'Updated By Colleague', status: 'PUBLISHED' });
+
+      const result = await jobService.updateJobPost(jobId, userId, { title: 'Updated By Colleague' });
+
+      expect(result.title).toBe('Updated By Colleague');
+      expect(mockJobPostRepository.update).toHaveBeenCalledTimes(1);
+    });
+
     it('should update job and sync to Elasticsearch if user is the owner', async () => {
       mockJobPostRepository.findById.mockResolvedValue({ jobId, userId });
       mockJobPostRepository.update.mockResolvedValue({ jobId, title: 'Updated Title' });
@@ -469,12 +456,21 @@ describe('JobPostService Unit Tests', () => {
     });
   });
 
-  // ─── DELETE JOB POST ──────────────────────────────────────────────────────
   describe('deleteJobPost', () => {
     it('should throw ForbiddenError if user is not owner', async () => {
       mockJobPostRepository.findById.mockResolvedValue({ jobId, userId: otherUserId });
 
       await expect(jobService.deleteJobPost(jobId, userId)).rejects.toThrow('Bạn không có quyền xóa');
+    });
+
+    it('should allow ADMIN to delete job owned by another user', async () => {
+      mockJobPostRepository.findById.mockResolvedValue({ jobId, userId: otherUserId });
+      mockJobPostRepository.delete.mockResolvedValue({ jobId });
+
+      await jobService.deleteJobPost(jobId, userId, 'ADMIN');
+
+      expect(mockJobPostRepository.delete).toHaveBeenCalledWith(jobId);
+      expect(mockDeleteJobFromES).toHaveBeenCalledWith(jobId);
     });
 
     it('should delete job and remove from Elasticsearch when user is owner', async () => {
@@ -488,7 +484,6 @@ describe('JobPostService Unit Tests', () => {
     });
   });
 
-  // ─── UPDATE JOB POST STATUS ───────────────────────────────────────────────
   describe('updateJobPostStatus', () => {
     it('should throw ForbiddenError if user is not owner', async () => {
       mockJobPostRepository.findById.mockResolvedValue({ jobId, userId: otherUserId });
@@ -515,18 +510,38 @@ describe('JobPostService Unit Tests', () => {
       expect(mockDeleteJobFromES).toHaveBeenCalledWith(jobId);
     });
 
-    it('should update status and sync to Elasticsearch when user is owner', async () => {
-      mockJobPostRepository.findById.mockResolvedValue({ jobId, userId });
-      mockJobPostRepository.updateStatus.mockResolvedValue({ jobId, status: 'PUBLISHED' });
-
-      const result = await jobService.updateJobPostStatus(jobId, userId, 'PUBLISHED');
-
+    const expectPublishedSync = (result) => {
       expect(result.status).toBe('PUBLISHED');
       expect(mockJobPostRepository.updateStatus).toHaveBeenCalledWith(jobId, 'PUBLISHED');
       expect(mockUpdateJobInES).toHaveBeenCalledWith(
         jobId,
         expect.objectContaining({ status: 'PUBLISHED' })
       );
+    };
+
+    it('should allow ADMIN to restore AUTO_HIDDEN job back to PUBLISHED', async () => {
+      mockJobPostRepository.findById.mockResolvedValue({ jobId, userId: otherUserId, status: 'AUTO_HIDDEN' });
+      mockJobPostRepository.updateStatus.mockResolvedValue({ jobId, status: 'PUBLISHED' });
+
+      const result = await jobService.updateJobPostStatus(jobId, userId, 'PUBLISHED', 'ADMIN');
+      expectPublishedSync(result);
+    });
+
+    it('should delete job from ES when status changes to DRAFT', async () => {
+      mockJobPostRepository.findById.mockResolvedValue({ jobId, userId, status: 'PUBLISHED' });
+      mockJobPostRepository.updateStatus.mockResolvedValue({ jobId, status: 'DRAFT' });
+
+      await jobService.updateJobPostStatus(jobId, userId, 'DRAFT', 'RECRUITER');
+
+      expect(mockDeleteJobFromES).toHaveBeenCalledWith(jobId);
+    });
+
+    it('should update status and sync to Elasticsearch when user is owner', async () => {
+      mockJobPostRepository.findById.mockResolvedValue({ jobId, userId });
+      mockJobPostRepository.updateStatus.mockResolvedValue({ jobId, status: 'PUBLISHED' });
+
+      const result = await jobService.updateJobPostStatus(jobId, userId, 'PUBLISHED');
+      expectPublishedSync(result);
     });
   });
 });

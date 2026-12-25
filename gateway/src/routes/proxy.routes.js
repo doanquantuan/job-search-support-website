@@ -95,14 +95,13 @@ export const setupProxies = (app) => {
     )
   );
 
-  // 4. Job Service (/api/v1/jobs, /api/v1/occupations, /api/v1/specializations, /api/v1/saved-jobs, /api/v1/job-views, /api/v1/job-reports)
+  // 4. Job Service (/api/v1/jobs, /api/v1/occupations, /api/v1/specializations, /api/v1/saved-jobs, /api/v1/job-reports)
   const jobEndpoints = [
     (pathname) => /^\/api\/v1\/jobs(?:\/|$)/.test(pathname)
       && !/^\/api\/v1\/jobs\/internal(?:\/|$)/i.test(pathname),
     '/api/v1/occupations',
     '/api/v1/specializations',
     '/api/v1/saved-jobs',
-    '/api/v1/job-views',
     '/api/v1/job-reports',
   ];
   jobEndpoints.forEach((path) => {

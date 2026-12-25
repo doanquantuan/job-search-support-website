@@ -1,9 +1,5 @@
-/**
- * Danh sách từ đồng nghĩa (Synonyms) ngành tuyển dụng & IT
- * Cú pháp: các từ tương đương nhau ngăn cách bởi dấu phẩy
- */
 export const jobSynonyms = [
-  // Công nghệ / Lập trình
+
   'react, reactjs, react.js',
   'node, nodejs, node.js',
   'vue, vuejs, vue.js',
@@ -19,7 +15,6 @@ export const jobSynonyms = [
   'mobile, android, ios',
   'devops, dev ops, sysadmin',
 
-  // Chức danh & Vị trí công việc (Việt - Anh)
   'developer, dev, lap trinh vien, ky su phan mem, software engineer, coder',
   'tester, qa, qc, kiem thu, quality assurance',
   'intern, internship, thuc tap sinh, thuc tap',

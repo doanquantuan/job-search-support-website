@@ -1,7 +1,6 @@
 import { consume } from '#shared/rabbitmq/consumer.js';
 import { publish } from '#shared/rabbitmq/publisher.js';
 import prisma from '../config/prisma.js';
-import jobViewHistoryService from '../services/jobViewHistory.service.js';
 
 class JobRequestConsumer {
   constructor() {
@@ -20,7 +19,6 @@ class JobRequestConsumer {
         queue: this.requestQueue,
         routingKeys: [
           'job.get_by_id',
-          'job.get_views_analytics',
         ],
         handler: async (event, message) => {
           await this.handleJobRequest(event, message);
@@ -39,7 +37,7 @@ class JobRequestConsumer {
 
   async handleJobRequest(event, message) {
     const payload = event?.data && typeof event.data === 'object' ? event.data : event;
-    const { correlationId, replyTo, jobId, userId, timeRange, jobIds } = payload || {};
+    const { correlationId, replyTo, jobId } = payload || {};
     const routingKey = message?.fields?.routingKey;
 
     if (!correlationId || !replyTo) {
@@ -82,12 +80,6 @@ class JobRequestConsumer {
             companyId: job.companyId,
           };
         }
-      } else if (routingKey === 'job.get_views_analytics' || (userId && routingKey?.includes('analytics'))) {
-        const viewsData = await jobViewHistoryService.getRecruiterViewsAnalytics(userId, {
-          timeRange: timeRange || '7d',
-          scopedJobIds: jobIds,
-        });
-        responsePayload.data = viewsData;
       } else {
         responsePayload.success = false;
         responsePayload.error = `Routing key không hợp lệ: ${routingKey}`;

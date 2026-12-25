@@ -9,7 +9,6 @@ class SavedJobService {
       throw new NotFoundError('Tin tuyển dụng không tồn tại');
     }
 
-    // Chỉ cho phép lưu tin đang ở trạng thái PUBLISHED và chưa hết hạn
     if (job.status !== 'PUBLISHED') {
       throw new BadRequestError('Không thể lưu tin tuyển dụng chưa công khai hoặc đã đóng');
     }

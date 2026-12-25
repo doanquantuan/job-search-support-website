@@ -51,7 +51,7 @@ export const JobDetailPage = () => {
 
   const { user, isAuthenticated } = useAuthStore();
   const openReportModal = useJobReportStore((state) => state.openReportModal);
-  const isJobReported = useJobReportStore((state) => state.isJobReported);
+  const reportedJobIds = useJobReportStore((state) => state.reportedJobIds);
   const [isApplyModalOpen, setIsApplyModalOpen] = useState(false);
   const [hasApplied, setHasApplied] = useState(false);
   const [checkingApplied, setCheckingApplied] = useState(false);
@@ -61,7 +61,6 @@ export const JobDetailPage = () => {
   useEffect(() => {
     if (id) {
       fetchJobDetail(id);
-      jobApi.recordJobView(id);
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
     if (isAuthenticated && user?.role !== 'RECRUITER') {
@@ -120,7 +119,7 @@ export const JobDetailPage = () => {
   const isSaved = targetJobId
     ? savedJobIds.some((sid) => String(sid).toLowerCase() === String(targetJobId).toLowerCase())
     : false;
-  const isReported = job ? isJobReported(job.id) : false;
+  const isReported = job ? reportedJobIds.includes(job.id) : false;
 
   useEffect(() => {
     if (targetJobId && isAuthenticated && user?.role !== 'RECRUITER') {
