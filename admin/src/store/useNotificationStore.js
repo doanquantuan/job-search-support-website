@@ -11,7 +11,7 @@ export const useNotificationStore = create((set, get) => ({
     set({ isLoading: true });
     try {
       const [compRes, reportRes] = await Promise.allSettled([
-        apiClient.get("/companies", { params: { verificationStatus: "PENDING", limit: 1 } }),
+        apiClient.get("/companies/admin", { params: { verificationStatus: "PENDING", limit: 1 } }),
         apiClient.get("/job-reports", { params: { status: "PENDING", limit: 1 } }),
       ]);
 

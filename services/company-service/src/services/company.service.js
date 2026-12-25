@@ -3,6 +3,11 @@ import companyEvents from '../events/company.events.js';
 import { ConflictError, BadRequestError, NotFoundError } from '#shared/utils/errors.util.js';
 import { publish } from '#shared/rabbitmq/publisher.js';
 import fileService from './file.service.js';
+import { resolveIndustryTerms } from '../constants/industryGroups.js';
+import {
+  fetchCompanyJobCountsMap,
+  fetchSingleCompanyJobCount,
+} from '../utils/jobCounts.util.js';
 
 const NOTIFICATION_EXCHANGE = process.env.NOTIFICATION_EXCHANGE || 'job_search_topic_exchange';
 
@@ -23,14 +28,6 @@ const publishNotificationEvent = async (routingKey, data) => {
 };
 
 class CompanyService {
-  _getJobServiceBaseUrl() {
-    if (process.env.JOB_SERVICE_URL) {
-      return process.env.JOB_SERVICE_URL.replace(/\/+$/, '');
-    }
-    const currentPort = String(process.env.PORT || '5003');
-    return currentPort === '5003' ? 'http://localhost:5004' : 'http://localhost:5003';
-  }
-
   /**
    * Helper format dữ liệu company trả về
    */
@@ -279,23 +276,140 @@ class CompanyService {
     return this._formatCompanyResponse(company);
   }
 
-  async getCompanyFilters() {
-    return companyRepository.findPublicFilterOptions();
+  _formatPublicCompany(c, activeJobsCount = 0) {
+    if (!c) return null;
+    const environmentImages = Array.isArray(c.environmentImages) ? c.environmentImages : [];
+    return {
+      id: c.companyId,
+      companyId: c.companyId,
+      name: c.companyName,
+      companyName: c.companyName,
+      logo: c.logo || null,
+      environmentImages,
+      coverImage: environmentImages.length > 0 ? environmentImages[0] : null,
+      industry: c.industry,
+      size: c.companySize,
+      companySize: c.companySize,
+      description: c.description,
+      website: c.website,
+      province: c.province,
+      location: c.province,
+      address: c.address,
+      foundedYear: c.foundedYear || null,
+      founded: c.foundedYear ? String(c.foundedYear) : null,
+      verificationStatus: c.verificationStatus,
+      viewCount: c.viewCount ?? 0,
+      activeJobsCount,
+      createdAt: c.createdAt,
+      updatedAt: c.updatedAt,
+    };
   }
 
-  // Lấy danh sách công ty hỗ trợ tìm kiếm, lọc và phân trang
-  async getCompanies({
-    page = 1,
-    limit = 10,
+  _formatAdminCompany(c, activeJobsCount = 0) {
+    if (!c) return null;
+    const environmentImages = Array.isArray(c.environmentImages) ? c.environmentImages : [];
+    const latestLicense =
+      Array.isArray(c.documents) && c.documents.length > 0
+        ? c.documents.find((d) => d.documentType === 'BUSINESS_LICENSE') || c.documents[0]
+        : null;
+    const latestVerification =
+      Array.isArray(c.verifications) && c.verifications.length > 0 ? c.verifications[0] : null;
+
+    return {
+      id: c.companyId,
+      companyId: c.companyId,
+      recruiterId: c.recruiterId,
+      name: c.companyName,
+      companyName: c.companyName,
+      logo: c.logo || null,
+      environmentImages,
+      industry: c.industry,
+      size: c.companySize,
+      companySize: c.companySize,
+      description: c.description,
+      website: c.website,
+      email: c.email,
+      phone: c.phone,
+      taxCode: c.taxCode,
+      province: c.province,
+      location: c.province,
+      address: c.address,
+      foundedYear: c.foundedYear || null,
+      founded: c.foundedYear ? String(c.foundedYear) : null,
+      verificationStatus: c.verificationStatus,
+      hasLicenseDocument: Boolean(latestLicense?.fileUrl),
+      licenseFileName: latestLicense?.fileName || null,
+      viewCount: c.viewCount ?? 0,
+      activeJobsCount,
+      latestVerification: latestVerification
+        ? {
+            verificationId: latestVerification.verificationId,
+            status: latestVerification.status,
+            rejectionReason: latestVerification.rejectionReason || null,
+            adminNote: latestVerification.adminNote || null,
+            verifiedBy: latestVerification.verifiedBy || null,
+            verifiedAt: latestVerification.verifiedAt || null,
+            createdAt: latestVerification.createdAt || null,
+          }
+        : null,
+      createdAt: c.createdAt,
+      updatedAt: c.updatedAt,
+    };
+  }
+
+  _normalizeQueryFilters({
     search,
+    keyword,
     province,
     location,
     industry,
     industries,
+    industryGroup,
     size,
-    sizes,
     companySize,
-    verificationStatus,
+    sizes,
+  }) {
+    const effectiveSearch = (search || keyword || '').trim() || undefined;
+    const rawProvince = (province || location || '').trim();
+    const effectiveProvince =
+      rawProvince && rawProvince.toLowerCase() !== 'all' ? rawProvince : undefined;
+
+    const rawIndustries = [
+      ...(Array.isArray(industries) ? industries : []),
+      industryGroup,
+      industry,
+    ].filter(Boolean);
+    const industryTermGroups = resolveIndustryTerms(rawIndustries);
+
+    const rawSizes = [...(Array.isArray(sizes) ? sizes : []), size, companySize].filter(Boolean);
+    const effectiveSizes = [...new Set(rawSizes)];
+
+    return {
+      effectiveSearch,
+      effectiveProvince,
+      industryTermGroups,
+      effectiveSizes,
+    };
+  }
+
+  async getCompanyFilters() {
+    return companyRepository.findPublicFilterOptions();
+  }
+
+  // Lấy danh sách công ty công khai (luôn ép APPROVED, hỗ trợ tìm kiếm không dấu, lọc mảng và sắp xếp theo số việc làm)
+  async getCompanies({
+    page = 1,
+    limit = 10,
+    search,
+    keyword,
+    province,
+    location,
+    industry,
+    industries,
+    industryGroup,
+    size,
+    companySize,
+    sizes,
     sortBy = 'default',
     order = 'desc',
   } = {}) {
@@ -303,128 +417,68 @@ class CompanyService {
     const limitNum = Math.min(100, Math.max(1, parseInt(limit, 10) || 10));
     const skip = (pageNum - 1) * limitNum;
 
-    const where = {};
+    const { effectiveSearch, effectiveProvince, industryTermGroups, effectiveSizes } =
+      this._normalizeQueryFilters({
+        search,
+        keyword,
+        province,
+        location,
+        industry,
+        industries,
+        industryGroup,
+        size,
+        companySize,
+        sizes,
+      });
 
-    // Mặc định công khai: chỉ lấy các công ty đã được phê duyệt xác thực (APPROVED)
-    // Nếu truyền ALL hoặc status cụ thể thì áp dụng filter tương ứng
-    if (verificationStatus && verificationStatus !== 'ALL') {
-      where.verificationStatus = verificationStatus;
-    } else if (!verificationStatus) {
-      where.verificationStatus = 'APPROVED';
-    }
-
-    if (search && search.trim()) {
-      const query = search.trim();
-      where.OR = [
-        { companyName: { contains: query, mode: 'insensitive' } },
-        { taxCode: { contains: query, mode: 'insensitive' } },
-        { province: { contains: query, mode: 'insensitive' } },
-        { email: { contains: query, mode: 'insensitive' } },
-        { description: { contains: query, mode: 'insensitive' } },
-        { industry: { contains: query, mode: 'insensitive' } },
-      ];
-    }
-
-    // Lọc theo tỉnh / thành phố (province hoặc location)
-    const effectiveProvince = province || location;
-    if (effectiveProvince && effectiveProvince.trim() && effectiveProvince !== 'all') {
-      where.province = { contains: effectiveProvince.trim(), mode: 'insensitive' };
-    }
-
-    // Lọc theo ngành nghề
-    if (industries?.length) {
-      where.industry = { in: industries, mode: 'insensitive' };
-    } else if (industry && industry.trim()) {
-      where.industry = { contains: industry.trim(), mode: 'insensitive' };
-    }
-
-    // Lọc theo quy mô
-    const effectiveSize = size || companySize;
-    if (sizes?.length) {
-      where.companySize = { in: sizes };
-    } else if (effectiveSize) {
-      where.companySize = effectiveSize;
-    }
-
-    // Sắp xếp
-    let orderBy = { createdAt: order };
-    if (sortBy === 'companyName' || sortBy === 'name') {
-      orderBy = { companyName: order };
-    } else if (sortBy === 'views') {
-      orderBy = { viewCount: 'desc' };
-    } else if (sortBy === 'createdAt') {
-      orderBy = { createdAt: order };
-    }
-
-    const { companies, total } = await companyRepository.findAndCountAll({
-      where,
-      skip,
-      take: limitNum,
-      orderBy: [orderBy, { companyId: 'asc' }],
-    });
-
-    const totalPages = Math.ceil(total / limitNum) || 1;
-
+    let companies = [];
+    let total;
     let countsMap = {};
-    if (companies.length > 0) {
-      try {
-        const cIds = companies.map((c) => c.companyId).join(',');
-        const jobServiceBaseUrl = this._getJobServiceBaseUrl();
-        const countsRes = await fetch(`${jobServiceBaseUrl}/api/v1/jobs/internal/company-counts?companyIds=${cIds}`);
-        if (countsRes.ok) {
-          const countsJson = await countsRes.json();
-          countsMap = countsJson.data || {};
-        }
-      } catch (_err) {
+
+    if (sortBy === 'jobs') {
+      const candidates = await companyRepository.findPublicIdsForJobSort({
+        search: effectiveSearch,
+        province: effectiveProvince,
+        industryTermGroups,
+        sizes: effectiveSizes,
+      });
+
+      total = candidates.length;
+      if (candidates.length > 0) {
+        countsMap = await fetchCompanyJobCountsMap(candidates.map((c) => c.companyId));
+        const sorted = [...candidates].sort((a, b) => {
+          const diff = (countsMap[b.companyId] || 0) - (countsMap[a.companyId] || 0);
+          if (diff !== 0) return diff;
+          const viewDiff = (b.viewCount || 0) - (a.viewCount || 0);
+          if (viewDiff !== 0) return viewDiff;
+          return new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime();
+        });
+        const pageIds = sorted.slice(skip, skip + limitNum).map((c) => c.companyId);
+        companies = await companyRepository.findPublicByIds(pageIds);
+      }
+    } else {
+      const result = await companyRepository.findPublicList({
+        search: effectiveSearch,
+        province: effectiveProvince,
+        industryTermGroups,
+        sizes: effectiveSizes,
+        skip,
+        take: limitNum,
+        sortBy,
+        order,
+      });
+      companies = result.companies;
+      total = result.total;
+
+      if (companies.length > 0) {
+        countsMap = await fetchCompanyJobCountsMap(companies.map((c) => c.companyId));
       }
     }
 
-    const formattedCompanies = companies.map((c) => {
-      const latestLicense = Array.isArray(c.documents) && c.documents.length > 0
-        ? c.documents.find((d) => d.documentType === 'BUSINESS_LICENSE') || c.documents[0]
-        : null;
-      const latestVerification = Array.isArray(c.verifications) && c.verifications.length > 0
-        ? c.verifications[0]
-        : null;
-
-      return {
-        id: c.companyId,
-        companyId: c.companyId,
-        name: c.companyName,
-        companyName: c.companyName,
-        taxCode: c.taxCode || null,
-        logo: c.logo,
-        environmentImages: Array.isArray(c.environmentImages) ? c.environmentImages : [],
-        coverImage: Array.isArray(c.environmentImages) && c.environmentImages.length > 0 ? c.environmentImages[0] : null,
-        industry: c.industry,
-        size: c.companySize,
-        companySize: c.companySize,
-        description: c.description,
-        website: c.website,
-        email: c.email,
-        phone: c.phone,
-        province: c.province,
-        location: c.province,
-        address: c.address,
-        foundedYear: c.foundedYear || null,
-        founded: c.foundedYear ? String(c.foundedYear) : null,
-        verificationStatus: c.verificationStatus,
-        hasLicenseDocument: Boolean(latestLicense?.fileUrl),
-        licenseFileName: latestLicense?.fileName || null,
-        latestVerification: latestVerification
-          ? {
-              status: latestVerification.status,
-              rejectionReason: latestVerification.rejectionReason || null,
-              adminNote: latestVerification.adminNote || null,
-              verifiedAt: latestVerification.verifiedAt || null,
-            }
-          : null,
-        viewCount: c.viewCount ?? 0,
-        activeJobsCount: countsMap[c.companyId] || 0,
-        createdAt: c.createdAt,
-        updatedAt: c.updatedAt,
-      };
-    });
+    const totalPages = Math.ceil(total / limitNum) || 1;
+    const formattedCompanies = companies.map((c) =>
+      this._formatPublicCompany(c, countsMap[c.companyId] || 0)
+    );
 
     return {
       companies: formattedCompanies,
@@ -438,6 +492,88 @@ class CompanyService {
     };
   }
 
+  // Lấy danh sách công ty cho Admin (mọi trạng thái + thống kê theo trạng thái)
+  async getCompaniesForAdmin({
+    page = 1,
+    limit = 10,
+    search,
+    keyword,
+    province,
+    location,
+    industry,
+    industries,
+    industryGroup,
+    size,
+    companySize,
+    sizes,
+    verificationStatus = 'ALL',
+    sortBy = 'createdAt',
+    order = 'desc',
+  } = {}) {
+    const pageNum = Math.max(1, parseInt(page, 10) || 1);
+    const limitNum = Math.min(100, Math.max(1, parseInt(limit, 10) || 10));
+    const skip = (pageNum - 1) * limitNum;
+
+    const { effectiveSearch, effectiveProvince, industryTermGroups, effectiveSizes } =
+      this._normalizeQueryFilters({
+        search,
+        keyword,
+        province,
+        location,
+        industry,
+        industries,
+        industryGroup,
+        size,
+        companySize,
+        sizes,
+      });
+
+    const [{ companies, total }, stats] = await Promise.all([
+      companyRepository.findAdminList({
+        verificationStatus: verificationStatus || 'ALL',
+        search: effectiveSearch,
+        province: effectiveProvince,
+        industryTermGroups,
+        sizes: effectiveSizes,
+        skip,
+        take: limitNum,
+        sortBy,
+        order,
+      }),
+      companyRepository.getVerificationStats(),
+    ]);
+
+    const countsMap =
+      companies.length > 0
+        ? await fetchCompanyJobCountsMap(companies.map((c) => c.companyId))
+        : {};
+
+    const totalPages = Math.ceil(total / limitNum) || 1;
+    const formattedCompanies = companies.map((c) =>
+      this._formatAdminCompany(c, countsMap[c.companyId] || 0)
+    );
+
+    return {
+      companies: formattedCompanies,
+      data: formattedCompanies,
+      pagination: {
+        total,
+        page: pageNum,
+        limit: limitNum,
+        totalPages,
+      },
+      stats,
+    };
+  }
+
+  // Gợi ý nhanh tên công ty (Autocomplete)
+  async suggestCompanies(query, limit = 5) {
+    const trimmed = query?.trim();
+    if (!trimmed) return [];
+    const safeLimit = Math.min(10, Math.max(1, parseInt(limit, 10) || 5));
+    return companyRepository.suggestPublicCompanies(trimmed, safeLimit);
+  }
+
   async recordCompanyView(companyId) {
     try {
       return await companyRepository.incrementViewCount(companyId);
@@ -449,48 +585,24 @@ class CompanyService {
     }
   }
 
-  // Xem hồ sơ công khai
-  async getPublicCompanyProfile(companyId) {
+  // Xem hồ sơ công khai (chỉ trả APPROVED cho khách; Admin & Recruiter sở hữu xem được mọi trạng thái)
+  async getPublicCompanyProfile(companyId, requester = null) {
     const company = await companyRepository.findById(companyId);
     if (!company) {
       throw new NotFoundError('Không tìm thấy thông tin doanh nghiệp này.');
     }
 
-    let activeJobsCount = 0;
-    try {
-      const jobServiceBaseUrl = this._getJobServiceBaseUrl();
-      const countRes = await fetch(`${jobServiceBaseUrl}/api/v1/jobs/internal/company/${companyId}/count`);
-      if (countRes.ok) {
-        const countJson = await countRes.json();
-        activeJobsCount = countJson.data?.activeJobsCount || 0;
+    if (company.verificationStatus !== 'APPROVED') {
+      const requesterId = requester?.userId || requester?.id;
+      const isAdmin = requester?.role === 'ADMIN';
+      const isOwner = requester?.role === 'RECRUITER' && requesterId === company.recruiterId;
+      if (!isAdmin && !isOwner) {
+        throw new NotFoundError('Không tìm thấy thông tin doanh nghiệp này.');
       }
-    } catch (_err) {
     }
 
-    return {
-      id: company.companyId,
-      companyId: company.companyId,
-      name: company.companyName,
-      companyName: company.companyName,
-      companySize: company.companySize,
-      size: company.companySize,
-      industry: company.industry,
-      description: company.description,
-      logo: company.logo,
-      environmentImages: Array.isArray(company.environmentImages) ? company.environmentImages : [],
-      website: company.website,
-      email: company.email,
-      phone: company.phone,
-      province: company.province,
-      location: company.province,
-      address: company.address,
-      foundedYear: company.foundedYear || null,
-      founded: company.foundedYear ? String(company.foundedYear) : null,
-      verificationStatus: company.verificationStatus,
-      activeJobsCount,
-      createdAt: company.createdAt,
-      updatedAt: company.updatedAt,
-    };
+    const activeJobsCount = await fetchSingleCompanyJobCount(companyId);
+    return this._formatPublicCompany(company, activeJobsCount);
   }
 
   // Cập nhật thông tin doanh nghiệp (Profile + Logo + Ảnh môi trường)
