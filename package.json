@@ -28,9 +28,18 @@
     "seed:job": "npm --prefix services/job-service run db:seed",
     "seed:application": "npm --prefix services/application-service run db:seed",
     "seed:all": "npm run seed:auth && npm run seed:user && npm run seed:company && npm run seed:job && npm run seed:application",
-    "test:e2e": "npx playwright test --config=test/playwright.config.js",
-    "test:e2e:headed": "npx playwright test --config=test/playwright.config.js --headed",
-    "test:e2e:ui": "npx playwright test --config=test/playwright.config.js --ui"
+    "test:env:up": "docker compose -f docker-compose.test.yml up -d --wait",
+    "test:env:down": "docker compose -f docker-compose.test.yml down -v",
+    "test:integration:company": "node scripts/run-integration-tests.mjs company-service",
+    "test:integration:company:local": "node scripts/ensure-test-db.mjs && node scripts/run-integration-tests.mjs company-service --local",
+    "test:integration:notification": "node scripts/run-integration-tests.mjs notification-service",
+    "test:integration:notification:local": "node scripts/ensure-test-db.mjs && node scripts/run-integration-tests.mjs notification-service --local",
+    "test:e2e": "npm --prefix e2e test",
+    "test:e2e:smoke": "npm --prefix e2e run test:smoke",
+    "test:e2e:auth": "npx playwright test --config=test/playwright.config.js",
+    "test:e2e:auth:headed": "npx playwright test --config=test/playwright.config.js --headed",
+    "test:e2e:auth:ui": "npx playwright test --config=test/playwright.config.js --ui",
+    "test:e2e:job": "npx playwright test test/e2e/job.e2e.spec.js --config=test/playwright.config.js"
   },
   "repository": {
     "type": "git",

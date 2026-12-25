@@ -683,31 +683,6 @@ export const jobApi = {
   },
 
   /**
-   * Ghi nhận lượt xem tin tuyển dụng (hỗ trợ cả người dùng đăng nhập và khách vãng lai)
-   */
-  async recordJobView(jobId) {
-    if (!jobId) return;
-    try {
-      let visitorId = localStorage.getItem('job_visitor_id');
-      const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-      if (!visitorId || !uuidRegex.test(visitorId)) {
-        visitorId =
-          typeof crypto !== 'undefined' && crypto.randomUUID
-            ? crypto.randomUUID()
-            : '11111111-1111-4111-8111-111111111111';
-        localStorage.setItem('job_visitor_id', visitorId);
-      }
-
-      await apiClient.post(
-        `/job-views/${jobId}`,
-        { visitorId }
-      );
-    } catch (_err) {
-      // Silent fail để không làm gián đoạn trải nghiệm xem việc làm
-    }
-  },
-
-  /**
    * Lấy danh sách nhóm chuyên môn CNTT (Occupations) kèm các chuyên ngành con (Specializations) từ Admin
    */
   async getOccupations() {

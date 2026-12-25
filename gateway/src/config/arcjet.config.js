@@ -1,9 +1,9 @@
-import arcjet, { shield, detectBot, slidingWindow } from '@arcjet/node';
 import config from './env.config.js';
 
 let aj = null;
 
-if (config.arcjet.key) {
+if (config.arcjet.enabled && config.arcjet.key) {
+  const { default: arcjet, shield, detectBot, slidingWindow } = await import('@arcjet/node');
   const isProduction = config.nodeEnv === 'production';
 
   aj = arcjet({
@@ -35,7 +35,7 @@ if (config.arcjet.key) {
   console.log(`[Arcjet] Khởi tạo bảo mật Arcjet thành công (${isProduction ? 'LIVE' : 'DRY_RUN'} mode).`);
 } else {
   console.warn(
-    '[Arcjet] CẢNH BÁO: Chưa cấu hình ARCJET_KEY trong .env. Gateway sẽ chạy ở chế độ Bỏ qua bảo vệ (Bypass Mode).'
+    '[Arcjet] CẢNH BÁO: Chưa cấu hình ARCJET_KEY hoặc đã tắt ARCJET_ENABLED=false. Gateway chạy ở chế độ Bypass Mode.'
   );
 }
 

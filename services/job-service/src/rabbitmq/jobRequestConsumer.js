@@ -53,7 +53,7 @@ class JobRequestConsumer {
     };
 
     try {
-      if (routingKey === 'job.get_by_id' || jobId) {
+      if (routingKey === 'job.get_by_id' || (!routingKey && jobId)) {
         const job = await prisma.jobPost.findUnique({
           where: { jobId },
           select: {

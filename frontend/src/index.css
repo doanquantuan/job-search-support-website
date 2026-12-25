@@ -2,6 +2,51 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Typography for the recruiter portal, including shared cards and forms. */
+.recruiter-landing h1,
+.recruiter-workspace h1,
+.recruiter-auth h1 {
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.recruiter-landing h1 {
+  font-size: clamp(2rem, 1.5rem + 2vw, 3rem);
+}
+
+.recruiter-workspace h1 {
+  font-size: clamp(1.625rem, 1.4rem + 0.9vw, 2rem);
+}
+
+.recruiter-auth h1 {
+  font-size: clamp(1.625rem, 1.4rem + 0.9vw, 1.875rem);
+}
+
+.recruiter-landing h2,
+.recruiter-workspace h2 {
+  font-size: clamp(1.125rem, 1rem + 0.5vw, 1.375rem);
+  font-weight: 700;
+  line-height: 1.3;
+  overflow: visible;
+  white-space: normal;
+}
+
+.recruiter-landing h3 {
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.recruiter-landing main :is(p, summary) {
+  font-size: 0.9375rem;
+  line-height: 1.55;
+}
+
+.recruiter-workspace form label,
+.recruiter-auth form label {
+  font-size: 0.875rem;
+}
+
 @layer base {
   :root {
     --radius: 0.25rem;

@@ -1,12 +1,9 @@
-import React, { useEffect } from "react";
-import { useNavigate, Link } from "react-router-dom";
+import { useEffect } from "react";
+import { Link } from "react-router-dom";
 import {
   Bell,
   Sun,
   Moon,
-  Shield,
-  User,
-  Settings,
   LogOut,
   Building2,
   AlertTriangle,
@@ -20,7 +17,6 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
-  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { useAdminAuthStore } from "@/store/useAdminAuthStore";
@@ -28,7 +24,6 @@ import { useNotificationStore } from "@/store/useNotificationStore";
 import { useUIStore } from "@/store/useUIStore";
 
 export function AdminHeader() {
-  const navigate = useNavigate();
   const { adminUser, logout } = useAdminAuthStore();
   const { isDark, toggleTheme, isSidebarCollapsed, toggleSidebar } = useUIStore();
   const {
@@ -55,7 +50,6 @@ export function AdminHeader() {
 
   return (
     <header className="sticky top-0 z-20 flex h-16 w-full items-center justify-between border-b bg-card px-4 sm:px-6">
-      {/* Left: Sidebar Toggle Button */}
       <div className="flex items-center gap-2">
         <Button
           variant="ghost"
@@ -72,9 +66,7 @@ export function AdminHeader() {
         </Button>
       </div>
 
-      {/* Right Quick Actions */}
       <div className="flex items-center gap-2.5">
-        {/* Dark Mode Toggle */}
         <Button
           variant="ghost"
           size="icon"
@@ -85,7 +77,6 @@ export function AdminHeader() {
           {isDark ? <Sun className="h-4 w-4 text-amber-400" /> : <Moon className="h-4 w-4" />}
         </Button>
 
-        {/* Notifications Dropdown */}
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button
@@ -102,7 +93,7 @@ export function AdminHeader() {
           <DropdownMenuContent align="end" className="w-80 p-2">
             <div className="flex items-center justify-between pb-2 border-b px-2">
               <span className="font-semibold text-xs">Thông báo cần xử lý</span>
-              <Badge variant="secondary" className="text-[12px]">
+              <Badge variant="secondary" className="text-xs">
                 {totalNotifications} mới
               </Badge>
             </div>
@@ -114,7 +105,7 @@ export function AdminHeader() {
                       <Building2 className="h-3.5 w-3.5 text-[#9A5506] dark:text-amber-400" />
                       Hồ sơ công ty chờ xác thực GPKD ({pendingCompaniesCount})
                     </span>
-                    <span className="text-[12px] text-muted-foreground">Nhấn để mở danh sách xác thực công ty</span>
+                    <span className="text-xs text-muted-foreground">Nhấn để mở danh sách xác thực công ty</span>
                   </Link>
                 </DropdownMenuItem>
               )}
@@ -125,7 +116,7 @@ export function AdminHeader() {
                       <AlertTriangle className="h-3.5 w-3.5 text-destructive" />
                       Báo cáo tin tuyển dụng nghi vấn vi phạm ({pendingReportsCount})
                     </span>
-                    <span className="text-[12px] text-muted-foreground">Nhấn để mở trang xử lý khiếu nại</span>
+                    <span className="text-xs text-muted-foreground">Nhấn để mở trang xử lý khiếu nại</span>
                   </Link>
                 </DropdownMenuItem>
               )}
@@ -140,7 +131,6 @@ export function AdminHeader() {
 
         <div className="h-5 w-px bg-border mx-1" />
 
-        {/* Admin Profile Dropdown */}
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <button
@@ -157,7 +147,7 @@ export function AdminHeader() {
                 <span className="text-xs font-semibold text-foreground leading-tight">
                   {adminUser?.fullName || "Quản trị viên"}
                 </span>
-                <span className="text-[12px] text-muted-foreground">
+                <span className="text-xs text-muted-foreground">
                   Quản trị viên
                 </span>
               </div>
@@ -165,20 +155,9 @@ export function AdminHeader() {
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-56">
             <div className="p-2 border-b">
-              <p className="text-xs font-semibold text-foreground">{adminUser?.fullName || "Admin"}</p>
-              <p className="text-[12px] text-muted-foreground truncate">{adminUser?.email || "admin@joblink.vn"}</p>
+              <p className="text-xs font-semibold text-foreground">{adminUser?.fullName || "Quản trị viên"}</p>
+              <p className="text-xs text-muted-foreground truncate">{adminUser?.email || "admin@jobloria.vn"}</p>
             </div>
-            <div className="p-1">
-              <DropdownMenuItem onClick={() => navigate("/settings")}>
-                <User className="mr-2 h-3.5 w-3.5" />
-                <span>Hồ sơ cá nhân</span>
-              </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => navigate("/settings")}>
-                <Settings className="mr-2 h-3.5 w-3.5" />
-                <span>Cài đặt hệ thống</span>
-              </DropdownMenuItem>
-            </div>
-            <DropdownMenuSeparator />
             <div className="p-1">
               <DropdownMenuItem onClick={logout} className="text-destructive focus:bg-destructive/10">
                 <LogOut className="mr-2 h-3.5 w-3.5" />

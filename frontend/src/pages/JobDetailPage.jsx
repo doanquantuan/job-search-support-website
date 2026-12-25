@@ -61,7 +61,6 @@ export const JobDetailPage = () => {
   useEffect(() => {
     if (id) {
       fetchJobDetail(id);
-      jobApi.recordJobView(id);
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
     if (isAuthenticated && user?.role !== 'RECRUITER') {

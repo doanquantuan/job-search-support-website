@@ -136,11 +136,8 @@ export const CandidateATSPage = () => {
       {/* Header Bar (trực tiếp trên nền trang, không bọc khung viền riêng) */}
       <div>
         <h1 className="text-[22px] leading-[28px] font-semibold text-[#152329] tracking-tight">
-          Hồ sơ ứng viên & Quy trình tuyển dụng
+          Hồ sơ ứng viên
         </h1>
-        <p className="text-[13px] text-[#4F616A] mt-1">
-          Theo dõi ứng viên theo luồng Kanban hoặc bảng danh sách, xem CV đính kèm và cập nhật vòng tuyển dụng.
-        </p>
       </div>
 
       {/* KPI Metric Strip (tách riêng khối số liệu tổng quan) */}
@@ -171,65 +168,63 @@ export const CandidateATSPage = () => {
         </div>
       </div>
 
-      {/* Unified Workspace: Bộ lọc + Tìm kiếm + Chế độ xem + Nội dung Kanban / Bảng */}
-      <div className="bg-white rounded-[4px] border border-[#D5E2E7]">
-        {/* Controls & Filter Toolbar */}
-        <div className="p-4 border-b border-[#E5E9F0] flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3.5">
-          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 flex-1">
-            <div className="min-w-[240px] sm:max-w-xs">
-              <SelectDropdown
-                value={String(selectedJobId || "all")}
-                onChange={(val) => handleJobSelectChange(val)}
-                options={jobOptions}
-                placeholder="Lọc theo vị trí tuyển dụng"
-                active={selectedJobId && selectedJobId !== "all"}
-                buttonClassName="w-full"
-                menuWidthClass="w-full min-w-[260px]"
-                ariaLabel="Lọc theo vị trí tuyển dụng"
-              />
-            </div>
-
-            <div className="relative flex-1 max-w-md">
-              <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-[#4F616A]" />
-              <input
-                type="text"
-                value={searchKeyword}
-                onChange={(e) => setSearchKeyword(e.target.value)}
-                placeholder="Tìm ứng viên theo tên, email, kỹ năng..."
-                className="w-full h-10 pl-9 pr-3 rounded-[4px] border border-[#D5E2E7] bg-white text-[14px] text-[#152329] placeholder:text-[#4F616A] focus:outline-none focus:border-[#005F78]"
-              />
-            </div>
+      <div className="flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3.5">
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 flex-1">
+          <div className="min-w-[240px] sm:max-w-xs">
+            <SelectDropdown
+              value={String(selectedJobId || "all")}
+              onChange={(val) => handleJobSelectChange(val)}
+              options={jobOptions}
+              placeholder="Lọc theo vị trí tuyển dụng"
+              active={selectedJobId && selectedJobId !== "all"}
+              buttonClassName="w-full"
+              menuWidthClass="w-full min-w-[260px]"
+              ariaLabel="Lọc theo vị trí tuyển dụng"
+            />
           </div>
 
-          {/* View Mode Switch */}
-          <div className="inline-flex items-center gap-1 p-1 rounded-[4px] bg-[#F4F7F9] border border-[#E5E9F0] self-end lg:self-auto">
-            <button
-              type="button"
-              onClick={() => setViewMode("kanban")}
-              className={`h-8 px-3 rounded-[4px] text-[13px] font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
-                viewMode === "kanban"
-                  ? "bg-[#005F78] text-white"
-                  : "text-[#465860] hover:text-[#152329]"
-              }`}
-            >
-              <LayoutGrid className="w-3.5 h-3.5" />
-              <span>Kanban</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setViewMode("table")}
-              className={`h-8 px-3 rounded-[4px] text-[13px] font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
-                viewMode === "table"
-                  ? "bg-[#005F78] text-white"
-                  : "text-[#465860] hover:text-[#152329]"
-              }`}
-            >
-              <List className="w-3.5 h-3.5" />
-              <span>Danh sách</span>
-            </button>
+          <div className="relative flex-1 max-w-md">
+            <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-[#4F616A]" />
+            <input
+              type="text"
+              value={searchKeyword}
+              onChange={(e) => setSearchKeyword(e.target.value)}
+              placeholder="Tìm ứng viên theo tên, email, kỹ năng..."
+              className="w-full h-10 pl-9 pr-3 rounded-[4px] border border-[#D5E2E7] bg-white text-[14px] text-[#152329] placeholder:text-[#4F616A] focus:outline-none focus:border-[#005F78]"
+            />
           </div>
         </div>
 
+        {/* View Mode Switch */}
+        <div className="inline-flex items-center gap-1 p-1 rounded-[4px] bg-[#F4F7F9] border border-[#E5E9F0] self-end lg:self-auto">
+          <button
+            type="button"
+            onClick={() => setViewMode("kanban")}
+            className={`h-8 px-3 rounded-[4px] text-[13px] font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
+              viewMode === "kanban"
+                ? "bg-[#005F78] text-white"
+                : "text-[#465860] hover:text-[#152329]"
+            }`}
+          >
+            <LayoutGrid className="w-3.5 h-3.5" />
+            <span>Kanban</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setViewMode("table")}
+            className={`h-8 px-3 rounded-[4px] text-[13px] font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
+              viewMode === "table"
+                ? "bg-[#005F78] text-white"
+                : "text-[#465860] hover:text-[#152329]"
+            }`}
+          >
+            <List className="w-3.5 h-3.5" />
+            <span>Danh sách</span>
+          </button>
+        </div>
+      </div>
+
+      <div className="bg-white rounded-[4px] border border-[#D5E2E7]">
         {/* Main Content inside Workspace */}
         {loading ? (
           <div className="p-12 text-center flex flex-col items-center justify-center gap-3">
@@ -244,11 +239,6 @@ export const CandidateATSPage = () => {
               searchKeyword
                 ? "Không tìm thấy ứng viên phù hợp"
                 : "Chưa có hồ sơ ứng tuyển nào"
-            }
-            description={
-              searchKeyword
-                ? "Hãy thử tìm với tên, email hoặc từ khóa kỹ năng khác."
-                : "Hồ sơ của ứng viên nộp cho vị trí này sẽ xuất hiện tại đây theo từng giai đoạn tuyển dụng."
             }
             actionText={searchKeyword ? "Xóa tìm kiếm" : "Xem tất cả vị trí"}
             onAction={() => {

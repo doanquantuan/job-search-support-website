@@ -61,7 +61,7 @@ export const JobAlertsPage = () => {
               title="Thông báo việc làm & hồ sơ"
               subtitle="Cập nhật tiến trình xét duyệt hồ sơ ứng tuyển, lời mời phỏng vấn và gợi ý công việc mới nhất."
               size="md"
-              bodyClassName="p-4 flex flex-wrap items-center justify-between gap-3"
+              bodyClassName="hidden"
               rightAction={
                 <div className="flex items-center gap-2">
                   <button
@@ -86,7 +86,9 @@ export const JobAlertsPage = () => {
                   </button>
                 </div>
               }
-            >
+            />
+
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#D5E2E7] pb-2">
               <div className="flex items-center gap-2 flex-wrap">
                 {FILTER_TABS.map((tab) => {
                   const isActive = activeTab === tab.key;
@@ -94,20 +96,21 @@ export const JobAlertsPage = () => {
                     <button
                       key={tab.key}
                       type="button"
+                      aria-pressed={isActive}
                       onClick={() => handleTabChange(tab.key)}
-                      className={`h-8 px-3 rounded-[4px] text-[12px] font-semibold whitespace-nowrap transition-colors cursor-pointer ${
+                      className={`h-8 px-2.5 border-b-2 text-[12px] font-semibold whitespace-nowrap transition-colors cursor-pointer ${
                         isActive
-                          ? "bg-[#005F78] text-white"
-                          : "bg-[#F7FAFB] border border-[#D5E2E7] text-[#465860] hover:border-[#005F78] hover:text-[#005F78]"
+                          ? "border-[#005F78] text-[#005F78]"
+                          : "border-transparent text-[#465860] hover:text-[#005F78]"
                       }`}
                     >
                       {tab.label}
                       {tab.key === "UNREAD" && unreadCount > 0 && (
                         <span
-                          className={`ml-1.5 px-1.5 py-0.5 rounded-[4px] text-[12px] font-semibold tabular-nums ${
+                          className={`ml-1.5 text-[12px] tabular-nums ${
                             isActive
-                              ? "bg-white/20 text-white"
-                              : "bg-[#FEF5E7] text-[#9A5506]"
+                              ? "text-[#005F78]"
+                              : "text-[#9A5506]"
                           }`}
                         >
                           {unreadCount}
@@ -126,7 +129,7 @@ export const JobAlertsPage = () => {
                 />
                 <span>{isSocketConnected ? "Đang kết nối trực tuyến" : "Ngoại tuyến"}</span>
               </span>
-            </SectionCard>
+            </div>
 
             {/* Notification List Container */}
             <div className="bg-white rounded-[4px] border border-[#D5E2E7] overflow-hidden">

@@ -11,7 +11,7 @@ export const useNotificationStore = create((set, get) => ({
     set({ isLoading: true });
     try {
       const [compRes, reportRes] = await Promise.allSettled([
-        apiClient.get("/companies", { params: { verificationStatus: "PENDING", limit: 1 } }),
+        apiClient.get("/companies/admin", { params: { verificationStatus: "PENDING", limit: 1 } }),
         apiClient.get("/job-reports", { params: { status: "PENDING", limit: 1 } }),
       ]);
 
@@ -47,26 +47,6 @@ export const useNotificationStore = create((set, get) => ({
     set((state) => ({
       pendingReportsCount: Math.max(0, state.pendingReportsCount - amount),
     }));
-  },
-
-  incrementPendingCompanies: (amount = 1) => {
-    set((state) => ({
-      pendingCompaniesCount: state.pendingCompaniesCount + amount,
-    }));
-  },
-
-  incrementPendingReports: (amount = 1) => {
-    set((state) => ({
-      pendingReportsCount: state.pendingReportsCount + amount,
-    }));
-  },
-
-  setPendingCompaniesCount: (count) => {
-    set({ pendingCompaniesCount: Math.max(0, count) });
-  },
-
-  setPendingReportsCount: (count) => {
-    set({ pendingReportsCount: Math.max(0, count) });
   },
 }));
 

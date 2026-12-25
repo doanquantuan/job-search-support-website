@@ -255,7 +255,7 @@ export const EditJobPostPage = () => {
     return (
       <div className="bg-white rounded-[4px] border border-[#D5E2E7] flex flex-col items-center justify-center min-h-[40vh] gap-3">
         <Loader2 className="w-6 h-6 text-[#005F78] animate-spin" />
-        <p className="text-[13px] text-[#4F616A]">Đang tải thông tin tin tuyển dụng...</p>
+        <p className="text-[13px] text-[#4F616A]">Đang tải tin tuyển dụng…</p>
       </div>
     );
   }
@@ -279,9 +279,6 @@ export const EditJobPostPage = () => {
               </h1>
               <StatusBadge status={formData.status} size="sm" />
             </div>
-            <p className="text-[13px] text-[#4F616A] mt-1 tabular-nums">
-              Cập nhật mô tả, mức lương và điều kiện tuyển dụng cho mã tin #{jobId}.
-            </p>
           </div>
         </div>
 
@@ -552,7 +549,6 @@ export const EditJobPostPage = () => {
           onChange={(newSkills) => handleChange("skills", newSkills)}
           suggestions={POPULAR_SKILLS}
           placeholder="Gõ kỹ năng (ví dụ: ReactJS) rồi nhấn Enter..."
-          helperText="Ứng viên tìm kiếm công việc theo các từ khóa kỹ năng này."
         />
 
         <div className="space-y-1.5">

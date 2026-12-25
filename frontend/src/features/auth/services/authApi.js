@@ -1,5 +1,7 @@
 import { apiClient } from "@/lib/apiClient";
 
+export const GITHUB_LOGIN_MODE = "jobloria:github-login-mode";
+
 export const authApi = {
   login: async (credentials) => {
     const response = await apiClient.post("/auth/login", credentials);
@@ -37,6 +39,21 @@ export const authApi = {
       token,
       role,
     });
+    return response.data;
+  },
+
+  oauthProviders: async (signal) => {
+    const response = await apiClient.get("/auth/oauth/providers", { signal });
+    return response.data;
+  },
+
+  startGitHubOAuth: async (role, origin) => {
+    const response = await apiClient.post("/auth/oauth/github/start", { role, origin });
+    return response.data;
+  },
+
+  completeGitHubOAuth: async (code, state) => {
+    const response = await apiClient.post("/auth/oauth/github/complete", { code, state });
     return response.data;
   },
 

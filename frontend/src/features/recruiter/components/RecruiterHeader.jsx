@@ -70,7 +70,7 @@ export const RecruiterHeader = () => {
         </Link>
 
         {/* Primary Nav */}
-        <nav className="hidden md:flex items-center gap-1 flex-1 h-full">
+        <nav className="hidden lg:flex items-center gap-1 flex-1 h-full">
           <Link
             to="/recruiter"
             className={`relative h-full inline-flex items-center px-3.5 text-[14px] transition-colors ${
@@ -94,28 +94,12 @@ export const RecruiterHeader = () => {
                   : "text-[#CBE0E7] hover:text-white font-medium"
               }`}
             >
-              <span>Bảng quản trị</span>
+              <span>Trang quản lý</span>
               {isDashboardActive && (
                 <span className="absolute bottom-0 left-3 right-3 h-[2px] bg-[#D98218]" />
               )}
             </Link>
           )}
-
-          <button
-            type="button"
-            onClick={() => scrollToSection("solutions")}
-            className="h-full inline-flex items-center px-3.5 text-[14px] font-medium text-[#CBE0E7] hover:text-white transition-colors cursor-pointer"
-          >
-            <span>Giải pháp</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => scrollToSection("contact")}
-            className="h-full inline-flex items-center px-3.5 text-[14px] font-medium text-[#CBE0E7] hover:text-white transition-colors cursor-pointer"
-          >
-            <span>Liên hệ</span>
-          </button>
         </nav>
 
         {/* Right Section */}
@@ -202,7 +186,7 @@ export const RecruiterHeader = () => {
               )}
             </div>
           ) : (
-            <div className="flex items-center gap-2">
+            <div className="hidden items-center gap-2 sm:flex">
               <Link
                 to="/recruiter/login"
                 className="h-9 px-3.5 rounded-[4px] inline-flex items-center text-[13px] font-semibold text-white/90 hover:text-white hover:bg-white/10 transition-colors"
@@ -226,8 +210,7 @@ export const RecruiterHeader = () => {
             title="Quay lại trang tìm việc làm dành cho Ứng viên"
           >
             <ArrowLeft className="w-3.5 h-3.5 text-[#F6B458] group-hover:text-[#003B4C] group-hover:-translate-x-0.5 transition-transform" />
-            <span className="hidden sm:inline">Dành cho Người tìm việc</span>
-            <span className="sm:hidden">Tìm việc</span>
+            <span>Tìm việc</span>
           </Link>
         </div>
       </div>

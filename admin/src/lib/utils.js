@@ -5,6 +5,14 @@ export function cn(...inputs) {
   return twMerge(clsx(inputs));
 }
 
+export function getClientPortalUrl() {
+  if (import.meta.env.VITE_CLIENT_URL) return import.meta.env.VITE_CLIENT_URL;
+  if (typeof window !== "undefined" && window.location.hostname.startsWith("admin.")) {
+    return window.location.origin.replace("://admin.", "://");
+  }
+  return "http://localhost:3000";
+}
+
 export function formatNumber(num) {
   if (num === null || num === undefined) return "0";
   return new Intl.NumberFormat("vi-VN").format(num);

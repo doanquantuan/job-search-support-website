@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef } from "react";
 import { Link, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import {
@@ -10,7 +10,7 @@ import {
   Building2,
   ShieldCheck,
   LogOut,
-  ChevronRight,
+  ArrowLeft,
   Menu,
   X,
   ExternalLink,
@@ -42,19 +42,19 @@ const NAV_ITEMS = [
   },
   {
     to: "/recruiter/jobs",
-    label: "Quản lý tin đăng",
+    label: "Tin tuyển dụng",
     icon: Briefcase,
     badge: null,
   },
   {
     to: "/recruiter/applications",
-    label: "Hồ sơ ứng viên (ATS)",
+    label: "Hồ sơ ứng viên",
     icon: Users,
     badge: null,
   },
   {
     to: "/recruiter/analytics",
-    label: "Báo cáo & Thống kê",
+    label: "Báo cáo tuyển dụng",
     icon: BarChart3,
     badge: null,
   },
@@ -164,22 +164,8 @@ export const RecruiterDashboardLayout = () => {
     verificationInfo?.companyName ||
     user?.companyName;
 
-  const getBreadcrumbs = () => {
-    const path = location.pathname;
-    if (path === "/recruiter/dashboard") return [{ label: "Tổng quan", to: "/recruiter/dashboard" }];
-    if (path === "/recruiter/jobs/create") return [{ label: "Tin tuyển dụng", to: "/recruiter/jobs" }, { label: "Đăng tin mới" }];
-    if (path.includes("/recruiter/jobs/") && path.includes("/edit")) return [{ label: "Tin tuyển dụng", to: "/recruiter/jobs" }, { label: "Chỉnh sửa tin" }];
-    if (path.includes("/recruiter/jobs/") && path.includes("/candidates")) return [{ label: "Tin tuyển dụng", to: "/recruiter/jobs" }, { label: "Hồ sơ ứng viên" }];
-    if (path.startsWith("/recruiter/jobs")) return [{ label: "Tin tuyển dụng", to: "/recruiter/jobs" }, { label: "Danh sách tin" }];
-    if (path === "/recruiter/applications") return [{ label: "Tuyển dụng (ATS)", to: "/recruiter/applications" }, { label: "Danh sách hồ sơ" }];
-    if (path === "/recruiter/analytics") return [{ label: "Thống kê", to: "/recruiter/analytics" }, { label: "Báo cáo tuyển dụng" }];
-    if (path === "/recruiter/company") return [{ label: "Doanh nghiệp", to: "/recruiter/company" }, { label: "Thông tin công ty" }];
-    if (path === "/recruiter/verification") return [{ label: "Doanh nghiệp", to: "/recruiter/company" }, { label: "Xác thực công ty" }];
-    if (path === "/recruiter/notifications") return [{ label: "Thông báo" }];
-    return [{ label: "Nhà tuyển dụng", to: "/recruiter" }];
-  };
-
-  const breadcrumbs = getBreadcrumbs();
+  const showJobListLink = location.pathname === "/recruiter/jobs/create" ||
+    /^\/recruiter\/jobs\/[^/]+\/candidates$/.test(location.pathname);
   const initials = getInitials(user?.fullName || "Recruiter");
 
   return (
@@ -233,10 +219,10 @@ export const RecruiterDashboardLayout = () => {
           <Link
             to="/recruiter"
             className="h-9 px-3 rounded-[4px] border border-white/20 bg-white/5 hover:bg-white/15 text-white text-[13px] font-medium inline-flex items-center gap-1.5 transition-colors"
-            title="Quay về trang chủ Nhà tuyển dụng"
+            title="Về trang quản lý tuyển dụng"
           >
             <Home className="w-3.5 h-3.5 text-[#CBE0E7]" />
-            <span className="hidden sm:inline">Trang chủ tuyển dụng</span>
+            <span className="hidden sm:inline">Trang quản lý</span>
           </Link>
 
           <Link
@@ -418,47 +404,17 @@ export const RecruiterDashboardLayout = () => {
             </nav>
           </div>
 
-          {/* Bottom Sidebar Verification Card */}
-          <div className="p-3 border-t border-[#E5E9F0] bg-[#FAFBFD]">
-            <div className="bg-white p-3.5 rounded-[4px] border border-[#D5E2E7] space-y-2.5">
-              <div className="flex items-center gap-2 text-[13px] font-semibold text-[#152329]">
-                <ShieldCheck className="w-4 h-4 text-[#005F78] shrink-0" />
-                <span>Xác thực doanh nghiệp</span>
-              </div>
-              <p className="text-[12px] text-[#4F616A] leading-relaxed">
-                Doanh nghiệp đã xác thực có thể đăng tin và quản lý ứng viên không giới hạn.
-              </p>
-              <Link
-                to="/recruiter/verification"
-                className="w-full h-8 px-3 rounded-[4px] border border-[#005F78] bg-white text-[#005F78] hover:bg-[#005F78] hover:text-white text-[12px] font-semibold inline-flex items-center justify-center transition-colors"
-              >
-                Kiểm tra hồ sơ
-              </Link>
-            </div>
-          </div>
         </aside>
 
         {/* Main Content Area — rộng thoáng, tận dụng màn hình */}
-        <main className="flex-1 min-w-0 p-4 sm:p-6 lg:p-7">
+        <main className="recruiter-workspace flex-1 min-w-0 p-4 sm:p-6 lg:p-7">
           <div className="max-w-[1384px] w-full mx-auto flex flex-col space-y-5">
-            {/* Breadcrumb Navigation */}
-            <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 text-[13px] text-[#4F616A]">
-              <Link to="/recruiter/dashboard" className="hover:text-[#005F78] transition-colors">
-                Recruiter
+            {showJobListLink && (
+              <Link to="/recruiter/jobs" className="inline-flex w-fit items-center gap-1.5 text-[13px] text-[#4F616A] hover:text-[#005F78]">
+                <ArrowLeft aria-hidden="true" className="h-4 w-4" />
+                Về danh sách tin
               </Link>
-              {breadcrumbs.map((crumb, idx) => (
-                <React.Fragment key={idx}>
-                  <ChevronRight className="w-3.5 h-3.5 text-[#4F616A] shrink-0" />
-                  {crumb.to ? (
-                    <Link to={crumb.to} className="hover:text-[#005F78] transition-colors">
-                      {crumb.label}
-                    </Link>
-                  ) : (
-                    <span className="font-semibold text-[#152329]">{crumb.label}</span>
-                  )}
-                </React.Fragment>
-              ))}
-            </nav>
+            )}
 
             {/* Dynamic Page Outlet */}
             <AnimatePresence mode="wait">

@@ -1,14 +1,7 @@
 import prisma from '../config/prisma.js';
 import companyClient from '../rabbitmq/companyClient.js';
-import jobClient from '../rabbitmq/jobClient.js';
 
 class AnalyticsService {
-  constructor({ database = prisma, companies = companyClient, jobs = jobClient } = {}) {
-    this.database = database;
-    this.companies = companies;
-    this.jobs = jobs;
-  }
-
   /**
    * Tính toán phân tích & thống kê tuyển dụng cho Recruiter
    */
@@ -17,7 +10,7 @@ class AnalyticsService {
     if (!isAdmin) {
       let companyId = null;
       try {
-        companyId = await this.companies.getCompanyIdByRecruiter(recruiterId);
+        companyId = await companyClient.getCompanyIdByRecruiter(recruiterId);
       } catch (_e) {}
 
       // Lấy danh sách tin tuyển dụng thuộc về Recruiter / Công ty
@@ -30,7 +23,7 @@ class AnalyticsService {
       jobWhere.jobId = jobId;
     }
 
-    const recruiterJobs = await this.database.jobPost.findMany({
+    const recruiterJobs = await prisma.jobPost.findMany({
       where: jobWhere,
       select: {
         jobId: true,
@@ -146,20 +139,15 @@ class AnalyticsService {
       };
     }
 
-    // 3. Lấy dữ liệu Lượt xem (views) từ job-service qua RabbitMQ Request-Reply
-    let viewsData = {
+    // 3. Mặc định dữ liệu lượt xem (JobViewHistory đã được gỡ bỏ khỏi job-service)
+    const viewsData = {
       totalCurrentViews: 0,
       totalPrevViews: 0,
       viewsGrowth: '+0%',
       chartViews: [],
       viewsPerJob: {},
+      jobMetaPerJob: {},
     };
-
-    try {
-      viewsData = await this.jobs.getJobViewsAnalytics(recruiterId, timeRange);
-    } catch (err) {
-      console.warn('[AnalyticsService] Không thể kết nối tới job-service lấy views qua RabbitMQ, fallback 0:', err.message);
-    }
 
     // 4. Truy vấn dữ liệu đơn ứng tuyển (applications) từ DB application-service
     const appWhere = { jobId: { in: jobIds } };
@@ -172,21 +160,21 @@ class AnalyticsService {
       appsGroupedByJob,
     ] = await Promise.all([
       // Tổng đơn trong kỳ hiện tại
-      this.database.application.count({
+      prisma.application.count({
         where: {
           ...appWhere,
           appliedAt: { gte: startDate, lte: now },
         },
       }),
       // Tổng đơn trong kỳ trước
-      this.database.application.count({
+      prisma.application.count({
         where: {
           ...appWhere,
           appliedAt: { gte: prevStartDate, lte: prevEndDate },
         },
       }),
       // Chi tiết đơn nộp trong kỳ hiện tại (để gom vào chart)
-      this.database.application.findMany({
+      prisma.application.findMany({
         where: {
           ...appWhere,
           appliedAt: { gte: startDate, lte: now },
@@ -194,7 +182,7 @@ class AnalyticsService {
         select: { applicationId: true, appliedAt: true, jobId: true },
       }),
       // Toàn bộ đơn của các tin tuyển dụng (kèm lịch sử để tính phễu ATS)
-      this.database.application.findMany({
+      prisma.application.findMany({
         where: appWhere,
         select: {
           applicationId: true,
@@ -206,7 +194,7 @@ class AnalyticsService {
         },
       }),
       // Đếm số đơn theo từng jobId
-      this.database.application.groupBy({
+      prisma.application.groupBy({
         by: ['jobId'],
         where: appWhere,
         _count: { applicationId: true },
@@ -346,4 +334,3 @@ class AnalyticsService {
 }
 
 export default new AnalyticsService();
-export { AnalyticsService };

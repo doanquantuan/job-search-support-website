@@ -26,10 +26,10 @@ export const useCompanyStore = create((set, get) => ({
   itemsPerPage: 6,
   searchTerm: '',
   location: 'all',
-  activeTab: 'all',
   selectedIndustries: [],
   selectedSizes: [],
   sortBy: 'default',
+  _fetchAbortController: null,
 
   // ── 3. Chi tiết công ty ──
   currentCompany: null,
@@ -42,17 +42,11 @@ export const useCompanyStore = create((set, get) => ({
   followingList: [],
   followingLoading: false,
   followingTotal: 0,
+  _followMutationVersion: 0,
 
   // ── Actions cập nhật bộ lọc ──
   setSearchTerm: (searchTerm) => set({ searchTerm, currentPage: 1 }),
   setLocation: (location) => set({ location, currentPage: 1 }),
-  setActiveTab: (activeTab) => {
-    let location = 'all';
-    if (activeTab === 'Hà Nội' || activeTab === 'TP. Hồ Chí Minh') {
-      location = activeTab;
-    }
-    set({ activeTab, location, currentPage: 1 });
-  },
   setSelectedIndustries: (selectedIndustries) => set({ selectedIndustries, currentPage: 1 }),
   setSelectedSizes: (selectedSizes) => set({ selectedSizes, currentPage: 1 }),
   setSortBy: (sortBy) => set({ sortBy, currentPage: 1 }),
@@ -64,63 +58,94 @@ export const useCompanyStore = create((set, get) => ({
     currentPage: 1,
   }),
 
+  hydrateFilters: (filters) => set((state) => ({
+    ...state,
+    ...filters,
+  })),
+
   resetFilters: () => set({
     searchTerm: '',
     location: 'all',
-    activeTab: 'all',
-    selectedIndustries: [],
+      selectedIndustries: [],
     selectedSizes: [],
     sortBy: 'default',
     currentPage: 1,
   }),
 
   // ── Async Action: Lấy danh sách công ty ──
-  fetchCompanies: async () => {
+  fetchCompanies: async ({ signal } = {}) => {
     const {
       searchTerm,
       location,
-      activeTab,
       selectedIndustries,
       selectedSizes,
       sortBy,
       currentPage,
       itemsPerPage,
+      _fetchAbortController,
     } = get();
 
-    set({ loading: true, error: null });
+    if (_fetchAbortController) {
+      _fetchAbortController.abort();
+    }
+    const abortController = new AbortController();
+    const onExternalAbort = () => abortController.abort();
+    if (signal) {
+      if (signal.aborted) {
+        abortController.abort();
+      } else {
+        signal.addEventListener('abort', onExternalAbort, { once: true });
+      }
+    }
+
+    set({ loading: true, error: null, _fetchAbortController: abortController });
 
     try {
-      let effectiveLocation = location;
-      let effectiveFilterTag = activeTab;
-
-      if (activeTab === 'Hà Nội' || activeTab === 'TP. Hồ Chí Minh') {
-        effectiveLocation = activeTab;
-        effectiveFilterTag = 'all';
-      }
-
       const result = await companyApi.getCompanies({
         search: searchTerm,
-        location: effectiveLocation,
+        location,
         industry: selectedIndustries,
         size: selectedSizes,
         sortBy,
-        filterTag: effectiveFilterTag,
         page: currentPage,
         limit: itemsPerPage,
+        signal: abortController.signal,
+        throwOnError: true,
       });
+      if (signal?.aborted || abortController.signal.aborted) return;
 
       set({
         companies: result.data || [],
         totalCount: result.pagination?.total || 0,
-        totalPages: result.pagination?.totalPages || Math.ceil((result.pagination?.total || 0) / itemsPerPage) || 1,
+        totalPages:
+          result.pagination?.totalPages ||
+          Math.ceil((result.pagination?.total || 0) / itemsPerPage) ||
+          1,
         loading: false,
+        _fetchAbortController: null,
       });
     } catch (err) {
+      if (
+        err?.name === 'CanceledError' ||
+        err?.code === 'ERR_CANCELED' ||
+        signal?.aborted ||
+        abortController.signal.aborted
+      ) {
+        return;
+      }
       console.error('Lỗi khi tải danh sách công ty:', err);
       set({
         error: err?.response?.data?.message || err.message || 'Lỗi khi tải danh sách công ty',
+        companies: [],
+        totalCount: 0,
+        totalPages: 1,
         loading: false,
+        _fetchAbortController: null,
       });
+    } finally {
+      if (signal) {
+        signal.removeEventListener('abort', onExternalAbort);
+      }
     }
   },
 
@@ -163,8 +188,12 @@ export const useCompanyStore = create((set, get) => ({
     const { isAuthenticated, user } = useAuthStore.getState();
     if (!isAuthenticated || user?.role === 'RECRUITER') return;
 
+    const versionAtStart = get()._followMutationVersion;
     try {
       const res = await companyApi.getFollowingCompanies({ limit: 100 });
+      if (get()._followMutationVersion !== versionAtStart) {
+        return;
+      }
       const items = res?.data || res?.companies || res?.items || (Array.isArray(res) ? res : []);
       const ids = items.map((c) => c.companyId || c.id).filter(Boolean);
       set({ followedCompanyIds: ids });
@@ -213,7 +242,7 @@ export const useCompanyStore = create((set, get) => ({
       return false;
     }
 
-    const { followedCompanyIds, followingList } = get();
+    const { followedCompanyIds, followingList, _followMutationVersion } = get();
     const isCurrentlyFollowed = followedCompanyIds.includes(companyId);
 
     // Optimistic update
@@ -221,7 +250,10 @@ export const useCompanyStore = create((set, get) => ({
       ? followedCompanyIds.filter((id) => id !== companyId)
       : [...followedCompanyIds, companyId];
 
-    set({ followedCompanyIds: nextIds });
+    set({
+      followedCompanyIds: nextIds,
+      _followMutationVersion: _followMutationVersion + 1,
+    });
     try {
       localStorage.setItem('followed_companies', JSON.stringify(nextIds));
     } catch (e) {

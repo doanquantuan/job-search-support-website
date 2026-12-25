@@ -60,6 +60,9 @@ model Company {
 
   @@index([recruiterId])
   @@index([verificationStatus])
+  @@index([verificationStatus, createdAt])
+  @@index([verificationStatus, viewCount])
+  @@index([verificationStatus, companySize])
   @@index([province])
   @@index([companyName])
 

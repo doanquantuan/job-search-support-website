@@ -18,7 +18,7 @@ import {
 } from 'lucide-react';
 import { useAuthStore } from '@/store/useAuthStore';
 import { applicationApi } from '@/features/job/services/applicationApi';
-import { cvService } from '@/features/profile/services/cv.service';
+import { cvService, MAX_CV_SIZE_BYTES } from '@/features/profile/services/cv.service';
 import { SelectDropdown } from '@/components/common/SelectDropdown';
 
 /**
@@ -78,8 +78,8 @@ export const ApplyJobModal = ({ job, company, isOpen, onClose, onApplySuccess })
     const file = e.target.files?.[0];
     if (!file) return;
 
-    if (file.size > 5 * 1024 * 1024) {
-      setErrorMessage('Kích thước tập tin CV không được vượt quá 5MB.');
+    if (file.size > MAX_CV_SIZE_BYTES) {
+      setErrorMessage('Kích thước tập tin CV không được vượt quá 10MB.');
       return;
     }
 
@@ -355,7 +355,7 @@ export const ApplyJobModal = ({ job, company, isOpen, onClose, onApplySuccess })
                             Bấm để chọn file CV từ máy tính
                           </p>
                           <p className="text-[12px] text-[#4F616A] mt-1">
-                            Hỗ trợ PDF, DOC, DOCX (Dung lượng tối đa 5MB)
+                            Hỗ trợ PDF, DOC, DOCX (Dung lượng tối đa 10MB)
                           </p>
                           <input
                             type="file"

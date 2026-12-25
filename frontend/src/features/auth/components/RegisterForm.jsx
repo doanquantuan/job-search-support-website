@@ -1,9 +1,8 @@
-import React, { useId, useState } from 'react';
+import { useId, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useNavigate, Link } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Building2, User } from 'lucide-react';
 
 import { authApi } from '@/features/auth/services/authApi';
 import { registerSchema } from '@/features/auth/schemas/registerSchema';
@@ -72,23 +71,8 @@ export function RegisterForm() {
   };
 
   return (
-    <div className="w-full max-w-[440px] mx-auto py-2">
-      {/* Header */}
-      <div className="space-y-1.5 mb-6">
-        <div className="flex items-center gap-2">
-          <div className="badge badge-primary badge-sm p-2 rounded-md text-primary-content shadow-xs">
-            <User className="h-3.5 w-3.5" />
-          </div>
-          <span className="text-xs font-semibold text-base-content/70">Dành cho Người tìm việc</span>
-        </div>
-
-        <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight text-base-content pt-1">
-          Đăng ký tài khoản
-        </h1>
-        <p className="text-xs text-[#4F616A]">
-          Tạo tài khoản ứng viên để tìm kiếm và ứng tuyển việc làm mơ ước
-        </p>
-      </div>
+    <div>
+      <h1 className="mb-6 text-2xl font-semibold tracking-tight sm:text-[28px]">Đăng ký tài khoản</h1>
 
       {/* 409 Conflict Error Banner */}
       <AnimatePresence>
@@ -217,16 +201,9 @@ export function RegisterForm() {
           </Link>
         </p>
 
-        {/* Chuyển đổi sang vai trò Nhà tuyển dụng */}
-        <div className="pt-1.5 border-t border-base-200">
-          <Link
-            to="/recruiter/register"
-            className="inline-flex items-center gap-1.5 text-[#4F616A] hover:text-primary transition-colors font-medium py-0.5"
-          >
-            <Building2 className="w-3.5 h-3.5 text-primary" />
-            <span>Bạn là Nhà tuyển dụng? Đăng ký tuyển dụng tại đây</span>
-          </Link>
-        </div>
+        <Link to="/recruiter/register" className="inline-block text-[#005F78] hover:underline">
+          Đăng ký dành cho nhà tuyển dụng
+        </Link>
       </div>
 
       {/* Toast Alert */}

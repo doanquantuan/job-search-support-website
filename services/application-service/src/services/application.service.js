@@ -75,13 +75,13 @@ class ApplicationService {
   /**
    * Lọc bỏ ghi chú nội bộ của nhà tuyển dụng trước khi trả về cho Ứng viên
    */
-  _sanitizeNoteForJobSeeker(rawNote) {
-    if (!rawNote || typeof rawNote !== 'string') return null;
-    const publicLines = rawNote
-      .split('\n')
-      .map((line) => line.trim())
-      .filter((line) => line && !line.startsWith('[Nội bộ]'));
-    return publicLines.length > 0 ? publicLines.join('\n') : null;
+  _formatHistoryNote(history, forJobSeeker) {
+    const { note, internalNote } = history || {};
+    if (forJobSeeker) {
+      // Older rows stored the entire private block after one marker.
+      return note?.split(/(?:^|\r?\n)[^\S\r\n]*\[Nội bộ\]/u, 1)[0].trim() || null;
+    }
+    return [note, internalNote ? '[Nội bộ] ' + internalNote : null].filter(Boolean).join('\n') || null;
   }
 
   /**
@@ -123,9 +123,7 @@ class ApplicationService {
       updatedAt: app.updatedAt,
       lastRemindedAt: app.lastRemindedAt || null,
       reminderCount: app.reminderCount || 0,
-      lastNote: forJobSeeker
-        ? this._sanitizeNoteForJobSeeker(latestHistory?.note)
-        : (latestHistory?.note || null),
+      lastNote: this._formatHistoryNote(latestHistory, forJobSeeker),
       statusHistories: rawHistories.map((h) => ({
         historyId: h.historyId,
         applicationId: h.applicationId || app.applicationId,
@@ -133,7 +131,7 @@ class ApplicationService {
         applicationStatus: h.applicationStatus || h.status,
         changedAt: h.changedAt,
         changedBy: h.changedBy,
-        note: forJobSeeker ? this._sanitizeNoteForJobSeeker(h.note) : h.note,
+        note: this._formatHistoryNote(h, forJobSeeker),
       })),
       jobPost: app.jobPost,
     };
@@ -655,13 +653,13 @@ class ApplicationService {
       }
     }
 
-    const cleanInternalNote = note && note.trim() ? `[Nội bộ] ${note.trim()}` : '';
-    const combinedHistoryNote = [interviewSummary, cleanInternalNote].filter(Boolean).join('\n') || null;
+    const internalNote = note?.trim() || null;
 
     const updated = await applicationRepository.updateApplicationStatus(applicationId, {
       status: normalizedStatus,
       changedBy: recruiterId,
-      note: combinedHistoryNote,
+      note: interviewSummary || null,
+      internalNote,
     });
 
     // Phát event thông báo trạng thái nội bộ
@@ -669,7 +667,7 @@ class ApplicationService {
       applicationId,
       status: normalizedStatus,
       changedBy: recruiterId,
-      note: combinedHistoryNote,
+      note: interviewSummary || null,
     });
 
     // Phát thông báo cho Ứng viên (Job Seeker) — chỉ gửi lịch phỏng vấn, KHÔNG gửi ghi chú nội bộ

@@ -4,10 +4,19 @@ import jwt from 'jsonwebtoken';
 import request from 'supertest';
 
 const prisma = {
-  company: { findFirst: jest.fn(), findUnique: jest.fn(), findMany: jest.fn(), count: jest.fn(), create: jest.fn(), update: jest.fn() },
+  company: {
+    findFirst: jest.fn(),
+    findUnique: jest.fn(),
+    findMany: jest.fn(),
+    count: jest.fn(),
+    groupBy: jest.fn(),
+    create: jest.fn(),
+    update: jest.fn(),
+  },
   companyDocument: { create: jest.fn() },
   companyVerification: { create: jest.fn() },
   companyFollower: { upsert: jest.fn(), deleteMany: jest.fn(), findUnique: jest.fn(), findMany: jest.fn(), count: jest.fn() },
+  $queryRaw: jest.fn(),
   $transaction: jest.fn(),
 };
 const fileService = { cleanupTempFile: jest.fn(), uploadDocument: jest.fn(), getPresignedUrl: jest.fn() };
@@ -129,28 +138,154 @@ test('only exposes a signed license URL to the company recruiter or an admin', a
   expect(fileService.getPresignedUrl.mock.calls).toEqual([[license.fileUrl, 600], [license.fileUrl, 600]]);
 });
 
-test('looks up a public company list with search, pagination and job counts', async () => {
+test('looks up a public company list without text search via Prisma and always forces APPROVED', async () => {
   prisma.company.findMany.mockResolvedValue([{ ...company, verificationStatus: 'APPROVED' }]);
   prisma.company.count.mockResolvedValue(7);
   jest.spyOn(globalThis, 'fetch').mockResolvedValue({ ok: true, json: async () => ({ data: { [companyId]: 3 } }) });
 
-  const response = await request(app).get(basePath).query({ page: 2, limit: 5, search: 'example', sortBy: 'name' });
+  const response = await request(app)
+    .get(basePath)
+    .query({ page: 2, limit: 5, sortBy: 'name', order: 'asc', verificationStatus: 'PENDING', sizes: 'SIZE_1_50,SIZE_51_200' });
 
   expect(response.status).toBe(200);
   expect(response.body.data.pagination).toEqual({ total: 7, page: 2, limit: 5, totalPages: 2 });
   expect(response.body.data.companies[0]).toMatchObject({ companyId, activeJobsCount: 3 });
+  expect(response.body.data.companies[0].email).toBeUndefined();
+  expect(response.body.data.companies[0].phone).toBeUndefined();
+  expect(response.body.data.companies[0].taxCode).toBeUndefined();
   expect(prisma.company.findMany).toHaveBeenCalledWith(expect.objectContaining({
-    skip: 5, take: 5, orderBy: { companyName: 'desc' },
-    where: expect.objectContaining({ verificationStatus: 'APPROVED' }),
+    skip: 5,
+    take: 5,
+    orderBy: { companyName: 'asc' },
+    where: expect.objectContaining({
+      verificationStatus: 'APPROVED',
+      companySize: { in: ['SIZE_1_50', 'SIZE_51_200'] },
+    }),
   }));
 });
 
+test('searches public companies with keyword via accent-insensitive raw query', async () => {
+  prisma.$queryRaw.mockResolvedValue([
+    { ...company, verificationStatus: 'APPROVED', totalCount: 1, _relevance: 60 },
+  ]);
+  jest.spyOn(globalThis, 'fetch').mockResolvedValue({ ok: true, json: async () => ({ data: { [companyId]: 4 } }) });
+
+  const response = await request(app)
+    .get(basePath)
+    .query({ page: 1, limit: 6, search: 'cong nghe', industries: 'it_services_company,fintech_company' });
+
+  expect(response.status).toBe(200);
+  expect(response.body.data.pagination).toEqual({ total: 1, page: 1, limit: 6, totalPages: 1 });
+  expect(response.body.data.companies[0]).toMatchObject({ companyId, activeJobsCount: 4 });
+  expect(prisma.$queryRaw).toHaveBeenCalledTimes(1);
+});
+
+test('suggests public companies for autocomplete', async () => {
+  prisma.$queryRaw.mockResolvedValue([
+    { companyId, companyName: 'Example Company', logo: null, industry: 'Technology', province: 'Ha Noi' },
+  ]);
+
+  const response = await request(app).get(`${basePath}/suggest`).query({ q: 'exam', limit: 5 });
+
+  expect(response.status).toBe(200);
+  expect(response.body.data).toHaveLength(1);
+  expect(response.body.data[0].companyName).toBe('Example Company');
+});
+
+test('restricts /companies/admin to ADMIN role and returns verification stats', async () => {
+  await request(app).get(`${basePath}/admin`).expect(401);
+  await request(app).get(`${basePath}/admin`).auth(candidate(), { type: 'bearer' }).expect(403);
+
+  prisma.company.findMany.mockResolvedValue([company]);
+  prisma.company.count.mockResolvedValue(1);
+  prisma.company.groupBy.mockResolvedValue([
+    { verificationStatus: 'PENDING', _count: { _all: 1 } },
+    { verificationStatus: 'APPROVED', _count: { _all: 2 } },
+  ]);
+
+  const response = await request(app)
+    .get(`${basePath}/admin`)
+    .auth(admin(), { type: 'bearer' })
+    .query({ verificationStatus: 'PENDING', page: 1, limit: 10 });
+
+  expect(response.status).toBe(200);
+  expect(response.body.data.stats).toMatchObject({ ALL: 3, PENDING: 1, APPROVED: 2 });
+  expect(response.body.data.companies[0]).toMatchObject({ companyId, taxCode: details.taxCode, email: details.email });
+});
+
+test('hides non-APPROVED company detail from guests while allowing owning recruiter and admin', async () => {
+  prisma.company.findUnique.mockResolvedValue(company);
+
+  await request(app).get(`${basePath}/${companyId}`).expect(404);
+  await request(app).get(`${basePath}/${companyId}`).auth(recruiter(), { type: 'bearer' }).expect(200);
+  await request(app).get(`${basePath}/${companyId}`).auth(admin(), { type: 'bearer' }).expect(200);
+});
+
+test('protects /companies/internal/* routes with x-internal-service-key', async () => {
+  const prevKey = process.env.INTERNAL_SERVICE_KEY;
+  process.env.INTERNAL_SERVICE_KEY = 'test-internal-service-key';
+  try {
+    prisma.company.findFirst.mockResolvedValue(company);
+    prisma.companyFollower.findMany.mockResolvedValue([{ userId: applicantId }]);
+
+    await request(app).get(`${basePath}/internal/by-recruiter/${recruiterId}`).expect(401);
+    await request(app)
+      .get(`${basePath}/internal/by-recruiter/${recruiterId}`)
+      .auth(admin(), { type: 'bearer' })
+      .expect(401);
+    await request(app)
+      .get(`${basePath}/internal/by-recruiter/${recruiterId}`)
+      .set('x-internal-service-key', 'wrong-key')
+      .expect(403);
+
+    const internalCompany = await request(app)
+      .get(`${basePath}/internal/by-recruiter/${recruiterId}`)
+      .set('x-internal-service-key', 'test-internal-service-key');
+    expect(internalCompany.status).toBe(200);
+    expect(internalCompany.body.data).toEqual({
+      companyId,
+      companyName: details.companyName,
+      logo: undefined,
+      verificationStatus: 'PENDING',
+    });
+
+    await request(app).get(`${basePath}/internal/${companyId}/followers`).expect(401);
+    const internalFollowers = await request(app)
+      .get(`${basePath}/internal/${companyId}/followers`)
+      .set('x-internal-service-key', 'test-internal-service-key');
+    expect(internalFollowers.status).toBe(200);
+    expect(internalFollowers.body.data.userIds).toEqual([applicantId]);
+  } finally {
+    process.env.INTERNAL_SERVICE_KEY = prevKey;
+  }
+});
 test('rejects malformed pagination before querying companies', async () => {
   const response = await request(app).get(basePath).query({ page: 'invalid' });
 
   expect(response.status).toBe(400);
   expect(response.body.status).toBe('error');
   expect(prisma.company.findMany).not.toHaveBeenCalled();
+
+  await request(app).get(basePath).query({ limit: 1000 }).expect(400);
+  await request(app).get(basePath).query({ sortBy: 'xyz' }).expect(400);
+  await request(app).get(basePath).query({ sizes: 'SIZE_INVALID' }).expect(400);
+  await request(app).get(`${basePath}/suggest`).expect(400);
+  await request(app).get(`${basePath}/suggest`).query({ q: 'fpt', limit: 50 }).expect(400);
+});
+
+test('enforces role checks on follow and rejects invalid businessLicense MIME type', async () => {
+  await request(app).post(`${basePath}/${companyId}/follow`).auth(recruiter(), { type: 'bearer' }).expect(403);
+  await request(app).get(`${basePath}/admin`).auth(recruiter(), { type: 'bearer' }).expect(403);
+
+  const badUpload = await request(app)
+    .post(`${basePath}/verification`)
+    .auth(recruiter(), { type: 'bearer' })
+    .field('companyName', details.companyName)
+    .attach('businessLicense', Buffer.from('not-a-pdf'), {
+      filename: 'virus.exe',
+      contentType: 'application/x-msdownload',
+    });
+  expect(badUpload.status).toBe(400);
 });
 
 test('records a company view and returns a not-found error for missing companies', async () => {

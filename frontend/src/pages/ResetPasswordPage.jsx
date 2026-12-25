@@ -1,6 +1,5 @@
-import React from 'react';
 import { useLocation, Navigate } from 'react-router-dom';
-import { AuthSplitLayout } from '@/features/auth/components/AuthSplitLayout';
+import { AuthFormLayout } from '@/features/auth/components/AuthFormLayout';
 import { ResetPasswordForm } from '@/features/auth/components/ResetPasswordForm';
 
 export function ResetPasswordPage() {
@@ -14,15 +13,9 @@ export function ResetPasswordPage() {
   }
 
   return (
-    <AuthSplitLayout
-      variant="recovery"
-      headline="Thiết lập mật khẩu mới để bảo vệ tài khoản của bạn"
-      lead="Sử dụng mật khẩu kết hợp chữ hoa, chữ thường, chữ số và ký tự đặc biệt trước khi đăng nhập trở lại hệ thống."
-      panelTitle="Hoàn tất khôi phục mật khẩu"
-      panelTag="Bảo mật tài khoản"
-    >
+    <AuthFormLayout>
       <ResetPasswordForm email={email} resetToken={resetToken} />
-    </AuthSplitLayout>
+    </AuthFormLayout>
   );
 }
 

@@ -130,24 +130,30 @@ class CompanyMessageBroker {
     if (!Array.isArray(companyIds) || companyIds.length === 0) return [];
 
     const uniqueIds = [...new Set(companyIds.filter(Boolean))];
+    if (uniqueIds.length === 0) return [];
+
     const results = [];
-    const missingIds = [];
+    let missingIds = uniqueIds;
 
     if (redis && redis.status === 'ready') {
       try {
-        for (const id of uniqueIds) {
-          const cached = await redis.get(`cache:company:${id}`);
-          if (cached) {
-            results.push(JSON.parse(cached));
-          } else {
-            missingIds.push(id);
+        const cachedCompanies = await redis.mget(uniqueIds.map((id) => `cache:company:${id}`));
+        missingIds = uniqueIds.filter((id, index) => {
+          const cached = cachedCompanies[index];
+          if (!cached) return true;
+
+          try {
+            const company = JSON.parse(cached);
+            if (company?.companyId !== id) return true;
+            results.push(company);
+            return false;
+          } catch {
+            return true;
           }
-        }
+        });
       } catch {
-        missingIds.push(...uniqueIds);
+        // Fall back to RabbitMQ if Redis is unavailable.
       }
-    } else {
-      missingIds.push(...uniqueIds);
     }
 
     if (missingIds.length === 0) {
