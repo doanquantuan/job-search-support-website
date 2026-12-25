@@ -9,12 +9,21 @@ const createServiceProxy = (targetUrl, serviceName, pathFilter, extraOptions = {
     pathFilter,
     ...extraOptions,
     on: {
-      proxyReq: (proxyReq) => {
+      proxyReq: (proxyReq, req, res) => {
         // Xóa Origin header trước khi chuyển tiếp vào microservice nội bộ
         // Gateway đã toàn quyền xác thực CORS tập trung, tránh để microservice chặn nhầm
-        proxyReq.removeHeader('origin');
+        if (!proxyReq.headersSent && !proxyReq.destroyed) {
+          proxyReq.removeHeader('origin');
+        }
+        // Tránh unhandled 'error' event trên response socket khi client đóng kết nối đột ngột
+        if (res && typeof res.listenerCount === 'function' && res.listenerCount('error') === 0) {
+          res.on('error', () => {});
+        }
       },
       proxyRes: (proxyRes) => {
+        if (proxyRes && typeof proxyRes.listenerCount === 'function' && proxyRes.listenerCount('error') === 0) {
+          proxyRes.on('error', () => {});
+        }
         // Xóa các header CORS trả về từ microservice để Gateway toàn quyền kiểm soát CORS tập trung,
         // tránh lỗi trùng lặp hoặc trả về wildcard '*' khi có credentials
         delete proxyRes.headers['access-control-allow-origin'];
@@ -22,13 +31,29 @@ const createServiceProxy = (targetUrl, serviceName, pathFilter, extraOptions = {
         delete proxyRes.headers['access-control-allow-methods'];
         delete proxyRes.headers['access-control-allow-headers'];
       },
+      econnreset: () => {
+        // Bỏ qua khi client chủ động hủy request giữa chừng (AbortController / chuyển trang)
+      },
       error: (err, req, res) => {
+        if (err?.code === 'ECONNRESET' || err?.code === 'ECONNABORTED') {
+          return;
+        }
         console.error(`[Gateway Proxy Error] Không thể kết nối đến ${serviceName} (${targetUrl}):`, err.message);
-        if (res && typeof res.status === 'function' && !res.headersSent && !res.writableEnded) {
-          res.status(503).json({
-            status: 'error',
-            message: `Dịch vụ ${serviceName} tạm thời không khả dụng. Vui lòng thử lại sau.`,
-          });
+        if (
+          res &&
+          typeof res.status === 'function' &&
+          !res.headersSent &&
+          !res.writableEnded &&
+          !res.destroyed
+        ) {
+          try {
+            res.status(503).json({
+              status: 'error',
+              message: `Dịch vụ ${serviceName} tạm thời không khả dụng. Vui lòng thử lại sau.`,
+            });
+          } catch {
+            // Bỏ qua nếu socket phản hồi đã đóng trước khi ghi xong
+          }
         }
       },
     },
