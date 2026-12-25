@@ -305,9 +305,13 @@ class CompanyService {
     };
   }
 
-  _formatAdminCompany(c) {
+  _formatAdminCompany(c, activeJobsCount = 0) {
     if (!c) return null;
     const environmentImages = Array.isArray(c.environmentImages) ? c.environmentImages : [];
+    const latestLicense =
+      Array.isArray(c.documents) && c.documents.length > 0
+        ? c.documents.find((d) => d.documentType === 'BUSINESS_LICENSE') || c.documents[0]
+        : null;
     const latestVerification =
       Array.isArray(c.verifications) && c.verifications.length > 0 ? c.verifications[0] : null;
 
@@ -333,8 +337,21 @@ class CompanyService {
       foundedYear: c.foundedYear || null,
       founded: c.foundedYear ? String(c.foundedYear) : null,
       verificationStatus: c.verificationStatus,
+      hasLicenseDocument: Boolean(latestLicense?.fileUrl),
+      licenseFileName: latestLicense?.fileName || null,
       viewCount: c.viewCount ?? 0,
-      latestVerification,
+      activeJobsCount,
+      latestVerification: latestVerification
+        ? {
+            verificationId: latestVerification.verificationId,
+            status: latestVerification.status,
+            rejectionReason: latestVerification.rejectionReason || null,
+            adminNote: latestVerification.adminNote || null,
+            verifiedBy: latestVerification.verifiedBy || null,
+            verifiedAt: latestVerification.verifiedAt || null,
+            createdAt: latestVerification.createdAt || null,
+          }
+        : null,
       createdAt: c.createdAt,
       updatedAt: c.updatedAt,
     };
@@ -373,6 +390,10 @@ class CompanyService {
       industryTermGroups,
       effectiveSizes,
     };
+  }
+
+  async getCompanyFilters() {
+    return companyRepository.findPublicFilterOptions();
   }
 
   // Lấy danh sách công ty công khai (luôn ép APPROVED, hỗ trợ tìm kiếm không dấu, lọc mảng và sắp xếp theo số việc làm)
@@ -522,8 +543,15 @@ class CompanyService {
       companyRepository.getVerificationStats(),
     ]);
 
+    const countsMap =
+      companies.length > 0
+        ? await fetchCompanyJobCountsMap(companies.map((c) => c.companyId))
+        : {};
+
     const totalPages = Math.ceil(total / limitNum) || 1;
-    const formattedCompanies = companies.map((c) => this._formatAdminCompany(c));
+    const formattedCompanies = companies.map((c) =>
+      this._formatAdminCompany(c, countsMap[c.companyId] || 0)
+    );
 
     return {
       companies: formattedCompanies,

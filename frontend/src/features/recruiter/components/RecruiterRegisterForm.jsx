@@ -1,10 +1,10 @@
-import React, { useId, useState } from 'react';
+import { useId, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { useNavigate, Link } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
-import { ArrowLeft, Loader2, AlertCircle } from 'lucide-react';
+import { Loader2, AlertCircle } from 'lucide-react';
 
 import { authApi } from '@/features/auth/services/authApi';
 import { FormInput } from '@/features/auth/components/common/FormInput';
@@ -112,19 +112,8 @@ export function RecruiterRegisterForm() {
   };
 
   return (
-    <div className="w-full py-1">
-      {/* Header */}
-      <div className="space-y-1.5 mb-6">
-        <p className="text-[13px] font-semibold text-[#005F78]">
-          Dành cho Nhà tuyển dụng
-        </p>
-        <h1 className="text-[24px] leading-[30px] font-semibold tracking-tight text-[#152329]">
-          Đăng ký tài khoản doanh nghiệp
-        </h1>
-        <p className="text-[13px] text-[#4F616A] leading-relaxed">
-          Sau khi xác thực email và đăng nhập, bạn sẽ hoàn tất xác thực thông tin công ty.
-        </p>
-      </div>
+    <div>
+      <h1 className="mb-6 text-2xl font-semibold tracking-tight sm:text-[28px]">Đăng ký tài khoản doanh nghiệp</h1>
 
       {/* Lỗi 409 */}
       <AnimatePresence>
@@ -258,21 +247,15 @@ export function RecruiterRegisterForm() {
       {/* Footer Links */}
       <div className="pt-5 space-y-2.5 text-center text-[13px]">
         <p className="text-[#4F616A]">
-          Đã có tài khoản tuyển dụng?{' '}
+          Đã có tài khoản?{' '}
           <Link to="/recruiter/login" className="text-[#005F78] hover:text-[#9A5506] font-semibold hover:underline">
             Đăng nhập ngay
           </Link>
         </p>
 
-        <div>
-          <Link
-            to="/recruiter"
-            className="inline-flex items-center gap-1.5 text-[#4F616A] hover:text-[#005F78] transition-colors font-medium text-[13px]"
-          >
-            <ArrowLeft className="w-3.5 h-3.5" />
-            <span>Quay lại Cổng giải pháp tuyển dụng</span>
-          </Link>
-        </div>
+        <Link to="/register" className="inline-block text-[#005F78] hover:underline">
+          Đăng ký dành cho ứng viên
+        </Link>
       </div>
 
       {/* Inline Toast */}

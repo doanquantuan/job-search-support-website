@@ -4,33 +4,32 @@
 
 @layer base {
   :root {
-    /* Tailwind CSS HSL Variables (Đồng bộ chuẩn 100% với hệ thống Jobloria) */
-    --primary: 205.4 100% 30.6%;            /* #005A9C (Ocean Blue) */
-    --primary-foreground: 0 0% 100%;        /* #ffffff */
+    --primary: 205.4 100% 30.6%;
+    --primary-foreground: 0 0% 100%;
 
-    --secondary: 215.5 55% 23.5%;           /* #1B365D (Deep Navy) */
-    --secondary-foreground: 0 0% 100%;      /* #ffffff */
+    --secondary: 215.5 55% 23.5%;
+    --secondary-foreground: 0 0% 100%;
 
-    --accent: 196.2 71.9% 63.7%;            /* #60C1E5 (Sky Blue) */
-    --accent-foreground: 215.5 55% 23.5%;   /* #1B365D */
+    --accent: 210 16% 93%;
+    --accent-foreground: 215 28% 17%;
 
-    --muted: 191.4 69.9% 94%;               /* #A0E0EF (Ice tint) */
-    --muted-foreground: 215.5 35% 45%;
+    --muted: 210 16% 95%;
+    --muted-foreground: 215 16% 45%;
 
-    --background: 206 50% 97%;              /* #f4f8fb */
-    --foreground: 215.5 55% 23.5%;          /* #1B365D */
+    --background: 210 15% 97%;
+    --foreground: 215 28% 17%;
 
     --card: 0 0% 100%;
-    --card-foreground: 215.5 55% 23.5%;
+    --card-foreground: 215 28% 17%;
 
     --popover: 0 0% 100%;
-    --popover-foreground: 215.5 55% 23.5%;
+    --popover-foreground: 215 28% 17%;
 
     --destructive: 0 65% 47%;
     --destructive-foreground: 0 0% 100%;
 
-    --border: 204 35% 88%;                  /* #dce9f2 */
-    --input: 204 35% 88%;
+    --border: 214 14% 88%;
+    --input: 214 14% 85%;
     --ring: 205.4 100% 30.6%;
 
     --radius: 0.5rem;

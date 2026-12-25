@@ -14,13 +14,13 @@ from app.core.config import settings
 
 logger = logging.getLogger(__name__)
 MAX_PDF_BYTES = 5 * 1024 * 1024
-MAX_TEXT = 12000
+MAX_PDF_TEXT_CHARS = 100_000
 USER_PATH = "/api/v1/job-seekers/me"
 CONTACT_DETAILS = re.compile(r"https?://\S+|[\w.+-]+@[\w.-]+\.\w+|(?<!\w)(?:\+?84|0)(?:[ .-]?\d){8,10}(?!\w)")
 
 
 def professional_text(text):
-    return " ".join(CONTACT_DETAILS.sub("", text).split())[:MAX_TEXT]
+    return " ".join(CONTACT_DETAILS.sub("", text).split())
 
 
 def profile_text(profile):
@@ -63,8 +63,8 @@ def read_pdf(data):
             text = page.extract_text() or ""
             chunks.append(text)
             length += len(text)
-            if length >= MAX_TEXT:
-                break
+            if length > MAX_PDF_TEXT_CHARS:
+                raise HTTPException(422, "CV chứa quá nhiều văn bản để xử lý. Vui lòng chọn một CV ngắn hơn.")
     except HTTPException:
         raise
     except Exception:
@@ -137,10 +137,7 @@ class CandidateMatching:
             if selected:
                 try:
                     cv_text = self.get_saved_cv(selected["cvId"], headers)
-                    if summary:
-                        summary = f"{summary[:4000]} {cv_text[:8000]}"
-                    else:
-                        summary = cv_text
+                    summary = " ".join(filter(None, (summary, cv_text)))
                 except HTTPException:
                     if source != "homepage":
                         raise
@@ -148,7 +145,7 @@ class CandidateMatching:
                     ranked = self.read_cache(key)
             if pdf is not None:
                 summary = read_pdf(pdf)
-            resume = " ".join(filter(None, (notes, summary)))[:MAX_TEXT]
+            resume = " ".join(filter(None, (notes, summary)))
             if len(resume) < 10:
                 if source == "homepage":
                     return []
@@ -181,7 +178,7 @@ class CandidateMatching:
     def cache_key(user_id, summary, notes, cv_version, pdf_hash):
         payload = json.dumps([summary, notes, cv_version, pdf_hash]).encode()
         digest = hashlib.sha256(payload).hexdigest()
-        return f"jobloria:recommend:v2:{user_id}:{digest}"
+        return f"jobloria:recommend:v3:{user_id}:{digest}"
 
     def read_cache(self, key):
         if self.cache is not None:

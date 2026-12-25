@@ -58,18 +58,7 @@ class JobViewHistoryService {
     return await jobViewHistoryRepository.clearByUserId(userId);
   }
 
-  async getRecruiterViewsAnalytics(userId, { timeRange = '7d' } = {}) {
-    if (!userId) {
-      return {
-        totalCurrentViews: 0,
-        totalPrevViews: 0,
-        viewsGrowth: '+0%',
-        chartViews: [],
-        viewsPerJob: {},
-        jobMetaPerJob: {},
-      };
-    }
-
+  async getRecruiterJobFilter(userId) {
     let companyId = null;
     try {
       companyId = await companyMessageBroker.getCompanyIdByUserId(userId);
@@ -92,7 +81,25 @@ class JobViewHistoryService {
       }
     }
 
-    const where = companyId ? { OR: [{ companyId }, { userId }] } : { userId };
+    return companyId ? { OR: [{ companyId }, { userId }] } : { userId };
+  }
+
+  async getRecruiterViewsAnalytics(userId, { timeRange = '7d', scopedJobIds } = {}) {
+    if (!userId) {
+      return {
+        totalCurrentViews: 0,
+        totalPrevViews: 0,
+        viewsGrowth: '+0%',
+        chartViews: [],
+        viewsPerJob: {},
+        jobMetaPerJob: {},
+      };
+    }
+
+    const where = Array.isArray(scopedJobIds)
+      ? { jobId: { in: scopedJobIds } }
+      : await this.getRecruiterJobFilter(userId);
+
     const jobs = await prisma.jobPost.findMany({
       where,
       select: {

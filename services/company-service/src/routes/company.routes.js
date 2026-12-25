@@ -86,6 +86,8 @@ router.put(
   companyController.updateMyCompany
 );
 
+// Lấy danh sách tùy chọn bộ lọc doanh nghiệp công khai
+router.get('/filters', companyController.getCompanyFilters);
 // Lấy danh sách doanh nghiệp công khai (luôn chỉ trả APPROVED, hỗ trợ tìm kiếm, lọc và phân trang)
 router.get(
   '/',

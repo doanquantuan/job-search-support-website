@@ -1,5 +1,7 @@
 import { apiClient } from "../../../lib/apiClient";
 
+export const MAX_CV_SIZE_BYTES = 10 * 1024 * 1024;
+
 export const cvService = {
   getCvs: async () => {
     const res = await apiClient.get("/job-seekers/me/cvs");

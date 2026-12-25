@@ -1,12 +1,11 @@
-import React from 'react';
-import { AuthSplitLayout } from '@/features/auth/components/AuthSplitLayout';
+import { AuthFormLayout } from '@/features/auth/components/AuthFormLayout';
 import { ForgotPasswordForm } from '@/features/auth/components/ForgotPasswordForm';
 
 export function ForgotPasswordPage() {
   return (
-    <AuthSplitLayout variant="recovery">
+    <AuthFormLayout>
       <ForgotPasswordForm />
-    </AuthSplitLayout>
+    </AuthFormLayout>
   );
 }
 

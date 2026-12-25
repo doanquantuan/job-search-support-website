@@ -20,10 +20,13 @@ export const useAdminAuthStore = create((set, get) => ({
   login: async (email, password) => {
     set({ isLoading: true });
     try {
-      const response = await apiClient.post("/auth/login", { email, password });
+      const response = await apiClient.post("/auth/login", {
+        email,
+        password,
+        expectedRole: "ADMIN",
+      });
       const { user, accessToken } = response.data.data;
 
-      // Kiểm tra nghiêm ngặt: Chỉ tài khoản có vai trò ADMIN mới được phép truy cập
       if (user.role !== "ADMIN") {
         throw new Error("Tài khoản của bạn không có quyền truy cập vào cổng quản trị hệ thống!");
       }
@@ -55,7 +58,6 @@ export const useAdminAuthStore = create((set, get) => ({
 
     set({ isCheckingAuth: true });
     try {
-      // Xác thực token với backend qua endpoint user profile
       const res = await apiClient.get("/users/me");
       const userData = res.data?.data;
 
@@ -77,12 +79,10 @@ export const useAdminAuthStore = create((set, get) => ({
       return true;
     } catch (err) {
       console.warn("Xác thực token thất bại:", err.message);
-      // Nếu token không hợp lệ (401/403), thực hiện đăng xuất
       if (err.response?.status === 401 || err.response?.status === 403) {
         get().logout();
         return false;
       }
-      // Nếu lỗi mạng tạm thời, giữ nguyên trạng thái phiên hiện có
       set({ isCheckingAuth: false });
       return true;
     }
@@ -99,9 +99,7 @@ export const useAdminAuthStore = create((set, get) => ({
   logout: async () => {
     try {
       await apiClient.post("/auth/logout");
-    } catch {
-      // Bỏ qua lỗi mạng/token hết hạn để vẫn dọn dẹp phiên ở client
-    }
+    } catch {}
     localStorage.removeItem("admin_access_token");
     localStorage.removeItem("admin_user");
     set({ adminUser: null, token: null, isAuthenticated: false, isCheckingAuth: false });

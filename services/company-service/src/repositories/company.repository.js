@@ -26,6 +26,14 @@ export const ADMIN_COMPANY_SELECT = {
   email: true,
   phone: true,
   taxCode: true,
+  documents: {
+    orderBy: { createdAt: 'desc' },
+    select: {
+      documentType: true,
+      fileName: true,
+      fileUrl: true,
+    },
+  },
   verifications: {
     orderBy: { createdAt: 'desc' },
     take: 1,
@@ -480,6 +488,9 @@ class CompanyRepository {
         lv."verifiedBy" AS "lvVerifiedBy",
         lv."verifiedAt" AS "lvVerifiedAt",
         lv."createdAt" AS "lvCreatedAt",
+        ld."documentType"::text AS "ldDocumentType",
+        ld."fileName" AS "ldFileName",
+        ld."fileUrl" AS "ldFileUrl",
         ${relevanceSql},
         COUNT(*) OVER()::int AS "totalCount"
       FROM "companies" c
@@ -497,6 +508,18 @@ class CompanyRepository {
         ORDER BY v."createdAt" DESC
         LIMIT 1
       ) lv ON true
+      LEFT JOIN LATERAL (
+        SELECT
+          d."documentType",
+          d."fileName",
+          d."fileUrl"
+        FROM "company_documents" d
+        WHERE d."companyId" = c."companyId"
+        ORDER BY
+          CASE WHEN d."documentType"::text = 'BUSINESS_LICENSE' THEN 0 ELSE 1 END ASC,
+          d."createdAt" DESC
+        LIMIT 1
+      ) ld ON true
       ${whereSql}
       ${orderBySql}
       LIMIT ${take} OFFSET ${skip}
@@ -523,11 +546,23 @@ class CompanyRepository {
         lvVerifiedBy,
         lvVerifiedAt,
         lvCreatedAt,
+        ldDocumentType,
+        ldFileName,
+        ldFileUrl,
         ...companyFields
       } = row;
 
       return {
         ...companyFields,
+        documents: ldFileUrl
+          ? [
+              {
+                documentType: ldDocumentType,
+                fileName: ldFileName,
+                fileUrl: ldFileUrl,
+              },
+            ]
+          : [],
         verifications: lvVerificationId
           ? [
               {
@@ -573,6 +608,20 @@ class CompanyRepository {
     }
 
     return stats;
+  }
+
+  async findPublicFilterOptions() {
+    const where = { verificationStatus: 'APPROVED' };
+    const [industries, provinces, sizes] = await Promise.all([
+      prisma.company.groupBy({ by: ['industry'], where, orderBy: { industry: 'asc' } }),
+      prisma.company.groupBy({ by: ['province'], where, orderBy: { province: 'asc' } }),
+      prisma.company.groupBy({ by: ['companySize'], where, orderBy: { companySize: 'asc' } }),
+    ]);
+    return {
+      industries: industries.map(({ industry }) => industry).filter((value) => value.trim()),
+      provinces: provinces.map(({ province }) => province).filter((value) => value.trim()),
+      sizes: sizes.map(({ companySize }) => companySize),
+    };
   }
 
   async findAndCountAll({ where = {}, skip = 0, take = 10, orderBy = { createdAt: 'desc' } }) {

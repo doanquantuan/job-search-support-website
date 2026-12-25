@@ -1,18 +1,15 @@
-import React, { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { PillSearchBar } from '@/components/common/PillSearchBar';
 import { CompanyLogo } from '@/components/common/CompanyLogo';
 import { companyApi } from '@/features/company/services/companyApi';
-import {
-  COMPANY_LOCATIONS as LOCATIONS,
-  POPULAR_COMPANY_KEYWORDS as POPULAR_KEYWORDS,
-} from '@/constants/jobFilters';
 
 export const CompanyHero = ({
   onSearch,
   initialSearch = '',
   initialLocation = 'all',
   totalCount = 0,
+  locationOptions,
 }) => {
   const [searchTerm, setSearchTerm] = useState(initialSearch);
   const [selectedLocation, setSelectedLocation] = useState(initialLocation);
@@ -71,12 +68,6 @@ export const CompanyHero = ({
     onSearch({ search: searchTerm, location: selectedLocation });
   };
 
-  const handleKeywordClick = (keyword) => {
-    setSearchTerm(keyword);
-    setShowSuggestions(false);
-    onSearch({ search: keyword, location: selectedLocation });
-  };
-
   const handleSelectSuggestion = (item) => {
     setSearchTerm(item.companyName || '');
     setShowSuggestions(false);
@@ -124,7 +115,6 @@ export const CompanyHero = ({
         </ul>
       </div>
     ) : null;
-
   return (
     <section className="bg-[#003B4C] text-white pt-6 pb-7">
       <div className="max-w-[1384px] mx-auto px-4 sm:px-6 space-y-4">
@@ -156,24 +146,10 @@ export const CompanyHero = ({
           placeholder="Nhập tên công ty hoặc lĩnh vực hoạt động..."
           location={selectedLocation}
           onLocationChange={setSelectedLocation}
-          locationOptions={LOCATIONS}
+          locationOptions={locationOptions}
           submitLabel="Tìm công ty"
           onSubmit={handleSubmit}
         />
-
-        <div className="flex flex-wrap items-center gap-2 text-[12px]">
-          <span className="text-[#DCECF1]">Tìm kiếm phổ biến:</span>
-          {POPULAR_KEYWORDS.map((kw) => (
-            <button
-              key={kw}
-              type="button"
-              onClick={() => handleKeywordClick(kw)}
-              className="px-2.5 py-1 rounded-[4px] bg-white/10 hover:bg-white/20 text-white font-medium transition-colors cursor-pointer"
-            >
-              {kw}
-            </button>
-          ))}
-        </div>
       </div>
     </section>
   );

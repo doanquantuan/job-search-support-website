@@ -1,4 +1,5 @@
 import { jest } from '@jest/globals';
+import { getCompaniesQuerySchema } from '../../src/validators/company.validator.js';
 
 const mockCompanyRepository = {
   findById: jest.fn(),
@@ -9,6 +10,7 @@ const mockCompanyRepository = {
   findPublicIdsForJobSort: jest.fn(),
   findPublicByIds: jest.fn(),
   findAdminList: jest.fn(),
+  findPublicFilterOptions: jest.fn(),
   getVerificationStats: jest.fn(),
   suggestPublicCompanies: jest.fn(),
   updateVerificationStatus: jest.fn(),
@@ -171,7 +173,62 @@ describe('CompanyService Unit Tests', () => {
     });
   });
 
+  describe('getCompanyFilters', () => {
+    it('should return distinct public filter options', async () => {
+      mockCompanyRepository.findPublicFilterOptions.mockResolvedValue({
+        industries: ['Công nghệ thông tin', 'Fintech'],
+        provinces: ['Hà Nội', 'TP. Hồ Chí Minh'],
+        sizes: ['SIZE_51_200', 'SIZE_201_500'],
+      });
+
+      const result = await companyService.getCompanyFilters();
+
+      expect(mockCompanyRepository.findPublicFilterOptions).toHaveBeenCalledTimes(1);
+      expect(result.industries).toEqual(['Công nghệ thông tin', 'Fintech']);
+    });
+  });
+
   describe('getCompanies', () => {
+    it('combines every selected industry and size before paginating and sorts names ascending when requested', async () => {
+      mockCompanyRepository.findPublicList.mockResolvedValue({ companies: [], total: 5 });
+      const query = getCompaniesQuerySchema.parse({
+        industries: ['Công nghệ thông tin', 'Fintech & Tài chính'],
+        sizes: ['SIZE_201_500', 'SIZE_501_1000'],
+        location: 'Hà Nội',
+        sortBy: 'name',
+        order: 'asc',
+        page: '2',
+        limit: '2',
+      });
+
+      const result = await companyService.getCompanies(query);
+
+      expect(mockCompanyRepository.findPublicList).toHaveBeenCalledWith(
+        expect.objectContaining({
+          province: 'Hà Nội',
+          sizes: ['SIZE_201_500', 'SIZE_501_1000'],
+          sortBy: 'name',
+          order: 'asc',
+          skip: 2,
+          take: 2,
+        })
+      );
+      expect(result.pagination).toEqual({ total: 5, page: 2, limit: 2, totalPages: 3 });
+    });
+
+    it('accepts single query values and keeps the existing singular industry filter compatible', async () => {
+      mockCompanyRepository.findPublicList.mockResolvedValue({ companies: [], total: 0 });
+      const query = getCompaniesQuerySchema.parse({ industry: 'Fintech', sizes: 'SIZE_501_1000' });
+
+      await companyService.getCompanies(query);
+
+      expect(mockCompanyRepository.findPublicList).toHaveBeenCalledWith(
+        expect.objectContaining({
+          sizes: ['SIZE_501_1000'],
+          industryTermGroups: [['Fintech']],
+        })
+      );
+    });
     it('should return paginated public company list with resolved industry groups and sizes', async () => {
       const mockCompanies = [
         {
@@ -257,6 +314,96 @@ describe('CompanyService Unit Tests', () => {
 
       expect(result.stats).toMatchObject({ ALL: 3, PENDING: 1, APPROVED: 2 });
       expect(result.data[0]).toMatchObject({ taxCode: '0101234567', email: 'hr@pending.vn' });
+    });
+    it('includes taxCode, license metadata, latestVerification and searches by taxCode/province', async () => {
+      mockCompanyRepository.findAdminList.mockResolvedValue({
+        total: 1,
+        companies: [
+          {
+            companyId,
+            companyName: 'FPT Software',
+            taxCode: '0101234567',
+            companySize: 'SIZE_1001_5000',
+            province: 'Hà Nội',
+            verificationStatus: 'PENDING',
+            documents: [
+              {
+                documentType: 'BUSINESS_LICENSE',
+                fileName: 'gpkd-fpt.pdf',
+                fileUrl: 'private/licenses/gpkd-fpt.pdf',
+              },
+            ],
+            verifications: [
+              {
+                status: 'REJECTED',
+                rejectionReason: 'Bản scan bị mờ',
+                adminNote: 'Cần chụp lại',
+                verifiedAt: '2026-01-01T00:00:00.000Z',
+              },
+            ],
+          },
+        ],
+      });
+      mockCompanyRepository.getVerificationStats.mockResolvedValue({
+        ALL: 1,
+        PENDING: 1,
+        APPROVED: 0,
+        REJECTED: 0,
+        ADDITIONAL_INFO_REQUIRED: 0,
+      });
+
+      const result = await companyService.getCompaniesForAdmin({
+        verificationStatus: 'ALL',
+        search: '0101234567',
+      });
+
+      expect(mockCompanyRepository.findAdminList).toHaveBeenCalledWith(
+        expect.objectContaining({
+          verificationStatus: 'ALL',
+          search: '0101234567',
+        })
+      );
+      expect(result.companies[0].taxCode).toBe('0101234567');
+      expect(result.companies[0].hasLicenseDocument).toBe(true);
+      expect(result.companies[0].licenseFileName).toBe('gpkd-fpt.pdf');
+      expect(result.companies[0].latestVerification).toMatchObject({
+        status: 'REJECTED',
+        rejectionReason: 'Bản scan bị mờ',
+        adminNote: 'Cần chụp lại',
+        verifiedAt: '2026-01-01T00:00:00.000Z',
+      });
+    });
+
+    it('calls job-service on port 5004 when company-service runs on 5003 and maps activeJobsCount', async () => {
+      const originalFetch = global.fetch;
+      const originalPort = process.env.PORT;
+      const originalJobUrl = process.env.JOB_SERVICE_URL;
+
+      process.env.PORT = '5003';
+      delete process.env.JOB_SERVICE_URL;
+      global.fetch = jest.fn().mockResolvedValue({
+        ok: true,
+        json: async () => ({ data: { [companyId]: 7 } }),
+      });
+
+      mockCompanyRepository.findPublicList.mockResolvedValue({
+        total: 1,
+        companies: [{ companyId, companyName: 'Tech Corp', verificationStatus: 'APPROVED' }],
+      });
+
+      try {
+        const result = await companyService.getCompanies({});
+        expect(global.fetch).toHaveBeenCalledWith(
+          `http://localhost:5004/api/v1/jobs/internal/company-counts?companyIds=${companyId}`,
+          expect.objectContaining({ signal: expect.anything() })
+        );
+        expect(result.companies[0].activeJobsCount).toBe(7);
+      } finally {
+        global.fetch = originalFetch;
+        if (originalPort === undefined) delete process.env.PORT;
+        else process.env.PORT = originalPort;
+        if (originalJobUrl !== undefined) process.env.JOB_SERVICE_URL = originalJobUrl;
+      }
     });
   });
 

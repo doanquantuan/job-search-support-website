@@ -1,46 +1,37 @@
-import React, { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback } from "react";
 import {
-  Layers,
   Plus,
-  Edit2,
-  Trash2,
   Search,
-  CheckCircle2,
   AlertCircle,
   RefreshCw,
-  FolderTree,
-  Briefcase,
   X,
 } from "lucide-react";
 import {
   Card,
   CardContent,
-  CardDescription,
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { ModalBackdrop } from "@/components/ui/modal-backdrop";
 import { Input } from "@/components/ui/input";
-import { Badge } from "@/components/ui/badge";
 import apiClient from "@/lib/apiClient";
+import { useToastStore } from "@/store/useToastStore";
 
 export function OccupationsPage() {
+  const toast = useToastStore();
   const [occupations, setOccupations] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
-  const [successMsg, setSuccessMsg] = useState(null);
 
-  // Selected Occupation for viewing its specializations
   const [selectedOccupation, setSelectedOccupation] = useState(null);
   const [searchTerm, setSearchTerm] = useState("");
 
-  // Modals / Dialog state for Occupation
   const [occModalOpen, setOccModalOpen] = useState(false);
   const [editingOcc, setEditingOcc] = useState(null);
   const [occNameInput, setOccNameInput] = useState("");
   const [occSubmitting, setOccSubmitting] = useState(false);
 
-  // Modals / Dialog state for Specialization
   const [specModalOpen, setSpecModalOpen] = useState(false);
   const [editingSpec, setEditingSpec] = useState(null);
   const [specNameInput, setSpecNameInput] = useState("");
@@ -77,12 +68,6 @@ export function OccupationsPage() {
     fetchOccupations();
   }, [fetchOccupations]);
 
-  const showSuccess = (msg) => {
-    setSuccessMsg(msg);
-    setTimeout(() => setSuccessMsg(null), 3500);
-  };
-
-  // --- OCCUPATION HANDLERS ---
   const handleOpenAddOcc = () => {
     setEditingOcc(null);
     setOccNameInput("");
@@ -106,17 +91,17 @@ export function OccupationsPage() {
         await apiClient.patch(`/occupations/${editingOcc.occupationId}`, {
           occupationName: occNameInput.trim(),
         });
-        showSuccess(`Đã cập nhật ngành nghề "${occNameInput.trim()}" thành công!`);
+        toast.success(`Đã cập nhật nhóm "${occNameInput.trim()}".`);
       } else {
         await apiClient.post("/occupations", {
           occupationName: occNameInput.trim(),
         });
-        showSuccess(`Đã thêm ngành nghề "${occNameInput.trim()}" thành công!`);
+        toast.success(`Đã thêm nhóm "${occNameInput.trim()}".`);
       }
       setOccModalOpen(false);
       fetchOccupations();
     } catch (err) {
-      alert(err.response?.data?.message || err.message || "Thao tác thất bại!");
+      toast.error(err.response?.data?.message || err.message || "Thao tác thất bại.");
     } finally {
       setOccSubmitting(false);
     }
@@ -125,21 +110,20 @@ export function OccupationsPage() {
   const handleDeleteOcc = async (occ, e) => {
     e.stopPropagation();
     if (occ.specializations && occ.specializations.length > 0) {
-      alert("Không thể xóa ngành nghề đang chứa chuyên ngành. Hãy xóa các chuyên ngành trước!");
+      toast.error("Không thể xóa nhóm đang chứa vị trí chuyên môn. Hãy xóa các vị trí con trước.");
       return;
     }
-    if (!confirm(`Bạn có chắc muốn xóa ngành nghề "${occ.occupationName}"?`)) return;
+    if (!confirm(`Bạn có chắc muốn xóa nhóm "${occ.occupationName}"?`)) return;
 
     try {
       await apiClient.delete(`/occupations/${occ.occupationId}`);
-      showSuccess(`Đã xóa ngành nghề thành công!`);
+      toast.success("Đã xóa nhóm chuyên môn.");
       fetchOccupations();
     } catch (err) {
-      alert(err.response?.data?.message || "Không thể xóa ngành nghề!");
+      toast.error(err.response?.data?.message || "Không thể xóa nhóm chuyên môn.");
     }
   };
 
-  // --- SPECIALIZATION HANDLERS ---
   const handleOpenAddSpec = () => {
     if (!selectedOccupation) return;
     setEditingSpec(null);
@@ -164,75 +148,62 @@ export function OccupationsPage() {
           specializationName: specNameInput.trim(),
           occupationId: selectedOccupation.occupationId,
         });
-        showSuccess(`Đã cập nhật chuyên ngành thành công!`);
+        toast.success("Đã cập nhật vị trí chuyên môn.");
       } else {
         await apiClient.post("/specializations", {
           specializationName: specNameInput.trim(),
           occupationId: selectedOccupation.occupationId,
         });
-        showSuccess(`Đã thêm chuyên ngành mới thành công!`);
+        toast.success("Đã thêm vị trí chuyên môn mới.");
       }
       setSpecModalOpen(false);
       fetchOccupations();
     } catch (err) {
-      alert(err.response?.data?.message || err.message || "Thao tác thất bại!");
+      toast.error(err.response?.data?.message || err.message || "Thao tác thất bại.");
     } finally {
       setSpecSubmitting(false);
     }
   };
 
   const handleDeleteSpec = async (spec) => {
-    if (!confirm(`Bạn có chắc muốn xóa chuyên ngành "${spec.specializationName}"?`)) return;
+    if (!confirm(`Bạn có chắc muốn xóa vị trí "${spec.specializationName}"?`)) return;
 
     try {
       await apiClient.delete(`/specializations/${spec.specializationId}`);
-      showSuccess(`Đã xóa chuyên ngành thành công!`);
+      toast.success("Đã xóa vị trí chuyên môn.");
       fetchOccupations();
     } catch (err) {
-      alert(err.response?.data?.message || "Không thể xóa chuyên ngành!");
+      toast.error(err.response?.data?.message || "Không thể xóa vị trí chuyên môn.");
     }
   };
 
-  // Filtered specializations in right column
   const filteredSpecs = (selectedOccupation?.specializations || []).filter((s) =>
     s.specializationName.toLowerCase().includes(searchTerm.toLowerCase())
   );
 
   return (
     <div className="space-y-6">
-      {/* Title */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Lĩnh vực & Chuyên môn Công nghệ Thông tin</h1>
-          <p className="text-xs text-muted-foreground mt-0.5">
-            Quản trị danh mục phân loại việc làm CNTT phục vụ bộ lọc tìm kiếm của ứng viên và nhà tuyển dụng
-          </p>
-        </div>
+        <h1 className="text-2xl font-bold tracking-tight uppercase">
+          Lĩnh vực & Chuyên môn Công nghệ Thông tin
+        </h1>
         <div className="flex items-center gap-2">
           <Button
             variant="outline"
             size="sm"
             onClick={fetchOccupations}
             disabled={loading}
-            className="h-9 gap-1.5 text-xs"
+            className="h-9 gap-1.5 text-xs shadow-sm"
           >
             <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
             <span>Làm mới</span>
           </Button>
-          <Button size="sm" onClick={handleOpenAddOcc} className="h-9 gap-1.5 text-xs font-semibold">
+          <Button size="sm" onClick={handleOpenAddOcc} className="h-9 gap-1.5 text-xs font-semibold shadow-sm">
             <Plus className="h-4 w-4" />
-            <span>Thêm nhóm chuyên môn</span>
+            <span>Thêm nhóm</span>
           </Button>
         </div>
       </div>
-
-      {/* Notifications */}
-      {successMsg && (
-        <div className="flex items-center gap-2 p-3 rounded-lg bg-[#F0F9F3] border border-[#B7E1C4] text-[#166534] dark:bg-emerald-950/40 dark:border-emerald-800 dark:text-emerald-300 text-xs font-medium">
-          <CheckCircle2 className="h-4 w-4 shrink-0 text-[#1E7B44] dark:text-emerald-400" />
-          <span>{successMsg}</span>
-        </div>
-      )}
 
       {error && (
         <div className="flex items-center justify-between p-3.5 rounded-lg bg-destructive/10 border border-destructive/20 text-destructive text-xs">
@@ -246,191 +217,178 @@ export function OccupationsPage() {
         </div>
       )}
 
-      {/* 2-Column Layout: Occupations Left, Specializations Right */}
       <div className="grid grid-cols-1 md:grid-cols-12 gap-6">
-        {/* Left Column: Occupations (5 cols) */}
-        <Card className="md:col-span-5 border-border/80 flex flex-col">
-          <CardHeader className="p-4 border-b border-border/60 flex flex-row items-center justify-between">
-            <div>
-              <CardTitle className="text-sm font-semibold flex items-center gap-2">
-                <FolderTree className="h-4 w-4 text-primary" />
-                <span>Nhóm chuyên môn CNTT ({occupations.length})</span>
+        <Card className="md:col-span-5 shadow-sm border-border/80 flex flex-col overflow-hidden">
+          <CardHeader className="px-6 py-4 border-b border-border/60 space-y-0">
+            <div className="flex items-baseline gap-2">
+              <CardTitle className="text-base font-bold text-foreground">
+                Nhóm chuyên môn
               </CardTitle>
-              <CardDescription className="text-xs mt-0.5">
-                Chọn nhóm chuyên môn để xem các vị trí trực thuộc
-              </CardDescription>
+              <span className="text-[13px] font-medium text-muted-foreground tabular-nums">
+                ({occupations.length})
+              </span>
             </div>
           </CardHeader>
-          <CardContent className="p-2 space-y-1 overflow-y-auto max-h-[600px] flex-1">
+          <CardContent className="p-0 overflow-y-auto max-h-[600px] flex-1">
             {loading ? (
-              <div className="p-8 text-center text-xs text-muted-foreground flex flex-col items-center gap-2">
-                <RefreshCw className="h-4 w-4 animate-spin text-primary" />
-                <span>Đang tải danh mục chuyên môn...</span>
+              <div className="py-12 text-center text-xs text-muted-foreground">
+                Đang tải danh mục...
               </div>
             ) : occupations.length === 0 ? (
-              <div className="p-8 text-center text-xs text-muted-foreground">
-                Chưa có nhóm chuyên môn nào. Nhấn &ldquo;Thêm nhóm chuyên môn&rdquo; để tạo mới.
+              <div className="py-12 px-6 text-center text-xs text-muted-foreground">
+                Chưa có nhóm chuyên môn nào.
               </div>
             ) : (
-              occupations.map((occ) => {
-                const isSelected = selectedOccupation?.occupationId === occ.occupationId;
-                const specCount = occ.specializations?.length || 0;
+              <div className="divide-y divide-border/50">
+                {occupations.map((occ) => {
+                  const isSelected = selectedOccupation?.occupationId === occ.occupationId;
+                  const specCount = occ.specializations?.length || 0;
 
-                return (
-                  <div
-                    key={occ.occupationId}
-                    onClick={() => setSelectedOccupation(occ)}
-                    className={`flex items-center justify-between p-3 rounded-lg text-xs cursor-pointer transition-colors border ${
-                      isSelected
-                        ? "bg-primary/10 border-primary/30 text-primary font-semibold"
-                        : "border-transparent hover:bg-muted/50 text-foreground"
-                    }`}
-                  >
-                    <div className="flex items-center gap-2.5 truncate">
-                      <Briefcase className={`h-4 w-4 shrink-0 ${isSelected ? "text-primary" : "text-muted-foreground"}`} />
-                      <span className="truncate">{occ.occupationName}</span>
-                    </div>
+                  return (
+                    <div
+                      key={occ.occupationId}
+                      onClick={() => setSelectedOccupation(occ)}
+                      className={`flex items-center justify-between gap-3 px-6 py-3.5 text-xs cursor-pointer border-l-2 ${
+                        isSelected
+                          ? "border-primary bg-primary/5 text-primary font-semibold"
+                          : "border-transparent hover:bg-muted/20 text-foreground"
+                      }`}
+                    >
+                      <div className="flex items-baseline gap-2 min-w-0">
+                        <span className="truncate">{occ.occupationName}</span>
+                        <span className="text-[12px] text-muted-foreground tabular-nums shrink-0">
+                          ({specCount})
+                        </span>
+                      </div>
 
-                    <div className="flex items-center gap-1.5 shrink-0 ml-2">
-                      <Badge variant={isSelected ? "default" : "secondary"} className="text-[12px] px-2 py-0.5 tabular-nums">
-                        {specCount}
-                      </Badge>
-                      <button
-                        type="button"
-                        onClick={(e) => handleOpenEditOcc(occ, e)}
-                        className="p-1.5 rounded-sm text-foreground/70 hover:text-foreground hover:bg-muted cursor-pointer"
-                        title="Sửa tên ngành"
-                        aria-label="Sửa tên ngành"
-                      >
-                        <Edit2 className="h-3.5 w-3.5" />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={(e) => handleDeleteOcc(occ, e)}
-                        className="p-1.5 rounded-sm text-foreground/70 hover:text-destructive hover:bg-destructive/10 cursor-pointer"
-                        title="Xóa ngành"
-                        aria-label="Xóa ngành"
-                      >
-                        <Trash2 className="h-3.5 w-3.5" />
-                      </button>
+                      <div className="inline-flex items-center gap-3 shrink-0 font-normal">
+                        <button
+                          type="button"
+                          onClick={(e) => handleOpenEditOcc(occ, e)}
+                          className="text-xs font-normal text-muted-foreground hover:text-foreground hover:underline"
+                        >
+                          Sửa
+                        </button>
+                        <button
+                          type="button"
+                          onClick={(e) => handleDeleteOcc(occ, e)}
+                          className="text-xs font-normal text-destructive hover:underline"
+                        >
+                          Xóa
+                        </button>
+                      </div>
                     </div>
-                  </div>
-                );
-              })
+                  );
+                })}
+              </div>
             )}
           </CardContent>
         </Card>
 
-        {/* Right Column: Specializations (7 cols) */}
-        <Card className="md:col-span-7 border-border/80 flex flex-col">
-          <CardHeader className="p-4 border-b border-border/60 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
-            <div>
-              <CardTitle className="text-sm font-semibold flex items-center gap-1.5">
-                <Layers className="h-4 w-4 text-[#1E7B44] dark:text-emerald-400" />
-                <span>Vị trí chuyên môn thuộc:</span>
-                <span className="text-primary font-semibold">
-                  {selectedOccupation ? selectedOccupation.occupationName : "Chưa chọn"}
-                </span>
-              </CardTitle>
-              <CardDescription className="text-xs mt-0.5">
-                Danh sách các vị trí chuyên môn con của lĩnh vực công nghệ này
-              </CardDescription>
+        <Card className="md:col-span-7 shadow-sm border-border/80 flex flex-col overflow-hidden">
+          <CardHeader className="px-6 py-4 border-b border-border/60 space-y-0">
+            <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+              <div className="flex items-baseline gap-2 min-w-0">
+                <CardTitle className="text-base font-bold text-foreground truncate">
+                  {selectedOccupation ? selectedOccupation.occupationName : "Vị trí chuyên môn"}
+                </CardTitle>
+                {selectedOccupation && (
+                  <span className="text-[13px] font-medium text-muted-foreground tabular-nums shrink-0">
+                    ({filteredSpecs.length})
+                  </span>
+                )}
+              </div>
+
+              {selectedOccupation && (
+                <div className="flex flex-col sm:flex-row sm:items-center gap-2.5 shrink-0">
+                  <div className="relative w-full sm:w-52">
+                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                    <Input
+                      placeholder="Tìm vị trí..."
+                      value={searchTerm}
+                      onChange={(e) => setSearchTerm(e.target.value)}
+                      className="pl-9 h-9 text-xs"
+                    />
+                  </div>
+                  <Button size="sm" onClick={handleOpenAddSpec} className="h-9 gap-1.5 text-xs font-semibold shrink-0">
+                    <Plus className="h-3.5 w-3.5" />
+                    <span>Thêm vị trí</span>
+                  </Button>
+                </div>
+              )}
             </div>
-            {selectedOccupation && (
-              <Button size="sm" onClick={handleOpenAddSpec} className="h-8 gap-1.5 text-xs font-semibold">
-                <Plus className="h-3.5 w-3.5" />
-                <span>Thêm vị trí chuyên môn</span>
-              </Button>
-            )}
           </CardHeader>
 
-          {/* Search Box in Column */}
-          {selectedOccupation && (
-            <div className="p-3 border-b border-border/60 bg-muted/20">
-              <div className="relative">
-                <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
-                <Input
-                  placeholder="Lọc vị trí chuyên môn..."
-                  value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
-                  className="pl-8 h-8 text-xs bg-background"
-                />
-              </div>
-            </div>
-          )}
-
-          <CardContent className="p-3 space-y-1.5 overflow-y-auto max-h-[540px] flex-1">
+          <CardContent className="p-0 overflow-y-auto max-h-[600px] flex-1">
             {!selectedOccupation ? (
-              <div className="p-12 text-center text-xs text-muted-foreground">
-                Vui lòng chọn một nhóm chuyên môn ở cột bên trái để quản lý các vị trí trực thuộc.
+              <div className="py-12 px-6 text-center text-xs text-muted-foreground">
+                Chọn một nhóm chuyên môn bên trái để xem danh sách vị trí.
               </div>
             ) : filteredSpecs.length === 0 ? (
-              <div className="p-12 text-center text-xs text-muted-foreground">
-                Chưa có vị trí chuyên môn nào trong nhóm này. Nhấn &ldquo;Thêm vị trí chuyên môn&rdquo; để bổ sung.
+              <div className="py-12 px-6 text-center text-xs text-muted-foreground">
+                Chưa có vị trí chuyên môn nào phù hợp.
               </div>
             ) : (
-              filteredSpecs.map((spec) => (
-                <div
-                  key={spec.specializationId}
-                  className="flex items-center justify-between p-2.5 rounded-lg border border-border/70 hover:bg-muted/30 transition-colors text-xs"
-                >
-                  <div className="flex items-center gap-2">
-                    <span className="h-1.5 w-1.5 rounded-full bg-[#1E7B44] dark:bg-emerald-400" />
-                    <span className="font-medium text-foreground">{spec.specializationName}</span>
-                  </div>
+              <div className="divide-y divide-border/50">
+                {filteredSpecs.map((spec) => (
+                  <div
+                    key={spec.specializationId}
+                    className="flex items-center justify-between gap-3 px-6 py-3.5 hover:bg-muted/20 text-xs"
+                  >
+                    <span className="font-medium text-foreground truncate">
+                      {spec.specializationName}
+                    </span>
 
-                  <div className="flex items-center gap-1">
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => handleOpenEditSpec(spec)}
-                      className="h-7 w-7 p-0 text-foreground/70 hover:text-foreground"
-                      title="Sửa tên"
-                      aria-label="Sửa tên"
-                    >
-                      <Edit2 className="h-3.5 w-3.5" />
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => handleDeleteSpec(spec)}
-                      className="h-7 w-7 p-0 text-foreground/70 hover:text-destructive"
-                      title="Xóa"
-                      aria-label="Xóa"
-                    >
-                      <Trash2 className="h-3.5 w-3.5" />
-                    </Button>
+                    <div className="inline-flex items-center gap-4 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => handleOpenEditSpec(spec)}
+                        className="text-xs font-normal text-primary hover:underline"
+                      >
+                        Sửa
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteSpec(spec)}
+                        className="text-xs font-normal text-destructive hover:underline"
+                      >
+                        Xóa
+                      </button>
+                    </div>
                   </div>
-                </div>
-              ))
+                ))}
+              </div>
             )}
           </CardContent>
         </Card>
       </div>
 
-      {/* Modal Thêm / Sửa Ngành nghề */}
       {occModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#152329]/50">
-          <Card className="w-full max-w-sm shadow-lg border-border overflow-hidden">
-            <CardHeader className="pb-3 flex flex-row items-center justify-between">
-              <CardTitle className="text-sm font-semibold">
-                {editingOcc ? "Chỉnh sửa nhóm chuyên môn" : "Thêm nhóm chuyên môn CNTT"}
+        <ModalBackdrop onClose={() => !occSubmitting && setOccModalOpen(false)}>
+          <Card
+            className="w-full max-w-sm shadow-lg border-border overflow-hidden"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <CardHeader className="px-6 py-4 border-b border-border/60 flex flex-row items-center justify-between space-y-0">
+              <CardTitle className="text-base font-bold text-foreground">
+                {editingOcc ? "Sửa nhóm chuyên môn" : "Thêm nhóm chuyên môn"}
               </CardTitle>
-              <Button
+              <button
                 type="button"
-                variant="ghost"
-                size="sm"
+                disabled={occSubmitting}
                 onClick={() => setOccModalOpen(false)}
-                className="h-7 w-7 p-0 rounded-md text-foreground/70 hover:text-foreground"
                 aria-label="Đóng"
+                className="p-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted shrink-0"
               >
                 <X className="h-4 w-4" />
-              </Button>
+              </button>
             </CardHeader>
             <form onSubmit={handleSaveOcc}>
-              <CardContent className="space-y-3 pt-0">
+              <CardContent className="px-6 py-4">
                 <div className="space-y-1.5">
-                  <label className="text-xs font-semibold block">Tên nhóm chuyên môn</label>
+                  <label className="text-xs font-medium text-foreground block">
+                    Tên nhóm chuyên môn
+                  </label>
                   <Input
                     required
                     placeholder="VD: Phát triển phần mềm"
@@ -441,54 +399,57 @@ export function OccupationsPage() {
                   />
                 </div>
               </CardContent>
-              <div className="p-4 bg-muted/30 border-t border-border flex justify-end gap-2">
+              <div className="px-6 py-3.5 border-t border-border/60 flex justify-end gap-2">
                 <Button
                   type="button"
                   variant="outline"
                   size="sm"
                   disabled={occSubmitting}
                   onClick={() => setOccModalOpen(false)}
-                  className="h-8 text-xs"
+                  className="h-9 text-xs"
                 >
                   Hủy
                 </Button>
-                <Button type="submit" size="sm" disabled={occSubmitting} className="h-8 text-xs font-semibold">
-                  {occSubmitting ? "Đang lưu..." : "Lưu nhóm chuyên môn"}
+                <Button type="submit" size="sm" disabled={occSubmitting} className="h-9 text-xs font-semibold">
+                  {occSubmitting ? "Đang lưu..." : "Lưu"}
                 </Button>
               </div>
             </form>
           </Card>
-        </div>
+        </ModalBackdrop>
       )}
 
-      {/* Modal Thêm / Sửa Chuyên môn */}
       {specModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#152329]/50">
-          <Card className="w-full max-w-sm shadow-lg border-border overflow-hidden">
-            <CardHeader className="pb-3 flex flex-row items-start justify-between gap-2">
-              <div>
-                <CardTitle className="text-sm font-semibold">
-                  {editingSpec ? "Chỉnh sửa vị trí chuyên môn" : "Thêm vị trí chuyên môn"}
+        <ModalBackdrop onClose={() => !specSubmitting && setSpecModalOpen(false)}>
+          <Card
+            className="w-full max-w-sm shadow-lg border-border overflow-hidden"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <CardHeader className="px-6 py-4 border-b border-border/60 flex flex-row items-start justify-between gap-3 space-y-0">
+              <div className="min-w-0">
+                <CardTitle className="text-base font-bold text-foreground">
+                  {editingSpec ? "Sửa vị trí chuyên môn" : "Thêm vị trí chuyên môn"}
                 </CardTitle>
-                <CardDescription className="text-xs mt-0.5">
-                  Thuộc nhóm: <span className="font-semibold text-foreground">{selectedOccupation?.occupationName}</span>
-                </CardDescription>
+                <p className="text-[13px] text-muted-foreground truncate mt-0.5">
+                  {selectedOccupation?.occupationName}
+                </p>
               </div>
-              <Button
+              <button
                 type="button"
-                variant="ghost"
-                size="sm"
+                disabled={specSubmitting}
                 onClick={() => setSpecModalOpen(false)}
-                className="h-7 w-7 p-0 rounded-md text-foreground/70 hover:text-foreground shrink-0"
                 aria-label="Đóng"
+                className="p-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted shrink-0"
               >
                 <X className="h-4 w-4" />
-              </Button>
+              </button>
             </CardHeader>
             <form onSubmit={handleSaveSpec}>
-              <CardContent className="space-y-3 pt-0">
+              <CardContent className="px-6 py-4">
                 <div className="space-y-1.5">
-                  <label className="text-xs font-semibold block">Tên vị trí chuyên môn</label>
+                  <label className="text-xs font-medium text-foreground block">
+                    Tên vị trí chuyên môn
+                  </label>
                   <Input
                     required
                     placeholder="VD: Lập trình Frontend"
@@ -499,28 +460,27 @@ export function OccupationsPage() {
                   />
                 </div>
               </CardContent>
-              <div className="p-4 bg-muted/30 border-t border-border flex justify-end gap-2">
+              <div className="px-6 py-3.5 border-t border-border/60 flex justify-end gap-2">
                 <Button
                   type="button"
                   variant="outline"
                   size="sm"
                   disabled={specSubmitting}
                   onClick={() => setSpecModalOpen(false)}
-                  className="h-8 text-xs"
+                  className="h-9 text-xs"
                 >
                   Hủy
                 </Button>
-                <Button type="submit" size="sm" disabled={specSubmitting} className="h-8 text-xs font-semibold">
-                  {specSubmitting ? "Đang lưu..." : "Lưu vị trí chuyên môn"}
+                <Button type="submit" size="sm" disabled={specSubmitting} className="h-9 text-xs font-semibold">
+                  {specSubmitting ? "Đang lưu..." : "Lưu"}
                 </Button>
               </div>
             </form>
           </Card>
-        </div>
+        </ModalBackdrop>
       )}
     </div>
   );
 }
 
 export default OccupationsPage;
-

@@ -259,7 +259,6 @@ test('protects /companies/internal/* routes with x-internal-service-key', async 
     process.env.INTERNAL_SERVICE_KEY = prevKey;
   }
 });
-
 test('rejects malformed pagination before querying companies', async () => {
   const response = await request(app).get(basePath).query({ page: 'invalid' });
 

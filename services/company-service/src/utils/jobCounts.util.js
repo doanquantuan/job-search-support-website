@@ -7,8 +7,13 @@ const BATCH_SIZE = 50;
 
 const countsCache = new Map();
 
-const getJobServiceBaseUrl = () =>
-  process.env.JOB_SERVICE_URL || 'http://localhost:5003';
+const getJobServiceBaseUrl = () => {
+  if (process.env.JOB_SERVICE_URL) {
+    return process.env.JOB_SERVICE_URL.replace(/\/+$/, '');
+  }
+  const currentPort = String(process.env.PORT || '5003');
+  return currentPort === '5003' ? 'http://localhost:5004' : 'http://localhost:5003';
+};
 
 const isCacheEnabled = () => process.env.NODE_ENV !== 'test';
 

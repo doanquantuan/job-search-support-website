@@ -236,7 +236,10 @@ jobs:
 
   package:
     name: 4 Build and publish (${{ matrix.image }})
-    if: github.repository == 'doanquantuan/job-search-support-website' && github.event_name != 'pull_request' && github.ref == 'refs/heads/develop'
+    if: >-
+      github.repository == 'doanquantuan/job-search-support-website' &&
+      (github.event_name == 'push' || github.event_name == 'workflow_dispatch') &&
+      (github.ref == 'refs/heads/develop' || github.ref == 'refs/heads/main')
     needs: ci
     runs-on: ubuntu-latest
     timeout-minutes: 35
@@ -264,12 +267,14 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
-      - name: Verify public OAuth configuration
+      - name: Report Google OAuth configuration
         if: matrix.image == 'frontend'
         env:
           GOOGLE_ID: ${{ vars.VITE_GOOGLE_CLIENT_ID }}
-          FACEBOOK_ID: ${{ vars.VITE_FACEBOOK_APP_ID }}
-        run: '[[ -n $GOOGLE_ID && -n $FACEBOOK_ID ]]'
+        run: |
+          if [[ -z "$GOOGLE_ID" ]]; then
+            echo "::warning::Google sign-in is disabled because VITE_GOOGLE_CLIENT_ID is missing."
+          fi
       - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3
       - uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3
         with:
@@ -281,6 +286,7 @@ jobs:
         with:
           context: ${{ matrix.context || '.' }}
           file: ${{ matrix.file }}
+          # The Azure deployment host runs x86-64.
           platforms: linux/amd64
           push: true
           provenance: false
@@ -292,7 +298,6 @@ jobs:
             VITE_API_URL=/api/v1
             VITE_SOCKET_URL=/
             VITE_GOOGLE_CLIENT_ID=${{ vars.VITE_GOOGLE_CLIENT_ID }}
-            VITE_FACEBOOK_APP_ID=${{ vars.VITE_FACEBOOK_APP_ID }}
           cache-from: type=gha,scope=${{ matrix.image }}
           cache-to: type=gha,mode=max,scope=${{ matrix.image }}
       - name: Record the published image digest
@@ -359,10 +364,57 @@ jobs:
           trap 'rm -rf "$ssh_dir"' EXIT
           printf '%s\n' "$DEPLOY_KEY" > "$ssh_dir/key"
           printf '%s\n' "$KNOWN_HOSTS" > "$ssh_dir/known_hosts"
+          release="$GITHUB_SHA-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          remote_archive="/tmp/jobloria-$release.tar.gz"
+          remote_root="/tmp/jobloria-$release"
+          : > "$RUNNER_TEMP/staging-deploy.log"
+          scp -P "$DEPLOY_PORT" -i "$ssh_dir/key" -o IdentitiesOnly=yes -o BatchMode=yes \
+            -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$ssh_dir/known_hosts" \
+            -o ConnectTimeout=15 release.tar.gz "$DEPLOY_USER@$DEPLOY_HOST:$remote_archive" \
+            2>&1 | tee -a "$RUNNER_TEMP/staging-deploy.log"
+          scp_status=${PIPESTATUS[0]}
+          if (( scp_status != 0)); then
+            echo "Release upload to $DEPLOY_HOST failed with exit code $scp_status." >&2
+            exit "$scp_status"
+          fi
+          set +e
           ssh -T -p "$DEPLOY_PORT" -i "$ssh_dir/key" -o IdentitiesOnly=yes -o BatchMode=yes \
             -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$ssh_dir/known_hosts" \
             -o ConnectTimeout=15 "$DEPLOY_USER@$DEPLOY_HOST" \
-            < release.tar.gz 2>&1 | tee "$RUNNER_TEMP/staging-deploy.log"
+            bash -s -- "$remote_archive" "$remote_root" "$release" 2>&1 <<'DEPLOY_REMOTE' | tee "$RUNNER_TEMP/staging-deploy.log"
+          set -Eeuo pipefail
+          archive=$1
+          root=$2
+          release=$3
+          release_dir="$root/$release"
+          cleanup() {
+            rm -rf -- "$root"
+            rm -f -- "$archive"
+          }
+          trap cleanup EXIT
+          rm -rf -- "$root"
+          mkdir -p -- "$root"
+          tar -xzf "$archive" -C "$root"
+          status=0
+          bash "$release_dir/scripts/deploy.sh" "$release_dir" || status=$?
+          if (( status != 0)); then
+            source "$release_dir/scripts/release-common.sh"
+            echo "Remote staging deployment failed with exit code $status." >&2
+            echo "Deployment state:" >&2
+            if [[ -f "$state_dir/pending" ]]; then cat "$state_dir/pending" >&2; fi
+            if [[ -f "$state_dir/active.json" ]]; then cat "$state_dir/active.json" >&2; fi
+            latest_log=$(ls -1t "$state_dir/logs/$release-"*.log 2>/dev/null | head -n 1)
+            if [[ -n "$latest_log" ]]; then
+              echo "Latest host deployment log: $latest_log" >&2
+              tail -n 200 "$latest_log" >&2
+            fi
+            compose "$release_dir" ps >&2 || true
+          fi
+          exit "$status"
+          DEPLOY_REMOTE
+          deployment_status=${PIPESTATUS[0]}
+          set -e
+          exit "$deployment_status"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: '!cancelled()'
         with:

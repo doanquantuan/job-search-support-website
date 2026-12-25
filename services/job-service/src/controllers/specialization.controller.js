@@ -1,10 +1,10 @@
-import specializationService from '../services/occupation.service.js';
+import occupationService from '../services/occupation.service.js';
 import { successResponse } from '#shared/utils/response.util.js';
 class SpecializationController {
     async getAllSpecializations(req, res, next) {
     try {
       const { occupationId } = req.query;
-      const specializations = await specializationService.getAllSpecializations(occupationId);
+      const specializations = await occupationService.getAllSpecializations(occupationId);
       return successResponse(res, 'Lấy danh sách chuyên ngành thành công', specializations);
     } catch (error) {
       next(error);
@@ -14,7 +14,7 @@ class SpecializationController {
   async getSpecializationById(req, res, next) {
     try {
       const { specializationId } = req.params;
-      const specialization = await specializationService.getSpecializationById(specializationId);
+      const specialization = await occupationService.getSpecializationById(specializationId);
       return successResponse(res, 'Lấy thông tin chuyên ngành thành công', specialization);
     } catch (error) {
       next(error);
@@ -24,7 +24,7 @@ class SpecializationController {
   async createSpecialization(req, res, next) {
     try {
       const { occupationId, specializationName } = req.body;
-      const newSpecialization = await specializationService.createSpecialization(occupationId, specializationName);
+      const newSpecialization = await occupationService.createSpecialization(occupationId, specializationName);
       return successResponse(res, 'Tạo chuyên ngành thành công', newSpecialization, 201);
     } catch (error) {
       next(error);
@@ -35,7 +35,7 @@ class SpecializationController {
     try {
       const { specializationId } = req.params;
       const { occupationId, specializationName } = req.body;
-      const updatedSpecialization = await specializationService.updateSpecialization(specializationId, {
+      const updatedSpecialization = await occupationService.updateSpecialization(specializationId, {
         occupationId,
         specializationName,
       });
@@ -48,7 +48,7 @@ class SpecializationController {
   async deleteSpecialization(req, res, next) {
     try {
       const { specializationId } = req.params;
-      await specializationService.deleteSpecialization(specializationId);
+      await occupationService.deleteSpecialization(specializationId);
       return successResponse(res, 'Xóa chuyên ngành thành công', null);
     } catch (error) {
       next(error);

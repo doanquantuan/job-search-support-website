@@ -9,7 +9,6 @@ export const apiClient = axios.create({
   withCredentials: true,
 });
 
-// Interceptor: Gắn admin_access_token vào mỗi request
 apiClient.interceptors.request.use(
   (config) => {
     const token = localStorage.getItem("admin_access_token");
@@ -21,7 +20,6 @@ apiClient.interceptors.request.use(
   (error) => Promise.reject(error)
 );
 
-// Biến theo dõi trạng thái refresh — tránh gọi /auth/refresh nhiều lần đồng thời
 let isRefreshing = false;
 let failedQueue = [];
 
@@ -50,7 +48,6 @@ const clearAdminSession = () => {
   }
 };
 
-// Interceptor: Tự động refresh token khi gặp lỗi 401 Unauthorized
 apiClient.interceptors.response.use(
   (response) => response,
   async (error) => {
@@ -94,9 +91,7 @@ apiClient.interceptors.response.use(
       if (user) {
         try {
           localStorage.setItem("admin_user", JSON.stringify(user));
-        } catch {
-          // bỏ qua lỗi lưu localStorage
-        }
+        } catch {}
       }
 
       useAdminAuthStore.setState((state) => ({

@@ -2,6 +2,15 @@ import { jest } from '@jest/globals';
 
 // ─── 1. MOCK CÁC DEPENDENCIES ───────────────────────────────────────────────
 
+const mockOccupationUpsert = jest.fn();
+
+jest.unstable_mockModule('../../src/config/prisma.js', () => ({
+  default: {
+    occupation: { upsert: mockOccupationUpsert },
+    jobPost: { findMany: jest.fn().mockResolvedValue([]) },
+  },
+}));
+
 const mockJobPostRepository = {
   create: jest.fn(),
   findById: jest.fn(),
@@ -126,6 +135,7 @@ describe('JobPostService Unit Tests', () => {
         occupationId: 'it',
       };
 
+      mockOccupationUpsert.mockRejectedValueOnce(new Error('Database unavailable'));
       mockJobPostRepository.create.mockResolvedValue({ jobId, ...inputData, userId });
 
       await jobService.createJobPost(userId, inputData);
@@ -246,6 +256,115 @@ describe('JobPostService Unit Tests', () => {
       expect(result.jobs).toHaveLength(1);
       expect(result.jobs[0].salary).toBe('Thỏa thuận');
       expect(mockJobPostRepository.findMany).toHaveBeenCalled();
+    });
+
+    it('should query PostgreSQL directly without status filter when status is ALL', async () => {
+      mockJobPostRepository.findMany.mockResolvedValue({
+        total: 2,
+        jobs: [
+          {
+            jobId: 'job-1',
+            title: 'Draft Job',
+            companyId,
+            status: 'DRAFT',
+            salaryType: 'RANGE',
+            salaryMin: 15000000,
+            salaryMax: 25000000,
+            experienceMin: 1,
+            experienceMax: 3,
+          },
+          {
+            jobId: 'job-2',
+            title: 'Closed Job',
+            companyId,
+            status: 'CLOSED',
+            salaryType: 'NEGOTIABLE',
+            experienceMin: null,
+            experienceMax: null,
+          },
+        ],
+      });
+
+      mockCompanyConsumer.getCompaniesBatch.mockResolvedValue([
+        { companyId, name: 'Acme Corp', logo: null },
+      ]);
+
+      const result = await jobService.searchJobs({ status: 'ALL', page: 1, limit: 10 });
+
+      expect(mockSearchJobsInES).not.toHaveBeenCalled();
+      expect(mockJobPostRepository.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: {},
+        })
+      );
+      expect(result.source).toBe('postgresql');
+      expect(result.pagination.total).toBe(2);
+      expect(result.jobs[0].companyName).toBe('Acme Corp');
+      expect(result.jobs[0].salary).toBe('15 - 25 triệu');
+      expect(result.jobs[0].salaryMin).toBe(15000000);
+      expect(result.jobs[0].salaryMax).toBe(25000000);
+      expect(result.jobs[1].status).toBe('CLOSED');
+    });
+
+    it('should query PostgreSQL directly when status is DRAFT', async () => {
+      mockJobPostRepository.findMany.mockResolvedValue({
+        total: 1,
+        jobs: [
+          {
+            jobId: 'job-draft',
+            title: 'Draft Job',
+            companyId,
+            status: 'DRAFT',
+            salaryType: 'NEGOTIABLE',
+          },
+        ],
+      });
+
+      const result = await jobService.searchJobs({ status: 'DRAFT' });
+
+      expect(mockSearchJobsInES).not.toHaveBeenCalled();
+      expect(mockJobPostRepository.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { status: 'DRAFT' },
+        })
+      );
+      expect(result.source).toBe('postgresql');
+      expect(result.jobs[0].status).toBe('DRAFT');
+    });
+
+    it('should apply combined filters, keyword search, and sorting in DB mode', async () => {
+      mockJobPostRepository.findMany.mockResolvedValue({ total: 0, jobs: [] });
+
+      await jobService.searchJobs({
+        status: 'ALL',
+        keyword: 'React',
+        province: 'Hà Nội',
+        companyId,
+        occupationId: 'occ-1',
+        jobLevel: 'SENIOR',
+        workMode: 'HYBRID',
+        employmentType: 'FULL_TIME',
+        salaryType: 'RANGE',
+        minSalary: 15000000,
+        maxSalary: 30000000,
+        sortBy: 'salaryMax',
+        sortOrder: 'desc',
+      });
+
+      expect(mockJobPostRepository.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            companyId,
+            jobLevel: 'SENIOR',
+            workMode: 'HYBRID',
+            employmentType: 'FULL_TIME',
+            salaryType: 'RANGE',
+            province: { contains: 'Hà Nội', mode: 'insensitive' },
+            jobPostSpecializations: { some: { specialization: { occupationId: 'occ-1' } } },
+          }),
+          orderBy: { salaryMax: 'desc' },
+        })
+      );
     });
   });
 

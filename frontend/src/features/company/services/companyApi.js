@@ -64,6 +64,11 @@ export const formatCompanyData = (raw) => {
 };
 
 export const companyApi = {
+  async getCompanyFilters(signal) {
+    const response = await apiClient.get('/companies/filters', { signal });
+    return response.data.data;
+  },
+
   // Lấy danh sách công ty từ backend API thật với tìm kiếm, lọc mảng & phân trang
   async getCompanies({
     search = '',
@@ -79,39 +84,35 @@ export const companyApi = {
     throwOnError = false,
   } = {}) {
     try {
-      const params = {
-        page,
-        limit,
-      };
-      if (search && search.trim()) params.search = search.trim();
-      if (location && location !== 'all') params.location = location;
+      const params = new URLSearchParams({
+        page: String(page),
+        limit: String(limit),
+      });
+      if (search && search.trim()) params.set('search', search.trim());
+      if (location && location !== 'all') params.set('location', location);
 
       const industryList = Array.isArray(industry)
         ? industry.filter(Boolean)
         : industry
-        ? [industry]
-        : [];
-      if (industryList.length > 0) {
-        params.industries = industryList.join(',');
-      }
+          ? [industry]
+          : [];
+      industryList.forEach((value) => params.append('industries', value));
 
       if (industryGroup && industryGroup !== 'all' && industryGroup !== 'most_viewed') {
-        params.industryGroup = industryGroup;
+        params.set('industryGroup', industryGroup);
       }
 
       const sizeList = Array.isArray(size) ? size.filter(Boolean) : size ? [size] : [];
-      if (sizeList.length > 0) {
-        params.sizes = sizeList.join(',');
-      }
+      sizeList.forEach((value) => params.append('sizes', value));
 
       if (sortBy && sortBy !== 'default') {
-        params.sortBy = sortBy;
-        if (sortBy === 'name' && !order) {
-          params.order = 'asc';
+        params.set('sortBy', sortBy);
+        if ((sortBy === 'name' || sortBy === 'companyName') && !order) {
+          params.set('order', 'asc');
         }
       }
       if (order) {
-        params.order = order;
+        params.set('order', order);
       }
 
       const response = await apiClient.get('/companies', { params, signal });
@@ -126,10 +127,8 @@ export const companyApi = {
         totalPages: Math.ceil(rawList.length / limit) || 1,
       };
 
-      const formatted = rawList.map(formatCompanyData);
-
       return {
-        data: formatted,
+        data: rawList.map(formatCompanyData),
         pagination,
       };
     } catch (err) {

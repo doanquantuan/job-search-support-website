@@ -21,6 +21,8 @@ test('gateway forwards Jobs requests and handles CORS for configured frontend', 
   const origin = 'https://jobloria.example';
   process.env.NODE_ENV = 'test';
   process.env.JOB_SERVICE_URL = jobs;
+  process.env.USER_SERVICE_URL = jobs;
+  process.env.APPLICATION_SERVICE_URL = jobs;
   process.env.CLIENT_URL = origin;
   process.env.ARCJET_KEY = '';
   const { default: app } = await import('../src/app.js');
@@ -36,9 +38,14 @@ test('gateway forwards Jobs requests and handles CORS for configured frontend', 
   assert.equal(outsideOrigin.ok, false);
   assert.equal(outsideOrigin.headers.get('access-control-allow-origin'), null);
 
-  const privatePath = await fetch(gateway + '/api/v1/jobs/internal/recommendation-index');
-  assert.equal(privatePath.status, 404);
-
-  const privateCompanyPath = await fetch(gateway + '/api/v1/companies/internal/by-recruiter/user-1');
-  assert.equal(privateCompanyPath.status, 404);
+  const privateRoutes = [
+    '/api/v1/jobs/internal/recommendation-index',
+    '/api/v1/companies/internal/by-recruiter/user-1',
+    '/api/v1/job-seekers/internal/match-candidates',
+    '/api/v1/applications/internal/check/id/id',
+  ];
+  for (const privateRoute of privateRoutes) {
+    const response = await fetch(gateway + privateRoute);
+    assert.equal(response.status, 404, privateRoute);
+  }
 });

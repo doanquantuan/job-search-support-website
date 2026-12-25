@@ -1,12 +1,11 @@
-import React from 'react';
-import { AuthSplitLayout } from '@/features/auth/components/AuthSplitLayout';
+import { AuthFormLayout } from '@/features/auth/components/AuthFormLayout';
 import { LoginForm } from '@/features/auth/components/LoginForm';
 
 export function LoginPage() {
   return (
-    <AuthSplitLayout variant="candidate-login">
+    <AuthFormLayout>
       <LoginForm mode="candidate" />
-    </AuthSplitLayout>
+    </AuthFormLayout>
   );
 }
 
