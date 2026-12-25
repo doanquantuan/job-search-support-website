@@ -1,3 +1,5 @@
+import { getInternalServiceHeaders } from '#shared/middlewares/internal-auth.middleware.js';
+
 const JOB_COUNTS_TTL_MS = 30 * 1000;
 const JOB_COUNTS_CACHE_MAX = 500;
 const FETCH_TIMEOUT_MS = 2000;
@@ -75,6 +77,7 @@ export const fetchCompanyJobCountsMap = async (companyIds = []) => {
       try {
         const url = `${baseUrl}/api/v1/jobs/internal/company-counts?companyIds=${encodeURIComponent(chunk.join(','))}`;
         const res = await fetch(url, {
+          headers: getInternalServiceHeaders(),
           signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
         });
         if (!res.ok) return;
@@ -106,6 +109,7 @@ export const fetchSingleCompanyJobCount = async (companyId) => {
     const baseUrl = getJobServiceBaseUrl();
     const url = `${baseUrl}/api/v1/jobs/internal/company/${encodeURIComponent(companyId)}/count`;
     const res = await fetch(url, {
+      headers: getInternalServiceHeaders(),
       signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
     });
     if (!res.ok) return 0;

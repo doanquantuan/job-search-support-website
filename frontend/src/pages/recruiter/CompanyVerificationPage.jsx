@@ -191,6 +191,7 @@ export const CompanyVerificationPage = () => {
         ...formData,
         verificationStatus: "PENDING",
         submittedAt: new Date().toISOString(),
+        rejectionReason: null,
         rejectReason: null,
       }));
     } catch (err) {
@@ -304,7 +305,9 @@ export const CompanyVerificationPage = () => {
                   </h4>
                   <p className="text-[#465860] mt-0.5 leading-relaxed">
                     <strong className="text-[#152329]">Lý do:</strong>{" "}
-                    {verification?.rejectReason || "Chưa có ghi chú từ bộ phận xét duyệt."}
+                    {verification?.rejectionReason ||
+                      verification?.rejectReason ||
+                      "Chưa có ghi chú từ bộ phận xét duyệt."}
                   </p>
                 </div>
               </div>

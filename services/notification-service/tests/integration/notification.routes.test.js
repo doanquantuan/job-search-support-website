@@ -88,11 +88,24 @@ describe('Notification API Integration Tests (/api/v1/notifications) [ESM]', () 
       expect(res.body.success).toBe(false);
     });
 
-    it('401 Unauthorized: Khi không truyền Authorization header', async () => {
+    it('401 Unauthorized: Khi không truyền Authorization header hoặc JWT sai chữ ký / alg:none', async () => {
       const res = await request(app).get('/api/v1/notifications');
 
       expect(res.status).toBe(401);
       expect(res.body.success).toBe(false);
+
+      const unsignedHeader = Buffer.from(JSON.stringify({ alg: 'none', typ: 'JWT' })).toString('base64url');
+      const unsignedPayload = Buffer.from(JSON.stringify({ id: userA.id, role: 'JOB_SEEKER' })).toString('base64url');
+      const algNoneRes = await request(app)
+        .get('/api/v1/notifications')
+        .set('Authorization', `Bearer ${unsignedHeader}.${unsignedPayload}.`);
+      expect(algNoneRes.status).toBe(401);
+
+      const badSig = jwt.sign(userA, 'wrong-secret');
+      const badSigRes = await request(app)
+        .get('/api/v1/notifications')
+        .set('Authorization', `Bearer ${badSig}`);
+      expect(badSigRes.status).toBe(401);
     });
   });
 

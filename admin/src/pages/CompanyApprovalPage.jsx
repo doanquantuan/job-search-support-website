@@ -546,7 +546,7 @@ export function CompanyApprovalPage() {
         </CardHeader>
 
         <CardContent className="p-0">
-          <Table>
+          <Table data-testid="admin-company-table">
             <TableHeader>
               <TableRow className="hover:bg-transparent">
                 <TableHead className="px-6 text-[13px] font-semibold text-muted-foreground">

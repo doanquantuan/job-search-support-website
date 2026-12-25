@@ -68,4 +68,37 @@ describe('FileService Unit Tests (R2 Public Bucket logo/ & environments/)', () =
     expect(mockSend.mock.calls[0][0].input.Bucket).toBe('job-search-public');
     expect(mockSend.mock.calls[0][0].input.Key).toBe('environments/office1.webp');
   });
+
+  it('uploadCompanyLogo, uploadCompanyEnvironmentImage và uploadDocument xử lý đúng thư mục và bucket', async () => {
+    const processSpy = jest.spyOn(fileService, 'processImage').mockResolvedValue({
+      buffer: Buffer.from('processed-webp'),
+      extension: '.webp',
+      mimetype: 'image/webp',
+    });
+
+    const logoRes = await fileService.uploadCompanyLogo('/tmp/logo.png');
+    expect(processSpy).toHaveBeenCalledWith(
+      '/tmp/logo.png',
+      expect.objectContaining({ width: 400, height: 400, quality: 80 })
+    );
+    expect(logoRes.key).toMatch(/^logo\//);
+
+    const envRes = await fileService.uploadCompanyEnvironmentImage('/tmp/office.png');
+    expect(processSpy).toHaveBeenCalledWith(
+      '/tmp/office.png',
+      expect.objectContaining({ width: 1600, height: 1200, quality: 82 })
+    );
+    expect(envRes.key).toMatch(/^environments\//);
+
+    const docRes = await fileService.uploadDocument({
+      buffer: Buffer.from('%PDF-1.4\n'),
+      originalname: 'gpkd.pdf',
+      mimetype: 'application/pdf',
+      subfolder: '/licenses/',
+    });
+    expect(docRes.key).toMatch(/^documents\/licenses\//);
+    expect(mockSend.mock.calls.at(-1)[0].input.Bucket).toBe('job-search-private');
+
+    processSpy.mockRestore();
+  });
 });

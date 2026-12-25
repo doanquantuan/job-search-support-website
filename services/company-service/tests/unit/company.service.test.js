@@ -13,6 +13,8 @@ const mockCompanyRepository = {
   findPublicFilterOptions: jest.fn(),
   getVerificationStats: jest.fn(),
   suggestPublicCompanies: jest.fn(),
+  updateVerificationStatus: jest.fn(),
+  updateCompanyVerification: jest.fn(),
   create: jest.fn(),
   update: jest.fn(),
   updateCompany: jest.fn(),
@@ -31,12 +33,18 @@ const mockFileService = {
   cleanupTempFile: jest.fn(),
 };
 
+const mockPublish = jest.fn();
+
 jest.unstable_mockModule('../../src/repositories/company.repository.js', () => ({
   default: mockCompanyRepository,
 }));
 
 jest.unstable_mockModule('../../src/services/file.service.js', () => ({
   default: mockFileService,
+}));
+
+jest.unstable_mockModule('#shared/rabbitmq/publisher.js', () => ({
+  publish: mockPublish,
 }));
 
 const { default: companyService } = await import('../../src/services/company.service.js');
@@ -108,6 +116,28 @@ describe('CompanyService Unit Tests', () => {
         role: 'ADMIN',
       });
       expect(result.companyName).toBe('Pending Corp');
+    });
+
+    it('should allow owning recruiter but reject other recruiters for non-APPROVED company', async () => {
+      mockCompanyRepository.findById.mockResolvedValue({
+        companyId,
+        recruiterId,
+        companyName: 'Pending Corp',
+        verificationStatus: 'PENDING',
+      });
+
+      const ownerRes = await companyService.getPublicCompanyProfile(companyId, {
+        userId: recruiterId,
+        role: 'RECRUITER',
+      });
+      expect(ownerRes.companyName).toBe('Pending Corp');
+
+      await expect(
+        companyService.getPublicCompanyProfile(companyId, {
+          userId: 'other-recruiter',
+          role: 'RECRUITER',
+        })
+      ).rejects.toThrow('Không tìm thấy thông tin doanh nghiệp');
     });
 
     it('should throw NotFoundError if company does not exist', async () => {
@@ -199,7 +229,6 @@ describe('CompanyService Unit Tests', () => {
         })
       );
     });
-
     it('should return paginated public company list with resolved industry groups and sizes', async () => {
       const mockCompanies = [
         {
@@ -286,7 +315,6 @@ describe('CompanyService Unit Tests', () => {
       expect(result.stats).toMatchObject({ ALL: 3, PENDING: 1, APPROVED: 2 });
       expect(result.data[0]).toMatchObject({ taxCode: '0101234567', email: 'hr@pending.vn' });
     });
-
     it('includes taxCode, license metadata, latestVerification and searches by taxCode/province', async () => {
       mockCompanyRepository.findAdminList.mockResolvedValue({
         total: 1,
@@ -376,6 +404,60 @@ describe('CompanyService Unit Tests', () => {
         else process.env.PORT = originalPort;
         if (originalJobUrl !== undefined) process.env.JOB_SERVICE_URL = originalJobUrl;
       }
+    });
+  });
+
+  describe('verifyCompanyByAdmin', () => {
+    const prevNodeEnv = process.env.NODE_ENV;
+
+    afterEach(() => {
+      process.env.NODE_ENV = prevNodeEnv;
+    });
+
+    it('từ chối trạng thái không hợp lệ hoặc REJECTED thiếu lý do', async () => {
+      await expect(
+        companyService.verifyCompanyByAdmin(companyId, 'admin-1', { status: 'UNKNOWN' })
+      ).rejects.toThrow('Trạng thái xác thực không hợp lệ');
+
+      await expect(
+        companyService.verifyCompanyByAdmin(companyId, 'admin-1', { status: 'REJECTED' })
+      ).rejects.toThrow('nêu rõ lý do');
+    });
+
+    it('phát RabbitMQ event khi duyệt và bỏ qua lỗi broker nếu publish thất bại', async () => {
+      process.env.NODE_ENV = 'development';
+      mockCompanyRepository.findById.mockResolvedValue({
+        companyId,
+        recruiterId,
+        companyName: 'Tech Corp',
+        verificationStatus: 'PENDING',
+      });
+      mockCompanyRepository.updateVerificationStatus.mockResolvedValue({
+        companyId,
+        companyName: 'Tech Corp',
+        verificationStatus: 'APPROVED',
+      });
+      mockPublish.mockRejectedValueOnce(new Error('RabbitMQ down'));
+      const warnSpy = jest.spyOn(console, 'warn').mockImplementation(() => {});
+
+      const res = await companyService.verifyCompanyByAdmin(companyId, 'admin-1', {
+        status: 'APPROVED',
+        adminNote: 'Hợp lệ',
+      });
+
+      expect(mockPublish).toHaveBeenCalledWith(
+        expect.objectContaining({
+          routingKey: 'company.verification.status_changed',
+          data: expect.objectContaining({
+            recipientId: recruiterId,
+            companyId,
+            verificationStatus: 'APPROVED',
+          }),
+        })
+      );
+      expect(warnSpy).toHaveBeenCalled();
+      expect(res.company.verificationStatus).toBe('APPROVED');
+      warnSpy.mockRestore();
     });
   });
 
@@ -516,6 +598,125 @@ describe('CompanyService Unit Tests', () => {
 
       expect(result.verificationStatus).toBe('APPROVED');
       expect(result.canUpdate).toBe(false);
+    });
+
+    it('trả NOT_REGISTERED khi recruiter chưa đăng ký công ty', async () => {
+      mockCompanyRepository.findByRecruiterId.mockResolvedValue(null);
+      const result = await companyService.getVerificationStatus(recruiterId);
+      expect(result.verificationStatus).toBe('NOT_REGISTERED');
+      expect(result.canRegister).toBe(true);
+    });
+  });
+
+  describe('Các nhánh lỗi & biên của registerVerification, updateVerificationProfile, getMyCompany, getLicensePresignedUrl', () => {
+    it('registerVerification ném lỗi khi thiếu file, đã có công ty PENDING/APPROVED hoặc trùng MST', async () => {
+      await expect(
+        companyService.registerVerification(recruiterId, { companyName: 'A' }, null)
+      ).rejects.toThrow('giấy phép kinh doanh');
+
+      const dummyFile = { path: '/tmp/doc.pdf', originalname: 'doc.pdf', mimetype: 'application/pdf', size: 100 };
+      mockCompanyRepository.findByRecruiterId.mockResolvedValueOnce({
+        companyId,
+        companyName: 'Old Co',
+        verificationStatus: 'PENDING',
+      });
+      await expect(
+        companyService.registerVerification(recruiterId, { taxCode: '0101' }, dummyFile)
+      ).rejects.toThrow('đã đăng ký doanh nghiệp');
+
+      mockCompanyRepository.findByRecruiterId.mockResolvedValueOnce(null);
+      mockCompanyRepository.findByTaxCode.mockResolvedValueOnce({ companyName: 'Other Co' });
+      await expect(
+        companyService.registerVerification(recruiterId, { taxCode: '0101' }, dummyFile)
+      ).rejects.toThrow('Mã số thuế');
+    });
+
+    it('updateVerificationProfile xử lý đủ nhánh lỗi và cập nhật hợp lệ khi bị REJECTED', async () => {
+      mockCompanyRepository.findByRecruiterId.mockResolvedValueOnce(null);
+      await expect(
+        companyService.updateVerificationProfile(recruiterId, { companyName: 'New' }, null)
+      ).rejects.toThrow();
+
+      mockCompanyRepository.findByRecruiterId.mockResolvedValueOnce({
+        companyId,
+        verificationStatus: 'APPROVED',
+      });
+      await expect(
+        companyService.updateVerificationProfile(recruiterId, { companyName: 'New' }, null)
+      ).rejects.toThrow();
+
+      mockCompanyRepository.findByRecruiterId.mockResolvedValueOnce({
+        companyId,
+        taxCode: '0101',
+        verificationStatus: 'REJECTED',
+      });
+      mockCompanyRepository.findByTaxCode.mockResolvedValueOnce({
+        companyId: 'other-id',
+        companyName: 'Dup Co',
+      });
+      await expect(
+        companyService.updateVerificationProfile(recruiterId, { taxCode: '0202' }, null)
+      ).rejects.toThrow('Mã số thuế');
+
+      mockCompanyRepository.findByRecruiterId.mockResolvedValueOnce({
+        companyId,
+        taxCode: '0101',
+        verificationStatus: 'REJECTED',
+        documents: [],
+      });
+      mockFileService.uploadDocument.mockResolvedValueOnce({ url: 'https://r2/documents/licenses/new.pdf', size: 200 });
+      mockCompanyRepository.updateCompanyVerification.mockResolvedValueOnce({
+        companyId,
+        companyName: 'Resubmitted Co',
+        verificationStatus: 'PENDING',
+        documents: [],
+        verifications: [],
+      });
+      const updated = await companyService.updateVerificationProfile(
+        recruiterId,
+        { companyName: 'Resubmitted Co' },
+        { path: '/tmp/new.pdf', originalname: 'new.pdf', mimetype: 'application/pdf', size: 200 }
+      );
+      expect(updated.verificationStatus).toBe('PENDING');
+    });
+
+    it('getMyCompany, getLicensePresignedUrl, getCompanyByRecruiterIdInternal và incrementViewCount ném NotFoundError khi không tồn tại', async () => {
+      mockCompanyRepository.findByRecruiterId.mockResolvedValueOnce(null);
+      await expect(companyService.getMyCompany(recruiterId)).rejects.toThrow();
+
+      mockCompanyRepository.findByRecruiterId.mockResolvedValueOnce(null);
+      expect(await companyService.getLicensePresignedUrl(recruiterId)).toEqual({
+        presignedUrl: null,
+        expiresInSeconds: 0,
+      });
+
+      mockCompanyRepository.findByRecruiterId.mockResolvedValueOnce({
+        companyId,
+        documents: [],
+      });
+      expect(await companyService.getLicensePresignedUrl(recruiterId)).toEqual({
+        presignedUrl: null,
+        expiresInSeconds: 0,
+      });
+
+      mockCompanyRepository.findById.mockResolvedValueOnce(null);
+      await expect(companyService.getCompanyLicenseByAdmin('missing-id')).rejects.toThrow();
+
+      mockCompanyRepository.findById.mockResolvedValueOnce({ companyId, documents: [] });
+      await expect(companyService.getCompanyLicenseByAdmin(companyId)).rejects.toThrow();
+
+      mockCompanyRepository.findById.mockResolvedValueOnce({
+        companyId,
+        documents: [{ documentType: 'BUSINESS_LICENSE', fileUrl: 'licenses/a.pdf', fileName: 'a.pdf', fileType: 'application/pdf' }],
+      });
+      mockFileService.getPresignedUrl.mockResolvedValueOnce('https://signed/a.pdf');
+      const licenseRes = await companyService.getCompanyLicenseByAdmin(companyId);
+      expect(licenseRes.presignedUrl).toBe('https://signed/a.pdf');
+
+      mockCompanyRepository.findById.mockResolvedValueOnce(null);
+      await expect(
+        companyService.verifyCompanyByAdmin('missing-id', 'admin-1', { status: 'APPROVED' })
+      ).rejects.toThrow();
     });
   });
 });

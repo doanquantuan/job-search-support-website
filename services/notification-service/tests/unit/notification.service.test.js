@@ -245,6 +245,26 @@ describe('NotificationService Unit Tests (ESM)', () => {
       expect(notificationRepository.create).not.toHaveBeenCalled();
     });
 
+    it('Chống race condition (P2002): trả duplicate: true nếu DB báo trùng unique eventId+userId', async () => {
+      jest
+        .spyOn(notificationRepository, 'findByEventAndUser')
+        .mockResolvedValueOnce(null)
+        .mockResolvedValueOnce(mockNotificationRecord);
+      jest
+        .spyOn(notificationRepository, 'create')
+        .mockRejectedValueOnce(Object.assign(new Error('Unique constraint'), { code: 'P2002' }));
+
+      const result = await notificationService.processDomainEvent({
+        eventId: 'evt-001',
+        event: 'application.status_changed',
+        recipientId: userId,
+        data: {},
+      });
+
+      expect(result.duplicate).toBe(true);
+      expect(result.notification.notificationId).toBe(notificationId);
+    });
+
     it('Xử lý event mới: Lưu DB và phát realtime qua Socket.IO', async () => {
       jest.spyOn(notificationRepository, 'findByEventAndUser').mockResolvedValue(null);
       jest.spyOn(notificationRepository, 'create').mockResolvedValue(mockNotificationRecord);
@@ -338,6 +358,276 @@ describe('NotificationService Unit Tests (ESM)', () => {
         title: 'Tin tuyển dụng tạm thời bị ẩn',
         targetUrl: '/recruiter/jobs',
       }));
+    });
+
+    it('Xử lý đầy đủ các routing key còn lại và admin:room cho job.report_alert', async () => {
+      jest.spyOn(notificationRepository, 'findByEventAndUser').mockResolvedValue(null);
+      jest.spyOn(notificationRepository, 'create').mockImplementation(async (data) => ({
+        ...mockNotificationRecord,
+        ...data,
+      }));
+      const mockIO = { to: jest.fn().mockReturnThis(), emit: jest.fn() };
+      notificationService.setSocketIO(mockIO);
+
+      // 1. company.verification.status_changed REJECTED
+      await notificationService.processDomainEvent({
+        eventId: 'evt-comp-rej',
+        event: 'company.verification.status_changed',
+        recipientId: userId,
+        data: { companyName: 'Bad Co', verificationStatus: 'REJECTED', rejectionReason: 'Sai MST' },
+      });
+      expect(notificationRepository.create).toHaveBeenLastCalledWith(expect.objectContaining({
+        type: 'COMPANY',
+        title: 'Hồ sơ xác thực công ty bị từ chối',
+        content: expect.stringContaining('Sai MST'),
+      }));
+
+      // 2. application.status_changed, submitted, reminded
+      await notificationService.processDomainEvent({
+        eventId: 'evt-app-chg',
+        event: 'application.status_changed',
+        recipientId: userId,
+        data: { applicationId: 'app-1', jobTitle: 'NodeJS', status: 'INTERVIEW' },
+      });
+      expect(notificationRepository.create).toHaveBeenLastCalledWith(expect.objectContaining({
+        type: 'APPLICATION',
+        targetUrl: '/my-applications?applicationId=app-1',
+      }));
+
+      await notificationService.processDomainEvent({
+        eventId: 'evt-app-sub',
+        event: 'application.submitted',
+        recipientId: userId,
+        data: { jobId: 'job-9', jobTitle: 'QA', candidateName: 'Bình' },
+      });
+      expect(notificationRepository.create).toHaveBeenLastCalledWith(expect.objectContaining({
+        targetUrl: '/recruiter/jobs/job-9/candidates',
+      }));
+
+      await notificationService.processDomainEvent({
+        eventId: 'evt-app-rem',
+        event: 'application.reminded',
+        recipientId: userId,
+        data: { jobTitle: 'QA', candidateName: 'Bình' },
+      });
+      expect(notificationRepository.create).toHaveBeenLastCalledWith(expect.objectContaining({
+        title: 'Ứng viên nhắc nhở xem hồ sơ',
+      }));
+
+      // 3. auth.password_changed & user.status_changed
+      await notificationService.processDomainEvent({
+        eventId: 'evt-pwd',
+        event: 'auth.password_changed',
+        recipientId: userId,
+        data: {},
+      });
+      expect(notificationRepository.create).toHaveBeenLastCalledWith(expect.objectContaining({
+        type: 'SECURITY',
+        targetUrl: '/account/security',
+      }));
+
+      await notificationService.processDomainEvent({
+        eventId: 'evt-user-st',
+        event: 'user.status_changed',
+        recipientId: userId,
+        data: { status: 'LOCKED' },
+      });
+      expect(notificationRepository.create).toHaveBeenLastCalledWith(expect.objectContaining({
+        type: 'SECURITY',
+        targetUrl: '/profile',
+      }));
+
+      // 4. chat.message_sent (cắt chuỗi > 60 ký tự)
+      const longMsg = 'A'.repeat(70);
+      await notificationService.processDomainEvent({
+        eventId: 'evt-chat',
+        event: 'chat.message_sent',
+        recipientId: userId,
+        data: { conversationId: 'conv-1', senderName: 'HR', content: longMsg },
+      });
+      expect(notificationRepository.create).toHaveBeenLastCalledWith(expect.objectContaining({
+        type: 'MESSAGE',
+        content: `${'A'.repeat(57)}...`,
+        targetUrl: '/chat/conv-1',
+      }));
+
+      // 5. report.resolved & job.report_alert (ADMIN_GROUP -> admin:room)
+      await notificationService.processDomainEvent({
+        eventId: 'evt-rep',
+        event: 'report.resolved',
+        recipientId: userId,
+        data: { targetName: 'Tin giả mạo' },
+      });
+      expect(notificationRepository.create).toHaveBeenLastCalledWith(expect.objectContaining({
+        type: 'SYSTEM',
+        targetUrl: '/reports',
+      }));
+
+      await notificationService.processDomainEvent({
+        eventId: 'evt-alert',
+        event: 'job.report_alert',
+        recipientId: 'ADMIN_GROUP',
+        data: { jobId: 'job-bad', jobTitle: 'Scam Job' },
+      });
+      expect(mockIO.to).toHaveBeenCalledWith('admin:room');
+
+      // 6. company.job_posted & fallback unknown routing key
+      await notificationService.processDomainEvent({
+        eventId: 'evt-comp-job',
+        event: 'company.job_posted',
+        recipientId: userId,
+        data: { jobId: 'job-77', jobTitle: 'Go Dev', companyName: 'VNG' },
+      });
+      expect(notificationRepository.create).toHaveBeenLastCalledWith(expect.objectContaining({
+        type: 'JOB',
+        targetUrl: '/jobs/job-77',
+      }));
+
+      await notificationService.processDomainEvent({
+        eventId: 'evt-unknown',
+        event: 'custom.unknown',
+        recipientId: userId,
+        data: { title: 'Custom', content: 'Body', targetUrl: '/custom' },
+      });
+      expect(notificationRepository.create).toHaveBeenLastCalledWith(expect.objectContaining({
+        title: 'Custom',
+        targetUrl: '/custom',
+      }));
+    });
+
+    it('job.matched bỏ qua khi không phải PUBLISHED hoặc đã ứng tuyển, tạo thông báo khi hợp lệ', async () => {
+      jest.spyOn(notificationRepository, 'findByEventAndUser').mockResolvedValue(null);
+      jest.spyOn(notificationRepository, 'create').mockImplementation(async (data) => ({
+        ...mockNotificationRecord,
+        ...data,
+      }));
+
+      const draftRes = await notificationService.processDomainEvent({
+        eventId: 'evt-jm-draft',
+        event: 'job.matched',
+        recipientId: userId,
+        data: { jobId: 'j1', status: 'DRAFT' },
+      });
+      expect(draftRes).toBeNull();
+
+      jest.spyOn(globalThis, 'fetch').mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({ data: { hasApplied: true } }),
+      });
+      const appliedRes = await notificationService.processDomainEvent({
+        eventId: 'evt-jm-applied',
+        event: 'job.matched',
+        recipientId: userId,
+        data: { jobId: 'j2', status: 'PUBLISHED' },
+      });
+      expect(appliedRes).toBeNull();
+
+      jest.spyOn(globalThis, 'fetch').mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({ data: { hasApplied: false } }),
+      });
+      const validRes = await notificationService.processDomainEvent({
+        eventId: 'evt-jm-ok',
+        event: 'job.matched',
+        recipientId: userId,
+        data: { jobId: 'j3', status: 'PUBLISHED', jobTitle: 'AI Engineer', companyName: 'VinAI' },
+      });
+      expect(validRes.duplicate).toBe(false);
+      expect(notificationRepository.create).toHaveBeenCalledWith(expect.objectContaining({
+        type: 'JOB',
+        targetUrl: '/jobs/j3',
+      }));
+    });
+
+    it('emitRealtimeNotification không lỗi khi chưa gắn socketIOInstance', () => {
+      notificationService.setSocketIO(null);
+      expect(() => notificationService.emitRealtimeNotification(userId, { title: 'Hi' })).not.toThrow();
+    });
+
+    it('getNotificationById và markAsRead không gọi update lại nếu đã đọc sẵn', async () => {
+      const alreadyRead = { ...mockNotificationRecord, isRead: true };
+      jest.spyOn(notificationRepository, 'findById').mockResolvedValue(alreadyRead);
+      const markSpy = jest.spyOn(notificationRepository, 'markAsRead');
+
+      const res1 = await notificationService.getNotificationById(userId, notificationId);
+      const res2 = await notificationService.markAsRead(userId, notificationId);
+
+      expect(res1.isRead).toBe(true);
+      expect(res2.isRead).toBe(true);
+      expect(markSpy).not.toHaveBeenCalled();
+    });
+
+    it('processDomainEvent phủ đầy đủ nhánh fallback khi thiếu field tùy chọn và lỗi DB không phải P2002', async () => {
+      jest.spyOn(notificationRepository, 'findByEventAndUser').mockResolvedValue(null);
+      jest.spyOn(notificationRepository, 'create').mockImplementation(async (data) => ({
+        ...mockNotificationRecord,
+        ...data,
+      }));
+
+      const fallbackEvents = [
+        { event: 'application.status_changed', data: {} },
+        { event: 'application.submitted', data: {} },
+        { event: 'application.withdrawn', data: {} },
+        { event: 'application.reminded', data: {} },
+        { event: 'company.verification.status_changed', data: { status: 'VERIFIED' } },
+        { event: 'company.verification.status_changed', data: { status: 'ADDITIONAL_INFO_REQUIRED' } },
+        { event: 'company.verification.status_changed', data: { status: 'REJECTED' } },
+        { event: 'job.auto_hidden', data: {} },
+        { event: 'user.status_changed', data: {} },
+        { event: 'chat.message_sent', data: {} },
+        { event: 'chat.message_sent', data: { senderName: 'A', content: 'x'.repeat(80), conversationId: 'c1' } },
+        { event: 'report.resolved', data: {} },
+        { event: 'job.report_alert', data: {} },
+        { event: 'company.job_posted', data: {} },
+        { event: 'unknown.event', data: {} },
+      ];
+
+      for (const item of fallbackEvents) {
+        await notificationService.processDomainEvent({
+          event: item.event,
+          recipientId: userId,
+          data: item.data,
+        });
+      }
+      expect(notificationRepository.create).toHaveBeenCalledTimes(fallbackEvents.length);
+
+      // job.matched khi không phải môi trường test gọi job-service kiểm tra status
+      const prevEnv = process.env.NODE_ENV;
+      process.env.NODE_ENV = 'development';
+      try {
+        jest.spyOn(globalThis, 'fetch').mockResolvedValueOnce({
+          ok: true,
+          json: async () => ({ data: { status: 'CLOSED' } }),
+        });
+        const closedRes = await notificationService.processDomainEvent({
+          event: 'job.matched',
+          recipientId: userId,
+          data: { jobId: 'j-closed' },
+        });
+        expect(closedRes).toBeNull();
+
+        jest.spyOn(globalThis, 'fetch').mockRejectedValueOnce(new Error('network down'));
+        jest.spyOn(globalThis, 'fetch').mockRejectedValueOnce(new Error('app service down'));
+        const fallbackJobRes = await notificationService.processDomainEvent({
+          event: 'job.matched',
+          recipientId: userId,
+          data: { jobId: 'j-net' },
+        });
+        expect(fallbackJobRes.duplicate).toBe(false);
+      } finally {
+        process.env.NODE_ENV = prevEnv;
+      }
+
+      // Lỗi DB khác P2002 phải ném tiếp
+      jest.spyOn(notificationRepository, 'create').mockRejectedValueOnce(new Error('DB connection lost'));
+      await expect(
+        notificationService.processDomainEvent({
+          eventId: 'evt-err',
+          event: 'auth.password_changed',
+          recipientId: userId,
+          data: {},
+        })
+      ).rejects.toThrow('DB connection lost');
     });
   });
 });

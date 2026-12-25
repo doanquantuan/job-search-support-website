@@ -40,6 +40,7 @@ test('gateway forwards Jobs requests and handles CORS for configured frontend', 
 
   const privateRoutes = [
     '/api/v1/jobs/internal/recommendation-index',
+    '/api/v1/companies/internal/by-recruiter/user-1',
     '/api/v1/job-seekers/internal/match-candidates',
     '/api/v1/applications/internal/check/id/id',
   ];

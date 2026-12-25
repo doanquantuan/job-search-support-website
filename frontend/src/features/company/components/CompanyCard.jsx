@@ -31,6 +31,7 @@ export const CompanyCard = ({ company }) => {
   return (
     <Link
       to={`/companies/${cid}`}
+      data-testid="company-card"
       className="group bg-white border border-[#D5E2E7] hover:border-[#005F78] rounded-[4px] overflow-hidden flex flex-col justify-between h-full transition-colors duration-150"
     >
       <div>

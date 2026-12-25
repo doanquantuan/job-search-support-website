@@ -221,12 +221,71 @@ test('hides non-APPROVED company detail from guests while allowing owning recrui
   await request(app).get(`${basePath}/${companyId}`).auth(admin(), { type: 'bearer' }).expect(200);
 });
 
+test('protects /companies/internal/* routes with x-internal-service-key', async () => {
+  const prevKey = process.env.INTERNAL_SERVICE_KEY;
+  process.env.INTERNAL_SERVICE_KEY = 'test-internal-service-key';
+  try {
+    prisma.company.findFirst.mockResolvedValue(company);
+    prisma.companyFollower.findMany.mockResolvedValue([{ userId: applicantId }]);
+
+    await request(app).get(`${basePath}/internal/by-recruiter/${recruiterId}`).expect(401);
+    await request(app)
+      .get(`${basePath}/internal/by-recruiter/${recruiterId}`)
+      .auth(admin(), { type: 'bearer' })
+      .expect(401);
+    await request(app)
+      .get(`${basePath}/internal/by-recruiter/${recruiterId}`)
+      .set('x-internal-service-key', 'wrong-key')
+      .expect(403);
+
+    const internalCompany = await request(app)
+      .get(`${basePath}/internal/by-recruiter/${recruiterId}`)
+      .set('x-internal-service-key', 'test-internal-service-key');
+    expect(internalCompany.status).toBe(200);
+    expect(internalCompany.body.data).toEqual({
+      companyId,
+      companyName: details.companyName,
+      logo: undefined,
+      verificationStatus: 'PENDING',
+    });
+
+    await request(app).get(`${basePath}/internal/${companyId}/followers`).expect(401);
+    const internalFollowers = await request(app)
+      .get(`${basePath}/internal/${companyId}/followers`)
+      .set('x-internal-service-key', 'test-internal-service-key');
+    expect(internalFollowers.status).toBe(200);
+    expect(internalFollowers.body.data.userIds).toEqual([applicantId]);
+  } finally {
+    process.env.INTERNAL_SERVICE_KEY = prevKey;
+  }
+});
 test('rejects malformed pagination before querying companies', async () => {
   const response = await request(app).get(basePath).query({ page: 'invalid' });
 
   expect(response.status).toBe(400);
   expect(response.body.status).toBe('error');
   expect(prisma.company.findMany).not.toHaveBeenCalled();
+
+  await request(app).get(basePath).query({ limit: 1000 }).expect(400);
+  await request(app).get(basePath).query({ sortBy: 'xyz' }).expect(400);
+  await request(app).get(basePath).query({ sizes: 'SIZE_INVALID' }).expect(400);
+  await request(app).get(`${basePath}/suggest`).expect(400);
+  await request(app).get(`${basePath}/suggest`).query({ q: 'fpt', limit: 50 }).expect(400);
+});
+
+test('enforces role checks on follow and rejects invalid businessLicense MIME type', async () => {
+  await request(app).post(`${basePath}/${companyId}/follow`).auth(recruiter(), { type: 'bearer' }).expect(403);
+  await request(app).get(`${basePath}/admin`).auth(recruiter(), { type: 'bearer' }).expect(403);
+
+  const badUpload = await request(app)
+    .post(`${basePath}/verification`)
+    .auth(recruiter(), { type: 'bearer' })
+    .field('companyName', details.companyName)
+    .attach('businessLicense', Buffer.from('not-a-pdf'), {
+      filename: 'virus.exe',
+      contentType: 'application/x-msdownload',
+    });
+  expect(badUpload.status).toBe(400);
 });
 
 test('records a company view and returns a not-found error for missing companies', async () => {

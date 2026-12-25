@@ -42,6 +42,7 @@ export const useCompanyStore = create((set, get) => ({
   followingList: [],
   followingLoading: false,
   followingTotal: 0,
+  _followMutationVersion: 0,
 
   // ── Actions cập nhật bộ lọc ──
   setSearchTerm: (searchTerm) => set({ searchTerm, currentPage: 1 }),
@@ -187,8 +188,12 @@ export const useCompanyStore = create((set, get) => ({
     const { isAuthenticated, user } = useAuthStore.getState();
     if (!isAuthenticated || user?.role === 'RECRUITER') return;
 
+    const versionAtStart = get()._followMutationVersion;
     try {
       const res = await companyApi.getFollowingCompanies({ limit: 100 });
+      if (get()._followMutationVersion !== versionAtStart) {
+        return;
+      }
       const items = res?.data || res?.companies || res?.items || (Array.isArray(res) ? res : []);
       const ids = items.map((c) => c.companyId || c.id).filter(Boolean);
       set({ followedCompanyIds: ids });
@@ -237,7 +242,7 @@ export const useCompanyStore = create((set, get) => ({
       return false;
     }
 
-    const { followedCompanyIds, followingList } = get();
+    const { followedCompanyIds, followingList, _followMutationVersion } = get();
     const isCurrentlyFollowed = followedCompanyIds.includes(companyId);
 
     // Optimistic update
@@ -245,7 +250,10 @@ export const useCompanyStore = create((set, get) => ({
       ? followedCompanyIds.filter((id) => id !== companyId)
       : [...followedCompanyIds, companyId];
 
-    set({ followedCompanyIds: nextIds });
+    set({
+      followedCompanyIds: nextIds,
+      _followMutationVersion: _followMutationVersion + 1,
+    });
     try {
       localStorage.setItem('followed_companies', JSON.stringify(nextIds));
     } catch (e) {

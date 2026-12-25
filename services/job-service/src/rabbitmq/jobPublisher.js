@@ -1,4 +1,5 @@
 import { publish } from '#shared/rabbitmq/publisher.js';
+import { getInternalServiceHeaders } from '#shared/middlewares/internal-auth.middleware.js';
 import companyMessageBroker from './companyConsumer.js';
 
 export async function publishJobCreated(jobData) {
@@ -119,7 +120,9 @@ export async function notifyCompanyFollowers(jobData) {
       companyName = (await companyMessageBroker.getCompanyName(jobData.companyId)) || '';
 
       const companyBaseUrl = process.env.COMPANY_SERVICE_URL || 'http://localhost:5004';
-      const fRes = await fetch(`${companyBaseUrl}/api/v1/companies/internal/${jobData.companyId}/followers`);
+      const fRes = await fetch(`${companyBaseUrl}/api/v1/companies/internal/${jobData.companyId}/followers`, {
+        headers: getInternalServiceHeaders(),
+      });
       if (fRes.ok) {
         const fJson = await fRes.json();
         followerUserIds = fJson?.data?.userIds || [];
