@@ -251,6 +251,33 @@ describe('Shared RabbitMQ Consumer - Retry, Backoff & DLQ', () => {
     expect(mockChannel.deleteQueue).not.toHaveBeenCalled();
   });
 
+  it('hỗ trợ exclusive auto-delete RPC reply queue mà không tạo DLQ hoặc retry queues', async () => {
+    await consume({
+      exchange: 'company_exchange',
+      queue: 'job_service_company_reply_inst01',
+      routingKeys: ['reply.job_service.company.inst01'],
+      durable: false,
+      exclusive: true,
+      autoDelete: true,
+      enableRetryAndDlq: false,
+      handler: jest.fn(),
+    });
+
+    expect(mockChannel.assertQueue).toHaveBeenCalledTimes(1);
+    expect(mockChannel.assertQueue).toHaveBeenCalledWith('job_service_company_reply_inst01', {
+      durable: false,
+      exclusive: true,
+      autoDelete: true,
+    });
+    expect(mockChannel.assertExchange).toHaveBeenCalledTimes(1);
+    expect(mockChannel.assertExchange).toHaveBeenCalledWith('company_exchange', 'topic', { durable: true });
+    expect(mockChannel.bindQueue).toHaveBeenCalledWith(
+      'job_service_company_reply_inst01',
+      'company_exchange',
+      'reply.job_service.company.inst01'
+    );
+  });
+
   it('getMessageRoutingKey ưu tiên x-original-routing-key rồi mới đến fields.routingKey', () => {
     expect(
       getMessageRoutingKey({

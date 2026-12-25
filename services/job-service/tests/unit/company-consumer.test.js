@@ -6,11 +6,14 @@ const redis = {
   set: jest.fn(),
 };
 
-jest.unstable_mockModule('../../src/config/redis.js', () => ({ default: redis }));
-jest.unstable_mockModule('#shared/rabbitmq/publisher.js', () => ({ publish: jest.fn() }));
-jest.unstable_mockModule('#shared/rabbitmq/consumer.js', () => ({ consume: jest.fn() }));
+const mockPublish = jest.fn().mockResolvedValue(true);
+const mockConsume = jest.fn().mockResolvedValue({});
 
-const { default: companyBroker } = await import('../../src/rabbitmq/companyConsumer.js');
+jest.unstable_mockModule('../../src/config/redis.js', () => ({ default: redis }));
+jest.unstable_mockModule('#shared/rabbitmq/publisher.js', () => ({ publish: mockPublish }));
+jest.unstable_mockModule('#shared/rabbitmq/consumer.js', () => ({ consume: mockConsume }));
+
+const { default: companyBroker, CompanyMessageBroker } = await import('../../src/rabbitmq/companyConsumer.js');
 
 describe('getCompaniesBatch', () => {
   const first = { companyId: 'first', companyName: 'First' };
@@ -54,5 +57,45 @@ describe('getCompaniesBatch', () => {
 
     await expect(companyBroker.getCompaniesBatch(['first', 'second'])).resolves.toEqual([first, second]);
     expect(sendRequest).toHaveBeenCalledWith('company.get_batch_by_ids', { companyIds: ['first', 'second'] });
+  });
+});
+
+describe('Per-instance exclusive RPC reply queue', () => {
+  beforeEach(() => {
+    jest.resetAllMocks();
+    mockConsume.mockResolvedValue({});
+    mockPublish.mockResolvedValue(true);
+  });
+
+  test('each replica registers its own exclusive auto-delete reply queue and routes replies independently', async () => {
+    const replicaA = new CompanyMessageBroker('pod-a');
+    const replicaB = new CompanyMessageBroker('pod-b');
+
+    expect(replicaA.responseQueue).not.toBe(replicaB.responseQueue);
+    expect(replicaA.replyTo).not.toBe(replicaB.replyTo);
+
+    await replicaA.initConsumer();
+    await replicaB.initConsumer();
+
+    expect(mockConsume).toHaveBeenCalledWith(
+      expect.objectContaining({
+        queue: 'job_service_company_reply_pod-a',
+        routingKeys: ['reply.job_service.company.pod-a'],
+        durable: false,
+        exclusive: true,
+        autoDelete: true,
+        enableRetryAndDlq: false,
+      }),
+    );
+    expect(mockConsume).toHaveBeenCalledWith(
+      expect.objectContaining({
+        queue: 'job_service_company_reply_pod-b',
+        routingKeys: ['reply.job_service.company.pod-b'],
+        durable: false,
+        exclusive: true,
+        autoDelete: true,
+        enableRetryAndDlq: false,
+      }),
+    );
   });
 });

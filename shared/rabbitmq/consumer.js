@@ -45,6 +45,10 @@ export async function consume(options) {
     routingKeys = [],
     handler,
     prefetch = 1,
+    durable = true,
+    exclusive = false,
+    autoDelete = false,
+    enableRetryAndDlq = !exclusive,
     deadLetterExchange = null,
     deadLetterExchangeType = 'topic',
     maxRetryCount = 3,
@@ -60,8 +64,9 @@ export async function consume(options) {
     throw new Error('Thiếu exchange, queue hoặc handler');
   }
 
-  const effectiveRetryDelays =
-    Array.isArray(retryDelaysMs) && retryDelaysMs.length > 0
+  const effectiveRetryDelays = !enableRetryAndDlq
+    ? []
+    : Array.isArray(retryDelaysMs) && retryDelaysMs.length > 0
       ? retryDelaysMs
       : Array.from({ length: Math.max(0, maxRetryCount) }, (_, idx) =>
           Math.min(retryDelayMs * (2 ** idx), maxRetryDelayMs)
@@ -86,8 +91,8 @@ export async function consume(options) {
     reconnectUnsubscribers.set(consumerKey, unsubscribe);
   }
 
-  const dlx = deadLetterExchange || `${exchange}.dlx`;
-  const dlq = `${queue}.dlq`;
+  const dlx = enableRetryAndDlq ? (deadLetterExchange || `${exchange}.dlx`) : null;
+  const dlq = enableRetryAndDlq ? `${queue}.dlq` : null;
   const retryQueues = effectiveRetryDelays.map((ttl, idx) => ({
     name: `${queue}.retry.${idx + 1}`,
     ttl,
@@ -95,19 +100,21 @@ export async function consume(options) {
 
   let activeChannel = await createConfirmChannel();
 
-  // 1. Cấu hình Dead Letter Exchange (DLX) và Dead Letter Queue (DLQ)
-  await activeChannel.assertExchange(dlx, deadLetterExchangeType, { durable: true });
-  await activeChannel.assertQueue(dlq, { durable: true });
-  await activeChannel.bindQueue(dlq, dlx, '#');
+  // 1. Cấu hình Dead Letter Exchange (DLX) và Dead Letter Queue (DLQ) nếu bật retry/DLQ
+  if (enableRetryAndDlq) {
+    await activeChannel.assertExchange(dlx, deadLetterExchangeType, { durable: true });
+    await activeChannel.assertQueue(dlq, { durable: true });
+    await activeChannel.bindQueue(dlq, dlx, '#');
+  }
 
-  // 2. Cấu hình Exchange & Main Queue gắn với DLX khi reject không requeue
+  // 2. Cấu hình Exchange & Main Queue (hỗ trợ cả durable queue và exclusive auto-delete RPC reply queue)
   await activeChannel.assertExchange(exchange, exchangeType, { durable: true });
 
   const queueOptions = {
-    durable: true,
-    arguments: {
-      'x-dead-letter-exchange': dlx,
-    },
+    durable,
+    ...(exclusive ? { exclusive: true } : {}),
+    ...(autoDelete ? { autoDelete: true } : {}),
+    ...(enableRetryAndDlq ? { arguments: { 'x-dead-letter-exchange': dlx } } : {}),
   };
 
   try {
@@ -187,6 +194,11 @@ export async function consume(options) {
         const contentType = message.properties?.contentType || 'application/json';
         const originalExchange = rawHeaders['x-original-exchange'] || exchange;
 
+        if (!enableRetryAndDlq) {
+          activeChannel.nack(message, false, false);
+          return;
+        }
+
         if (!isNonRetryable && currentRetryCount < effectiveMaxRetries) {
           const nextRetry = currentRetryCount + 1;
           const targetTier = retryQueues[currentRetryCount];
@@ -248,7 +260,9 @@ export async function consume(options) {
   );
 
   const retrySummary = retryQueues.map((t) => `${t.name}(${t.ttl}ms)`).join(', ');
-  console.log(`[RabbitMQ] Listening on queue: ${queue} (Retry tiers: ${retrySummary || 'none'}, DLQ: ${dlq})`);
+  console.log(
+    `[RabbitMQ] Listening on queue: ${queue} (${exclusive ? 'exclusive, autoDelete' : `Retry tiers: ${retrySummary || 'none'}, DLQ: ${dlq}`})`
+  );
 
   return activeChannel;
 }

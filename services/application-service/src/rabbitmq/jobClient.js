@@ -1,6 +1,7 @@
 import crypto from 'crypto';
 import { publish } from '#shared/rabbitmq/publisher.js';
 import { consume } from '#shared/rabbitmq/consumer.js';
+import { createRpcReplyTarget } from '#shared/rabbitmq/rpc.js';
 import prisma from '../config/prisma.js';
 
 const isTestEnv = () =>
@@ -8,11 +9,13 @@ const isTestEnv = () =>
   process.env.npm_lifecycle_event === 'test' ||
   process.execArgv.includes('--test');
 
-class JobClient {
-  constructor() {
+export class JobClient {
+  constructor(instanceId) {
     this.exchange = 'job_exchange';
-    this.responseQueue = 'application_service_job_response_queue';
-    this.replyTo = 'application.job.response';
+    const replyTarget = createRpcReplyTarget('application_service', 'job', instanceId);
+    this.instanceId = replyTarget.instanceId;
+    this.responseQueue = replyTarget.responseQueue;
+    this.replyTo = replyTarget.replyTo;
     this.pendingRequests = new Map(); // correlationId -> { resolve, reject, timer }
     this.isConsumerStarted = false;
   }
@@ -29,13 +32,17 @@ class JobClient {
         exchangeType: 'topic',
         queue: this.responseQueue,
         routingKeys: [this.replyTo],
+        durable: false,
+        exclusive: true,
+        autoDelete: true,
+        enableRetryAndDlq: false,
         handler: async (event) => {
           this.handleResponse(event);
         },
       });
 
       this.isConsumerStarted = true;
-      console.log(`[application-service] JobClient response consumer ready on queue: ${this.responseQueue}`);
+      console.log(`[application-service] JobClient response consumer ready on exclusive queue: ${this.responseQueue}`);
     } catch (error) {
       console.warn(`[application-service] Không thể khởi tạo JobClient consumer (lần ${retryCount + 1}):`, error.message);
       if (!isTestEnv()) {
