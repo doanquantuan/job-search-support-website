@@ -1,0 +1,20 @@
+ID,Loại Test,Module/File,Tên Test Case,Mô tả / Điều kiện,Kết quả mong đợi,Trạng thái
+AUTH-01,Unit,auth.service.test.js,Đăng ký tài khoản mới thành công,Email chưa tồn tại; hash password và gửi OTP,Tạo user isVerified=false và gọi sendOTP('verify-email'),PASS
+AUTH-02,Unit,auth.service.test.js,Đăng ký thất bại khi email đã tồn tại,findByEmail trả về user đã có,Ném ConflictError,PASS
+AUTH-03..08,Unit,auth.service.test.js,Đăng nhập thành công / sai mật khẩu / chưa xác thực / bị khóa,Kiểm tra các nhánh login trong authService,Trả token khi hợp lệ; ném UnauthorizedError/ForbiddenError khi sai,PASS
+AUTH-09..10b,Unit,auth.service.test.js,Cấp mới accessToken từ refreshToken,Token hợp lệ / bị thu hồi / không tồn tại,Trả accessToken mới hoặc ném UnauthorizedError,PASS
+AUTH-11..13,Unit,auth.service.test.js,Đặt lại mật khẩu (resetPassword),resetToken hợp lệ / hết hạn / không tìm thấy user,Cập nhật passwordHash + thu hồi refreshToken hoặc ném lỗi,PASS
+AUTH-14..15,Unit,auth.service.test.js,Đăng xuất (logout),refreshToken tồn tại / không tồn tại trong DB,Thu hồi refreshToken hoặc ném UnauthorizedError,PASS
+AUTH-16..17,Unit,auth.service.test.js,Quên mật khẩu (forgotPassword),Email tồn tại / không tồn tại,Gửi OTP forgot-password hoặc ném NotFoundError,PASS
+AUTH-18..24,Unit,auth.service.test.js,Đăng nhập OAuth (oauthLogin),Đã liên kết / orphan record / user mới / bị khóa / sai cổng,Trả token hoặc ném UnauthorizedError/ForbiddenError,PASS
+CTRL-01..06,Unit,auth.controller.test.js,Controller verifyOTP / resendOTP / logout / forgotPassword / resetPassword / oauthLogin,Mock authService & otpService,Trả successResponse đúng status hoặc chuyển lỗi sang next(error),PASS
+VAL-01..05,Unit,validate.middleware.test.js,Validate Register / Login / VerifyOTP / ResendOTP / OAuth,Payload hợp lệ và payload thiếu/sai định dạng,Gọi next() khi hợp lệ hoặc next(BadRequestError) khi lỗi,PASS
+OTP-01..08,Unit,otp.service.test.js,generateOTP / verifyOTP / verifyEmail / verifyForgotPassword,Mock Redis Lua script + RabbitMQ + UserRepository,Trả OTP/resetToken hoặc ném TooManyRequestsError/BadRequestError/NotFoundError; rollback khi RabbitMQ lỗi,PASS
+OAUTH-01..09,Unit,oauth.strategy.test.js,getOAuthStrategy / GoogleOAuthStrategy / GitHubOAuthStrategy,Mock verifyIdToken & fetch GitHub/Userinfo API,Chuẩn hóa profile hoặc ném lỗi tương ứng khi token/API lỗi,PASS
+INT-01,Integration,auth.flow.integration.test.js,Đăng ký xuyên suốt Route -> Middleware -> Controller -> Service -> Repo,Gửi POST /api/v1/auth/register với payload hợp lệ,HTTP 201 và gọi userRepository.create + emailService.sendOTP,PASS
+INT-02,Integration,auth.flow.integration.test.js,Đăng nhập -> Refresh Token -> Đăng xuất xuyên suốt các tầng,Gọi tuần tự /login -> /refresh -> /logout kèm cookie,HTTP 200 ở cả 3 bước và thu hồi refreshToken,PASS
+API-01..10,API,auth.api.test.js,Kiểm tra HTTP contract các endpoint /health và /api/v1/auth/*,Mock authService & otpService; gọi qua supertest(app),Đúng HTTP status code, JSON format, cookie và error handling,PASS
+E2E-01,E2E,auth.e2e.spec.js,Điền form đăng nhập và bấm submit,Mở /login trên Chromium; điền email/password và click Submit,Form submit thành công không chuyển hướng sang trang lỗi,PASS
+E2E-02,E2E,auth.e2e.spec.js,Điền form đăng ký và bấm submit,Mở /register trên Chromium; điền thông tin và click Submit,Form submit thành công không chuyển hướng sang trang lỗi,PASS
+E2E-03,E2E,auth.e2e.spec.js,Chuyển qua lại giữa trang đăng nhập và đăng ký,Click link điều hướng giữa /login và /register,URL chuyển đúng giữa /register và /login,PASS
+E2E-04,E2E,auth.e2e.spec.js,Truy cập trang quên mật khẩu,Mở /forgot-password trên Chromium,Hiển thị ô nhập email và nút submit,PASS

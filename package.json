@@ -35,7 +35,10 @@
     "test:integration:notification": "node scripts/run-integration-tests.mjs notification-service",
     "test:integration:notification:local": "node scripts/ensure-test-db.mjs && node scripts/run-integration-tests.mjs notification-service --local",
     "test:e2e": "npm --prefix e2e test",
-    "test:e2e:smoke": "npm --prefix e2e run test:smoke"
+    "test:e2e:smoke": "npm --prefix e2e run test:smoke",
+    "test:e2e:auth": "npx playwright test --config=test/playwright.config.js",
+    "test:e2e:auth:headed": "npx playwright test --config=test/playwright.config.js --headed",
+    "test:e2e:auth:ui": "npx playwright test --config=test/playwright.config.js --ui"
   },
   "repository": {
     "type": "git",
@@ -56,6 +59,7 @@
   },
   "devDependencies": {
     "@eslint/js": "9.39.4",
+    "@playwright/test": "^1.66.0",
     "concurrently": "^10.0.6",
     "eslint": "9.39.4",
     "eslint-plugin-react": "7.37.5",

@@ -1,35 +1,9 @@
 import { createHash } from 'node:crypto';
 import { jest } from '@jest/globals';
 import request from 'supertest';
+import { mockRedisAndBullMQ } from '../helpers/mockInfra.js';
 
-// 1. Mock dependencies trước khi import app
-jest.unstable_mockModule('ioredis', () => ({
-  Redis: class {
-    on() {}
-    get() {}
-    setex() {}
-    del() {}
-    quit() {}
-  },
-  default: class {
-    on() {}
-    get() {}
-    setex() {}
-    del() {}
-    quit() {}
-  },
-}));
-
-jest.unstable_mockModule('bullmq', () => ({
-  Queue: class {
-    add() {}
-    close() {}
-  },
-  Worker: class {
-    on() {}
-    close() {}
-  },
-}));
+mockRedisAndBullMQ(jest);
 
 const githubAttempts = new Map();
 jest.unstable_mockModule('../../src/config/redis.js', () => ({
@@ -67,7 +41,6 @@ jest.unstable_mockModule('../../src/services/otp.service.js', () => ({
   default: mockOtpService,
 }));
 
-// 2. Import Express app sau khi đã mock services
 const { default: app } = await import('../../src/app.js');
 const {
   ConflictError,
@@ -94,7 +67,7 @@ describe('Auth Service - API Integration Tests', () => {
 
   describe('POST /api/v1/auth/register', () => {
     const validRegisterPayload = {
-      email: 'candidate@example.com',
+      email: 'candidate@gmail.com',
       fullName: 'Nguyen Van A',
       password: 'Password123!',
       role: 'JOB_SEEKER',
@@ -103,7 +76,7 @@ describe('Auth Service - API Integration Tests', () => {
     test('IT-02: Đăng ký thành công trả về HTTP 201', async () => {
       mockAuthService.register.mockResolvedValue({
         id: 'user-uuid-1',
-        email: 'candidate@example.com',
+        email: 'candidate@gmail.com',
         fullName: 'Nguyen Van A',
         isVerified: false,
       });
@@ -116,23 +89,23 @@ describe('Auth Service - API Integration Tests', () => {
       expect(response.body.status).toBe('success');
       expect(response.body.data).toEqual({
         id: 'user-uuid-1',
-        email: 'candidate@example.com',
+        email: 'candidate@gmail.com',
         fullName: 'Nguyen Van A',
         isVerified: false,
       });
       expect(mockAuthService.register).toHaveBeenCalledWith({
-        email: 'candidate@example.com',
+        email: 'candidate@gmail.com',
         fullName: 'Nguyen Van A',
         password: 'Password123!',
         role: 'JOB_SEEKER',
       });
     });
 
-    test('IT-03: Trả về 400 nếu dữ liệu đầu vào không hợp lệ (Mật khẩu yếu)', async () => {
+    test('IT-03: Trả về 400 nếu dữ liệu đầu vào không hợp lệ', async () => {
       const invalidPayload = {
-        email: 'candidate@example.com',
+        email: 'candidate@gmail.com',
         fullName: 'Nguyen Van A',
-        password: '123', // Mật khẩu không thỏa mãn validation regex
+        password: '123',
       };
 
       const response = await request(app)
@@ -159,7 +132,7 @@ describe('Auth Service - API Integration Tests', () => {
 
   describe('POST /api/v1/auth/login', () => {
     const validLoginPayload = {
-      email: 'candidate@example.com',
+      email: 'candidate@gmail.com',
       password: 'Password123!',
     };
 
@@ -167,7 +140,7 @@ describe('Auth Service - API Integration Tests', () => {
       mockAuthService.login.mockResolvedValue({
         user: {
           id: 'user-uuid-1',
-          email: 'candidate@example.com',
+          email: 'candidate@gmail.com',
           fullName: 'Nguyen Van A',
           role: 'JOB_SEEKER',
         },
@@ -182,9 +155,8 @@ describe('Auth Service - API Integration Tests', () => {
       expect(response.status).toBe(200);
       expect(response.body.status).toBe('success');
       expect(response.body.data.accessToken).toBe('access_token_jwt_123');
-      expect(response.body.data.user.email).toBe('candidate@example.com');
+      expect(response.body.data.user.email).toBe('candidate@gmail.com');
 
-      // Kiểm tra HTTP-only cookie
       const cookies = response.headers['set-cookie'];
       expect(cookies).toBeDefined();
       expect(cookies[0]).toContain('refreshToken=refresh_token_jwt_456');
@@ -210,7 +182,7 @@ describe('Auth Service - API Integration Tests', () => {
       const response = await request(app)
         .post('/api/v1/auth/login')
         .send({
-          email: 'nonexistent@example.com',
+          email: 'nonexistent@gmail.com',
           password: 'Password123!',
         });
 
@@ -226,7 +198,7 @@ describe('Auth Service - API Integration Tests', () => {
         accessToken: 'new_access_token_789',
         user: {
           id: 'user-uuid-1',
-          email: 'candidate@example.com',
+          email: 'candidate@gmail.com',
         },
       });
 
@@ -271,7 +243,7 @@ describe('Auth Service - API Integration Tests', () => {
     test('IT-11: Xác thực OTP thành công với type=verify-email', async () => {
       mockOtpService.verifyEmail.mockResolvedValue({
         id: 'user-uuid-1',
-        email: 'candidate@example.com',
+        email: 'candidate@gmail.com',
         isVerified: true,
       });
 
@@ -279,13 +251,13 @@ describe('Auth Service - API Integration Tests', () => {
         .post('/api/v1/auth/verify-otp')
         .send({
           type: 'verify-email',
-          email: 'candidate@example.com',
+          email: 'candidate@gmail.com',
           otp: '123456',
         });
 
       expect(response.status).toBe(200);
       expect(response.body.status).toBe('success');
-      expect(mockOtpService.verifyEmail).toHaveBeenCalledWith('candidate@example.com', '123456');
+      expect(mockOtpService.verifyEmail).toHaveBeenCalledWith('candidate@gmail.com', '123456');
     });
   });
 });
