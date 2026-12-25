@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { AppHeader } from '@/components/common/AppHeader';
 import { AppFooter } from '@/components/common/AppFooter';
 import { SelectDropdown } from '@/components/common/SelectDropdown';
@@ -12,8 +13,23 @@ import { useCompanyStore } from '@/store/useCompanyStore';
 import { companyApi } from '@/features/company/services/companyApi';
 
 const emptyFilters = { industries: [], provinces: [], sizes: [] };
+const VALID_SORTS = new Set(['default', 'jobs', 'views', 'name']);
+
+const parseMultiParam = (params, key) => {
+  const repeated = params.getAll(key).map((v) => v.trim()).filter(Boolean);
+  if (repeated.length > 1) return [...new Set(repeated)];
+  if (repeated.length === 1) {
+    return repeated[0].includes(',')
+      ? [...new Set(repeated[0].split(',').map((v) => v.trim()).filter(Boolean))]
+      : repeated;
+  }
+  return [];
+};
 
 export const CompanyListPage = () => {
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [isHydrated, setIsHydrated] = useState(false);
+
   const {
     companies,
     loading,
@@ -33,6 +49,7 @@ export const CompanyListPage = () => {
     setSelectedSizes,
     setSortBy,
     setCurrentPage,
+    hydrateFilters,
     resetFilters,
     fetchCompanies,
   } = useCompanyStore();
@@ -43,22 +60,63 @@ export const CompanyListPage = () => {
   const [filterReload, setFilterReload] = useState(0);
   const [listReload, setListReload] = useState(0);
 
+  // Tải danh sách tùy chọn bộ lọc động từ backend
   useEffect(() => {
     const controller = new AbortController();
     setFiltersError('');
-    companyApi.getCompanyFilters(controller.signal)
-      .then((data) => { if (!controller.signal.aborted) setFilters(data); })
+    companyApi
+      .getCompanyFilters(controller.signal)
+      .then((data) => {
+        if (!controller.signal.aborted) setFilters(data);
+      })
       .catch(() => {
         if (!controller.signal.aborted) setFiltersError('Không tải được bộ lọc công ty.');
       });
     return () => controller.abort();
   }, [filterReload]);
 
+  // Hydrate bộ lọc từ URL khi mở trang lần đầu
   useEffect(() => {
+    const urlSearch = searchParams.get('search') || '';
+    const urlLocation = searchParams.get('location') || 'all';
+    const urlIndustries = parseMultiParam(searchParams, 'industries');
+    const urlSizes = parseMultiParam(searchParams, 'sizes');
+    const rawSort = searchParams.get('sort') || 'default';
+    const urlSort = VALID_SORTS.has(rawSort) ? rawSort : 'default';
+    const parsedPage = parseInt(searchParams.get('page') || '1', 10);
+    const urlPage = Number.isFinite(parsedPage) && parsedPage > 0 ? parsedPage : 1;
+
+    hydrateFilters({
+      searchTerm: urlSearch,
+      location: urlLocation,
+      selectedIndustries: urlIndustries,
+      selectedSizes: urlSizes,
+      sortBy: urlSort,
+      currentPage: urlPage,
+    });
+    setIsHydrated(true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Đồng bộ URL + gọi API khi bộ lọc hoặc trang thay đổi sau khi hydrate
+  useEffect(() => {
+    if (!isHydrated) return;
+
+    const nextParams = new URLSearchParams();
+    if (searchTerm && searchTerm.trim()) nextParams.set('search', searchTerm.trim());
+    if (location && location !== 'all') nextParams.set('location', location);
+    selectedIndustries.forEach((ind) => nextParams.append('industries', ind));
+    selectedSizes.forEach((sz) => nextParams.append('sizes', sz));
+    if (sortBy && sortBy !== 'default') nextParams.set('sort', sortBy);
+    if (currentPage > 1) nextParams.set('page', String(currentPage));
+
+    setSearchParams(nextParams, { replace: true });
+
     const controller = new AbortController();
     fetchCompanies({ signal: controller.signal });
     return () => controller.abort();
   }, [
+    isHydrated,
     searchTerm,
     location,
     selectedIndustries,
@@ -67,6 +125,7 @@ export const CompanyListPage = () => {
     currentPage,
     fetchCompanies,
     listReload,
+    setSearchParams,
   ]);
 
   const locationOptions = [
@@ -156,7 +215,8 @@ export const CompanyListPage = () => {
                   value={sortBy}
                   onChange={setSortBy}
                   options={[
-                    { value: 'default', label: 'Mới nhất' },
+                    { value: 'default', label: 'Phù hợp nhất' },
+                    { value: 'jobs', label: 'Nhiều việc tuyển nhất' },
                     { value: 'views', label: 'Lượt xem nhiều nhất' },
                     { value: 'name', label: 'Tên doanh nghiệp (A - Z)' },
                   ]}
@@ -189,12 +249,11 @@ export const CompanyListPage = () => {
             {!loading && error && (
               <EmptyState
                 title="Không tải được danh sách công ty"
-                description="Vui lòng thử tải lại danh sách."
+                description={error || 'Vui lòng thử tải lại danh sách.'}
                 actionLabel="Thử lại"
                 onAction={() => setListReload((count) => count + 1)}
               />
             )}
-
             {!loading && !error && companies.length === 0 && (
               <EmptyState
                 title="Không tìm thấy công ty phù hợp"

@@ -29,6 +29,7 @@ export const useCompanyStore = create((set, get) => ({
   selectedIndustries: [],
   selectedSizes: [],
   sortBy: 'default',
+  _fetchAbortController: null,
 
   // ── 3. Chi tiết công ty ──
   currentCompany: null,
@@ -56,6 +57,11 @@ export const useCompanyStore = create((set, get) => ({
     currentPage: 1,
   }),
 
+  hydrateFilters: (filters) => set((state) => ({
+    ...state,
+    ...filters,
+  })),
+
   resetFilters: () => set({
     searchTerm: '',
     location: 'all',
@@ -75,9 +81,23 @@ export const useCompanyStore = create((set, get) => ({
       sortBy,
       currentPage,
       itemsPerPage,
+      _fetchAbortController,
     } = get();
 
-    set({ loading: true, error: null });
+    if (_fetchAbortController) {
+      _fetchAbortController.abort();
+    }
+    const abortController = new AbortController();
+    const onExternalAbort = () => abortController.abort();
+    if (signal) {
+      if (signal.aborted) {
+        abortController.abort();
+      } else {
+        signal.addEventListener('abort', onExternalAbort, { once: true });
+      }
+    }
+
+    set({ loading: true, error: null, _fetchAbortController: abortController });
 
     try {
       const result = await companyApi.getCompanies({
@@ -88,18 +108,30 @@ export const useCompanyStore = create((set, get) => ({
         sortBy,
         page: currentPage,
         limit: itemsPerPage,
-        signal,
+        signal: abortController.signal,
+        throwOnError: true,
       });
-      if (signal?.aborted) return;
+      if (signal?.aborted || abortController.signal.aborted) return;
 
       set({
         companies: result.data || [],
         totalCount: result.pagination?.total || 0,
-        totalPages: result.pagination?.totalPages || Math.ceil((result.pagination?.total || 0) / itemsPerPage) || 1,
+        totalPages:
+          result.pagination?.totalPages ||
+          Math.ceil((result.pagination?.total || 0) / itemsPerPage) ||
+          1,
         loading: false,
+        _fetchAbortController: null,
       });
     } catch (err) {
-      if (signal?.aborted) return;
+      if (
+        err?.name === 'CanceledError' ||
+        err?.code === 'ERR_CANCELED' ||
+        signal?.aborted ||
+        abortController.signal.aborted
+      ) {
+        return;
+      }
       console.error('Lỗi khi tải danh sách công ty:', err);
       set({
         error: err?.response?.data?.message || err.message || 'Lỗi khi tải danh sách công ty',
@@ -107,7 +139,12 @@ export const useCompanyStore = create((set, get) => ({
         totalCount: 0,
         totalPages: 1,
         loading: false,
+        _fetchAbortController: null,
       });
+    } finally {
+      if (signal) {
+        signal.removeEventListener('abort', onExternalAbort);
+      }
     }
   },
 
