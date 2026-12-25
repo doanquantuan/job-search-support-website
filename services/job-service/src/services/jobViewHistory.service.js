@@ -3,6 +3,7 @@ import jobPostRepository from '../repositories/jobPost.repository.js';
 import prisma from '../config/prisma.js';
 import companyMessageBroker from '../rabbitmq/companyConsumer.js';
 import { NotFoundError } from '#shared/utils/errors.util.js';
+import { getInternalServiceHeaders } from '#shared/middlewares/internal-auth.middleware.js';
 
 class JobViewHistoryService {
   async recordView(userId, jobId) {
@@ -57,7 +58,33 @@ class JobViewHistoryService {
     return await jobViewHistoryRepository.clearByUserId(userId);
   }
 
-  async getRecruiterViewsAnalytics(userId, { timeRange = '7d' } = {}) {
+  async getRecruiterJobFilter(userId) {
+    let companyId = null;
+    try {
+      companyId = await companyMessageBroker.getCompanyIdByUserId(userId);
+    } catch (err) {
+      console.warn('[JobViewHistoryService] Broker error:', err.message);
+    }
+
+    if (!companyId) {
+      try {
+        const companyBaseUrl = process.env.COMPANY_SERVICE_URL || 'http://localhost:5004';
+        const cRes = await fetch(`${companyBaseUrl}/api/v1/companies/internal/by-recruiter/${userId}`, {
+          headers: getInternalServiceHeaders(),
+        });
+        if (cRes.ok) {
+          const cJson = await cRes.json();
+          companyId = cJson.data?.companyId || null;
+        }
+      } catch (httpErr) {
+        console.warn('[JobViewHistoryService] HTTP error:', httpErr.message);
+      }
+    }
+
+    return companyId ? { OR: [{ companyId }, { userId }] } : { userId };
+  }
+
+  async getRecruiterViewsAnalytics(userId, { timeRange = '7d', scopedJobIds } = {}) {
     if (!userId) {
       return {
         totalCurrentViews: 0,
@@ -69,27 +96,10 @@ class JobViewHistoryService {
       };
     }
 
-    let companyId = null;
-    try {
-      companyId = await companyMessageBroker.getCompanyIdByUserId(userId);
-    } catch (err) {
-      console.warn('[JobViewHistoryService] Broker error:', err.message);
-    }
+    const where = Array.isArray(scopedJobIds)
+      ? { jobId: { in: scopedJobIds } }
+      : await this.getRecruiterJobFilter(userId);
 
-    if (!companyId) {
-      try {
-        const companyBaseUrl = process.env.COMPANY_SERVICE_URL || 'http://localhost:5004';
-        const cRes = await fetch(`${companyBaseUrl}/api/v1/companies/internal/by-recruiter/${userId}`);
-        if (cRes.ok) {
-          const cJson = await cRes.json();
-          companyId = cJson.data?.companyId || null;
-        }
-      } catch (httpErr) {
-        console.warn('[JobViewHistoryService] HTTP error:', httpErr.message);
-      }
-    }
-
-    const where = companyId ? { OR: [{ companyId }, { userId }] } : { userId };
     const jobs = await prisma.jobPost.findMany({
       where,
       select: {

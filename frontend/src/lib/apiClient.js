@@ -52,7 +52,7 @@ apiClient.interceptors.response.use(
     }
 
     // Không retry cho chính request /auth/refresh, /auth/login, /auth/register, /auth/logout
-    const skipPaths = ["/auth/refresh", "/auth/login", "/auth/register", "/auth/logout"];
+    const skipPaths = ["/auth/refresh", "/auth/login", "/auth/register", "/auth/logout", "/auth/oauth"];
     if (skipPaths.some((path) => originalRequest.url?.includes(path))) {
       return Promise.reject(error);
     }

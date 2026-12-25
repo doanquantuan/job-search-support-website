@@ -11,6 +11,7 @@ import {
   notifyCompanyFollowers,
 } from '../rabbitmq/jobPublisher.js';
 import { NotFoundError, ForbiddenError, BadRequestError } from '#shared/utils/errors.util.js';
+import { getInternalServiceHeaders } from '#shared/middlewares/internal-auth.middleware.js';
 import {
   indexJob,
   updateJobInES,
@@ -110,7 +111,9 @@ class JobPostService {
       if (process.env.NODE_ENV !== 'test') {
         try {
           const companyBaseUrl = process.env.COMPANY_SERVICE_URL || 'http://localhost:5004';
-          const res = await fetch(`${companyBaseUrl}/api/v1/companies/internal/by-recruiter/${userId}`);
+          const res = await fetch(`${companyBaseUrl}/api/v1/companies/internal/by-recruiter/${userId}`, {
+            headers: getInternalServiceHeaders(),
+          });
           if (res.ok) {
             const json = await res.json();
             if (json.data?.companyId) {
@@ -242,6 +245,10 @@ class JobPostService {
     const pageNum = Math.max(1, parseInt(page, 10) || 1);
     const take = Math.max(1, Math.min(100, parseInt(limit, 10) || 10));
 
+    if (status !== 'PUBLISHED') {
+      return this._searchJobsFromDB(queryParams);
+    }
+
     // ── NLP / Query Understanding: Bóc tách thực thể từ keyword ───────────
     let effectiveKeyword = keyword;
     let effectiveProvince = province;
@@ -360,10 +367,15 @@ class JobPostService {
           jobId: job.jobId,
           title: job.title,
           companyId: job.companyId,
-          companyName: companyInfo?.companyName || job.companyName || null,
+          companyName: companyInfo?.companyName || companyInfo?.name || job.companyName || null,
           logo: companyInfo?.logo || null,
           salary,
+          salaryType: job.salaryType ?? null,
+          salaryMin: job.salaryMin != null ? Number(job.salaryMin) : null,
+          salaryMax: job.salaryMax != null ? Number(job.salaryMax) : null,
           experience,
+          experienceMin: job.experienceMin != null ? Number(job.experienceMin) : null,
+          experienceMax: job.experienceMax != null ? Number(job.experienceMax) : null,
           jobLevel: job.jobLevel,
           workMode: job.workMode,
           employmentType: job.employmentType,
@@ -448,7 +460,7 @@ class JobPostService {
 
     const where = {};
 
-    if (status) where.status = status;
+    if (status && status !== 'ALL') where.status = status;
     if (province) where.province = { contains: province, mode: 'insensitive' };
     if (companyId) where.companyId = companyId;
     if (salaryType) where.salaryType = salaryType;
@@ -501,6 +513,17 @@ class JobPostService {
           { description: { contains: trimmedKeyword, mode: 'insensitive' } },
           { requirements: { contains: trimmedKeyword, mode: 'insensitive' } },
           { benefits: { contains: trimmedKeyword, mode: 'insensitive' } },
+          { province: { contains: trimmedKeyword, mode: 'insensitive' } },
+          { address: { contains: trimmedKeyword, mode: 'insensitive' } },
+          {
+            jobPostSpecializations: {
+              some: {
+                specialization: {
+                  specializationName: { contains: trimmedKeyword, mode: 'insensitive' },
+                },
+              },
+            },
+          },
         ],
       });
     }
@@ -549,10 +572,15 @@ class JobPostService {
         jobId: job.jobId,
         title: job.title,
         companyId: job.companyId,
-        companyName: companyInfo?.companyName || null,
+        companyName: companyInfo?.companyName || companyInfo?.name || null,
         logo: companyInfo?.logo || null,
         salary,
+        salaryType: job.salaryType ?? null,
+        salaryMin: job.salaryMin != null ? Number(job.salaryMin) : null,
+        salaryMax: job.salaryMax != null ? Number(job.salaryMax) : null,
         experience,
+        experienceMin: job.experienceMin != null ? Number(job.experienceMin) : null,
+        experienceMax: job.experienceMax != null ? Number(job.experienceMax) : null,
         jobLevel: job.jobLevel,
         workMode: job.workMode,
         employmentType: job.employmentType,

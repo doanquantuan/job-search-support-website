@@ -7,4 +7,5 @@ export default {
   verbose: true,
   clearMocks: true,
   transform: {},
+  testPathIgnorePatterns: ['/node_modules/', '/tests/real-integration/'],
 };

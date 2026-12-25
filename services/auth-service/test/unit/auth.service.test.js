@@ -1,4 +1,4 @@
-﻿import { describe, test, expect, jest, beforeEach } from '@jest/globals';
+import { describe, test, expect, jest, beforeEach, afterEach } from '@jest/globals';
 import { mockRedisAndBullMQ } from '../helpers/mockInfra.js';
 
 jest.unstable_mockModule('#shared/rabbitmq/publisher.js', () => ({
@@ -72,17 +72,8 @@ jest.unstable_mockModule('#shared/utils/password.util.js', () => ({
   comparePassword: mockComparePassword,
 }));
 
-const mockOAuthStrategy = {
-  name: 'GOOGLE',
-  verifyToken: jest.fn(),
-};
-const mockGetOAuthStrategy = jest.fn(() => mockOAuthStrategy);
-
-jest.unstable_mockModule('../../src/strategies/oauth/index.js', () => ({
-  getOAuthStrategy: mockGetOAuthStrategy,
-}));
-
 const { default: authService } = await import('../../src/services/auth.service.js');
+const { default: googleStrategy } = await import('../../src/strategies/oauth/google.strategy.js');
 const {
   NotFoundError,
   UnauthorizedError,
@@ -177,6 +168,57 @@ describe('AuthService - Unit Tests', () => {
 
       expect(mockTokenService.generateAccessTokens).not.toHaveBeenCalled();
       expect(mockTokenService.saveRefreshToken).not.toHaveBeenCalled();
+    });
+
+    test('AUTH-05B: Cổng Admin trả chung thông báo lỗi cho tài khoản OAuth chưa có mật khẩu', async () => {
+      mockUserRepository.findByEmail.mockResolvedValue({
+        ...mockValidUser,
+        role: 'JOB_SEEKER',
+        passwordHash: null,
+      });
+
+      await expect(authService.login('oauth@example.com', 'AnyPassword123', 'ADMIN'))
+        .rejects
+        .toThrow(new UnauthorizedError('Email hoặc mật khẩu không đúng.'));
+
+      expect(mockComparePassword).not.toHaveBeenCalled();
+      expect(mockTokenService.saveRefreshToken).not.toHaveBeenCalled();
+    });
+
+    test('AUTH-05C: Cổng Admin trả chung thông báo lỗi khi email không tồn tại hoặc không phải ADMIN', async () => {
+      mockUserRepository.findByEmail.mockResolvedValueOnce(null);
+
+      await expect(authService.login('missing@example.com', 'AnyPassword123', 'ADMIN'))
+        .rejects
+        .toThrow(new UnauthorizedError('Email hoặc mật khẩu không đúng.'));
+
+      mockUserRepository.findByEmail.mockResolvedValueOnce(mockValidUser);
+
+      await expect(authService.login('trunghau@example.com', 'ValidPassword123', 'ADMIN'))
+        .rejects
+        .toThrow(new UnauthorizedError('Email hoặc mật khẩu không đúng.'));
+
+      expect(mockTokenService.saveRefreshToken).not.toHaveBeenCalled();
+    });
+
+    test('AUTH-05D: Cổng Admin đăng nhập thành công với tài khoản ADMIN hợp lệ', async () => {
+      const adminUser = {
+        ...mockValidUser,
+        id: 'admin-id-1',
+        email: 'admin@jobloria.click',
+        role: 'ADMIN',
+      };
+      mockUserRepository.findByEmail.mockResolvedValue(adminUser);
+      mockComparePassword.mockResolvedValue(true);
+      mockTokenService.generateAccessTokens.mockReturnValue('admin_access_token');
+      mockTokenService.generateRefreshToken.mockReturnValue('admin_refresh_token');
+      mockTokenService.saveRefreshToken.mockResolvedValue({});
+
+      const result = await authService.login('admin@jobloria.click', 'AdminPass123', 'ADMIN');
+
+      expect(result.user.role).toBe('ADMIN');
+      expect(result.accessToken).toBe('admin_access_token');
+      expect(mockTokenService.saveRefreshToken).toHaveBeenCalledWith(adminUser.id, 'admin_refresh_token');
     });
   });
 
@@ -368,10 +410,13 @@ describe('AuthService - Unit Tests', () => {
     };
 
     beforeEach(() => {
-      mockOAuthStrategy.name = 'GOOGLE';
-      mockOAuthStrategy.verifyToken.mockResolvedValue(baseProfile);
+      jest.spyOn(googleStrategy, 'verifyToken').mockResolvedValue(baseProfile);
       mockTokenService.generateAccessTokens.mockReturnValue('access_oauth');
       mockTokenService.generateRefreshToken.mockReturnValue('refresh_oauth');
+    });
+
+    afterEach(() => {
+      jest.restoreAllMocks();
     });
 
     test('AUTH-18: Đăng nhập thành công khi đã có liên kết OAuthAccount và User', async () => {
@@ -505,5 +550,57 @@ describe('AuthService - Unit Tests', () => {
         .rejects
         .toThrow('Tài khoản không có quyền đăng nhập tại cổng này');
     });
+  });
+});
+
+describe('GitHub sign-in and existing accounts', () => {
+  const existing = { id: 'existing-user', email: 'candidate@example.com', fullName: 'Candidate', role: 'JOB_SEEKER', isVerified: true };
+  const githubProfile = { id: 42, login: 'candidate', name: 'Candidate', avatar_url: 'https://example.com/avatar.png' };
+
+  function mockGitHubEmails(emails) {
+    jest.spyOn(globalThis, 'fetch').mockImplementation(async (url) => ({
+      ok: true,
+      json: async () => url.endsWith('/emails') ? emails : githubProfile,
+    }));
+  }
+
+  beforeEach(() => {
+    jest.resetAllMocks();
+    mockTokenService.generateAccessTokens.mockReturnValue('app-access');
+    mockTokenService.generateRefreshToken.mockReturnValue('app-refresh');
+  });
+
+  afterEach(() => jest.restoreAllMocks());
+
+  test('links verified email to the existing user without replacing its history', async () => {
+    mockGitHubEmails([
+      { email: 'ignore@example.com', primary: true, verified: false },
+      { email: 'candidate@example.com', primary: false, verified: true },
+    ]);
+    mockUserRepository.findByEmail.mockResolvedValue(existing);
+    const result = await authService.oauthLogin({ provider: 'GITHUB', token: 'provider-token' });
+    expect(result.user.id).toBe(existing.id);
+    expect(mockOAuthRepository.linkOAuthAccount).toHaveBeenCalledWith({
+      userId: existing.id, provider: 'GITHUB', providerUserId: '42',
+    });
+    expect(mockOAuthRepository.createUserWithOAuth).not.toHaveBeenCalled();
+  });
+
+  test('rejects an unverified email from GitHub', async () => {
+    mockGitHubEmails([{ email: existing.email, primary: true, verified: false }]);
+    await expect(authService.oauthLogin({ provider: 'GITHUB', token: 'provider-token' }))
+      .rejects.toMatchObject({ statusCode: 400 });
+    expect(mockUserRepository.findByEmail).not.toHaveBeenCalled();
+  });
+
+  test.each([
+    ['wrong role', { role: 'RECRUITER' }],
+    ['unverified account', { isVerified: false }],
+  ])('does not link an existing account with %s', async (_reason, overrides) => {
+    mockGitHubEmails([{ email: existing.email, primary: true, verified: true }]);
+    mockUserRepository.findByEmail.mockResolvedValue({ ...existing, ...overrides });
+    await expect(authService.oauthLogin({ provider: 'GITHUB', token: 'provider-token' }))
+      .rejects.toMatchObject({ statusCode: 403 });
+    expect(mockOAuthRepository.linkOAuthAccount).not.toHaveBeenCalled();
   });
 });

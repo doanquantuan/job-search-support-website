@@ -13,6 +13,26 @@ services/*/node_modules
 # Environment & secrets
 **/.env
 **/.env.*
+**/*.env
+**/.envrc
+**/*.pem
+**/*.key
+**/*.pfx
+**/*.p12
+**/*.jks
+**/*.keystore
+**/id_rsa
+**/id_ed25519
+**/*.tfstate
+**/*.tfstate.*
+
+# Tests, local handover and development fixtures
+**/test
+**/tests
+**/__tests__
+**/__mocks__
+**/prisma/seed*.js
+CODEX_SESSION_CONTEXT.md
 
 # Build outputs
 dist

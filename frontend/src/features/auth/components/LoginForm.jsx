@@ -1,29 +1,59 @@
-import { useId, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
-import { useGoogleLogin } from '@react-oauth/google';
-import { Building2, User, ArrowLeft, CircleAlert, Check, Loader2 } from 'lucide-react';
+import { GoogleOAuthProvider, useGoogleLogin, useGoogleOAuth } from '@react-oauth/google';
+import { CircleAlert, Check, Loader2 } from 'lucide-react';
 
-import { authApi } from '@/features/auth/services/authApi';
+import { authApi, GITHUB_LOGIN_MODE } from '@/features/auth/services/authApi';
 import { loginSchema } from '@/features/auth/schemas/loginSchema';
 import { useAuthStore } from '@/store/useAuthStore';
-import { useFacebookLogin } from '@/features/auth/hooks/useFacebookLogin';
 import { FormInput } from './common/FormInput';
 import { PasswordInput } from './common/PasswordInput';
 import { FieldError } from './common/FieldError';
 import { FcGoogle } from "react-icons/fc";
-import { FaFacebook } from "react-icons/fa";
+import { FaGithub } from 'react-icons/fa';
 
-export function LoginForm({ mode = 'candidate' }) {
+const socialButtonClass = 'h-10 px-3 rounded-[4px] border border-[#D5E2E7] bg-white hover:border-[#005F78] hover:bg-[#FAFBFD] disabled:opacity-50 text-[13px] font-medium text-[#152329] inline-flex items-center justify-center gap-2 transition-colors cursor-pointer';
+
+function GoogleSignInButton({ disabled, loading, onStart, onSuccess, onError }) {
+  const { scriptLoadedSuccessfully } = useGoogleOAuth();
+  const login = useGoogleLogin({
+    onSuccess: ({ access_token: token }) => onSuccess(token),
+    onError,
+    onNonOAuthError: onError,
+    scope: 'email profile openid',
+  });
+
+  return (
+    <button
+      type="button"
+      disabled={disabled || !scriptLoadedSuccessfully}
+      onClick={() => {
+        onStart();
+        login();
+      }}
+      className={socialButtonClass}
+    >
+      {loading ? (
+        <Loader2 className="h-4 w-4 animate-spin text-[#005F78]" />
+      ) : (
+        <FcGoogle className="h-4 w-4 shrink-0" />
+      )}
+      <span>Google</span>
+    </button>
+  );
+}
+
+export function LoginForm({ mode = 'candidate', githubPending = false }) {
   const navigate = useNavigate();
   const location = useLocation();
   const formId = useId();
 
   const isRecruiter = mode === 'recruiter' || location.pathname.startsWith('/recruiter');
 
-  const [error, setError] = useState('');
+  const [error, setError] = useState(location.state?.githubError || '');
   const [success, setSuccess] = useState('');
   const [unverifiedEmail, setUnverifiedEmail] = useState('');
   const [isResendingOtp, setIsResendingOtp] = useState(false);
@@ -46,6 +76,7 @@ export function LoginForm({ mode = 'candidate' }) {
   });
 
   const onSubmit = async (data) => {
+    if (githubPending) return;
     setError('');
     setSuccess('');
     setUnverifiedEmail('');
@@ -213,71 +244,53 @@ export function LoginForm({ mode = 'candidate' }) {
     }
   };
 
-  // Google OAuth Hook
-  const triggerGoogleLogin = useGoogleLogin({
-    onSuccess: (tokenResponse) => handleOAuthSuccess('Google', tokenResponse.access_token),
-    scope: 'email profile openid',
-    onError: () => {
-      setError('Không thể kết nối với tài khoản Google. Vui lòng thử lại!');
+  const googleClientId = import.meta.env.VITE_GOOGLE_CLIENT_ID?.trim();
+  const [githubOrigin, setGithubOrigin] = useState(null);
+  const githubEnabled = Boolean(githubOrigin) || githubPending;
+  const githubLoading = githubPending || (isOAuthLoading && oauthProvider === 'GitHub');
+
+  useEffect(() => {
+    const controller = new AbortController();
+    authApi.oauthProviders(controller.signal)
+      .then(({ data }) => setGithubOrigin(data?.github ? data.githubOrigin : null))
+      .catch(() => {});
+    return () => controller.abort();
+  }, []);
+
+  const handleGitHubLogin = async () => {
+    if (githubOrigin !== window.location.origin) {
+      window.location.assign(new URL(isRecruiter ? '/recruiter/login' : '/login', githubOrigin));
+      return;
+    }
+
+    setError('');
+    setIsOAuthLoading(true);
+    setOauthProvider('GitHub');
+    try {
+      const role = isRecruiter ? 'RECRUITER' : 'JOB_SEEKER';
+      const { data } = await authApi.startGitHubOAuth(role, window.location.origin);
+      try {
+        sessionStorage.setItem(GITHUB_LOGIN_MODE, isRecruiter ? 'recruiter' : 'candidate');
+      } catch {
+        // Storage is only used for choosing the form to display during the callback.
+      }
+      window.location.assign(data.authorizationUrl);
+    } catch (err) {
+      setError(err.response?.data?.message || 'Không thể kết nối với GitHub. Vui lòng thử lại.');
       setIsOAuthLoading(false);
       setOauthProvider('');
-    },
-  });
-
-  // Facebook OAuth Hook
-  const fbAppId = import.meta.env.VITE_FACEBOOK_APP_ID || '';
-  const { login: triggerFacebookLogin } = useFacebookLogin({
-    appId: fbAppId,
-    onSuccess: (authResponse) => handleOAuthSuccess('Facebook', authResponse.accessToken),
-    onError: (err) => {
-      setError(err?.message || 'Không thể kết nối với tài khoản Facebook.');
-      setIsOAuthLoading(false);
-      setOauthProvider('');
-    },
-  });
-
-  const handleOAuthLogin = (provider) => {
-    if (provider === 'Google') {
-      const googleClientId = import.meta.env.VITE_GOOGLE_CLIENT_ID;
-      if (!googleClientId) {
-        setError('Chưa cấu hình VITE_GOOGLE_CLIENT_ID trong frontend/.env');
-        return;
-      }
-      setIsOAuthLoading(true);
-      setOauthProvider('Google');
-      triggerGoogleLogin();
-    } else if (provider === 'Facebook') {
-      if (!fbAppId) {
-        setError('Chưa cấu hình VITE_FACEBOOK_APP_ID trong frontend/.env');
-        return;
-      }
-      setIsOAuthLoading(true);
-      setOauthProvider('Facebook');
-      triggerFacebookLogin();
     }
   };
 
-  return (
-    <div className="w-full max-w-[440px] mx-auto py-2">
-      {/* Header */}
-      <div className="space-y-1.5 mb-6">
-        <div className="flex items-center gap-2">
-          <div className="w-7 h-7 rounded-[4px] bg-[#005F78] text-white inline-flex items-center justify-center shrink-0">
-            {isRecruiter ? (
-              <Building2 className="h-3.5 w-3.5" />
-            ) : (
-              <User className="h-3.5 w-3.5" />
-            )}
-          </div>
-          <span className="text-[13px] font-semibold text-[#4F616A]">
-            {isRecruiter ? 'Dành cho Nhà tuyển dụng' : 'Dành cho Người tìm việc'}
-          </span>
-        </div>
+  const handleGoogleError = () => {
+    setError('Không thể kết nối với tài khoản Google. Vui lòng thử lại!');
+    setIsOAuthLoading(false);
+    setOauthProvider('');
+  };
 
-        <h1 className="text-[24px] sm:text-[28px] leading-[1.25] font-semibold tracking-tight text-[#152329] pt-1">
-          {isRecruiter ? 'Đăng nhập tuyển dụng' : 'Đăng nhập'}
-        </h1>
-      </div>
+  return (
+    <div>
+      <h1 className="mb-6 text-2xl font-semibold tracking-tight sm:text-[28px]">{isRecruiter ? 'Đăng nhập nhà tuyển dụng' : 'Đăng nhập'}</h1>
 
       {/* Thông báo lỗi */}
       <AnimatePresence>
@@ -286,6 +299,7 @@ export function LoginForm({ mode = 'candidate' }) {
             initial={{ opacity: 0, y: -6, height: 0 }}
             animate={{ opacity: 1, y: 0, height: 'auto' }}
             exit={{ opacity: 0, y: -6, height: 0 }}
+            role="alert"
             className="mb-4 p-3 rounded-[4px] bg-[#FEF2F2] border border-[#FECACA] text-[13px] font-medium text-[#991B1B] flex items-center justify-between gap-2"
           >
             <div className="flex items-center gap-2">
@@ -339,7 +353,7 @@ export function LoginForm({ mode = 'candidate' }) {
             type="email"
             placeholder={isRecruiter ? 'hr@company.com' : 'name@example.com'}
             autoComplete="email"
-            disabled={isSubmitting}
+            disabled={isSubmitting || githubPending}
             error={!!errors.email}
             {...register('email')}
           />
@@ -362,56 +376,63 @@ export function LoginForm({ mode = 'candidate' }) {
           <PasswordInput
             id="password"
             autoComplete="current-password"
-            disabled={isSubmitting}
+            disabled={isSubmitting || githubPending}
             error={!!errors.password}
             {...register('password')}
           />
           <FieldError message={errors.password?.message} id="password-error" />
         </div>
 
-        {/* Social Login Divider */}
-        <div className="flex items-center gap-3 my-3">
-          <div className="h-px flex-1 bg-[#E5E9F0]" />
-          <span className="text-[12px] font-medium text-[#4F616A]">Hoặc</span>
-          <div className="h-px flex-1 bg-[#E5E9F0]" />
-        </div>
+        {(googleClientId || githubEnabled) && (
+          <>
+            {/* Social Login Divider */}
+            <div className="flex items-center gap-3 my-3">
+              <div className="h-px flex-1 bg-[#E5E9F0]" />
+              <span className="text-[12px] font-medium text-[#4F616A]">Hoặc</span>
+              <div className="h-px flex-1 bg-[#E5E9F0]" />
+            </div>
 
-        {/* Social Login Buttons */}
-        <div className="grid grid-cols-2 gap-3">
-          <button
-            type="button"
-            disabled={isOAuthLoading || isSubmitting}
-            onClick={() => handleOAuthLogin('Google')}
-            className="h-10 px-3 rounded-[4px] border border-[#D5E2E7] bg-white hover:border-[#005F78] hover:bg-[#FAFBFD] disabled:opacity-50 text-[13px] font-medium text-[#152329] inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
-          >
-            {isOAuthLoading && oauthProvider === 'Google' ? (
-              <Loader2 className="h-4 w-4 animate-spin text-[#005F78]" />
-            ) : (
-              <FcGoogle className="h-4 w-4 shrink-0" />
-            )}
-            <span>Google</span>
-          </button>
+            {/* Social Login Buttons */}
+            <div className={googleClientId && githubEnabled ? "grid grid-cols-2 gap-3" : "grid gap-3"}>
+              {googleClientId && (
+                <GoogleOAuthProvider clientId={googleClientId}>
+                  <GoogleSignInButton
+                    disabled={isOAuthLoading || isSubmitting || githubPending}
+                    loading={isOAuthLoading && oauthProvider === 'Google'}
+                    onStart={() => {
+                      setIsOAuthLoading(true);
+                      setOauthProvider('Google');
+                    }}
+                    onSuccess={(token) => handleOAuthSuccess('Google', token)}
+                    onError={handleGoogleError}
+                  />
+                </GoogleOAuthProvider>
+              )}
 
-          <button
-            type="button"
-            disabled={isOAuthLoading || isSubmitting}
-            onClick={() => handleOAuthLogin('Facebook')}
-            className="h-10 px-3 rounded-[4px] border border-[#D5E2E7] bg-white hover:border-[#005F78] hover:bg-[#FAFBFD] disabled:opacity-50 text-[13px] font-medium text-[#152329] inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
-          >
-            {isOAuthLoading && oauthProvider === 'Facebook' ? (
-              <Loader2 className="h-4 w-4 animate-spin text-[#005F78]" />
-            ) : (
-              <FaFacebook className="h-4 w-4 shrink-0 text-[#1877F2]" />
-            )}
-            <span>Facebook</span>
-          </button>
-        </div>
+              {githubEnabled && (
+                <button
+                  type="button"
+                  disabled={isOAuthLoading || isSubmitting || githubPending}
+                  onClick={handleGitHubLogin}
+                  className={socialButtonClass}
+                >
+                  {githubLoading ? (
+                    <Loader2 aria-hidden="true" className="h-4 w-4 motion-safe:animate-spin text-[#005F78]" />
+                  ) : (
+                    <FaGithub className="h-4 w-4 shrink-0" />
+                  )}
+                  <span role={githubPending ? 'status' : undefined}>{githubPending ? 'Đang xác thực GitHub…' : 'GitHub'}</span>
+                </button>
+              )}
+            </div>
+          </>
+        )}
 
         {/* Submit Button */}
         <div className="pt-2">
           <button
             type="submit"
-            disabled={isSubmitting}
+            disabled={isSubmitting || githubPending}
             className="w-full h-10 px-4 rounded-[4px] bg-[#005F78] hover:bg-[#004457] disabled:opacity-60 text-white text-[14px] font-semibold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
           >
             {isSubmitting ? (
@@ -429,7 +450,7 @@ export function LoginForm({ mode = 'candidate' }) {
       {/* Footer Links */}
       <div className="pt-5 space-y-2.5 text-center text-[13px]">
         <p className="text-[#4F616A]">
-          {isRecruiter ? 'Chưa có tài khoản tuyển dụng? ' : 'Chưa có tài khoản? '}
+          Chưa có tài khoản?{' '}
           <Link
             to={isRecruiter ? '/recruiter/register' : '/register'}
             className="text-[#005F78] hover:underline font-semibold"
@@ -438,38 +459,12 @@ export function LoginForm({ mode = 'candidate' }) {
           </Link>
         </p>
 
-        {/* Chuyển đổi giữa 2 vai trò để tránh nhầm lẫn */}
-        <div className="pt-2 border-t border-[#E5E9F0]">
-          {isRecruiter ? (
-            <Link
-              to="/login"
-              className="inline-flex items-center gap-1.5 text-[#4F616A] hover:text-[#005F78] transition-colors font-medium py-0.5"
-            >
-              <User className="w-3.5 h-3.5 text-[#005F78]" />
-              <span>Bạn là Người tìm việc? Đăng nhập tại đây</span>
-            </Link>
-          ) : (
-            <Link
-              to="/recruiter/login"
-              className="inline-flex items-center gap-1.5 text-[#4F616A] hover:text-[#005F78] transition-colors font-medium py-0.5"
-            >
-              <Building2 className="w-3.5 h-3.5 text-[#005F78]" />
-              <span>Bạn là Nhà tuyển dụng? Đăng nhập Cổng Doanh nghiệp</span>
-            </Link>
-          )}
-        </div>
-
-        {isRecruiter && (
-          <div className="pt-0.5">
-            <Link
-              to="/recruiter"
-              className="inline-flex items-center gap-1.5 text-[#4F616A] hover:text-[#005F78] transition-colors font-medium text-[12px]"
-            >
-              <ArrowLeft className="w-3.5 h-3.5" />
-              <span>Quay lại Cổng giải pháp tuyển dụng</span>
-            </Link>
-          </div>
-        )}
+        <Link
+          to={isRecruiter ? '/login' : '/recruiter/login'}
+          className="inline-block text-[#005F78] hover:underline"
+        >
+          {isRecruiter ? 'Đăng nhập dành cho ứng viên' : 'Đăng nhập dành cho nhà tuyển dụng'}
+        </Link>
       </div>
     </div>
   );

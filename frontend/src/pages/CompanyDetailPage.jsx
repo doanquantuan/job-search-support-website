@@ -66,9 +66,13 @@ export const CompanyDetailPage = () => {
     }
     window.scrollTo({ top: 0, behavior: 'instant' });
     if (id && isAuthenticated && user?.role === 'JOB_SEEKER') {
+      const followVersionAtStart = useCompanyStore.getState()._followMutationVersion;
       companyApi
         .getFollowStatus(id)
         .then((res) => {
+          if (useCompanyStore.getState()._followMutationVersion !== followVersionAtStart) {
+            return;
+          }
           if (res?.isFollowing) {
             useCompanyStore.setState((state) => ({
               followedCompanyIds: [...new Set([...state.followedCompanyIds, id])],

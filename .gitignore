@@ -9,6 +9,17 @@ services/*/node_modules/
 .env.*
 !.env.example
 *.env
+.envrc
+*.pem
+*.key
+*.pfx
+*.p12
+*.jks
+*.keystore
+id_rsa
+id_ed25519
+*.tfstate
+*.tfstate.*
 
 # Build outputs
 dist/
@@ -39,8 +50,21 @@ yarn-error.log*
 # Local CI reports
 coverage/
 reports/
+e2e/.auth/
+e2e/playwright-report/
+e2e/test-results/
+e2e/reports/
+CODEX_SESSION_CONTEXT.md
 __pycache__/
 .pytest_cache/
 .ruff_cache/
 .venv/
 !.env.staging.example
+
+# Local documents, temporary files and performance output
+*.docx
+*.doc
+*.tmp
+*.bak
+*.jtl
+~$*

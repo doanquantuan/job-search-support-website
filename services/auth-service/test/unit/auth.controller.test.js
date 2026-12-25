@@ -1,4 +1,7 @@
 ﻿import { describe, test, expect, jest, beforeEach } from '@jest/globals';
+import { mockRedisAndBullMQ } from '../helpers/mockInfra.js';
+
+mockRedisAndBullMQ(jest);
 
 const mockAuthService = {
   register: jest.fn(),

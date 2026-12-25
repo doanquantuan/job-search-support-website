@@ -60,39 +60,50 @@ class AuthService {
     email = this.#normalizeEmail(email);
     const user = await userRepository.findByEmail(email);
 
-    if (!user) {
-      throw new NotFoundError('Người dùng không tồn tại');
-    }
-
-    if (user.status === 'BLOCKED') {
-      throw new UnauthorizedError('Tài khoản của bạn đã bị khóa. Vui lòng liên hệ với quản trị viên để được hỗ trợ.');
-    }
-
-    if (!user.passwordHash) {
-      throw new UnauthorizedError('Tài khoản này được đăng ký bằng mạng xã hội (Google/Facebook). Vui lòng chọn đăng nhập bằng Google/Facebook.');
-    }
-
-    if (!user.isVerified) {
-      const error = new UnauthorizedError('Tài khoản chưa được xác thực');
-      error.code = 'ACCOUNT_NOT_VERIFIED';
-      throw error;
-    }
-
-    const isMatch = await comparePassword(password, user.passwordHash);
-
-    if (!isMatch) {
-      throw new UnauthorizedError('Tài khoản hoặc mật khẩu không đúng');
-    }
-
-    // Phân tách cổng đăng nhập nghiêm ngặt (Strict Portal Login)
-    if (expectedRole && user.role !== expectedRole) {
-      if (user.role === 'RECRUITER') {
-        throw new ForbiddenError('Tài khoản này là Nhà tuyển dụng. Vui lòng đăng nhập tại Cổng dành cho Nhà tuyển dụng.');
+    if (expectedRole === 'ADMIN') {
+      if (!user || user.role !== 'ADMIN' || user.status === 'BLOCKED' || !user.passwordHash || !user.isVerified) {
+        throw new UnauthorizedError('Email hoặc mật khẩu không đúng.');
       }
-      if (user.role === 'JOB_SEEKER') {
-        throw new ForbiddenError('Tài khoản này là Người tìm việc. Vui lòng đăng nhập tại Cổng dành cho Người tìm việc.');
+
+      const isMatch = await comparePassword(password, user.passwordHash);
+
+      if (!isMatch) {
+        throw new UnauthorizedError('Email hoặc mật khẩu không đúng.');
       }
-      throw new ForbiddenError('Tài khoản không có quyền đăng nhập tại cổng này.');
+    } else {
+      if (!user) {
+        throw new NotFoundError('Người dùng không tồn tại');
+      }
+
+      if (user.status === 'BLOCKED') {
+        throw new UnauthorizedError('Tài khoản của bạn đã bị khóa. Vui lòng liên hệ với quản trị viên để được hỗ trợ.');
+      }
+
+      if (!user.passwordHash) {
+        throw new UnauthorizedError('Tài khoản chưa có mật khẩu. Hãy đăng nhập bằng Google hoặc GitHub, hoặc dùng Quên mật khẩu để tạo mật khẩu.');
+      }
+
+      if (!user.isVerified) {
+        const error = new UnauthorizedError('Tài khoản chưa được xác thực');
+        error.code = 'ACCOUNT_NOT_VERIFIED';
+        throw error;
+      }
+
+      const isMatch = await comparePassword(password, user.passwordHash);
+
+      if (!isMatch) {
+        throw new UnauthorizedError('Tài khoản hoặc mật khẩu không đúng');
+      }
+
+      if (expectedRole && user.role !== expectedRole) {
+        if (user.role === 'RECRUITER') {
+          throw new ForbiddenError('Tài khoản này là Nhà tuyển dụng. Vui lòng đăng nhập tại Cổng dành cho Nhà tuyển dụng.');
+        }
+        if (user.role === 'JOB_SEEKER') {
+          throw new ForbiddenError('Tài khoản này là Người tìm việc. Vui lòng đăng nhập tại Cổng dành cho Người tìm việc.');
+        }
+        throw new ForbiddenError('Tài khoản không có quyền đăng nhập tại cổng này.');
+      }
     }
 
     const payload = { id: user.id, email: user.email, role: user.role };
@@ -202,8 +213,24 @@ class AuthService {
     return true;
   }
 
+  #assertOAuthAccess(user, role) {
+    if (user.status === 'BLOCKED') {
+      throw new UnauthorizedError('Tài khoản của bạn đã bị khóa. Vui lòng liên hệ với quản trị viên.');
+    }
+
+    if (role && user.role !== role) {
+      if (user.role === 'RECRUITER') {
+        throw new ForbiddenError('Tài khoản mạng xã hội này đã được đăng ký vai trò Nhà tuyển dụng. Vui lòng đăng nhập tại Cổng dành cho Nhà tuyển dụng.');
+      }
+      if (user.role === 'JOB_SEEKER') {
+        throw new ForbiddenError('Tài khoản mạng xã hội này đã được đăng ký vai trò Người tìm việc. Vui lòng đăng nhập tại Cổng dành cho Người tìm việc.');
+      }
+      throw new ForbiddenError('Tài khoản không có quyền đăng nhập tại cổng này.');
+    }
+  }
+
   /**
-   * Đăng nhập / Đăng ký qua OAuth (Google, Facebook, etc.)
+   * Đăng nhập hoặc đăng ký qua Google và GitHub.
    * Hỗ trợ Account Linking tự động nếu email đã tồn tại.
    */
   async oauthLogin({ provider, token, role = 'JOB_SEEKER' }) {
@@ -219,6 +246,7 @@ class AuthService {
 
     if (oauthAccount && oauthAccount.user) {
       user = oauthAccount.user;
+      this.#assertOAuthAccess(user, role);
     } else {
       // Nếu có bản ghi OAuthAccount nhưng user không tồn tại (orphan record), dọn dẹp ngay
       if (oauthAccount && !oauthAccount.user) {
@@ -229,7 +257,11 @@ class AuthService {
       user = await userRepository.findByEmail(email);
 
       if (user) {
-        // Đã có User -> Liên kết hoặc cập nhật tài khoản OAuth mới này vào User cũ
+        this.#assertOAuthAccess(user, role);
+        if (strategy.name === 'GITHUB' && !user.isVerified) {
+          throw new ForbiddenError('Hãy xác thực email của tài khoản Jobloria trước khi liên kết với GitHub.');
+        }
+
         await oauthRepository.linkOAuthAccount({
           userId: user.id,
           provider: strategy.name,
@@ -253,22 +285,6 @@ class AuthService {
           providerUserId,
         });
       }
-    }
-
-    // 4. Kiểm tra trạng thái tài khoản
-    if (user.status === 'BLOCKED') {
-      throw new UnauthorizedError('Tài khoản của bạn đã bị khóa. Vui lòng liên hệ với quản trị viên.');
-    }
-
-    // Kiểm tra phân tách cổng đăng nhập nghiêm ngặt cho OAuth
-    if (role && user.role !== role) {
-      if (user.role === 'RECRUITER') {
-        throw new ForbiddenError('Tài khoản mạng xã hội này đã được đăng ký vai trò Nhà tuyển dụng. Vui lòng đăng nhập tại Cổng dành cho Nhà tuyển dụng.');
-      }
-      if (user.role === 'JOB_SEEKER') {
-        throw new ForbiddenError('Tài khoản mạng xã hội này đã được đăng ký vai trò Người tìm việc. Vui lòng đăng nhập tại Cổng dành cho Người tìm việc.');
-      }
-      throw new ForbiddenError('Tài khoản không có quyền đăng nhập tại cổng này.');
     }
 
     // 5. Cấp Access Token & Refresh Token

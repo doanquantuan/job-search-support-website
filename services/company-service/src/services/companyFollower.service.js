@@ -1,6 +1,7 @@
 import companyFollowerRepository from '../repositories/companyFollower.repository.js';
 import companyRepository from '../repositories/company.repository.js';
 import { NotFoundError, BadRequestError } from '#shared/utils/errors.util.js';
+import { fetchCompanyJobCountsMap } from '../utils/jobCounts.util.js';
 
 class CompanyFollowerService {
   async followCompany(userId, companyId) {
@@ -47,19 +48,7 @@ class CompanyFollowerService {
 
     // Lấy số lượng việc làm đang mở của các công ty từ job-service
     const companyIds = items.map((i) => i.companyId).filter(Boolean);
-    let countsMap = {};
-    if (companyIds.length > 0) {
-      try {
-        const cIds = companyIds.join(',');
-        const countsRes = await fetch(`http://localhost:5003/api/v1/jobs/internal/company-counts?companyIds=${cIds}`);
-        if (countsRes.ok) {
-          const countsJson = await countsRes.json();
-          countsMap = countsJson.data || {};
-        }
-      } catch (_err) {
-        // Bỏ qua lỗi kết nối nội bộ
-      }
-    }
+    const countsMap = await fetchCompanyJobCountsMap(companyIds);
 
     const formatted = items.map((item) => {
       const c = item.company || {};

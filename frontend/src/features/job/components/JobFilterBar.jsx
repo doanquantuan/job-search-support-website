@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { RotateCcw, SlidersHorizontal } from 'lucide-react';
 import { useJobStore } from '@/store/useJobStore';
 import { SelectDropdown } from '@/components/common/SelectDropdown';
@@ -64,7 +64,7 @@ export const JobFilterBar = () => {
   ];
 
   return (
-    <div className="bg-white border border-[#D5E2E7] rounded-[4px] p-3.5 mb-5">
+    <div className="mb-5 border-b border-[#D5E2E7] pb-3">
       <div className="flex flex-wrap items-center justify-between gap-2.5">
         <div className="flex flex-wrap items-center gap-2">
           <span className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-[#152329] mr-1">
@@ -81,9 +81,10 @@ export const JobFilterBar = () => {
                 onChange={(val) => setFilter(cfg.key, val)}
                 options={cfg.options}
                 placeholder={cfg.label}
+                variant="pill-inline"
                 active={isSelected}
                 menuWidthClass={cfg.width}
-                buttonClassName="max-w-[200px]"
+                buttonClassName={isSelected ? 'max-w-[200px] border-b-2 border-[#005F78]' : 'max-w-[200px]'}
                 ariaLabel={cfg.label}
               />
             );

@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from "react";
-import { cvService } from "../services/cv.service";
+import { cvService, MAX_CV_SIZE_BYTES } from "../services/cv.service";
 
 export const useCvManagement = () => {
   const [cvs, setCvs] = useState([]);
@@ -46,8 +46,7 @@ export const useCvManagement = () => {
       return;
     }
 
-    const MAX_SIZE = 10 * 1024 * 1024; // 10MB
-    if (file.size > MAX_SIZE) {
+    if (file.size > MAX_CV_SIZE_BYTES) {
       setUploadError("Kích thước tệp vượt quá 10MB. Vui lòng chọn tệp khác.");
       return;
     }

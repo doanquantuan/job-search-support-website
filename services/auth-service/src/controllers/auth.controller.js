@@ -1,7 +1,26 @@
 import authService from '../services/auth.service.js';
 import otpService from '../services/otp.service.js';
+import githubOAuth, { AUTHORIZATION_TTL, STATE_PATTERN } from '../services/github-oauth.service.js';
 import { successResponse } from '#shared/utils/response.util.js';
 import { UnauthorizedError, BadRequestError } from '#shared/utils/errors.util.js';
+
+const githubCookieName = (state) => 'githubOAuthState_' + state;
+const githubCookieOptions = () => ({
+  httpOnly: true,
+  secure: githubOAuth.callbackOrigin()?.startsWith('https:') === true,
+  sameSite: 'lax',
+  path: '/api/v1/auth/oauth/github',
+});
+
+function sendOAuthSession(res, { user, accessToken, refreshToken }) {
+  res.cookie('refreshToken', refreshToken, {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === 'production',
+    sameSite: 'strict',
+    maxAge: 7 * 24 * 60 * 60 * 1000,
+  });
+  return successResponse(res, 'Đăng nhập mạng xã hội thành công', { user, accessToken }, 200);
+}
 
 class AuthController {
   async register(req, res, next) {
@@ -127,23 +146,43 @@ class AuthController {
     }
   }
 
+  oauthProviders(_req, res) {
+    res.set('Cache-Control', 'no-store');
+    const githubOrigin = githubOAuth.callbackOrigin();
+    return successResponse(res, 'Phương thức đăng nhập', { github: Boolean(githubOrigin), githubOrigin });
+  }
+
+  async startGitHubOAuth(req, res, next) {
+    res.set('Cache-Control', 'no-store');
+    try {
+      const { authorizationUrl, state } = await githubOAuth.start(req.body?.role, req.body?.origin);
+      res.cookie(githubCookieName(state), state, { ...githubCookieOptions(), maxAge: AUTHORIZATION_TTL * 1000 });
+      return successResponse(res, 'Bắt đầu đăng nhập GitHub', { authorizationUrl });
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  async completeGitHubOAuth(req, res, next) {
+    res.set('Cache-Control', 'no-store');
+    try {
+      const { code, state } = req.body || {};
+      const name = typeof state === 'string' && STATE_PATTERN.test(state) ? githubCookieName(state) : null;
+      const cookieState = name ? req.cookies?.[name] : undefined;
+      if (cookieState && state === cookieState) res.clearCookie(name, githubCookieOptions());
+      const { token, role } = await githubOAuth.complete({ code, state, cookieState });
+      const session = await authService.oauthLogin({ provider: 'GITHUB', token, role });
+      return sendOAuthSession(res, session);
+    } catch (error) {
+      next(error);
+    }
+  }
+
   async oauthLogin(req, res, next) {
     try {
       const { provider, token, role } = req.body;
-      const { user, accessToken, refreshToken } = await authService.oauthLogin({
-        provider,
-        token,
-        role,
-      });
-
-      res.cookie('refreshToken', refreshToken, {
-        httpOnly: true,
-        secure: process.env.NODE_ENV === 'production',
-        sameSite: 'strict',
-        maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days
-      });
-
-      return successResponse(res, 'Đăng nhập mạng xã hội thành công', { user, accessToken }, 200);
+      const session = await authService.oauthLogin({ provider, token, role });
+      return sendOAuthSession(res, session);
     } catch (error) {
       next(error);
     }

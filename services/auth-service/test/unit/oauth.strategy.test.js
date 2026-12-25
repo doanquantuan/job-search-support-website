@@ -1,4 +1,4 @@
-﻿import { describe, test, expect, jest, beforeEach } from '@jest/globals';
+﻿import { describe, test, expect, jest, beforeEach, afterEach } from '@jest/globals';
 
 const mockVerifyIdToken = jest.fn();
 
@@ -12,12 +12,16 @@ jest.unstable_mockModule('google-auth-library', () => ({
 
 const { getOAuthStrategy } = await import('../../src/strategies/oauth/index.js');
 const { default: googleStrategy } = await import('../../src/strategies/oauth/google.strategy.js');
-const { default: facebookStrategy } = await import('../../src/strategies/oauth/facebook.strategy.js');
-const { BadRequestError } = await import('#shared/utils/errors.util.js');
+const { default: githubStrategy } = await import('../../src/strategies/oauth/github.strategy.js');
+const { AppError, BadRequestError, UnauthorizedError } = await import('#shared/utils/errors.util.js');
 
 describe('OAuth Strategy Factory Unit Tests', () => {
   beforeEach(() => {
     jest.clearAllMocks();
+  });
+
+  afterEach(() => {
+    jest.restoreAllMocks();
   });
 
   test('trả về GoogleStrategy khi provider là google', () => {
@@ -26,9 +30,9 @@ describe('OAuth Strategy Factory Unit Tests', () => {
     expect(typeof strategy.verifyToken).toBe('function');
   });
 
-  test('trả về FacebookStrategy khi provider là FACEBOOK', () => {
-    const strategy = getOAuthStrategy('FACEBOOK');
-    expect(strategy.name).toBe('FACEBOOK');
+  test('trả về GitHubStrategy khi provider là GITHUB', () => {
+    const strategy = getOAuthStrategy('GITHUB');
+    expect(strategy.name).toBe('GITHUB');
     expect(typeof strategy.verifyToken).toBe('function');
   });
 
@@ -39,12 +43,14 @@ describe('OAuth Strategy Factory Unit Tests', () => {
   });
 
   test('ném BadRequestError khi provider chưa được hỗ trợ', () => {
-    expect(() => getOAuthStrategy('GITHUB')).toThrow(BadRequestError);
+    expect(() => getOAuthStrategy('FACEBOOK')).toThrow(BadRequestError);
   });
 
   describe('GoogleOAuthStrategy', () => {
+    let fetchSpy;
+
     beforeEach(() => {
-      global.fetch = jest.fn();
+      fetchSpy = jest.spyOn(globalThis, 'fetch');
     });
 
     test('ném BadRequestError khi token rỗng', async () => {
@@ -74,7 +80,7 @@ describe('OAuth Strategy Factory Unit Tests', () => {
 
     test('fallback sang Google userinfo endpoint khi verifyIdToken lỗi', async () => {
       mockVerifyIdToken.mockRejectedValue(new Error('Not an ID token'));
-      global.fetch.mockResolvedValue({
+      fetchSpy.mockResolvedValue({
         ok: true,
         json: async () => ({
           sub: 'g-456',
@@ -91,7 +97,7 @@ describe('OAuth Strategy Factory Unit Tests', () => {
 
     test('ném BadRequestError khi cả ID Token và userinfo đều thất bại', async () => {
       mockVerifyIdToken.mockRejectedValue(new Error('Invalid'));
-      global.fetch.mockResolvedValue({
+      fetchSpy.mockResolvedValue({
         ok: false,
         status: 401,
         text: async () => 'Unauthorized',
@@ -101,59 +107,93 @@ describe('OAuth Strategy Factory Unit Tests', () => {
     });
   });
 
-  describe('FacebookOAuthStrategy', () => {
+  describe('GitHubOAuthStrategy', () => {
+    let fetchSpy;
+
     beforeEach(() => {
-      global.fetch = jest.fn();
+      fetchSpy = jest.spyOn(globalThis, 'fetch');
     });
 
-    test('ném BadRequestError khi token rỗng', async () => {
-      await expect(facebookStrategy.verifyToken('')).rejects.toThrow(BadRequestError);
-    });
-
-    test('xác thực thành công khi Facebook trả về đầy đủ thông tin', async () => {
-      global.fetch.mockResolvedValue({
+    test('xác thực thành công khi GitHub trả về đầy đủ profile và primary verified email', async () => {
+      fetchSpy.mockImplementation(async (url) => ({
         ok: true,
-        json: async () => ({
-          id: 'fb-123',
-          name: 'FB User',
-          email: 'FB@gmail.com',
-          picture: { data: { url: 'https://img.example.com/fb.png' } },
-        }),
-      });
+        status: 200,
+        json: async () => (url.endsWith('/user/emails')
+          ? [
+              { email: 'secondary@example.com', primary: false, verified: true },
+              { email: ' GH@gmail.com ', primary: true, verified: true },
+            ]
+          : {
+              id: 123,
+              login: 'gh-user',
+              name: 'GH User',
+              avatar_url: 'https://img.example.com/gh.png',
+            }),
+      }));
 
-      const profile = await facebookStrategy.verifyToken('fb-token');
+      const profile = await githubStrategy.verifyToken('gh-token');
       expect(profile).toEqual({
-        providerUserId: 'fb-123',
-        email: 'fb@gmail.com',
-        fullName: 'FB User',
-        avatar: 'https://img.example.com/fb.png',
+        providerUserId: '123',
+        email: 'gh@gmail.com',
+        fullName: 'GH User',
+        avatar: 'https://img.example.com/gh.png',
         isEmailVerified: true,
       });
     });
 
-    test('tạo email đại diện và isEmailVerified=false khi Facebook không trả về email', async () => {
-      global.fetch.mockResolvedValue({
+    test('dùng login khi name rỗng và chọn verified email không phải primary', async () => {
+      fetchSpy.mockImplementation(async (url) => ({
         ok: true,
-        json: async () => ({ id: 'fb-999' }),
-      });
+        status: 200,
+        json: async () => (url.endsWith('/user/emails')
+          ? [
+              { email: 'unverified@example.com', primary: true, verified: false },
+              { email: 'verified@example.com', primary: false, verified: true },
+            ]
+          : {
+              id: 456,
+              login: 'gh-fallback',
+              name: '   ',
+              avatar_url: null,
+            }),
+      }));
 
-      const profile = await facebookStrategy.verifyToken('fb-token-no-email');
-      expect(profile.email).toBe('fb_fb-999@facebook.jobsearch.com');
-      expect(profile.isEmailVerified).toBe(false);
+      const profile = await githubStrategy.verifyToken('gh-token-fallback');
+      expect(profile).toEqual({
+        providerUserId: '456',
+        email: 'verified@example.com',
+        fullName: 'gh-fallback',
+        avatar: null,
+        isEmailVerified: true,
+      });
     });
 
-    test('ném BadRequestError khi Facebook Graph API trả về lỗi hoặc thiếu id', async () => {
-      global.fetch.mockResolvedValue({
-        ok: false,
-        json: async () => ({ error: { message: 'Invalid OAuth access token' } }),
-      });
-      await expect(facebookStrategy.verifyToken('bad-fb')).rejects.toThrow(BadRequestError);
-
-      global.fetch.mockResolvedValue({
+    test('ném BadRequestError khi GitHub không có email đã xác minh hoặc thiếu id hợp lệ', async () => {
+      fetchSpy.mockImplementation(async (url) => ({
         ok: true,
-        json: async () => ({}),
-      });
-      await expect(facebookStrategy.verifyToken('no-id')).rejects.toThrow(BadRequestError);
+        status: 200,
+        json: async () => (url.endsWith('/user/emails')
+          ? [{ email: 'unverified@example.com', primary: true, verified: false }]
+          : { id: 789, login: 'no-email' }),
+      }));
+      await expect(githubStrategy.verifyToken('gh-no-verified-email')).rejects.toThrow(BadRequestError);
+
+      fetchSpy.mockImplementation(async (url) => ({
+        ok: true,
+        status: 200,
+        json: async () => (url.endsWith('/user/emails')
+          ? [{ email: 'ok@example.com', primary: true, verified: true }]
+          : { login: 'no-id' }),
+      }));
+      await expect(githubStrategy.verifyToken('gh-no-id')).rejects.toThrow(BadRequestError);
+    });
+
+    test('ném UnauthorizedError khi GitHub trả 401/403 và AppError (503) khi lỗi mạng/5xx', async () => {
+      fetchSpy.mockResolvedValue({ ok: false, status: 401 });
+      await expect(githubStrategy.verifyToken('bad-gh')).rejects.toThrow(UnauthorizedError);
+
+      fetchSpy.mockRejectedValue(new Error('network down'));
+      await expect(githubStrategy.verifyToken('net-err')).rejects.toThrow(AppError);
     });
   });
 });

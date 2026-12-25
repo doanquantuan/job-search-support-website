@@ -21,10 +21,10 @@ import { StatusBadge } from "@/components/common/StatusBadge";
 import { SelectDropdown } from "@/components/common/SelectDropdown";
 
 const WIZARD_STEPS = [
-  { id: 1, title: "Vị trí & Cấp bậc", desc: "Chức danh và phân loại" },
-  { id: 2, title: "Lương & Địa điểm", desc: "Thu nhập và nơi làm việc" },
-  { id: 3, title: "Yêu cầu & Quyền lợi", desc: "Kỹ năng, mô tả, đãi ngộ" },
-  { id: 4, title: "Xem trước & Đăng tin", desc: "Kiểm tra và xuất bản" },
+  { id: 1, title: "Vị trí & Cấp bậc" },
+  { id: 2, title: "Lương & Địa điểm" },
+  { id: 3, title: "Yêu cầu & Quyền lợi" },
+  { id: 4, title: "Xem trước & Đăng tin" },
 ];
 
 const JOB_LEVELS = [
@@ -216,11 +216,8 @@ export const CreateJobPostPage = () => {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-[22px] leading-[28px] font-semibold text-[#152329] tracking-tight">
-            Tạo tin tuyển dụng mới
+            Đăng tin mới
           </h1>
-          <p className="text-[13px] text-[#4F616A] mt-1">
-            Hoàn thiện 4 bước thông tin để đăng tải vị trí tuyển dụng và tiếp cận ứng viên phù hợp.
-          </p>
         </div>
 
         <button
@@ -246,6 +243,7 @@ export const CreateJobPostPage = () => {
             return (
               <button
                 key={step.id}
+                aria-current={isCurrent ? "step" : undefined}
                 type="button"
                 onClick={() => {
                   if (step.id < currentStep || validateCurrentStep()) {
@@ -283,9 +281,6 @@ export const CreateJobPostPage = () => {
                     >
                       {step.title}
                     </p>
-                    <p className="text-[12px] text-[#4F616A] truncate hidden sm:block">
-                      {step.desc}
-                    </p>
                   </div>
                 </div>
               </button>
@@ -305,15 +300,6 @@ export const CreateJobPostPage = () => {
                 transition={{ duration: 0.14, ease: "easeOut" }}
                 className="space-y-5"
               >
-                <div className="pb-4 border-b border-[#E5E9F0]">
-                  <h2 className="text-[17px] leading-[24px] font-semibold text-[#152329]">
-                    Bước 1: Vị trí & Định danh công việc
-                  </h2>
-                  <p className="text-[13px] text-[#4F616A] mt-0.5">
-                    Xác định chức danh, nhóm ngành nghề và cấp bậc để tiếp cận đúng ứng viên mục tiêu.
-                  </p>
-                </div>
-
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
                   <div className="space-y-1.5 md:col-span-2">
                     <label className="text-[13px] font-semibold text-[#152329] block">
@@ -328,12 +314,8 @@ export const CreateJobPostPage = () => {
                         validationErrors.title ? "border-[#C83E2B]" : ""
                       }`}
                     />
-                    {validationErrors.title ? (
+                    {validationErrors.title && (
                       <p className="text-[12px] text-[#C83E2B]">{validationErrors.title}</p>
-                    ) : (
-                      <p className="text-[12px] text-[#4F616A]">
-                        Tiêu đề rõ ràng, chứa từ khóa chuyên môn giúp ứng viên tìm kiếm dễ dàng hơn.
-                      </p>
                     )}
                   </div>
 
@@ -424,15 +406,6 @@ export const CreateJobPostPage = () => {
                 transition={{ duration: 0.14, ease: "easeOut" }}
                 className="space-y-6"
               >
-                <div className="pb-4 border-b border-[#E5E9F0]">
-                  <h2 className="text-[17px] leading-[24px] font-semibold text-[#152329]">
-                    Bước 2: Mức đãi ngộ & Địa điểm làm việc
-                  </h2>
-                  <p className="text-[13px] text-[#4F616A] mt-0.5">
-                    Mức thu nhập minh bạch giúp tăng tỷ lệ ứng viên phù hợp nộp hồ sơ.
-                  </p>
-                </div>
-
                 {/* Chế độ lương */}
                 <div className="space-y-3">
                   <label className="text-[13px] font-semibold text-[#152329] block">
@@ -604,15 +577,6 @@ export const CreateJobPostPage = () => {
                 transition={{ duration: 0.14, ease: "easeOut" }}
                 className="space-y-6"
               >
-                <div className="pb-4 border-b border-[#E5E9F0]">
-                  <h2 className="text-[17px] leading-[24px] font-semibold text-[#152329]">
-                    Bước 3: Yêu cầu chuyên môn & Quyền lợi
-                  </h2>
-                  <p className="text-[13px] text-[#4F616A] mt-0.5">
-                    Mô tả chi tiết công việc, kỹ năng bắt buộc và chính sách đãi ngộ cho ứng viên.
-                  </p>
-                </div>
-
                 <TagInput
                   label="Kỹ năng chuyên môn yêu cầu *"
                   tags={jobFormDraft.skills}
@@ -620,7 +584,6 @@ export const CreateJobPostPage = () => {
                   suggestions={POPULAR_SKILLS}
                   placeholder="Gõ kỹ năng (ví dụ: ReactJS) rồi nhấn Enter..."
                   error={validationErrors.skills}
-                  helperText="Ứng viên tìm kiếm công việc theo các từ khóa kỹ năng này."
                 />
 
                 <div className="space-y-1.5 max-w-md">
@@ -762,11 +725,8 @@ export const CreateJobPostPage = () => {
                     <CheckCircle2 className="w-5 h-5 text-[#1E7B44] shrink-0" />
                     <div>
                       <h2 className="font-semibold text-[14px] text-[#152329]">
-                        Tin tuyển dụng đã sẵn sàng đăng tải
+                        Xem trước tin tuyển dụng
                       </h2>
-                      <p className="text-[13px] text-[#465860]">
-                        Kiểm tra lại thông tin bên dưới trước khi xuất bản chính thức.
-                      </p>
                     </div>
                   </div>
                   <StatusBadge status="PUBLISHED" size="md" />

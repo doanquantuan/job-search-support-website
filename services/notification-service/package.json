@@ -15,6 +15,7 @@
     "test": "node --experimental-vm-modules node_modules/jest/bin/jest.js --detectOpenHandles --forceExit --runInBand",
     "test:unit": "node --experimental-vm-modules node_modules/jest/bin/jest.js tests/unit --detectOpenHandles --forceExit",
     "test:integration": "node --experimental-vm-modules node_modules/jest/bin/jest.js tests/integration --detectOpenHandles --forceExit --runInBand",
+    "test:integration:real": "node --experimental-vm-modules node_modules/jest/bin/jest.js --config jest.integration.config.js --runInBand --detectOpenHandles --forceExit",
     "test:ci": "node --require ../../scripts/test-env.cjs --experimental-vm-modules node_modules/jest/bin/jest.js --ci --runInBand --json --outputFile=coverage/test-results.json",
     "test:coverage": "npm run test:ci -- --coverage",
     "db:validate": "prisma validate",

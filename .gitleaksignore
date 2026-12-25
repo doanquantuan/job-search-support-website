@@ -17,3 +17,18 @@
 df960cf99bdfa22bbeda09e38198355dc53d7fdf:.env:jobloria-env-signing-key:1
 df960cf99bdfa22bbeda09e38198355dc53d7fdf:.env:jobloria-env-signing-key:2
 faaa3bd078fd561c1efe6f6ae197b15cd86ca26b:services/user-service/.env.example:jobloria-env-signing-key:8
+
+# Fixed internal-auth middleware unit-test fixture on test/company-and-notification.
+cdbc6461b1df0b170847c23139b863f4be26f1fe:services/company-service/tests/unit/internal-auth.middleware.test.js:generic-api-key:14
+cdbc6461b1df0b170847c23139b863f4be26f1fe:services/company-service/tests/unit/internal-auth.middleware.test.js:generic-api-key:25
+cdbc6461b1df0b170847c23139b863f4be26f1fe:services/company-service/tests/unit/internal-auth.middleware.test.js:generic-api-key:62
+cdbc6461b1df0b170847c23139b863f4be26f1fe:services/company-service/tests/unit/internal-auth.middleware.test.js:generic-api-key:89
+
+# Example placeholders reintroduced by the revert of PR 65.
+bb4b8c503d3a97e2fef627a28b3178d80fd5ac2f:services/application-service/.env.example:jobloria-env-signing-key:8
+bb4b8c503d3a97e2fef627a28b3178d80fd5ac2f:services/company-service/.env.example:jobloria-env-signing-key:8
+bb4b8c503d3a97e2fef627a28b3178d80fd5ac2f:services/user-service/.env.example:jobloria-env-signing-key:8
+
+# PR 65 revert duplicated historical local JWT keys from 745ee00. Rotated locally.
+bb4b8c503d3a97e2fef627a28b3178d80fd5ac2f:.env:jobloria-env-signing-key:1
+bb4b8c503d3a97e2fef627a28b3178d80fd5ac2f:.env:jobloria-env-signing-key:2

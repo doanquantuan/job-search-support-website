@@ -53,12 +53,15 @@ export async function startNotificationConsumer() {
       prefetch: 10,
       deadLetterExchange: dlx,
       handler: async (event, message) => {
-        const routingKey = message?.fields?.routingKey || event.event;
+        const routingKey =
+          message?.properties?.headers?.['x-original-routing-key'] ||
+          message?.fields?.routingKey ||
+          event.event;
         const { eventId, recipientId: targetRecipientId, data } = normalizeRabbitMQPayload(routingKey, event);
 
         if (!targetRecipientId) {
           console.warn('[RabbitMQ Consumer] Message thiếu recipientId, nack vào DLQ:', event);
-          throw new Error('Message thiếu recipientId');
+          throw Object.assign(new Error('Message thiếu recipientId'), { nonRetryable: true });
         }
 
         const result = await notificationService.processDomainEvent({

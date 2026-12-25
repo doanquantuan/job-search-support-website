@@ -117,19 +117,14 @@ const APPLICATIONS = [
 async function seed() {
   console.log('--- Đang bắt đầu seed dữ liệu Application Service ---');
 
-  // 1. Seed replicated Users & JobSeekers
+  // 1. Seed replicated Users
   for (const c of CANDIDATES) {
     await prisma.user.upsert({
       where: { id: c.id },
       update: c,
       create: c,
     });
-    await prisma.jobSeeker.upsert({
-      where: { userId: c.id },
-      update: {},
-      create: { userId: c.id },
-    });
-    console.log(`✓ [Replication] User & JobSeeker: ${c.fullName}`);
+    console.log(`✓ [Replication] User: ${c.fullName}`);
   }
 
   // 2. Seed replicated JobPosts

@@ -110,7 +110,7 @@ export const JobListPage = () => {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
           {/* Cột trái 9/12: Danh sách việc làm */}
           <div className="lg:col-span-9 space-y-3.5">
-            <div className="bg-white border border-[#D5E2E7] rounded-[4px] px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-[#D5E2E7] pb-2">
               <div className="text-[15px] text-[#465860]">
                 {loading ? (
                   <span className="inline-block w-44 h-4 bg-[#EFF6F8] rounded-[4px]" />
@@ -125,12 +125,13 @@ export const JobListPage = () => {
                 )}
               </div>
 
-              <div className="self-end sm:self-auto">
+              <div className="ml-auto">
                 <SelectDropdown
                   value={sortBy}
                   onChange={setSortBy}
                   options={SORT_OPTIONS}
                   prefixLabel="Sắp xếp:"
+                  variant="pill-inline"
                   align="right"
                   menuWidthClass="w-48"
                   ariaLabel="Sắp xếp việc làm"

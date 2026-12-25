@@ -1,0 +1,21 @@
+{
+  "name": "jobloria-e2e",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "test": "playwright test",
+    "test:smoke": "playwright test --grep @smoke",
+    "test:full": "playwright test",
+    "test:smoke:stability": "playwright test --grep @smoke --project=chromium --repeat-each=20",
+    "report": "playwright show-report"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "^4.10.2",
+    "@playwright/test": "^1.51.1",
+    "@types/jsonwebtoken": "^9.0.9",
+    "@types/node": "^22.15.0",
+    "jsonwebtoken": "^9.0.3",
+    "typescript": "^5.8.2"
+  }
+}

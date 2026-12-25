@@ -149,4 +149,36 @@ describe('NotificationRepository Unit Tests (ESM)', () => {
     });
     expect(result).toEqual({ notificationId });
   });
+
+  it('create & findByUserId dùng giá trị mặc định khi không truyền tham số tùy chọn', async () => {
+    jest.spyOn(prisma.notification, 'create').mockResolvedValue({ notificationId, userId });
+    await notificationRepository.create({ userId, title: 'T', content: 'C' });
+    expect(prisma.notification.create).toHaveBeenCalledWith({
+      data: {
+        userId,
+        title: 'T',
+        content: 'C',
+        type: 'SYSTEM',
+        targetUrl: null,
+        metadata: undefined,
+        eventId: null,
+        isRead: false,
+      },
+    });
+
+    jest.spyOn(prisma.notification, 'findMany').mockResolvedValue([]);
+    jest.spyOn(prisma.notification, 'count').mockResolvedValue(0);
+    const emptyPage = await notificationRepository.findByUserId(userId, {});
+    expect(prisma.notification.findMany).toHaveBeenCalledWith({
+      where: { userId },
+      skip: 0,
+      take: 10,
+      orderBy: { createdAt: 'desc' },
+    });
+    expect(emptyPage.totalPages).toBe(1);
+
+    const coerced = await notificationRepository.findByUserId(userId, { page: 'bad', limit: 'bad' });
+    expect(coerced.currentPage).toBe(1);
+    expect(coerced.limit).toBe(10);
+  });
 });
