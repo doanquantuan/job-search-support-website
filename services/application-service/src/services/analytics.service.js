@@ -2,9 +2,7 @@ import prisma from '../config/prisma.js';
 import companyClient from '../rabbitmq/companyClient.js';
 
 class AnalyticsService {
-  /**
-   * Tính toán phân tích & thống kê tuyển dụng cho Recruiter
-   */
+  // Tính toán phân tích & thống kê tuyển dụng cho Recruiter
   async getRecruiterAnalytics(recruiterId, { timeRange = '7d', jobId = null, isAdmin = false } = {}) {
     let jobWhere = {};
     if (!isAdmin) {

@@ -1,7 +1,5 @@
-/**
- * Seed dữ liệu tuyển dụng & ATS cho Application Service
- * Chạy lệnh: npm run db:seed
- */
+// Seed dữ liệu tuyển dụng & ATS cho Application Service
+// Chạy lệnh: npm run db:seed
 import 'dotenv/config';
 import prisma from '../src/config/prisma.js';
 

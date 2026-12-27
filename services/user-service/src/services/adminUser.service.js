@@ -3,16 +3,12 @@ import { publish } from '#shared/rabbitmq/publisher.js';
 import { NotFoundError, BadRequestError } from '#shared/utils/errors.util.js';
 
 class AdminUserService {
-  /**
-   * Lấy danh sách người dùng có phân trang, tìm kiếm và lọc
-   */
+  // Lấy danh sách người dùng có phân trang, tìm kiếm và lọc
   async getUsersList(query) {
     return adminUserRepository.findAllUsers(query);
   }
 
-  /**
-   * Xem chi tiết người dùng
-   */
+  // Xem chi tiết người dùng
   async getUserDetail(id) {
     if (!id) {
       throw new BadRequestError('ID người dùng không được để trống');
@@ -26,9 +22,7 @@ class AdminUserService {
     return user;
   }
 
-  /**
-   * Khóa hoặc mở khóa tài khoản người dùng kèm lý do
-   */
+  // Khóa hoặc mở khóa tài khoản người dùng kèm lý do
   async changeUserStatus(currentAdminId, targetUserId, { status, reason }) {
     if (!targetUserId) {
       throw new BadRequestError('ID người dùng không được để trống');
@@ -82,9 +76,7 @@ class AdminUserService {
     };
   }
 
-  /**
-   * Cập nhật trạng thái xác minh tài khoản hoặc doanh nghiệp
-   */
+  // Cập nhật trạng thái xác minh tài khoản hoặc doanh nghiệp
   async changeVerificationStatus(userId, { type = 'ACCOUNT', isVerified }) {
     if (!userId) {
       throw new BadRequestError('ID người dùng không được để trống');

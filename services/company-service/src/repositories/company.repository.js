@@ -224,9 +224,7 @@ class CompanyRepository {
     );
   }
 
-  /**
-   * Tìm kiếm & phân trang công khai (luôn chỉ trả APPROVED, dùng select gọn không lộ thông tin nhạy cảm).
-   */
+  // Tìm kiếm & phân trang công khai (luôn chỉ trả APPROVED, dùng select gọn không lộ thông tin nhạy cảm).
   async findPublicList({
     search,
     province,
@@ -309,9 +307,7 @@ class CompanyRepository {
     return { companies, total };
   }
 
-  /**
-   * Lấy danh sách ID công ty APPROVED khớp bộ lọc để sắp xếp theo số lượng việc làm ở tầng service.
-   */
+  // Lấy danh sách ID công ty APPROVED khớp bộ lọc để sắp xếp theo số lượng việc làm ở tầng service.
   async findPublicIdsForJobSort({
     search,
     province,
@@ -359,9 +355,7 @@ class CompanyRepository {
     `;
   }
 
-  /**
-   * Lấy chi tiết public cho một trang các companyId đã sắp xếp sẵn.
-   */
+  // Lấy chi tiết public cho một trang các companyId đã sắp xếp sẵn.
   async findPublicByIds(companyIds = []) {
     if (!Array.isArray(companyIds) || companyIds.length === 0) return [];
     const companies = await prisma.company.findMany({
@@ -376,9 +370,7 @@ class CompanyRepository {
     return companyIds.map((id) => byId.get(id)).filter(Boolean);
   }
 
-  /**
-   * Gợi ý tên công ty nhanh (Autocomplete).
-   */
+  // Gợi ý tên công ty nhanh (Autocomplete).
   async suggestPublicCompanies(query, limit = 5) {
     const normQuery = normalizeVietnameseText(query);
     if (!normQuery) return [];
@@ -410,9 +402,7 @@ class CompanyRepository {
     `;
   }
 
-  /**
-   * Tìm kiếm & phân trang cho Admin (mọi trạng thái, hỗ trợ tìm theo tên, MST, email, tỉnh thành).
-   */
+  // Tìm kiếm & phân trang cho Admin (mọi trạng thái, hỗ trợ tìm theo tên, MST, email, tỉnh thành).
   async findAdminList({
     verificationStatus = 'ALL',
     search,
@@ -582,9 +572,7 @@ class CompanyRepository {
     return { companies, total };
   }
 
-  /**
-   * Thống kê số lượng công ty theo từng trạng thái thẩm định cho Admin.
-   */
+  // Thống kê số lượng công ty theo từng trạng thái thẩm định cho Admin.
   async getVerificationStats() {
     const groups = await prisma.company.groupBy({
       by: ['verificationStatus'],

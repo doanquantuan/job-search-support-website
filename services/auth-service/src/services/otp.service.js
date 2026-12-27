@@ -62,9 +62,7 @@ const VERIFY_OTP_LUA = `
 
 class OTPService {
 
-    /**
-     * Băm OTP bằng HMAC-SHA256 để lưu trữ và so sánh an toàn
-     */
+    // Băm OTP bằng HMAC-SHA256 để lưu trữ và so sánh an toàn
     #hashOTP(otp, type, email) {
         const secret = process.env.OTP_SECRET;
         if (!secret) throw new Error('OTP_SECRET is required');
@@ -74,9 +72,7 @@ class OTPService {
             .digest('hex');
     }
 
-    /**
-     * Tạo mã OTP mới - Atomic chống race condition
-     */
+    // Tạo mã OTP mới - Atomic chống race condition
     async generateOTP(type, email) {
         const lockoutKey = `otp:lockout:${type}:${email}`;
         const cooldownKey = `otp:cooldown:${type}:${email}`;
@@ -109,9 +105,7 @@ class OTPService {
         return otp;
     }
 
-    /**
-     * Xác thực OTP - Atomic chống race condition & brute-force song song
-     */
+    // Xác thực OTP - Atomic chống race condition & brute-force song song
     async verifyOTP(type, email, otp) {
         const lockoutKey = `otp:lockout:${type}:${email}`;
         const otpKey = `otp:${type}:${email}`;

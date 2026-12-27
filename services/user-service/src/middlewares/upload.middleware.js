@@ -12,17 +12,13 @@ const CV_MIME_TYPES = new Map([
   ['.docx', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'],
 ]);
 
-/**
- * Upload single image (avatar/image/file)
- */
+// Upload single image (avatar/image/file)
 const uploadSingleImage = (preferredField = 'avatar') =>
   createSingleImageUpload(preferredField, {
     sizeErrorMessage: 'Kích thước ảnh tối đa là 5MB',
   });
 
-/**
- * Upload single CV (cv/file/resume)
- */
+// Upload single CV (cv/file/resume)
 const uploadSingleCv = (preferredField = 'cv') =>
   createSingleDocumentUpload(preferredField, {
     fileFilter: (_req, file, callback) => {

@@ -21,9 +21,7 @@ export const ROUTING_KEYS = [
   'company.job_posted',
 ];
 
-/**
- * Chuẩn hóa payload từ RabbitMQ (hỗ trợ cả định dạng phẳng và định dạng bọc bởi #shared/rabbitmq/publisher.js)
- */
+// Chuẩn hóa payload từ RabbitMQ (hỗ trợ cả định dạng phẳng và định dạng bọc bởi #shared/rabbitmq/publisher.js)
 export function normalizeRabbitMQPayload(routingKey, payload) {
   const innerData = payload?.data && typeof payload.data === 'object' ? payload.data : {};
   const eventId = payload?.eventId || innerData.eventId || payload?.id || null;

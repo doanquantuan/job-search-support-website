@@ -1,6 +1,4 @@
-/**
- * Tiện ích chuẩn hóa Phân trang (Pagination) dùng chung cho tất cả các Microservices
- */
+// Tiện ích chuẩn hóa Phân trang (Pagination) dùng chung cho tất cả các Microservices
 
 export const parsePagination = (query = {}, defaultLimit = 10, maxLimit = 100) => {
   const page = Math.max(1, parseInt(query.page || query.currentPage, 10) || 1);

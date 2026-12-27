@@ -23,9 +23,7 @@ function withJobSeeker(application) {
 }
 
 class ApplicationRepository {
-  /**
-   * Tạo đơn ứng tuyển mới và tạo bản ghi lịch sử trạng thái ban đầu (APPLIED)
-   */
+  // Tạo đơn ứng tuyển mới và tạo bản ghi lịch sử trạng thái ban đầu (APPLIED)
   async createApplication({
     jobSeekerId,
     jobId,
@@ -90,9 +88,7 @@ class ApplicationRepository {
     });
   }
 
-  /**
-   * Tìm đơn ứng tuyển theo applicationId kèm chi tiết Job và lịch sử trạng thái
-   */
+  // Tìm đơn ứng tuyển theo applicationId kèm chi tiết Job và lịch sử trạng thái
   async findApplicationById(applicationId) {
     const application = await prisma.application.findUnique({
       where: { applicationId },
@@ -101,9 +97,7 @@ class ApplicationRepository {
     return withJobSeeker(application);
   }
 
-  /**
-   * Tìm đơn ứng tuyển của 1 ứng viên đối với 1 công việc cụ thể
-   */
+  // Tìm đơn ứng tuyển của 1 ứng viên đối với 1 công việc cụ thể
   async findApplicationBySeekerAndJob(jobSeekerId, jobId) {
     if (!jobSeekerId || !jobId) return null;
     return prisma.application.findFirst({
@@ -117,9 +111,7 @@ class ApplicationRepository {
     });
   }
 
-  /**
-   * Lấy danh sách đơn ứng tuyển của ứng viên (có phân trang & lọc trạng thái)
-   */
+  // Lấy danh sách đơn ứng tuyển của ứng viên (có phân trang & lọc trạng thái)
   async findApplicationsByJobSeeker(jobSeekerId, query = {}) {
     const { page, limit, skip, take } = parsePagination(query);
 
@@ -152,9 +144,7 @@ class ApplicationRepository {
     });
   }
 
-  /**
-   * Lấy danh sách đơn ứng tuyển của một tin tuyển dụng (Dành cho nhà tuyển dụng)
-   */
+  // Lấy danh sách đơn ứng tuyển của một tin tuyển dụng (Dành cho nhà tuyển dụng)
   async findApplicationsByJobId(jobId, query = {}) {
     const { page, limit, skip, take } = parsePagination(query);
 
@@ -182,9 +172,7 @@ class ApplicationRepository {
     });
   }
 
-  /**
-   * Lấy danh sách toàn bộ hồ sơ ứng viên của các tin tuyển dụng thuộc về nhà tuyển dụng
-   */
+  // Lấy danh sách toàn bộ hồ sơ ứng viên của các tin tuyển dụng thuộc về nhà tuyển dụng
   async findApplicationsByRecruiter(recruiterId, query = {}, companyId = null, isAdmin = false) {
     const { page, limit, skip, take } = parsePagination(query);
 
@@ -228,9 +216,7 @@ class ApplicationRepository {
     });
   }
 
-  /**
-   * Cập nhật trạng thái đơn ứng tuyển và thêm lịch sử trạng thái
-   */
+  // Cập nhật trạng thái đơn ứng tuyển và thêm lịch sử trạng thái
   async updateApplicationStatus(applicationId, { status, changedBy, note, internalNote }) {
     return prisma.$transaction(async (tx) => {
       await tx.application.update({
@@ -258,9 +244,7 @@ class ApplicationRepository {
     });
   }
 
-  /**
-   * Rút đơn ứng tuyển (Chuyển trạng thái sang WITHDRAWN)
-   */
+  // Rút đơn ứng tuyển (Chuyển trạng thái sang WITHDRAWN)
   async withdrawApplication(applicationId, jobSeekerId, note = 'Ứng viên chủ động rút đơn') {
     return this.updateApplicationStatus(applicationId, {
       status: 'WITHDRAWN',
@@ -269,9 +253,7 @@ class ApplicationRepository {
     });
   }
 
-  /**
-   * Cập nhật thông tin nhắc nhở NTD xem hồ sơ
-   */
+  // Cập nhật thông tin nhắc nhở NTD xem hồ sơ
   async updateApplicationReminder(applicationId) {
     return prisma.application.update({
       where: { applicationId },

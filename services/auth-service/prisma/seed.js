@@ -1,7 +1,5 @@
-/**
- * Seed tài khoản mẫu cho Auth Service & User Service
- * Chạy lệnh: npm run db:seed (trong thư mục services/auth-service)
- */
+// Seed tài khoản mẫu cho Auth Service & User Service
+// Chạy lệnh: npm run db:seed (trong thư mục services/auth-service)
 import 'dotenv/config';
 import bcrypt from 'bcryptjs';
 import pg from 'pg';

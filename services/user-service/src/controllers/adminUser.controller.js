@@ -2,10 +2,8 @@ import adminUserService from '../services/adminUser.service.js';
 import { successResponse } from '#shared/utils/response.util.js';
 
 class AdminUserController {
-  /**
-   * GET /api/v1/admin/users
-   * Lấy danh sách người dùng có phân trang, tìm kiếm và lọc
-   */
+  // GET /api/v1/admin/users
+  // Lấy danh sách người dùng có phân trang, tìm kiếm và lọc
   async getUsers(req, res, next) {
     try {
       const result = await adminUserService.getUsersList(req.query);
@@ -15,10 +13,8 @@ class AdminUserController {
     }
   }
 
-  /**
-   * GET /api/v1/admin/users/:id
-   * Xem chi tiết người dùng
-   */
+  // GET /api/v1/admin/users/:id
+  // Xem chi tiết người dùng
   async getUserDetail(req, res, next) {
     try {
       const { id } = req.params;
@@ -29,10 +25,8 @@ class AdminUserController {
     }
   }
 
-  /**
-   * PATCH /api/v1/admin/users/:id/status
-   * Khóa hoặc mở khóa tài khoản kèm lý do
-   */
+  // PATCH /api/v1/admin/users/:id/status
+  // Khóa hoặc mở khóa tài khoản kèm lý do
   async updateUserStatus(req, res, next) {
     try {
       const { id } = req.params;
@@ -50,10 +44,8 @@ class AdminUserController {
     }
   }
 
-  /**
-   * PATCH /api/v1/admin/users/:id/verify
-   * Cập nhật trạng thái xác minh tài khoản hoặc doanh nghiệp
-   */
+  // PATCH /api/v1/admin/users/:id/verify
+  // Cập nhật trạng thái xác minh tài khoản hoặc doanh nghiệp
   async updateUserVerification(req, res, next) {
     try {
       const { id } = req.params;

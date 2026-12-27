@@ -1,8 +1,6 @@
-/**
- * Seed dữ liệu chi tiết cho User Service
- * Bao gồm: Profile, Educations, Experiences, Skills, CVs, Company mapping cho Recruiter
- * Chạy lệnh: npm run db:seed
- */
+// Seed dữ liệu chi tiết cho User Service
+// Bao gồm: Profile, Educations, Experiences, Skills, CVs, Company mapping cho Recruiter
+// Chạy lệnh: npm run db:seed
 import 'dotenv/config';
 import prisma from '../src/config/prisma.js';
 

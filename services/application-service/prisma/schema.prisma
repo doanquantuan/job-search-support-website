@@ -16,9 +16,7 @@ enum ApplicationStatus {
   WITHDRAWN
 }
 
-// -------------------------------------------------------------
-// Replication Models (CQRS / Cross-service References)
-// -------------------------------------------------------------
+
 model User {
   id        String   @id @db.Uuid
   email     String?
@@ -48,10 +46,7 @@ model JobPost {
   @@map("job_posts")
 }
 
-// -------------------------------------------------------------
-// Core Application and Status History Models
-// Lưu trữ trực tiếp Snapshot CV (cvUrl, cvTitle) từ user-service
-// -------------------------------------------------------------
+
 model Application {
   applicationId     String            @id @default(uuid()) @db.Uuid
   jobSeekerId       String            @db.Uuid

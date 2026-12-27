@@ -5,10 +5,8 @@ const EXCHANGE_NAME = 'auth_events';
 const QUEUE_NAME = 'user_service_auth_events';
 const ROUTING_KEYS = ['user.verified', 'user.created'];
 
-/**
- * Xử lý sự kiện tạo/đồng bộ người dùng dựa vào Role tương ứng
- * Đảm bảo tính Idempotency (không bị lỗi nếu event được gửi nhiều lần)
- */
+// Xử lý sự kiện tạo/đồng bộ người dùng dựa vào Role tương ứng
+// Đảm bảo tính Idempotency (không bị lỗi nếu event được gửi nhiều lần)
 export async function handleUserEvent({ userId, email, fullName, avatar, role, isVerified = true, status = 'ACTIVE' }) {
   if (!userId) {
     console.warn('[user-service] Bỏ qua event: userId bị thiếu');
@@ -110,9 +108,7 @@ export async function handleUserEvent({ userId, email, fullName, avatar, role, i
   });
 }
 
-/**
- * Khởi chạy RabbitMQ Consumer lắng nghe các auth events
- */
+// Khởi chạy RabbitMQ Consumer lắng nghe các auth events
 export async function startAuthEventConsumer() {
   return consume({
     exchange: EXCHANGE_NAME,

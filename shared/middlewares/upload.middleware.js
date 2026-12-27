@@ -12,9 +12,7 @@ if (!fs.existsSync(TEMP_UPLOAD_DIR)) {
   fs.mkdirSync(TEMP_UPLOAD_DIR, { recursive: true });
 }
 
-/**
- * Xóa file tạm an toàn khỏi đĩa cứng
- */
+// Xóa file tạm an toàn khỏi đĩa cứng
 export const cleanupFilePath = (filePath) => {
   if (filePath && fs.existsSync(filePath)) {
     fs.unlink(filePath, (err) => {
@@ -25,9 +23,7 @@ export const cleanupFilePath = (filePath) => {
   }
 };
 
-/**
- * Dọn dẹp tất cả file tạm có trong request (req.file hoặc req.files)
- */
+// Dọn dẹp tất cả file tạm có trong request (req.file hoặc req.files)
 export const cleanupRequestFiles = (req) => {
   if (!req) return;
   if (req.file?.path) {
@@ -44,9 +40,7 @@ export const cleanupRequestFiles = (req) => {
   }
 };
 
-/**
- * Cấu hình Multer Disk Storage lưu vào thư mục tạm
- */
+// Cấu hình Multer Disk Storage lưu vào thư mục tạm
 export const createDiskStorage = (destinationDir = TEMP_UPLOAD_DIR) => {
   return multer.diskStorage({
     destination: (req, file, cb) => {
@@ -77,9 +71,7 @@ export const ALLOWED_DOCUMENT_TYPES = [
 export const ALLOWED_DOCUMENT_EXTS = ['.pdf', '.doc', '.docx', '.jpg', '.jpeg', '.png', '.webp'];
 export const MAX_DOCUMENT_SIZE = 10 * 1024 * 1024; // 10MB
 
-/**
- * Filter kiểm tra định dạng ảnh
- */
+// Filter kiểm tra định dạng ảnh
 export const imageFileFilter = (req, file, cb) => {
   if (ALLOWED_IMAGE_TYPES.includes(file.mimetype)) {
     cb(null, true);
@@ -88,9 +80,7 @@ export const imageFileFilter = (req, file, cb) => {
   }
 };
 
-/**
- * Filter kiểm tra định dạng tài liệu / CV / Giấy phép
- */
+// Filter kiểm tra định dạng tài liệu / CV / Giấy phép
 export const documentFileFilter = (req, file, cb) => {
   const ext = path.extname(file.originalname || '').toLowerCase();
   if (ALLOWED_DOCUMENT_TYPES.includes(file.mimetype) || ALLOWED_DOCUMENT_EXTS.includes(ext)) {
@@ -100,9 +90,7 @@ export const documentFileFilter = (req, file, cb) => {
   }
 };
 
-/**
- * Factory tạo middleware upload 1 file đơn với danh sách field name fallback
- */
+// Factory tạo middleware upload 1 file đơn với danh sách field name fallback
 export const createSingleUpload = ({
   preferredField = 'file',
   fallbackFields = [],
@@ -150,9 +138,7 @@ export const createSingleUpload = ({
   };
 };
 
-/**
- * Factory tiện ích tạo middleware upload 1 file ảnh
- */
+// Factory tiện ích tạo middleware upload 1 file ảnh
 export const createSingleImageUpload = (preferredField = 'image', options = {}) => {
   return createSingleUpload({
     preferredField,
@@ -164,9 +150,7 @@ export const createSingleImageUpload = (preferredField = 'image', options = {}) 
   });
 };
 
-/**
- * Factory tiện ích tạo middleware upload 1 file tài liệu / CV
- */
+// Factory tiện ích tạo middleware upload 1 file tài liệu / CV
 export const createSingleDocumentUpload = (preferredField = 'document', options = {}) => {
   return createSingleUpload({
     preferredField,
@@ -178,9 +162,7 @@ export const createSingleDocumentUpload = (preferredField = 'document', options 
   });
 };
 
-/**
- * Factory tạo middleware upload nhiều field
- */
+// Factory tạo middleware upload nhiều field
 export const createMultiFieldsUpload = (
   fieldsConfig,
   {

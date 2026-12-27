@@ -23,9 +23,7 @@ export class BaseFileService {
     this.allowedDeletePrefixes = allowedDeletePrefixes;
   }
 
-  /**
-   * Tối ưu hóa ảnh bằng Sharp (hỗ trợ resize cover, inside, xoay chiều và nén WebP)
-   */
+  // Tối ưu hóa ảnh bằng Sharp (hỗ trợ resize cover, inside, xoay chiều và nén WebP)
   async processImage(inputPath, options = {}) {
     if (!inputPath || !fs.existsSync(inputPath)) {
       throw new BadRequestError('File nguồn không tồn tại');
@@ -67,9 +65,7 @@ export class BaseFileService {
     }
   }
 
-  /**
-   * Sinh key ngẫu nhiên an toàn trên S3/R2
-   */
+  // Sinh key ngẫu nhiên an toàn trên R2
   generateFileKey(fileNameOrExt = '', folder = '', defaultExt = '.jpg') {
     const ext = path.extname(fileNameOrExt) || (fileNameOrExt.startsWith('.') ? fileNameOrExt : defaultExt);
     const randomHex = crypto.randomBytes(8).toString('hex');
@@ -79,9 +75,7 @@ export class BaseFileService {
     return cleanFolder ? `${cleanFolder}/${fileName}` : fileName;
   }
 
-  /**
-   * Upload buffer ảnh đã xử lý lên R2/S3
-   */
+  // Upload buffer ảnh đã xử lý lên R2
   async uploadProcessedImage(buffer, extension = '.webp', mimetype = 'image/webp', folder = '') {
     if (!buffer) {
       throw new BadRequestError('Không có dữ liệu ảnh để tải lên');
@@ -111,9 +105,7 @@ export class BaseFileService {
     }
   }
 
-  /**
-   * Upload file trực tiếp từ ổ đĩa (dùng readStream)
-   */
+  // Upload file trực tiếp từ ổ đĩa (dùng readStream)
   async uploadFileFromDisk(filePath, originalname = 'image.jpg', mimetype = 'image/jpeg', folder = '') {
     if (!filePath || !fs.existsSync(filePath)) {
       throw new BadRequestError('File tạm không tồn tại trên hệ thống');
@@ -140,9 +132,7 @@ export class BaseFileService {
     }
   }
 
-  /**
-   * Upload tài liệu (PDF, Word, Giấy phép, CV)
-   */
+  // Upload tài liệu (PDF, Word, Giấy phép, CV)
   async uploadDocument({
     buffer,
     filePath,
@@ -194,9 +184,7 @@ export class BaseFileService {
     }
   }
 
-  /**
-   * Dọn dẹp file tạm trên ổ đĩa
-   */
+  // Dọn dẹp file tạm trên ổ đĩa
   cleanupTempFile(filePath) {
     if (filePath && fs.existsSync(filePath)) {
       fs.unlink(filePath, (err) => {
@@ -207,9 +195,7 @@ export class BaseFileService {
     }
   }
 
-  /**
-   * Trích xuất key R2 từ URL hoặc chuỗi key, chặn path traversal
-   */
+  // Trích xuất key R2 từ URL hoặc chuỗi key, chặn path traversal
   extractKey(urlOrKey) {
     if (!urlOrKey || typeof urlOrKey !== 'string') return null;
     let raw = urlOrKey.trim();
@@ -235,9 +221,7 @@ export class BaseFileService {
     return match ? match[0] : raw;
   }
 
-  /**
-   * Kiểm tra key có nằm trong whitelist prefix được phép xóa hay không
-   */
+  // Kiểm tra key có nằm trong whitelist prefix được phép xóa hay không
   isAllowedDeleteKey(key) {
     if (!key || typeof key !== 'string') return false;
     if (key.includes('..') || key.includes('\\')) return false;
@@ -246,9 +230,7 @@ export class BaseFileService {
     return pattern.test(key);
   }
 
-  /**
-   * Lấy URL công khai hoặc qua Gateway của file
-   */
+  // Lấy URL công khai hoặc qua Gateway của file
   getFileUrl(key, targetBucket = this.bucketName) {
     if (targetBucket === this.bucketName && this.publicUrl && !this.publicUrl.includes('pub-xxxxxx')) {
       const base = this.publicUrl.replace(/\/+$/, '');
@@ -267,9 +249,7 @@ export class BaseFileService {
     return `https://${targetBucket}.r2.cloudflarestorage.com/${key}`;
   }
 
-  /**
-   * Tạo presigned URL truy cập file bảo mật tạm thời
-   */
+  // Tạo presigned URL truy cập file bảo mật tạm thời
   async getPresignedUrl(key, expiresIn = 3600, targetBucket = null) {
     const cleanKey = this.extractKey(key);
     if (process.env.STORAGE_MODE === 'local') {
@@ -288,9 +268,7 @@ export class BaseFileService {
     }
   }
 
-  /**
-   * Xóa 1 file trên R2
-   */
+  // Xóa 1 file trên R2
   async deleteFile(urlOrKey, targetBucket = null) {
     if (!urlOrKey) return;
     const key = this.extractKey(urlOrKey);
@@ -314,9 +292,7 @@ export class BaseFileService {
     }
   }
 
-  /**
-   * Xóa nhiều file trên R2 song song
-   */
+  // Xóa nhiều file trên R2 song song
   async deleteFiles(urlsOrKeys = [], targetBucket = null) {
     if (!Array.isArray(urlsOrKeys) || urlsOrKeys.length === 0) return;
     const uniqueTargets = [...new Set(urlsOrKeys.filter(Boolean))];

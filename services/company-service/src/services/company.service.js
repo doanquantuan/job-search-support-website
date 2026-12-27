@@ -28,9 +28,7 @@ const publishNotificationEvent = async (routingKey, data) => {
 };
 
 class CompanyService {
-  /**
-   * Helper format dữ liệu company trả về
-   */
+  // Helper format dữ liệu company trả về
   _formatCompanyResponse(company) {
     if (!company) return null;
 

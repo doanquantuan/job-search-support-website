@@ -12,9 +12,7 @@ class FileService extends BaseFileService {
     });
   }
 
-  /**
-   * Tối ưu hóa ảnh đại diện (Avatar) bằng Sharp
-   */
+  // Tối ưu hóa ảnh đại diện (Avatar) bằng Sharp
   async processAvatarImage(inputPath, options = {}) {
     return this.processImage(inputPath, {
       width: options.width || 400,
@@ -25,25 +23,19 @@ class FileService extends BaseFileService {
     });
   }
 
-  /**
-   * Upload buffer ảnh đại diện đã tối ưu lên R2
-   */
+  // Upload buffer ảnh đại diện đã tối ưu lên R2
   async uploadProcessedImage(buffer, extension = '.webp', mimetype = 'image/webp', subfolder = 'avatars') {
     const prefix = subfolder ? `images/${subfolder.replace(/^\/+|\/+$/g, '')}` : 'images';
     return super.uploadProcessedImage(buffer, extension, mimetype, prefix);
   }
 
-  /**
-   * Upload file từ đĩa lên R2
-   */
+  // Upload file từ đĩa lên R2
   async uploadFileFromDisk(filePath, originalname = 'image.jpg', mimetype = 'image/jpeg', subfolder = '') {
     const prefix = subfolder ? `images/${subfolder.replace(/^\/+|\/+$/g, '')}` : 'images';
     return super.uploadFileFromDisk(filePath, originalname, mimetype, prefix);
   }
 
-  /**
-   * Upload tài liệu (CV) lên R2
-   */
+  // Upload tài liệu (CV) lên R2
   async uploadDocument({ buffer, filePath, originalname = 'cv.pdf', mimetype = 'application/pdf', subfolder = 'cvs' }) {
     const cleanSubfolder = subfolder ? subfolder.replace(/^\/+|\/+$/g, '') : 'cvs';
     const folder = `documents/${cleanSubfolder}`;
@@ -57,9 +49,7 @@ class FileService extends BaseFileService {
     });
   }
 
-  /**
-   * Upload file CV ứng viên
-   */
+  // Upload file CV ứng viên
   async uploadCvFile(buffer, mimetype = 'application/pdf', userId = '', originalname = 'cv.pdf') {
     return this.uploadDocument({
       buffer,
@@ -69,9 +59,7 @@ class FileService extends BaseFileService {
     });
   }
 
-  /**
-   * Chuẩn hóa URL ảnh / file sang định dạng công khai hoặc proxy Gateway
-   */
+  // Chuẩn hóa URL ảnh / file sang định dạng công khai hoặc proxy Gateway
   normalizeUrl(urlOrKey) {
     if (!urlOrKey) return null;
     if (urlOrKey.startsWith('http://') || urlOrKey.startsWith('https://')) {

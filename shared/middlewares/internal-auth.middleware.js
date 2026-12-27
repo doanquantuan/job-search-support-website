@@ -10,10 +10,8 @@ const sha256Digest = (value) =>
 const safeEquals = (a, b) =>
   crypto.timingSafeEqual(sha256Digest(a), sha256Digest(b));
 
-/**
- * Middleware xác thực giao tiếp nội bộ giữa các microservice qua header `x-internal-service-key`.
- * Có thể tắt tạm thời khi chạy local bằng `ENFORCE_INTERNAL_AUTH=false`.
- */
+// Middleware xác thực giao tiếp nội bộ giữa các microservice qua header `x-internal-service-key`.
+// Có thể tắt tạm thời khi chạy local bằng `ENFORCE_INTERNAL_AUTH=false`.
 export const authenticateInternalService = (req, _res, next) => {
   if (process.env.ENFORCE_INTERNAL_AUTH === 'false') {
     return next();
@@ -50,9 +48,7 @@ export const authenticateInternalService = (req, _res, next) => {
   return next();
 };
 
-/**
- * Tạo headers chuẩn khi gọi HTTP sang endpoint `/internal/*` của microservice khác.
- */
+// Tạo headers chuẩn khi gọi HTTP sang endpoint `/internal/*` của microservice khác.
 export const getInternalServiceHeaders = () => {
   const key = typeof process.env.INTERNAL_SERVICE_KEY === 'string'
     ? process.env.INTERNAL_SERVICE_KEY.trim()

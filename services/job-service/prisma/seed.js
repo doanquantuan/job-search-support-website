@@ -1,9 +1,7 @@
-/**
- * Seed dữ liệu cho Job Service
- * Bao gồm: Occupation, Specialization, JobPost (với JobPostSpecialization)
- *
- * Chạy lệnh: npm run db:seed
- */
+// Seed dữ liệu cho Job Service
+// Bao gồm: Occupation, Specialization, JobPost (với JobPostSpecialization)
+//
+// Chạy lệnh: npm run db:seed
 
 import 'dotenv/config';
 import pkg from '@prisma/client';
