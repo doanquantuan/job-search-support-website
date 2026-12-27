@@ -1,11 +1,9 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { ChevronDown, Check } from 'lucide-react';
 
-/**
- * Dropdown chọn giá trị dùng chung cho toàn bộ trang Job Seeker.
- * Đảm bảo 100% đồng bộ font "Be Vietnam Pro", kích thước chữ, bo góc 4px,
- * viền #D5E2E7, trạng thái chọn #EFF6F8 + dấu tick màu #D98218.
- */
+// Dropdown chọn giá trị dùng chung cho toàn bộ trang Job Seeker.
+// Đảm bảo 100% đồng bộ font "Be Vietnam Pro", kích thước chữ, bo góc 4px,
+// viền #D5E2E7, trạng thái chọn #EFF6F8 + dấu tick màu #D98218.
 export const SelectDropdown = ({
   value,
   onChange,

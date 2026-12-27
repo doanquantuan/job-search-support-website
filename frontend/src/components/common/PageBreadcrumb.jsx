@@ -2,10 +2,8 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { ChevronRight } from 'lucide-react';
 
-/**
- * Breadcrumb đồng bộ cho các trang chi tiết Việc làm & Công ty.
- * items: Array<{ label: string, to?: string }>
- */
+// Breadcrumb đồng bộ cho các trang chi tiết Việc làm & Công ty.
+// items: Array<{ label: string, to?: string }>
 export const PageBreadcrumb = ({ items = [], className = '' }) => {
   if (!items.length) return null;
 

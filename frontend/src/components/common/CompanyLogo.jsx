@@ -43,9 +43,7 @@ const getPaletteForName = (name) => {
   return MONOGRAM_PALETTES[hash % MONOGRAM_PALETTES.length];
 };
 
-/**
- * Hiển thị logo công ty không viền, nền trong suốt để hòa trộn tự nhiên với nền thẻ bên dưới.
- */
+// Hiển thị logo công ty không viền, nền trong suốt để hòa trộn tự nhiên với nền thẻ bên dưới.
 export const CompanyLogo = ({
   src,
   name = "Doanh nghiệp",

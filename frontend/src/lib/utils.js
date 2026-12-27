@@ -1,12 +1,8 @@
-/**
- * Shared Utilities for Frontend
- */
+// Shared Utilities for Frontend
 
-/**
- * Lấy chữ cái viết tắt từ tên người hoặc tên công ty để làm avatar fallback
- * @param {string} name
- * @returns {string}
- */
+// Lấy chữ cái viết tắt từ tên người hoặc tên công ty để làm avatar fallback
+// @param {string} name
+// @returns {string}
 export const getInitials = (name) => {
   if (!name || typeof name !== "string") return "U";
   const parts = name.trim().split(/\s+/).filter(Boolean);
@@ -15,11 +11,9 @@ export const getInitials = (name) => {
   return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
 };
 
-/**
- * Định dạng số tiền sang chuẩn Tiếng Việt (VNĐ hoặc triệu)
- * @param {number|string} amount Số tiền tính theo VNĐ
- * @returns {string}
- */
+// Định dạng số tiền sang chuẩn Tiếng Việt (VNĐ hoặc triệu)
+// @param {number|string} amount Số tiền tính theo VNĐ
+// @returns {string}
 export const formatCurrency = (amount) => {
   if (amount === null || amount === undefined) return "Thỏa thuận";
   const num = Number(amount);
@@ -37,13 +31,11 @@ export const formatCurrency = (amount) => {
   }).format(num);
 };
 
-/**
- * Định dạng khoảng lương hiển thị
- * @param {number|string} min 
- * @param {number|string} max 
- * @param {string} type 'RANGE' | 'NEGOTIABLE' | 'EXACT'
- * @returns {string}
- */
+// Định dạng khoảng lương hiển thị
+// @param {number|string} min
+// @param {number|string} max
+// @param {string} type 'RANGE' | 'NEGOTIABLE' | 'EXACT'
+// @returns {string}
 export const formatSalaryRange = (min, max, type = "RANGE") => {
   if (type === "NEGOTIABLE" || (!min && !max)) return "Thỏa thuận";
   const minM = min ? Number(min) / 1000000 : null;
@@ -57,11 +49,9 @@ export const formatSalaryRange = (min, max, type = "RANGE") => {
   return "Thỏa thuận";
 };
 
-/**
- * Định dạng ngày theo chuẩn Việt Nam (dd/mm/yyyy)
- * @param {Date|string|number} dateInput
- * @returns {string}
- */
+// Định dạng ngày theo chuẩn Việt Nam (dd/mm/yyyy)
+// @param {Date|string|number} dateInput
+// @returns {string}
 export const formatDate = (dateInput) => {
   if (!dateInput) return "";
   const d = new Date(dateInput);
@@ -73,11 +63,9 @@ export const formatDate = (dateInput) => {
   });
 };
 
-/**
- * Định dạng ngày giờ chi tiết (dd/mm/yyyy HH:mm)
- * @param {Date|string|number} dateInput
- * @returns {string}
- */
+// Định dạng ngày giờ chi tiết (dd/mm/yyyy HH:mm)
+// @param {Date|string|number} dateInput
+// @returns {string}
 export const formatDateTime = (dateInput) => {
   if (!dateInput) return "";
   const d = new Date(dateInput);
@@ -91,11 +79,9 @@ export const formatDateTime = (dateInput) => {
   });
 };
 
-/**
- * Tính khoảng cách thời gian tương đối ("Vừa xong", "5 phút trước", "2 ngày trước", ...)
- * @param {Date|string|number} dateInput
- * @returns {string}
- */
+// Tính khoảng cách thời gian tương đối ("Vừa xong", "5 phút trước", "2 ngày trước", ...)
+// @param {Date|string|number} dateInput
+// @returns {string}
 export const formatRelativeTime = (dateInput) => {
   if (!dateInput) return "";
   const date = new Date(dateInput);
@@ -117,9 +103,7 @@ export const formatRelativeTime = (dateInput) => {
   return "Vừa xong";
 };
 
-/**
- * Cấu hình hiển thị chuẩn cho trạng thái đơn ứng tuyển (Application Status)
- */
+// Cấu hình hiển thị chuẩn cho trạng thái đơn ứng tuyển (Application Status)
 export const APPLICATION_STATUS_CONFIG = {
   APPLIED: {
     label: "Đã nộp hồ sơ",

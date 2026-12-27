@@ -4,10 +4,8 @@ import { ChevronRight } from 'lucide-react';
 import { CompanyLogo } from '@/components/common/CompanyLogo';
 import { SectionCard } from '@/components/common/SectionCard';
 
-/**
- * Widget danh sách công ty thu gọn dùng ở cột phải trang Việc làm (/jobs)
- * và trang Chi tiết công ty (/companies/:id).
- */
+// Widget danh sách công ty thu gọn dùng ở cột phải trang Việc làm (/jobs)
+// và trang Chi tiết công ty (/companies/:id).
 export const CompanyMiniList = ({
   title = 'Công ty đang tuyển',
   companies = [],

@@ -3,10 +3,8 @@ import { AppHeader } from '@/components/common/AppHeader';
 import { AppFooter } from '@/components/common/AppFooter';
 import { ProfileSidebar } from '@/components/common/ProfileSidebar';
 
-/**
- * Khung trang tài khoản Ứng viên (Hồ sơ, CV, Việc làm đã ứng tuyển, Việc làm đã lưu,
- * Công ty theo dõi, Thông báo việc làm) đồng bộ khung 1200px với Trang chủ.
- */
+// Khung trang tài khoản Ứng viên (Hồ sơ, CV, Việc làm đã ứng tuyển, Việc làm đã lưu,
+// Công ty theo dõi, Thông báo việc làm) đồng bộ khung 1200px với Trang chủ.
 export const JobSeekerAccountLayout = ({
   profileData = null,
   cvCount = null,

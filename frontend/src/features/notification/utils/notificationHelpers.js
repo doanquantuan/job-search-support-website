@@ -8,9 +8,7 @@ import {
   Bell,
 } from "lucide-react";
 
-/**
- * Định dạng thời gian tương đối tiếng Việt ("Vừa xong", "5 phút trước", ...)
- */
+// Định dạng thời gian tương đối tiếng Việt ("Vừa xong", "5 phút trước", ...)
 export const formatRelativeTime = (dateInput) => {
   if (!dateInput) return "";
   const date = new Date(dateInput);
@@ -32,9 +30,7 @@ export const formatRelativeTime = (dateInput) => {
   });
 };
 
-/**
- * Trả về metadata hiển thị (icon, màu sắc, nhãn, kiểu toast) cho từng loại thông báo
- */
+// Trả về metadata hiển thị (icon, màu sắc, nhãn, kiểu toast) cho từng loại thông báo
 export const getNotificationVisualMeta = (notification) => {
   const type = notification?.type || "SYSTEM";
   const meta = notification?.metadata || {};
@@ -117,9 +113,7 @@ export const getNotificationVisualMeta = (notification) => {
   }
 };
 
-/**
- * Chuẩn hóa đường dẫn điều hướng khi người dùng click vào thông báo
- */
+// Chuẩn hóa đường dẫn điều hướng khi người dùng click vào thông báo
 export const resolveNotificationTargetUrl = (notification, userRole) => {
   const rawUrl = notification?.targetUrl;
   if (!rawUrl) {

@@ -28,12 +28,10 @@ const getDeadlineDaysLeft = (rawDeadline) => {
   return Math.ceil((d.getTime() - Date.now()) / (1000 * 60 * 60 * 24));
 };
 
-/**
- * Thẻ việc làm tái sử dụng đồng bộ cho trang Việc làm (/jobs) và danh sách vị trí tuyển dụng
- * trong trang Chi tiết công ty (/companies/:id).
- * - variant="full": Thẻ đầy đủ logo 100x100, kỹ năng, nút lưu & ứng tuyển nhanh (dùng ở JobListPage)
- * - variant="compact": Dòng việc làm gọn gàng có nút Chi tiết & Ứng tuyển (dùng ở CompanyDetailPage)
- */
+// Thẻ việc làm tái sử dụng đồng bộ cho trang Việc làm (/jobs) và danh sách vị trí tuyển dụng
+// trong trang Chi tiết công ty (/companies/:id).
+// - variant="full": Thẻ đầy đủ logo 100x100, kỹ năng, nút lưu & ứng tuyển nhanh (dùng ở JobListPage)
+// - variant="compact": Dòng việc làm gọn gàng có nút Chi tiết & Ứng tuyển (dùng ở CompanyDetailPage)
 export const JobListItemCard = ({
   job,
   variant = 'full',

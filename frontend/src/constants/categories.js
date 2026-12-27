@@ -18,11 +18,9 @@ import {
   Tv,
 } from 'lucide-react';
 
-/**
- * MASTER_CATEGORIES
- * Nguồn dữ liệu chuyên môn & lĩnh vực Công nghệ Thông tin (IT) duy nhất của toàn bộ hệ thống.
- * Toàn bộ hệ thống tập trung 100% vào các vị trí, kỹ năng và công ty trong ngành Công nghệ Thông tin.
- */
+// MASTER_CATEGORIES
+// Nguồn dữ liệu chuyên môn & lĩnh vực Công nghệ Thông tin (IT) duy nhất của toàn bộ hệ thống.
+// Toàn bộ hệ thống tập trung 100% vào các vị trí, kỹ năng và công ty trong ngành Công nghệ Thông tin.
 export const MASTER_CATEGORIES = [
   // ── 1. CÁC CHUYÊN MÔN / VỊ TRÍ CÔNG NGHỆ THÔNG TIN ─────────────────────────
   {
@@ -644,10 +642,8 @@ export const INDUSTRY_DROPDOWN_OPTIONS = [
   })),
 ];
 
-/**
- * Helper: Kiểm tra một việc làm (job) có khớp với danh mục / chuyên môn IT được chọn không.
- * Tự động đối soát linh hoạt qua Tên, Danh mục, Tiêu đề, Dữ liệu Occupation/Specialization của Admin và toàn bộ từ khóa bí danh (aliases).
- */
+// Helper: Kiểm tra một việc làm (job) có khớp với danh mục / chuyên môn IT được chọn không.
+// Tự động đối soát linh hoạt qua Tên, Danh mục, Tiêu đề, Dữ liệu Occupation/Specialization của Admin và toàn bộ từ khóa bí danh (aliases).
 export const matchJobByCategory = (job, categoryFilter) => {
   if (!job || !categoryFilter || categoryFilter === 'Tất cả' || categoryFilter === 'all') {
     return true;
@@ -730,9 +726,7 @@ export const matchJobByCategory = (job, categoryFilter) => {
   );
 };
 
-/**
- * Helper: Phân loại việc làm IT theo Nhóm chuyên môn (Kỹ thuật & Lập trình vs Dữ liệu, AI & Sản phẩm)
- */
+// Helper: Phân loại việc làm IT theo Nhóm chuyên môn (Kỹ thuật & Lập trình vs Dữ liệu, AI & Sản phẩm)
 export const matchJobByType = (job, jobType) => {
   if (!job || !jobType || jobType === 'all') return true;
 

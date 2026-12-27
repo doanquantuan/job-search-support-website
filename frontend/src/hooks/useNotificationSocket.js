@@ -10,9 +10,7 @@ const SOCKET_URL =
   import.meta.env.VITE_SOCKET_URL ||
   (typeof window !== "undefined" ? window.location.origin : "");
 
-/**
- * Hook quản lý kết nối Socket.IO realtime tới notification-service (gắn 1 lần ở cấp App)
- */
+// Hook quản lý kết nối Socket.IO realtime tới notification-service (gắn 1 lần ở cấp App)
 export const useNotificationSocket = () => {
   const accessToken = useAuthStore((state) => state.accessToken);
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
