@@ -3,6 +3,18 @@ set -Eeuo pipefail
 source "$(dirname "$0")/release-common.sh"
 
 bundle=$(realpath "${1:?Provide the extracted CI release directory}")
+shift
+legacy=()
+if (( $# != 0 )); then
+  if [[ $# != 3 || $1 != --adopt-existing ]]; then
+    echo 'Usage: deploy.sh RELEASE [--adopt-existing LEGACY_COMPOSE LEGACY_ENV]' >&2
+    exit 1
+  fi
+  legacy_config=$(realpath -e "$2")
+  legacy_env=$(realpath -e "$3")
+  legacy=(env -i HOME="$HOME" PATH="$PATH" docker compose --project-name "$project"
+    --project-directory "$(dirname "$legacy_config")" --env-file "$legacy_env" -f "$legacy_config")
+fi
 version=$(basename "$bundle")
 [[ $version =~ ^[0-9a-f]{40}-[0-9]+-[0-9]+$ ]]
 publish_dir="$state_dir/releases/$version"
@@ -27,12 +39,35 @@ release=$publish_dir
 
 stable=
 if [[ -f $state_dir/active.json ]]; then
+  if (( ${#legacy[@]} != 0 )); then
+    echo 'An active release is already registered for this project.' >&2
+    exit 1
+  fi
   stable=$(active_release current)
   [[ $stable =~ ^[0-9a-f]{40}-[0-9]+-[0-9]+$ ]]
   validate_release "$state_dir/releases/$stable"
-elif [[ -n $(compose "$release" ps -q) ]]; then
-  echo 'Existing unmanaged deployment. Follow the initial adoption procedure.' >&2
-  exit 1
+else
+  running=$(compose "$release" ps -q)
+  if (( ${#legacy[@]} != 0 )); then
+    # Confirm that the rollback configuration uses the images of the running stack.
+    legacy_services=$("${legacy[@]}" config --format json | jq -er '
+      .services | to_entries[] | [.key, .value.image] | @tsv')
+    while IFS=$'\t' read -r service image; do
+      id=$("${legacy[@]}" ps -q "$service")
+      [[ -n $id ]] || { echo "Legacy service is unavailable: $service" >&2; exit 1; }
+      config=$(docker inspect --format '{{index .Config.Labels "com.docker.compose.project.config_files"}}' "$id")
+      expected=$(docker image inspect --format '{{.Id}}' "$image")
+      actual=$(docker inspect --format '{{.Image}}' "$id")
+      if [[ $config != "$legacy_config" || $expected != "$actual" ]]; then
+        echo "Legacy configuration differs from the running service: $service" >&2
+        exit 1
+      fi
+    done <<<"$legacy_services"
+    smoke_from_env "$release"
+  elif [[ -n $running ]]; then
+    echo 'Existing unmanaged deployment. Run the initial adoption on the staging host.' >&2
+    exit 1
+  fi
 fi
 
 phase=preflight
@@ -41,9 +76,20 @@ recover() {
   trap - EXIT HUP INT TERM
   (( code == 0 )) && return
   printf '%s release=%s phase=%s exit=%s\n' "$(date -u +%FT%TZ)" "$(basename "$release")" "$phase" "$code" >&2
-  if [[ -f $state_dir/pending && -n $stable ]]; then
-    if restore_release "$state_dir/releases/$stable" &&
-       evidence "$state_dir/releases/$stable" rollback-verified; then
+  if [[ -f $state_dir/pending ]]; then
+    recovered=0
+    if [[ -n $stable ]]; then
+      if restore_release "$state_dir/releases/$stable" &&
+         evidence "$state_dir/releases/$stable" rollback-verified; then
+        recovered=1
+      fi
+    elif (( ${#legacy[@]} != 0 )); then
+      if "${legacy[@]}" up -d --no-build --pull never --wait --wait-timeout 300 && smoke_from_env "$release"; then
+        echo 'Legacy staging stack restored and verified.' >&2
+        recovered=1
+      fi
+    fi
+    if (( recovered == 1 )); then
       # Failed migrations need an operator check of the schema and migration ledger.
       if [[ $phase != migration ]]; then
         rm -f "$state_dir/pending"

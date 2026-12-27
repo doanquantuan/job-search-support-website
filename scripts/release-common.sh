@@ -7,8 +7,11 @@ project=${JOBLORIA_PROJECT:-jobloria-staging}
 
 init_state() {
   umask 077
-  mkdir -p "$state_dir/releases" "$state_dir/logs"
-  test -r "$state_dir/host.env"
+  mkdir -p "$state_dir/releases" "$state_dir/logs" || return
+  if [[ ! -f $state_dir/host.env || ! -r $state_dir/host.env ]]; then
+    printf 'Deployment configuration is missing or unreadable: %s/host.env\n' "$state_dir" >&2
+    return 1
+  fi
 }
 
 lock_release() {
@@ -86,15 +89,19 @@ verify_release() {
 smoke_from_env() {
   local release=$1
   # Resolve only the selected non-secret settings through Compose interpolation.
-  local client admin ports
-  ports=$(compose "$release" config --format json | jq -er '
-    [.services.frontend.ports[0].published, .services.admin.ports[0].published] | join(" ")') || return
-  client=$(compose "$release" config --format json | jq -er '.services.gateway.environment.CLIENT_URL') || return
-  admin=$(compose "$release" config --format json | jq -er '.services.gateway.environment.ADMIN_URL') || return
-  read -r frontend_port admin_port <<<"$ports"
+  local settings frontend_port admin_port client admin
+  settings=$(compose "$release" config --format json | jq -er '
+    .services as $services | $services.gateway.environment as $gateway |
+    [$services.frontend.ports[0].published, $services.admin.ports[0].published,
+      (($gateway.STAGING_FRONTEND_URL | select(. != null and . != "")) // $gateway.CLIENT_URL),
+      (($gateway.STAGING_ADMIN_URL | select(. != null and . != "")) // $gateway.ADMIN_URL)] | @tsv') || return
+  IFS=$'\t' read -r frontend_port admin_port client admin <<<"$settings"
   bash "$release/scripts/smoke.sh" "http://127.0.0.1:$frontend_port" "http://127.0.0.1:$admin_port" || return
   if [[ $project == jobloria-staging || ${JOBLORIA_LOCAL_ONLY:-0} != 1 ]]; then
-    [[ $client == https://* && $admin == https://* ]] || return 1
+    if [[ $client != https://* || $admin != https://* ]]; then
+      echo 'Set the public HTTPS origins in STAGING_FRONTEND_URL and STAGING_ADMIN_URL.' >&2
+      return 1
+    fi
     bash "$release/scripts/smoke.sh" "$client" "$admin"
   fi
 }
