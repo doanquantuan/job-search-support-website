@@ -386,6 +386,8 @@ services:
       - "127.0.0.1:${FRONTEND_HOST_PORT:-3000}:80"
     logging: *rotated-logs
     restart: unless-stopped
+    environment:
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
     networks:
       - job-search-network
     depends_on:

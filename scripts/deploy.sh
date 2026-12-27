@@ -4,16 +4,13 @@ source "$(dirname "$0")/release-common.sh"
 
 bundle=$(realpath "${1:?Provide the extracted CI release directory}")
 shift
-legacy=()
+legacy_paths=()
 if (( $# != 0 )); then
   if [[ $# != 3 || $1 != --adopt-existing ]]; then
     echo 'Usage: deploy.sh RELEASE [--adopt-existing LEGACY_COMPOSE LEGACY_ENV]' >&2
     exit 1
   fi
-  legacy_config=$(realpath -e "$2")
-  legacy_env=$(realpath -e "$3")
-  legacy=(env -i HOME="$HOME" PATH="$PATH" docker compose --project-name "$project"
-    --project-directory "$(dirname "$legacy_config")" --env-file "$legacy_env" -f "$legacy_config")
+  legacy_paths=("$2" "$3")
 fi
 version=$(basename "$bundle")
 [[ $version =~ ^[0-9a-f]{40}-[0-9]+-[0-9]+$ ]]
@@ -25,6 +22,22 @@ lock_release
 if [[ -e $state_dir/pending ]]; then
   echo 'Recovery is required. See pending and host deployment logs.' >&2
   exit 1
+fi
+
+adoption_request="$state_dir/initial-adoption"
+if (( ${#legacy_paths[@]} == 0 )) && [[ ! -f $state_dir/active.json && -f $adoption_request ]]; then
+  mapfile -t legacy_paths < "$adoption_request"
+  if [[ ${#legacy_paths[@]} != 2 || ${legacy_paths[0]} != /* || ${legacy_paths[1]} != /* ]]; then
+    echo 'Initial adoption requires the absolute paths to the legacy Compose file and environment file.' >&2
+    exit 1
+  fi
+fi
+legacy=()
+if (( ${#legacy_paths[@]} != 0 )); then
+  legacy_config=$(realpath -e "${legacy_paths[0]}")
+  legacy_env=$(realpath -e "${legacy_paths[1]}")
+  legacy=(env -i HOME="$HOME" PATH="$PATH" docker compose --project-name "$project"
+    --project-directory "$(dirname "$legacy_config")" --env-file "$legacy_env" -f "$legacy_config")
 fi
 
 validate_release "$bundle"
@@ -131,3 +144,6 @@ record_active "$(basename "$release")" "$stable"
 # The active pointer is committed atomically. A failed cleanup leaves the host locked for review.
 trap - EXIT
 rm "$state_dir/pending"
+if (( ${#legacy[@]} != 0 )); then
+  rm -f "$adoption_request"
+fi

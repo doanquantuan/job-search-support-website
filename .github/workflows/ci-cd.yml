@@ -290,7 +290,7 @@ jobs:
           GOOGLE_ID: ${{ vars.VITE_GOOGLE_CLIENT_ID }}
         run: |
           if [[ -z "$GOOGLE_ID" ]]; then
-            echo "::warning::Google sign-in is disabled because VITE_GOOGLE_CLIENT_ID is missing."
+            echo 'Google sign-in will use GOOGLE_CLIENT_ID from the deployment environment when configured.'
           fi
       - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3
       - uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3
