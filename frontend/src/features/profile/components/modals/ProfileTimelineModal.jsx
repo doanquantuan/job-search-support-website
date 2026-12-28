@@ -220,10 +220,10 @@ export const ProfileTimelineModal = ({
       maxWidth="max-w-lg"
     >
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
-        {/* Trường chính (Tên trường / Tên công ty / Tên dự án / ...) */}
+
         <div className="form-control w-full">
           <label className="label py-1">
-            <span className="label-text text-sm font-semibold text-base-content">
+            <span className="label-text text-xs text-base-content">
               {cfg.primaryLabel} <span className="text-error">*</span>
             </span>
           </label>
@@ -231,17 +231,17 @@ export const ProfileTimelineModal = ({
             type="text"
             placeholder={cfg.primaryPlaceholder}
             {...register("primary")}
-            className="input input-bordered w-full h-10 text-sm focus:input-primary"
+            className="w-full h-10 px-3 rounded-[4px] border border-[#D5E2E7] bg-white text-xs text-[#152329] placeholder:text-[#94A3B8] focus:outline-none focus:border-[#005F78]"
           />
           {errors.primary && (
             <p className="text-xs text-error mt-1">{errors.primary.message}</p>
           )}
         </div>
 
-        {/* Trường phụ (Chuyên ngành / Vị trí / Nơi cấp / ...) */}
+
         <div className="form-control w-full">
           <label className="label py-1">
-            <span className="label-text text-sm font-semibold text-base-content">
+            <span className="label-text text-xs text-base-content">
               {cfg.secondaryLabel} {cfg.secondaryRequired && <span className="text-error">*</span>}
             </span>
           </label>
@@ -249,25 +249,25 @@ export const ProfileTimelineModal = ({
             type="text"
             placeholder={cfg.secondaryPlaceholder}
             {...register("secondary")}
-            className="input input-bordered w-full h-10 text-sm focus:input-primary"
+            className="w-full h-10 px-3 rounded-[4px] border border-[#D5E2E7] bg-white text-xs text-[#152329] placeholder:text-[#94A3B8] focus:outline-none focus:border-[#005F78]"
           />
           {errors.secondary && (
             <p className="text-xs text-error mt-1">{errors.secondary.message}</p>
           )}
         </div>
 
-        {/* Thời gian */}
+
         <div className={`grid grid-cols-1 ${cfg.hasEndDate ? "sm:grid-cols-2" : ""} gap-4`}>
           <div className="form-control w-full">
             <label className="label py-1">
-              <span className="label-text text-sm font-semibold text-base-content">
+              <span className="label-text text-xs text-base-content">
                 {cfg.startDateLabel} <span className="text-error">*</span>
               </span>
             </label>
             <input
               type="date"
               {...register("startDate")}
-              className="input input-bordered w-full h-10 text-sm focus:input-primary"
+              className="w-full h-10 px-3 rounded-[4px] border border-[#D5E2E7] bg-white text-xs text-[#152329] placeholder:text-[#94A3B8] focus:outline-none focus:border-[#005F78]"
             />
             {errors.startDate && (
               <p className="text-xs text-error mt-1">{errors.startDate.message}</p>
@@ -277,7 +277,7 @@ export const ProfileTimelineModal = ({
           {cfg.hasEndDate && (
             <div className="form-control w-full">
               <label className="label py-1">
-                <span className="label-text text-sm font-semibold text-base-content">
+                <span className="label-text text-xs text-base-content">
                   {cfg.endDateLabel}
                 </span>
               </label>
@@ -285,7 +285,7 @@ export const ProfileTimelineModal = ({
                 type="date"
                 disabled={isCurrent}
                 {...register("endDate")}
-                className="input input-bordered w-full h-10 text-sm focus:input-primary disabled:input-disabled"
+                className="w-full h-10 px-3 rounded-[4px] border border-[#D5E2E7] bg-white text-xs text-[#152329] placeholder:text-[#94A3B8] focus:outline-none focus:border-[#005F78] disabled:bg-[#F4F7F9] disabled:text-[#6A7C85] disabled:cursor-not-allowed"
               />
               {errors.endDate && (
                 <p className="text-xs text-error mt-1">{errors.endDate.message}</p>
@@ -294,7 +294,7 @@ export const ProfileTimelineModal = ({
           )}
         </div>
 
-        {/* Checkbox hiện tại / không thời hạn (nếu có) */}
+
         {cfg.hasCurrentCheckbox && (
           <div className="form-control">
             <label htmlFor="timeline-current" className="label cursor-pointer justify-start gap-2.5 py-1">
@@ -312,10 +312,10 @@ export const ProfileTimelineModal = ({
           </div>
         )}
 
-        {/* Mô tả */}
+
         <div className="form-control w-full">
           <label className="label py-1">
-            <span className="label-text text-sm font-semibold text-base-content">
+            <span className="label-text text-xs text-base-content">
               Mô tả thêm / Thành tích nổi bật
             </span>
           </label>
@@ -323,7 +323,7 @@ export const ProfileTimelineModal = ({
             rows={3}
             placeholder={cfg.descPlaceholder}
             {...register("description")}
-            className="textarea textarea-bordered w-full text-sm focus:textarea-primary resize-none"
+            className="w-full p-3 rounded-[4px] border border-[#D5E2E7] bg-white text-xs text-[#152329] placeholder:text-[#94A3B8] focus:outline-none focus:border-[#005F78] resize-none"
           />
           {errors.description && (
             <p className="text-xs text-error mt-1">{errors.description.message}</p>
@@ -336,14 +336,14 @@ export const ProfileTimelineModal = ({
             type="button"
             disabled={isSubmitting}
             onClick={onClose}
-            className="h-10 px-4 rounded-[4px] border border-[#D5E2E7] bg-white hover:border-[#005F78] hover:text-[#005F78] text-[#465860] text-[14px] font-medium transition-colors cursor-pointer"
+            className="h-10 px-4 rounded border bg-white text-sm font-medium hover:border-teal-700"
           >
             Hủy
           </button>
           <button
             type="submit"
             disabled={isSubmitting}
-            className="h-10 px-5 rounded-[4px] bg-[#005F78] hover:bg-[#004457] disabled:opacity-50 text-white text-[14px] font-semibold inline-flex items-center gap-2 transition-colors cursor-pointer"
+            className="h-10 px-5 rounded bg-[#005F78] text-white text-sm font-medium hover:bg-[#004457]"
           >
             {isSubmitting && <Loader2 className="w-4 h-4 animate-spin" />}
             <span>{mode === "create" ? "Thêm mới" : "Lưu thay đổi"}</span>
