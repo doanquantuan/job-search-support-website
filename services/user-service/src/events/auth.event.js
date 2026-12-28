@@ -18,25 +18,42 @@ export async function handleUserEvent({ userId, email, fullName, avatar, role, i
 
   await prisma.$transaction(async (tx) => {
     // 1. Đồng bộ bản ghi User cơ bản (CQRS / Data Replication)
-    await tx.user.upsert({
+    // Không ghi đè fullName/avatar tùy chỉnh của user đã tồn tại khi đăng nhập lại qua OAuth
+    const existingUser = await tx.user.findUnique({
       where: { id: userId },
-      update: {
-        ...(email ? { email } : {}),
-        fullName: safeFullName,
-        ...(avatar ? { avatar } : {}),
-        role: ['JOB_SEEKER', 'RECRUITER', 'ADMIN'].includes(normalizedRole) ? normalizedRole : 'JOB_SEEKER',
-        isVerified,
-      },
-      create: {
-        id: userId,
-        email: email || `${userId}@placeholder.local`,
-        fullName: safeFullName,
-        avatar: avatar || null,
-        role: ['JOB_SEEKER', 'RECRUITER', 'ADMIN'].includes(normalizedRole) ? normalizedRole : 'JOB_SEEKER',
-        status,
-        isVerified,
-      },
+      select: { id: true, email: true, fullName: true, avatar: true },
     });
+
+    const validRole = ['JOB_SEEKER', 'RECRUITER', 'ADMIN'].includes(normalizedRole)
+      ? normalizedRole
+      : 'JOB_SEEKER';
+
+    if (existingUser) {
+      const isPlaceholderEmail = existingUser.email?.endsWith('@placeholder.local');
+      const isPlaceholderName = !existingUser.fullName || existingUser.fullName === 'User';
+      await tx.user.update({
+        where: { id: userId },
+        data: {
+          ...(email && (isPlaceholderEmail || existingUser.email !== email) ? { email } : {}),
+          ...(isPlaceholderName ? { fullName: safeFullName } : {}),
+          ...(!existingUser.avatar && avatar ? { avatar } : {}),
+          role: validRole,
+          isVerified,
+        },
+      });
+    } else {
+      await tx.user.create({
+        data: {
+          id: userId,
+          email: email || `${userId}@placeholder.local`,
+          fullName: safeFullName,
+          avatar: avatar || null,
+          role: validRole,
+          status,
+          isVerified,
+        },
+      });
+    }
 
     // 2. Khởi tạo cấu trúc phân hệ dựa theo Role tương ứng (Đảm bảo Idempotent)
     switch (normalizedRole) {

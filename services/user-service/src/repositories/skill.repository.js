@@ -61,8 +61,15 @@ class SkillRepository {
   }
 
   async findMatchingUserIdsBySkills(skillNames = [], limit = 20) {
+    const activeSeekerWhere = {
+      jobSeekingStatus: {
+        not: 'NOT_LOOKING',
+      },
+    };
+
     if (!skillNames || !skillNames.length) {
       const seekers = await prisma.jobSeeker.findMany({
+        where: activeSeekerWhere,
         take: limit,
         select: { userId: true },
         orderBy: { updatedAt: 'desc' },
@@ -73,6 +80,9 @@ class SkillRepository {
     const cleaned = skillNames.map((s) => s.trim()).filter(Boolean);
     const profileSkills = await prisma.profileSkill.findMany({
       where: {
+        profile: {
+          jobSeeker: activeSeekerWhere,
+        },
         skill: {
           skillName: {
             in: cleaned,
@@ -85,9 +95,10 @@ class SkillRepository {
       take: limit,
     });
 
-    // Nếu không có ứng viên nào match chính xác skill, fallback lấy danh sách gần nhất
+    // Nếu không có ứng viên nào match chính xác skill, fallback lấy danh sách đang mở tìm việc gần nhất
     if (!profileSkills.length) {
       const fallbackSeekers = await prisma.jobSeeker.findMany({
+        where: activeSeekerWhere,
         take: limit,
         select: { userId: true },
         orderBy: { updatedAt: 'desc' },

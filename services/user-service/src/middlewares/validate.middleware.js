@@ -8,104 +8,137 @@ const validateProfile = (req, res, next) => {
     gender,
     address,
     githubUrl,
+    jobSearchStatus,
+    jobSeekingStatus,
   } = req.body;
   let { dateOfBirth } = req.body;
 
+  const isEmptyOptional = (val) =>
+    val === null || (typeof val === 'string' && val.trim().length === 0);
+
+  const cleanBody = {};
+
   // Kiểm tra fullName
-  if (
-    fullName !== undefined &&
-    (typeof fullName !== 'string' || fullName.trim().length === 0)
-  ) {
-    return next(new BadRequestError('Tên đầy đủ không hợp lệ'));
+  if (fullName !== undefined) {
+    if (typeof fullName !== 'string' || fullName.trim().length === 0) {
+      return next(new BadRequestError('Tên đầy đủ không hợp lệ'));
+    }
+    cleanBody.fullName = fullName.trim();
   }
 
   // Kiểm tra avatar
-  if (
-    avatar !== undefined &&
-    avatar !== null &&
-    typeof avatar !== 'string'
-  ) {
-    return next(new BadRequestError('Avatar không hợp lệ'));
+  if (avatar !== undefined) {
+    if (avatar !== null && typeof avatar !== 'string') {
+      return next(new BadRequestError('Avatar không hợp lệ'));
+    }
+    cleanBody.avatar = isEmptyOptional(avatar) ? null : avatar.trim();
   }
 
   // Kiểm tra contactEmail
-  if (
-    contactEmail !== undefined &&
-    contactEmail !== null &&
-    (typeof contactEmail !== 'string' || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contactEmail.trim()))
-  ) {
-    return next(new BadRequestError('Email liên hệ không hợp lệ'));
+  if (contactEmail !== undefined) {
+    if (isEmptyOptional(contactEmail)) {
+      cleanBody.contactEmail = null;
+    } else if (
+      typeof contactEmail !== 'string' ||
+      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contactEmail.trim())
+    ) {
+      return next(new BadRequestError('Email liên hệ không hợp lệ'));
+    } else {
+      cleanBody.contactEmail = contactEmail.trim();
+    }
   }
 
   // Kiểm tra phone
-  if (
-    phone !== undefined &&
-    phone !== null &&
-    (typeof phone !== 'string' || !/^\+?[0-9]{9,15}$/.test(phone.trim()))
-  ) {
-    return next(new BadRequestError('Số điện thoại không hợp lệ'));
+  if (phone !== undefined) {
+    if (isEmptyOptional(phone)) {
+      cleanBody.phone = null;
+    } else if (typeof phone !== 'string') {
+      return next(new BadRequestError('Số điện thoại không hợp lệ'));
+    } else {
+      const normalizedPhone = phone.replace(/[\s.-]/g, '').trim();
+      if (!/^\+?[0-9]{9,15}$/.test(normalizedPhone)) {
+        return next(new BadRequestError('Số điện thoại không hợp lệ'));
+      }
+      cleanBody.phone = normalizedPhone;
+    }
   }
 
   // Kiểm tra dateOfBirth
-  if (dateOfBirth !== undefined && dateOfBirth !== null) {
-    if (
-      typeof dateOfBirth !== 'string' ||
-      !/^\d{4}-\d{2}-\d{2}$/.test(dateOfBirth) ||
-      Number.isNaN(Date.parse(dateOfBirth)) ||
-      new Date(dateOfBirth).toISOString().slice(0, 10) !== dateOfBirth ||
-      dateOfBirth > new Date().toISOString().slice(0, 10)
-    ) {
-      return next(new BadRequestError('Ngày sinh không hợp lệ'));
+  if (dateOfBirth !== undefined) {
+    if (isEmptyOptional(dateOfBirth)) {
+      cleanBody.dateOfBirth = null;
+    } else {
+      const dobStr = typeof dateOfBirth === 'string' ? dateOfBirth.trim() : dateOfBirth;
+      if (
+        typeof dobStr !== 'string' ||
+        !/^\d{4}-\d{2}-\d{2}$/.test(dobStr) ||
+        Number.isNaN(Date.parse(dobStr)) ||
+        new Date(dobStr).toISOString().slice(0, 10) !== dobStr ||
+        dobStr > new Date().toISOString().slice(0, 10)
+      ) {
+        return next(new BadRequestError('Ngày sinh không hợp lệ'));
+      }
+      dateOfBirth = new Date(`${dobStr}T00:00:00.000Z`);
+      cleanBody.dateOfBirth = dateOfBirth;
     }
-
-    dateOfBirth = new Date(`${dateOfBirth}T00:00:00.000Z`);
   }
 
   // Kiểm tra gender
-  if (
-    gender !== undefined &&
-    gender !== null &&
-    !['MALE', 'FEMALE', 'OTHER'].includes(gender)
-  ) {
-    return next(new BadRequestError('Giới tính không hợp lệ'));
-  }
-
-  // Kiểm tra address
-  if (
-    address !== undefined &&
-    address !== null &&
-    typeof address !== 'string'
-  ) {
-    return next(new BadRequestError('Địa chỉ không hợp lệ'));
-  }
-
-  // Kiểm tra githubUrl
-  if (githubUrl !== undefined && githubUrl !== null) {
-    try {
-      const url = new URL(githubUrl);
-
-      if (
-        !['http:', 'https:'].includes(url.protocol) ||
-        url.hostname.toLowerCase() !== 'github.com'
-      ) {
-        return next(new BadRequestError('Đường dẫn GitHub không hợp lệ'));
-      }
-    } catch {
-      return next(new BadRequestError('Đường dẫn GitHub không hợp lệ'));
+  if (gender !== undefined) {
+    if (isEmptyOptional(gender)) {
+      cleanBody.gender = null;
+    } else if (!['MALE', 'FEMALE', 'OTHER'].includes(gender)) {
+      return next(new BadRequestError('Giới tính không hợp lệ'));
+    } else {
+      cleanBody.gender = gender;
     }
   }
 
-  req.body = {
-    ...req.body,
-    fullName: typeof fullName === 'string' ? fullName.trim() : fullName,
-    avatar: avatar ?? null,
-    contactEmail: typeof contactEmail === 'string' ? contactEmail.trim() : (contactEmail ?? null),
-    phone: typeof phone === 'string' ? phone.trim() : (phone ?? null),
-    dateOfBirth: dateOfBirth ?? null,
-    gender: gender ?? null,
-    address: typeof address === 'string' ? address.trim() : (address ?? null),
-    githubUrl: githubUrl ?? null,
-  };
+  // Kiểm tra address
+  if (address !== undefined) {
+    if (isEmptyOptional(address)) {
+      cleanBody.address = null;
+    } else if (typeof address !== 'string') {
+      return next(new BadRequestError('Địa chỉ không hợp lệ'));
+    } else {
+      cleanBody.address = address.trim();
+    }
+  }
+
+  // Kiểm tra githubUrl
+  if (githubUrl !== undefined) {
+    if (isEmptyOptional(githubUrl)) {
+      cleanBody.githubUrl = null;
+    } else if (typeof githubUrl !== 'string') {
+      return next(new BadRequestError('Đường dẫn GitHub không hợp lệ'));
+    } else {
+      const trimmedGithub = githubUrl.trim();
+      try {
+        const url = new URL(trimmedGithub);
+
+        if (
+          !['http:', 'https:'].includes(url.protocol) ||
+          url.hostname.toLowerCase() !== 'github.com'
+        ) {
+          return next(new BadRequestError('Đường dẫn GitHub không hợp lệ'));
+        }
+      } catch {
+        return next(new BadRequestError('Đường dẫn GitHub không hợp lệ'));
+      }
+      cleanBody.githubUrl = trimmedGithub;
+    }
+  }
+
+  // Kiểm tra trạng thái tìm việc (từ sidebar hoặc profile)
+  const rawSearchStatus = jobSeekingStatus !== undefined ? jobSeekingStatus : jobSearchStatus;
+  if (rawSearchStatus !== undefined) {
+    if (!['LOOKING', 'OPEN_TO_OFFER', 'NOT_LOOKING'].includes(rawSearchStatus)) {
+      return next(new BadRequestError('Trạng thái tìm việc không hợp lệ'));
+    }
+    cleanBody.jobSeekingStatus = rawSearchStatus;
+  }
+
+  req.body = cleanBody;
 
   next();
 };
