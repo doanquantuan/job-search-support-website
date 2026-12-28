@@ -12,9 +12,7 @@ type DualFixtures = {
   jobseekerBPage: Page;
 };
 
-/**
- * Tạo phiên người dùng riêng biệt với UUID ngẫu nhiên để tránh xung đột dữ liệu giữa các lần chạy.
- */
+// Tạo phiên người dùng riêng biệt với UUID ngẫu nhiên để tránh xung đột dữ liệu giữa các lần chạy.
 export async function createUserSession(
   browser: Browser,
   role: 'RECRUITER' | 'JOB_SEEKER'

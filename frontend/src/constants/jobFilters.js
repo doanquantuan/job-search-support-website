@@ -1,7 +1,5 @@
-/**
- * JOB FILTERS CONSTANTS
- * Quản lý tập trung toàn bộ các tùy chọn bộ lọc cho Việc làm & Công ty.
- */
+// JOB FILTERS CONSTANTS
+// Quản lý tập trung toàn bộ các tùy chọn bộ lọc cho Việc làm & Công ty.
 
 // Danh sách các địa điểm tuyển dụng phổ biến tại Việt Nam
 export const LOCATIONS = [
@@ -134,9 +132,7 @@ export const RECRUITER_POSITIONS = [
   'Khác',
 ];
 
-/**
- * Helper: Khớp mức lương việc làm
- */
+// Helper: Khớp mức lương việc làm
 export const matchJobBySalary = (job, salaryFilter) => {
   if (!job || !salaryFilter || salaryFilter === 'Tất cả' || salaryFilter === 'all') {
     return true;
@@ -171,9 +167,7 @@ export const matchJobBySalary = (job, salaryFilter) => {
   return true;
 };
 
-/**
- * Helper: Khớp kinh nghiệm việc làm
- */
+// Helper: Khớp kinh nghiệm việc làm
 export const matchJobByExperience = (job, experienceFilter) => {
   if (!job || !experienceFilter || experienceFilter === 'Tất cả' || experienceFilter === 'all') {
     return true;

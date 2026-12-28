@@ -1,7 +1,5 @@
-/**
- * Mapping nhóm lĩnh vực công ty (đồng bộ với frontend/src/constants/categories.js)
- * giúp backend lọc chính xác theo cả ID ổn định lẫn tên hiển thị cũ.
- */
+// Mapping nhóm lĩnh vực công ty (đồng bộ với frontend/src/constants/categories.js)
+// giúp backend lọc chính xác theo cả ID ổn định lẫn tên hiển thị cũ.
 export const COMPANY_INDUSTRY_GROUPS = [
   {
     id: 'it_services_company',
@@ -100,9 +98,7 @@ export const COMPANY_INDUSTRY_GROUPS = [
   },
 ];
 
-/**
- * Chuẩn hóa chuỗi tiếng Việt để so khớp không dấu, chữ thường.
- */
+// Chuẩn hóa chuỗi tiếng Việt để so khớp không dấu, chữ thường.
 export const normalizeVietnameseText = (value = '') =>
   String(value)
     .normalize('NFD')
@@ -112,10 +108,8 @@ export const normalizeVietnameseText = (value = '') =>
     .toLowerCase()
     .trim();
 
-/**
- * Từ một giá trị filter (ID nhóm, nhãn hiển thị hoặc text tự do),
- * trả về danh sách từ khóa mở rộng để đối chiếu trên industry / companyName.
- */
+// Từ một giá trị filter (ID nhóm, nhãn hiển thị hoặc text tự do),
+// trả về danh sách từ khóa mở rộng để đối chiếu trên industry / companyName.
 export const resolveIndustryTerms = (rawValues = []) => {
   const inputs = Array.isArray(rawValues) ? rawValues : [rawValues];
   const groups = [];

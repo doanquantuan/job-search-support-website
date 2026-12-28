@@ -235,9 +235,7 @@ const REVERSE_EDUCATION = {
 };
 
 export const jobApi = {
-  /**
-   * Lấy danh sách việc làm có bộ lọc & phân trang từ API thật (/jobs)
-   */
+  // Lấy danh sách việc làm có bộ lọc & phân trang từ API thật (/jobs)
   async getJobs({
     keyword = '',
     location = '',
@@ -403,9 +401,7 @@ export const jobApi = {
     }
   },
 
-  /**
-   * Lấy chi tiết 1 tin tuyển dụng theo ID từ API thật (/jobs/:id)
-   */
+  // Lấy chi tiết 1 tin tuyển dụng theo ID từ API thật (/jobs/:id)
   async getJobById(id) {
     try {
       const response = await apiClient.get(`/jobs/${id}`);
@@ -445,9 +441,7 @@ export const jobApi = {
     }
   },
 
-  /**
-   * Lấy các việc làm tương tự hoặc cùng công ty
-   */
+  // Lấy các việc làm tương tự hoặc cùng công ty
   async getSimilarJobs(currentId, limit = 4) {
     try {
       const res = await this.getJobs({ page: 1, limit: limit + 1 });
@@ -457,11 +451,9 @@ export const jobApi = {
     }
   },
 
-  /**
-   * Lấy danh sách việc làm đang mở theo ID công ty
-   * @param {string} companyId
-   * @param {number} limit
-   */
+  // Lấy danh sách việc làm đang mở theo ID công ty
+  // @param {string} companyId
+  // @param {number} limit
   async getJobsByCompanyId(companyId, limit = 50) {
     if (!companyId) return [];
     try {
@@ -473,11 +465,9 @@ export const jobApi = {
     }
   },
 
-  /**
-   * Autocomplete gợi ý từ khóa tìm kiếm khi người dùng đang gõ
-   * @param {string} q - Từ khóa tiền tố đang gõ (vd: "reac", "lap trin")
-   * @param {number} limit - Số lượng gợi ý (mặc định 8)
-   */
+  // Autocomplete gợi ý từ khóa tìm kiếm khi người dùng đang gõ
+  // @param {string} q - Từ khóa tiền tố đang gõ (vd: "reac", "lap trin")
+  // @param {number} limit - Số lượng gợi ý (mặc định 8)
   async getAutocompleteSuggestions(q, limit = 8) {
     if (!q || !q.trim()) return [];
     try {
@@ -490,25 +480,19 @@ export const jobApi = {
     }
   },
 
-  /**
-   * Lưu tin tuyển dụng vào danh sách yêu thích
-   */
+  // Lưu tin tuyển dụng vào danh sách yêu thích
   async saveJob(jobId) {
     const response = await apiClient.post(`/saved-jobs/${jobId}`);
     return response.data?.data || response.data;
   },
 
-  /**
-   * Bỏ lưu tin tuyển dụng
-   */
+  // Bỏ lưu tin tuyển dụng
   async unsaveJob(jobId) {
     const response = await apiClient.delete(`/saved-jobs/${jobId}`);
     return response.data?.data || response.data;
   },
 
-  /**
-   * Lấy danh sách việc làm đã lưu của ứng viên (có phân trang)
-   */
+  // Lấy danh sách việc làm đã lưu của ứng viên (có phân trang)
   async getSavedJobs(params = {}) {
     try {
       const response = await apiClient.get('/saved-jobs', { params });
@@ -534,9 +518,7 @@ export const jobApi = {
     }
   },
 
-  /**
-   * Kiểm tra xem 1 công việc cụ thể đã được lưu chưa
-   */
+  // Kiểm tra xem 1 công việc cụ thể đã được lưu chưa
   async checkIsJobSaved(jobId) {
     if (!jobId) return { isSaved: false };
     try {
@@ -547,9 +529,7 @@ export const jobApi = {
     }
   },
 
-  /**
-   * Kiểm tra hàng loạt xem danh sách jobId nào đã được lưu
-   */
+  // Kiểm tra hàng loạt xem danh sách jobId nào đã được lưu
   async checkBatchSaved(jobIds = []) {
     if (!jobIds.length) return [];
     const response = await apiClient.post('/saved-jobs/check-batch', { jobIds });
@@ -560,9 +540,7 @@ export const jobApi = {
   // ── PHÂN HỆ NHÀ TUYỂN DỤNG (RECRUITER METHODS - UC34, UC35, UC36, UC37) ────
   // ────────────────────────────────────────────────────────────────────────────
 
-  /**
-   * Lấy danh sách tin tuyển dụng thuộc về doanh nghiệp hiện tại (UC35)
-   */
+  // Lấy danh sách tin tuyển dụng thuộc về doanh nghiệp hiện tại (UC35)
   async getMyJobs({ status = 'ALL', search = '', page = 1, limit = 8 } = {}) {
     const params = { page, limit };
     if (status && status !== 'ALL') params.status = status;
@@ -572,9 +550,7 @@ export const jobApi = {
     return response.data?.data || response.data;
   },
 
-  /**
-   * Đăng tin tuyển dụng mới (UC34)
-   */
+  // Đăng tin tuyển dụng mới (UC34)
   async createJob(jobData) {
     try {
       const payload = {
@@ -604,9 +580,7 @@ export const jobApi = {
     }
   },
 
-  /**
-   * Cập nhật thông tin tin tuyển dụng (UC36)
-   */
+  // Cập nhật thông tin tin tuyển dụng (UC36)
   async updateJob(jobId, jobData) {
     try {
       const payload = {
@@ -633,25 +607,19 @@ export const jobApi = {
     }
   },
 
-  /**
-   * Đóng hoặc mở lại nhận hồ sơ ứng tuyển (UC37)
-   */
+  // Đóng hoặc mở lại nhận hồ sơ ứng tuyển (UC37)
   async toggleJobStatus(jobId, newStatus) {
     const response = await apiClient.patch(`/jobs/${jobId}/status`, { status: newStatus });
     return response.data?.data || response.data;
   },
 
-  /**
-   * Xóa tin tuyển dụng (UC37)
-   */
+  // Xóa tin tuyển dụng (UC37)
   async deleteJob(jobId) {
     const response = await apiClient.delete(`/jobs/${jobId}`);
     return response.data?.data || response.data;
   },
 
-  /**
-   * Thống kê số lượng tin đăng cho Recruiter Dashboard
-   */
+  // Thống kê số lượng tin đăng cho Recruiter Dashboard
   async getRecruiterJobMetrics() {
     try {
       const res = await apiClient.get('/jobs/my-jobs/metrics');
@@ -682,9 +650,7 @@ export const jobApi = {
     }
   },
 
-  /**
-   * Lấy danh sách nhóm chuyên môn CNTT (Occupations) kèm các chuyên ngành con (Specializations) từ Admin
-   */
+  // Lấy danh sách nhóm chuyên môn CNTT (Occupations) kèm các chuyên ngành con (Specializations) từ Admin
   async getOccupations() {
     try {
       const res = await apiClient.get('/occupations');
@@ -695,9 +661,7 @@ export const jobApi = {
     }
   },
 
-  /**
-   * Lấy danh sách vị trí chuyên môn CNTT (Specializations)
-   */
+  // Lấy danh sách vị trí chuyên môn CNTT (Specializations)
   async getSpecializations(occupationId = null) {
     try {
       const url = occupationId ? `/specializations?occupationId=${occupationId}` : '/specializations';

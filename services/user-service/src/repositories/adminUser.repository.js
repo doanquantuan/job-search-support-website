@@ -1,9 +1,7 @@
 import prisma from '../config/prisma.js';
 
 class AdminUserRepository {
-  /**
-   * Lấy danh sách users kèm pagination, tìm kiếm và lọc
-   */
+  // Lấy danh sách users kèm pagination, tìm kiếm và lọc
   async findAllUsers({ page = 1, limit = 10, search = '', role, status }) {
     const pageNum = Math.max(1, parseInt(page, 10) || 1);
     const limitNum = Math.max(1, Math.min(100, parseInt(limit, 10) || 10));
@@ -66,9 +64,7 @@ class AdminUserRepository {
     };
   }
 
-  /**
-   * Lấy chi tiết user kèm thông tin tương ứng theo Role
-   */
+  // Lấy chi tiết user kèm thông tin tương ứng theo Role
   async findUserDetailById(id) {
     return prisma.user.findUnique({
       where: { id },
@@ -99,9 +95,7 @@ class AdminUserRepository {
     });
   }
 
-  /**
-   * Cập nhật trạng thái người dùng (Khóa / Mở khóa)
-   */
+  // Cập nhật trạng thái người dùng (Khóa / Mở khóa)
   async updateUserStatus(id, { status, blockReason, blockedAt }) {
     return prisma.user.update({
       where: { id },
@@ -122,9 +116,7 @@ class AdminUserRepository {
     });
   }
 
-  /**
-   * Cập nhật xác minh người dùng chung
-   */
+  // Cập nhật xác minh người dùng chung
   async updateUserVerification(id, isVerified) {
     return prisma.user.update({
       where: { id },
@@ -140,9 +132,7 @@ class AdminUserRepository {
     });
   }
 
-  /**
-   * Cập nhật trạng thái xác minh doanh nghiệp của Recruiter
-   */
+  // Cập nhật trạng thái xác minh doanh nghiệp của Recruiter
   async updateRecruiterVerification(userId, isVerified) {
     return prisma.recruiter.update({
       where: { userId },

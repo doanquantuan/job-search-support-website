@@ -10,9 +10,7 @@ class JobRequestConsumer {
     this.isStarted = false;
   }
 
-  /**
-   * Khởi động lắng nghe các yêu cầu lấy thông tin công ty từ job-service
-   */
+  // Khởi động lắng nghe các yêu cầu lấy thông tin công ty từ job-service
   async start(retryCount = 0) {
     if (this.isStarted) return;
 
@@ -41,9 +39,7 @@ class JobRequestConsumer {
     }
   }
 
-  /**
-   * Xử lý từng message yêu cầu và gửi response ngược lại cho job-service
-   */
+  // Xử lý từng message yêu cầu và gửi response ngược lại cho job-service
   async handleJobRequest(event, message) {
     const payload = event.data || event;
     const { correlationId, replyTo, userId, companyId, companyIds } = payload;

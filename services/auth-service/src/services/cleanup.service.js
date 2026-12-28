@@ -1,8 +1,7 @@
 import prisma from '../config/prisma.js';
 
 class CleanupService {
-  /* Xóa tất cả tài khoản chưa kích hoạt
-   */
+  // Xóa tất cả tài khoản chưa kích hoạt
   async cleanupUnverifiedUsers() {
     try {
       const expirationDate = new Date(Date.now() - 24 * 60 * 60 * 1000);
@@ -44,10 +43,8 @@ class CleanupService {
     }
   }
 
-  /**
-   * Khởi động lịch trình tự động dọn dẹp định kỳ (mặc định mỗi 1 giờ)
-   * @param {number} intervalMs - Khoảng thời gian giữa các lần chạy (ms), mặc định 1 giờ
-   */
+  // Khởi động lịch trình tự động dọn dẹp định kỳ (mặc định mỗi 1 giờ)
+  // @param {number} intervalMs - Khoảng thời gian giữa các lần chạy (ms), mặc định 1 giờ
   startCleanupSchedule(intervalMs = 60 * 60 * 1000) {
     // Chạy ngay lần đầu tiên khi server khởi động
     this.cleanupUnverifiedUsers().catch((err) => {

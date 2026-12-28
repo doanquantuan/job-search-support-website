@@ -32,9 +32,7 @@ async function getConfirmChannel() {
   }
 }
 
-/**
- * Publish message với ConfirmChannel và retry nhẹ
- */
+// Publish message với ConfirmChannel và retry nhẹ
 export async function publish({
   exchange,
   exchangeType = 'topic',

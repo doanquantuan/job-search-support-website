@@ -1,13 +1,11 @@
-/**
- * Script: Bulk Sync tất cả JobPost từ PostgreSQL sang Elasticsearch.
- *
- * Chạy: node scripts/reindex.js
- *
- * Dùng khi:
- *  - Khởi tạo lần đầu (Elasticsearch vừa được setup)
- *  - Elasticsearch bị mất dữ liệu (restart, crash)
- *  - Schema mapping thay đổi (cần xóa index cũ và tạo lại)
- */
+// Script: Bulk Sync tất cả JobPost từ PostgreSQL sang Elasticsearch.
+//
+// Chạy: node scripts/reindex.js
+//
+// Dùng khi:
+//  - Khởi tạo lần đầu (Elasticsearch vừa được setup)
+//  - Elasticsearch bị mất dữ liệu (restart, crash)
+//  - Schema mapping thay đổi (cần xóa index cũ và tạo lại)
 
 import '../src/config/env.config.js'; // Load .env
 import prisma from '../src/config/prisma.js';

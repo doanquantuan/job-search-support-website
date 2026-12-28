@@ -44,10 +44,8 @@ export const clearJobCountsCache = () => {
   countsCache.clear();
 };
 
-/**
- * Lấy số lượng tin tuyển dụng đang mở (PUBLISHED) theo danh sách companyId từ job-service.
- * Có timeout, batching và cache TTL ngắn để tránh chậm hoặc nghẽn khi gọi chéo service.
- */
+// Lấy số lượng tin tuyển dụng đang mở (PUBLISHED) theo danh sách companyId từ job-service.
+// Có timeout, batching và cache TTL ngắn để tránh chậm hoặc nghẽn khi gọi chéo service.
 export const fetchCompanyJobCountsMap = async (companyIds = []) => {
   const uniqueIds = [...new Set((companyIds || []).filter(Boolean))];
   if (uniqueIds.length === 0) return {};
@@ -97,9 +95,7 @@ export const fetchCompanyJobCountsMap = async (companyIds = []) => {
   return result;
 };
 
-/**
- * Lấy số lượng tin tuyển dụng đang mở cho 1 công ty cụ thể.
- */
+// Lấy số lượng tin tuyển dụng đang mở cho 1 công ty cụ thể.
 export const fetchSingleCompanyJobCount = async (companyId) => {
   if (!companyId) return 0;
   const cached = getCachedCount(companyId);

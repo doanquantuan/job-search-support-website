@@ -20,9 +20,7 @@ export class JobClient {
     this.isConsumerStarted = false;
   }
 
-  /**
-   * Khởi tạo Consumer lắng nghe các message phản hồi từ job-service
-   */
+  // Khởi tạo Consumer lắng nghe các message phản hồi từ job-service
   async initConsumer(retryCount = 0) {
     if (this.isConsumerStarted || isTestEnv()) return;
 
@@ -51,9 +49,7 @@ export class JobClient {
     }
   }
 
-  /**
-   * Xử lý message phản hồi nhận được từ job-service
-   */
+  // Xử lý message phản hồi nhận được từ job-service
   handleResponse(event) {
     const payload = event?.data && typeof event.data === 'object' ? event.data : event;
     const { correlationId, success, data, error } = payload || {};
@@ -73,9 +69,7 @@ export class JobClient {
     }
   }
 
-  /**
-   * Gửi message qua Publisher và chờ Consumer nhận phản hồi (Request-Reply RPC qua RabbitMQ)
-   */
+  // Gửi message qua Publisher và chờ Consumer nhận phản hồi (Request-Reply RPC qua RabbitMQ)
   async sendRequest(routingKey, messageData, timeoutMs = 2500) {
     if (isTestEnv()) {
       return null;
@@ -111,9 +105,7 @@ export class JobClient {
     });
   }
 
-  /**
-   * Lấy thông tin tin tuyển dụng: ưu tiên local CQRS DB trước, nếu chưa có thì hỏi job-service qua RabbitMQ
-   */
+  // Lấy thông tin tin tuyển dụng: ưu tiên local CQRS DB trước, nếu chưa có thì hỏi job-service qua RabbitMQ
   async getJobById(jobId) {
     if (!jobId) return null;
 

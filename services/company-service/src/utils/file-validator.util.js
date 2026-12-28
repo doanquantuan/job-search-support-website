@@ -8,14 +8,12 @@ const MIME_TO_EXT = {
   'image/webp': 'webp',
 };
 
-/**
- * Validate tệp bằng magic bytes
- *
- * @param {Buffer} buffer 
- * @param {string[]} allowedMimes 
- * @returns {Promise<{ ext: string, mime: string }>} 
- * @throws {BadRequestError} 
- */
+// Validate tệp bằng magic bytes
+//
+// @param {Buffer} buffer
+// @param {string[]} allowedMimes
+// @returns {Promise<{ ext: string, mime: string }>}
+// @throws {BadRequestError}
 async function validateAndExtractFileType(buffer, allowedMimes) {
   const result = await fileTypeFromBuffer(buffer);
 

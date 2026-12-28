@@ -229,10 +229,8 @@ class AuthService {
     }
   }
 
-  /**
-   * Đăng nhập hoặc đăng ký qua Google và GitHub.
-   * Hỗ trợ Account Linking tự động nếu email đã tồn tại.
-   */
+  // Đăng nhập hoặc đăng ký qua Google và GitHub.
+  // Hỗ trợ Account Linking tự động nếu email đã tồn tại.
   async oauthLogin({ provider, token, role = 'JOB_SEEKER' }) {
     // 1. Lấy Strategy tương ứng và verify token
     const strategy = getOAuthStrategy(provider);

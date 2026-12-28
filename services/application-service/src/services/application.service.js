@@ -56,25 +56,19 @@ const VALID_STATUSES = [
 ];
 
 class ApplicationService {
-  /**
-   * Helper lấy companyId của recruiter (dùng local cache prisma.jobPost hoặc gọi qua RabbitMQ)
-   */
+  // Helper lấy companyId của recruiter (dùng local cache prisma.jobPost hoặc gọi qua RabbitMQ)
   async _getCompanyIdByRecruiter(recruiterId) {
     if (!recruiterId || process.env.NODE_ENV === 'test') return null;
     return await companyClient.getCompanyIdByRecruiter(recruiterId);
   }
 
-  /**
-   * Helper đồng bộ thông tin JobPost từ job-service sang local DB nếu chưa có (qua RabbitMQ)
-   */
+  // Helper đồng bộ thông tin JobPost từ job-service sang local DB nếu chưa có (qua RabbitMQ)
   async _syncJobPostFromJobService(jobId) {
     if (!jobId || process.env.NODE_ENV === 'test') return null;
     return await jobClient.getJobById(jobId);
   }
 
-  /**
-   * Lọc bỏ ghi chú nội bộ của nhà tuyển dụng trước khi trả về cho Ứng viên
-   */
+  // Lọc bỏ ghi chú nội bộ của nhà tuyển dụng trước khi trả về cho Ứng viên
   _formatHistoryNote(history, forJobSeeker) {
     const { note, internalNote } = history || {};
     if (forJobSeeker) {
@@ -84,9 +78,7 @@ class ApplicationService {
     return [note, internalNote ? '[Nội bộ] ' + internalNote : null].filter(Boolean).join('\n') || null;
   }
 
-  /**
-   * Helper format đơn ứng tuyển đồng bộ với giao diện Recruiter ATS
-   */
+  // Helper format đơn ứng tuyển đồng bộ với giao diện Recruiter ATS
   _formatApplicationResponse(app, { forJobSeeker = false } = {}) {
     if (!app) return null;
     let rawHistories = app.statusHistories || [];
@@ -137,9 +129,7 @@ class ApplicationService {
     };
   }
 
-  /**
-   * Ứng viên nộp hồ sơ ứng tuyển
-   */
+  // Ứng viên nộp hồ sơ ứng tuyển
   async applyJob(jobSeekerId, { jobId, cvId, cvUrl, cvTitle, coverLetter, jobTitle, recruiterId, companyId }) {
     if (!jobSeekerId) {
       throw new BadRequestError('ID ứng viên không hợp lệ');
@@ -236,9 +226,7 @@ class ApplicationService {
     return application;
   }
 
-  /**
-   * Helper bổ sung thông tin doanh nghiệp (companyName, companyLogo) từ company-service qua RabbitMQ Batch RPC
-   */
+  // Helper bổ sung thông tin doanh nghiệp (companyName, companyLogo) từ company-service qua RabbitMQ Batch RPC
   async _enrichCompanyInfo(applications) {
     if (!applications || !applications.length) return applications;
 
@@ -276,9 +264,7 @@ class ApplicationService {
     });
   }
 
-  /**
-   * Kiểm tra trạng thái ứng tuyển của ứng viên đối với 1 job
-   */
+  // Kiểm tra trạng thái ứng tuyển của ứng viên đối với 1 job
   async checkAppliedStatus(jobSeekerId, jobId) {
     if (!jobSeekerId || !jobId) {
       return { hasApplied: false };
@@ -293,9 +279,7 @@ class ApplicationService {
     };
   }
 
-  /**
-   * Ứng viên xem danh sách các đơn đã nộp
-   */
+  // Ứng viên xem danh sách các đơn đã nộp
   async getMyApplications(jobSeekerId, query = {}) {
     if (!jobSeekerId) {
       throw new BadRequestError('ID ứng viên không hợp lệ');
@@ -320,9 +304,7 @@ class ApplicationService {
     return result;
   }
 
-  /**
-   * Xem chi tiết 1 đơn ứng tuyển (kiểm tra quyền truy cập theo CompanyId-Scope)
-   */
+  // Xem chi tiết 1 đơn ứng tuyển (kiểm tra quyền truy cập theo CompanyId-Scope)
   async getApplicationDetail(applicationId, currentUser) {
     if (!applicationId) {
       throw new BadRequestError('ID đơn ứng tuyển không hợp lệ');
@@ -393,9 +375,7 @@ class ApplicationService {
     return this._formatApplicationResponse(application, { forJobSeeker: isJobSeeker });
   }
 
-  /**
-   * Ứng viên tự rút đơn ứng tuyển
-   */
+  // Ứng viên tự rút đơn ứng tuyển
   async withdrawApplication(jobSeekerId, applicationId, note) {
     if (!jobSeekerId || !applicationId) {
       throw new BadRequestError('Thông tin yêu cầu không hợp lệ');
@@ -452,9 +432,7 @@ class ApplicationService {
     return this._formatApplicationResponse(updated);
   }
 
-  /**
-   * Đồng bộ tên, email, avatar thật từ user-service cho các hồ sơ đang lưu user placeholder
-   */
+  // Đồng bộ tên, email, avatar thật từ user-service cho các hồ sơ đang lưu user placeholder
   async _hydratePlaceholderSeekers(apps = []) {
     if (!Array.isArray(apps) || apps.length === 0 || process.env.NODE_ENV === 'test') {
       return;
@@ -520,9 +498,7 @@ class ApplicationService {
     }
   }
 
-  /**
-   * Nhà tuyển dụng xem danh sách ứng viên theo tin tuyển dụng (CompanyId-Scope)
-   */
+  // Nhà tuyển dụng xem danh sách ứng viên theo tin tuyển dụng (CompanyId-Scope)
   async getJobApplications(recruiterId, jobId, query = {}) {
     if (!jobId) {
       throw new BadRequestError('ID tin tuyển dụng không được để trống');
@@ -567,9 +543,7 @@ class ApplicationService {
     };
   }
 
-  /**
-   * Nhà tuyển dụng xem danh sách tất cả ứng viên thuộc về các tin tuyển dụng của công ty mình (CompanyId-Scope)
-   */
+  // Nhà tuyển dụng xem danh sách tất cả ứng viên thuộc về các tin tuyển dụng của công ty mình (CompanyId-Scope)
   async getAllRecruiterApplications(recruiterId, query = {}, isAdmin = false) {
     if (!recruiterId) {
       throw new BadRequestError('ID nhà tuyển dụng không hợp lệ');
@@ -588,9 +562,7 @@ class ApplicationService {
     };
   }
 
-  /**
-   * Nhà tuyển dụng cập nhật trạng thái đơn ứng tuyển (CompanyId-Scope)
-   */
+  // Nhà tuyển dụng cập nhật trạng thái đơn ứng tuyển (CompanyId-Scope)
   async updateApplicationStatus(recruiterId, applicationId, { status, note, interviewDetails }) {
     if (!applicationId || !status) {
       throw new BadRequestError('ID đơn ứng tuyển và trạng thái mới là bắt buộc');
@@ -684,9 +656,7 @@ class ApplicationService {
     return this._formatApplicationResponse(updated);
   }
 
-  /**
-   * Ứng viên gửi lời nhắc nhở NTD xem hồ sơ (có cooldown 24h)
-   */
+  // Ứng viên gửi lời nhắc nhở NTD xem hồ sơ (có cooldown 24h)
   async remindRecruiter(jobSeekerId, applicationId) {
     if (!jobSeekerId || !applicationId) {
       throw new BadRequestError('Thông tin yêu cầu không hợp lệ');

@@ -1,8 +1,6 @@
-/**
- * Hàm làm sạch chuỗi nhằm ngăn ngừa lỗ hổng XSS (Cross-Site Scripting)
- * Loại bỏ các thẻ HTML nguy hiểm (<script>, <iframe>, <object>, <embed>, ...)
- * và escape các ký tự đặc biệt nguy hại.
- */
+// Hàm làm sạch chuỗi nhằm ngăn ngừa lỗ hổng XSS (Cross-Site Scripting)
+// Loại bỏ các thẻ HTML nguy hiểm (<script>, <iframe>, <object>, <embed>, ...)
+// và escape các ký tự đặc biệt nguy hại.
 export const sanitizeHtml = (str) => {
   if (typeof str !== 'string') return str;
 
@@ -16,9 +14,7 @@ export const sanitizeHtml = (str) => {
     .replace(/\//g, '&#x2F;');
 };
 
-/**
- * Loại bỏ toàn bộ thẻ HTML hoặc các payload script nguy hiểm
- */
+// Loại bỏ toàn bộ thẻ HTML hoặc các payload script nguy hiểm
 export const stripHtml = (str) => {
   if (typeof str !== 'string') return str;
   return str.replace(/<[^>]*>?/gm, '').trim();

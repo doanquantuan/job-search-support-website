@@ -2,9 +2,7 @@ import analyticsService from '../services/analytics.service.js';
 import { successResponse } from '#shared/utils/response.util.js';
 
 class AnalyticsController {
-  /**
-   * Lấy dữ liệu thống kê & phân tích tuyển dụng cho Recruiter
-   */
+  // Lấy dữ liệu thống kê & phân tích tuyển dụng cho Recruiter
   async getRecruiterAnalytics(req, res, next) {
     try {
       const recruiterId = req.user.userId || req.user.id;

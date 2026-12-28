@@ -2,9 +2,7 @@ import applicationService from '../services/application.service.js';
 import { successResponse } from '#shared/utils/response.util.js';
 
 class ApplicationController {
-  /**
-   * Ứng viên nộp hồ sơ ứng tuyển
-   */
+  // Ứng viên nộp hồ sơ ứng tuyển
   async applyJob(req, res, next) {
     try {
       const jobSeekerId = req.user.userId;
@@ -15,9 +13,7 @@ class ApplicationController {
     }
   }
 
-  /**
-   * Ứng viên xem danh sách các đơn đã nộp
-   */
+  // Ứng viên xem danh sách các đơn đã nộp
   async getMyApplications(req, res, next) {
     try {
       const jobSeekerId = req.user.userId;
@@ -28,9 +24,7 @@ class ApplicationController {
     }
   }
 
-  /**
-   * Kiểm tra trạng thái ứng tuyển của ứng viên đối với 1 job
-   */
+  // Kiểm tra trạng thái ứng tuyển của ứng viên đối với 1 job
   async checkAppliedStatus(req, res, next) {
     try {
       const jobSeekerId = req.user?.userId || req.user?.id;
@@ -42,9 +36,7 @@ class ApplicationController {
     }
   }
 
-  /**
-   * Kiểm tra trạng thái ứng tuyển nội bộ (Internal RPC giữa microservices)
-   */
+  // Kiểm tra trạng thái ứng tuyển nội bộ (Internal RPC giữa microservices)
   async checkAppliedStatusInternal(req, res, next) {
     try {
       const { jobId, jobSeekerId } = req.params;
@@ -55,9 +47,7 @@ class ApplicationController {
     }
   }
 
-  /**
-   * Xem chi tiết 1 đơn ứng tuyển
-   */
+  // Xem chi tiết 1 đơn ứng tuyển
   async getApplicationDetail(req, res, next) {
     try {
       const { id } = req.params;
@@ -68,9 +58,7 @@ class ApplicationController {
     }
   }
 
-  /**
-   * Ứng viên rút đơn ứng tuyển
-   */
+  // Ứng viên rút đơn ứng tuyển
   async withdrawApplication(req, res, next) {
     try {
       const { id } = req.params;
@@ -83,9 +71,7 @@ class ApplicationController {
     }
   }
 
-  /**
-   * Ứng viên gửi lời nhắc nhở NTD xem hồ sơ (có cooldown 24h)
-   */
+  // Ứng viên gửi lời nhắc nhở NTD xem hồ sơ (có cooldown 24h)
   async remindRecruiter(req, res, next) {
     try {
       const { id } = req.params;
@@ -97,9 +83,7 @@ class ApplicationController {
     }
   }
 
-  /**
-   * Nhà tuyển dụng xem danh sách ứng viên theo tin tuyển dụng
-   */
+  // Nhà tuyển dụng xem danh sách ứng viên theo tin tuyển dụng
   async getJobApplications(req, res, next) {
     try {
       const { jobId } = req.params;
@@ -111,9 +95,7 @@ class ApplicationController {
     }
   }
 
-  /**
-   * Nhà tuyển dụng xem danh sách tất cả ứng viên thuộc về các tin tuyển dụng của mình
-   */
+  // Nhà tuyển dụng xem danh sách tất cả ứng viên thuộc về các tin tuyển dụng của mình
   async getAllRecruiterApplications(req, res, next) {
     try {
       const recruiterId = req.user.userId || req.user.id;
@@ -125,9 +107,7 @@ class ApplicationController {
     }
   }
 
-  /**
-   * Nhà tuyển dụng cập nhật trạng thái đơn ứng tuyển
-   */
+  // Nhà tuyển dụng cập nhật trạng thái đơn ứng tuyển
   async updateApplicationStatus(req, res, next) {
     try {
       const { id } = req.params;

@@ -2,9 +2,7 @@ import React, { useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { X, ChevronLeft, ChevronRight } from "lucide-react";
 
-/**
- * Lightbox xem phóng to danh sách hình ảnh (hỗ trợ phím ESC, mũi tên Trái/Phải)
- */
+// Lightbox xem phóng to danh sách hình ảnh (hỗ trợ phím ESC, mũi tên Trái/Phải)
 export const ImageLightboxModal = ({
   images = [],
   currentIndex,

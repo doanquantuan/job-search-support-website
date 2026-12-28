@@ -21,9 +21,7 @@ import { applicationApi } from '@/features/job/services/applicationApi';
 import { cvService, MAX_CV_SIZE_BYTES } from '@/features/profile/services/cv.service';
 import { SelectDropdown } from '@/components/common/SelectDropdown';
 
-/**
- * Modal nộp hồ sơ ứng tuyển (Apply Job Modal) — đồng bộ hệ thống thiết kế Jobloria.
- */
+// Modal nộp hồ sơ ứng tuyển (Apply Job Modal) — đồng bộ hệ thống thiết kế Jobloria.
 export const ApplyJobModal = ({ job, company, isOpen, onClose, onApplySuccess }) => {
   const { user, isAuthenticated } = useAuthStore();
 

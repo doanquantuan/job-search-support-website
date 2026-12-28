@@ -2,12 +2,10 @@ import { BadRequestError } from '../utils/errors.util.js';
 
 export const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-/**
- * Middleware kiểm tra tính hợp lệ của một hoặc nhiều tham số UUID trong req.params
- * Ví dụ sử dụng:
- * router.get('/:jobId', validateUuidParams('jobId'), controller.getJob);
- * router.get('/:jobId/applications/:applicationId', validateUuidParams('jobId', 'applicationId'), ...);
- */
+// Middleware kiểm tra tính hợp lệ của một hoặc nhiều tham số UUID trong req.params
+// Ví dụ sử dụng:
+// router.get('/:jobId', validateUuidParams('jobId'), controller.getJob);
+// router.get('/:jobId/applications/:applicationId', validateUuidParams('jobId', 'applicationId'), ...);
 export const validateUuidParams = (...paramNames) => {
   return (req, res, next) => {
     for (const name of paramNames) {

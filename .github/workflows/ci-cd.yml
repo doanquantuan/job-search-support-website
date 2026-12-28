@@ -98,7 +98,6 @@ jobs:
             services/${{ matrix.service }}-service/package-lock.json
       - run: npm ci --prefix shared
       - env:
-          SERVICE: ${{ matrix.service }}
           DATABASE_URL: postgresql://localhost:5432/ci
         working-directory: services/${{ matrix.service }}-service
         run: |
@@ -106,12 +105,7 @@ jobs:
           npm run db:validate
           npm run db:generate
           # Keep coverage as evidence. Failed tests still block deployment.
-          if [[ $SERVICE == application ]]; then
-            npx --no-install c8 --all --src src --include 'src/**/*.js' \
-              --reporter=text-summary --reporter=json-summary --reporter=lcov npm run test:ci
-          else
-            npm run test:ci -- --coverage --coverageThreshold='{}'
-          fi
+          npm run test:ci -- --coverage --coverageThreshold='{}'
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: '!cancelled()'
         with:

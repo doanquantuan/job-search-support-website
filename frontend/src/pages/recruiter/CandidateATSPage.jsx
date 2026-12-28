@@ -247,7 +247,7 @@ export const CandidateATSPage = () => {
             }}
           />
         ) : viewMode === "kanban" ? (
-          /* KANBAN BOARD (6 COLUMNS) */
+          // KANBAN BOARD (6 COLUMNS)
           <div className="p-3.5 bg-[#FAFBFD] rounded-b-[4px] grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-3 items-start">
             {KANBAN_COLUMNS.map((col) => {
               const colApps = filteredApplications.filter(
@@ -374,7 +374,7 @@ export const CandidateATSPage = () => {
             })}
           </div>
         ) : (
-          /* TABLE VIEW */
+          // TABLE VIEW
           <div className="overflow-x-auto rounded-b-[4px]">
             <table className="w-full min-w-[980px] text-left border-collapse">
               <thead>

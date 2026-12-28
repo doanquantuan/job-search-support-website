@@ -7,10 +7,8 @@ const strategies = {
   GITHUB: githubStrategy,
 };
 
-/**
- * Factory lấy Strategy tương ứng với provider
- * @param {string} providerName - 'GOOGLE' | 'GITHUB'
- */
+// Factory lấy Strategy tương ứng với provider
+// @param {string} providerName - 'GOOGLE' | 'GITHUB'
 function getOAuthStrategy(providerName) {
   if (!providerName || typeof providerName !== 'string') {
     throw new BadRequestError('Nhà cung cấp OAuth không hợp lệ');

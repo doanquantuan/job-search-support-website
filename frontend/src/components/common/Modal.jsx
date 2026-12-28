@@ -2,10 +2,8 @@ import React, { useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { X } from "lucide-react";
 
-/**
- * Hộp thoại (Modal) chuẩn phong cách Jobloria: bo góc 4px, viền #D5E2E7,
- * header nền #EFF6F8 kèm vạch nhấn chéo hai màu (#D98218 / #005F78).
- */
+// Hộp thoại (Modal) chuẩn phong cách Jobloria: bo góc 4px, viền #D5E2E7,
+// header nền #EFF6F8 kèm vạch nhấn chéo hai màu (#D98218 / #005F78).
 export const Modal = ({
   isOpen,
   onClose,

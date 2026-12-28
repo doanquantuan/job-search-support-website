@@ -2,10 +2,8 @@ import React from 'react';
 import { Search, MapPin, X } from 'lucide-react';
 import { SelectDropdown } from '@/components/common/SelectDropdown';
 
-/**
- * Thanh tìm kiếm dạng Pill đồng bộ phong cách HomePage (nền trắng rounded-[32px],
- * nút tìm kiếm màu vàng cam #D98218 rounded-[48px], dropdown địa điểm dùng chung SelectDropdown).
- */
+// Thanh tìm kiếm dạng Pill đồng bộ phong cách HomePage (nền trắng rounded-[32px],
+// nút tìm kiếm màu vàng cam #D98218 rounded-[48px], dropdown địa điểm dùng chung SelectDropdown).
 export const PillSearchBar = ({
   keyword = '',
   onKeywordChange,

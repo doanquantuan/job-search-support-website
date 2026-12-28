@@ -39,9 +39,7 @@ export class CompanyClient {
     });
   }
 
-  /**
-   * Khởi tạo Consumer lắng nghe các message phản hồi từ company-service
-   */
+  // Khởi tạo Consumer lắng nghe các message phản hồi từ company-service
   async initConsumer(retryCount = 0) {
     if (this.isConsumerStarted || isTestEnv()) return;
 
@@ -70,9 +68,7 @@ export class CompanyClient {
     }
   }
 
-  /**
-   * Xử lý message phản hồi nhận được từ company-service
-   */
+  // Xử lý message phản hồi nhận được từ company-service
   handleResponse(event) {
     const payload = event?.data && typeof event.data === 'object' ? event.data : event;
     const { correlationId, success, data, error } = payload || {};
@@ -92,9 +88,7 @@ export class CompanyClient {
     }
   }
 
-  /**
-   * Gửi message qua Publisher và chờ Consumer nhận phản hồi (Request-Reply RPC qua RabbitMQ)
-   */
+  // Gửi message qua Publisher và chờ Consumer nhận phản hồi (Request-Reply RPC qua RabbitMQ)
   async sendRequest(routingKey, messageData, timeoutMs = 2500) {
     if (isTestEnv()) {
       return null;
@@ -130,9 +124,7 @@ export class CompanyClient {
     });
   }
 
-  /**
-   * Lấy companyId của recruiter (ưu tiên local DB, sau đó kiểm tra cache, rồi hỏi qua RabbitMQ)
-   */
+  // Lấy companyId của recruiter (ưu tiên local DB, sau đó kiểm tra cache, rồi hỏi qua RabbitMQ)
   async getCompanyIdByRecruiter(recruiterId) {
     if (!recruiterId) return null;
 
@@ -178,9 +170,7 @@ export class CompanyClient {
     return null;
   }
 
-  /**
-   * Lấy thông tin chi tiết một công ty theo ID (có cache)
-   */
+  // Lấy thông tin chi tiết một công ty theo ID (có cache)
   async getCompanyById(companyId) {
     if (!companyId) return null;
 
@@ -200,9 +190,7 @@ export class CompanyClient {
     return null;
   }
 
-  /**
-   * Lấy hàng loạt thông tin công ty theo danh sách companyIds (batch qua RabbitMQ, không bị N+1)
-   */
+  // Lấy hàng loạt thông tin công ty theo danh sách companyIds (batch qua RabbitMQ, không bị N+1)
   async getCompaniesBatch(companyIds) {
     if (!Array.isArray(companyIds) || companyIds.length === 0) return [];
 
