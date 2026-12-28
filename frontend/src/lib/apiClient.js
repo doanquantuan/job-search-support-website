@@ -81,17 +81,7 @@ apiClient.interceptors.response.use(
 
       const { accessToken, user } = response.data?.data || response.data;
 
-      // Lưu access token mới
-      localStorage.setItem("accessToken", accessToken);
-      if (user) {
-        try {
-          localStorage.setItem("user", JSON.stringify(user));
-        } catch {
-          // bỏ qua
-        }
-      }
-
-      // Cập nhật Zustand store
+      // Cập nhật Zustand store & localStorage (giữ nguyên avatar đã đồng bộ trước đó)
       const store = useAuthStore.getState();
       store.loginSuccess(user || store.user, accessToken);
 

@@ -1,5 +1,6 @@
 import { HeaderAccountLinks } from "@/components/common/HeaderAccountLinks";
-import React, { useState, useRef, useEffect } from "react";
+import { UserAvatar } from "@/components/common/UserAvatar";
+import { useState, useRef, useEffect } from "react";
 import { Link, useNavigate, useLocation } from "react-router-dom";
 import {
   ArrowLeft,
@@ -7,26 +8,25 @@ import {
   LogOut,
 } from "lucide-react";
 import { useAuthStore } from "@/store/useAuthStore";
-import { getInitials } from "@/lib/utils";
 import logo from "@/assets/logo.png";
 import { NotificationBell } from "@/features/notification/components/NotificationBell";
 
 export const RecruiterHeader = () => {
   const navigate = useNavigate();
   const location = useLocation();
-  const { user, logout } = useAuthStore();
+  const { user, logout, syncUserProfile } = useAuthStore();
 
   const [userMenuOpen, setUserMenuOpen] = useState(false);
-  const [avatarError, setAvatarError] = useState(false);
 
   const userMenuRef = useRef(null);
 
   const isRecruiter = user?.role === "RECRUITER";
-  const initials = getInitials(user?.fullName);
 
   useEffect(() => {
-    setAvatarError(false);
-  }, [user?.avatar]);
+    if (user?.id) {
+      syncUserProfile();
+    }
+  }, [user?.id, syncUserProfile]);
 
   useEffect(() => {
     const handler = (e) => {
@@ -111,25 +111,13 @@ export const RecruiterHeader = () => {
               <button
                 type="button"
                 onClick={() => setUserMenuOpen((v) => !v)}
-                className={`h-10 pl-1.5 pr-2.5 rounded-[4px] inline-flex items-center gap-2 transition-colors cursor-pointer ${
-                  userMenuOpen ? "bg-white/15" : "hover:bg-white/10"
+                className={`h-9 pl-1 pr-2.5 rounded-full inline-flex items-center gap-2 transition-colors cursor-pointer ${
+                  userMenuOpen ? "bg-[#006D87]" : "bg-[#005F78] hover:bg-[#006D87]"
                 }`}
                 aria-expanded={userMenuOpen}
                 title="Menu nhà tuyển dụng"
               >
-                {user?.avatar && !avatarError ? (
-                  <img
-                    src={user.avatar}
-                    alt={user.fullName}
-                    referrerPolicy="no-referrer"
-                    className="w-8 h-8 rounded-full object-cover ring-1 ring-white/25"
-                    onError={() => setAvatarError(true)}
-                  />
-                ) : (
-                  <span className="w-8 h-8 rounded-full bg-[#005F78] border border-white/20 text-white text-[12px] font-semibold inline-flex items-center justify-center select-none">
-                    {initials}
-                  </span>
-                )}
+                <UserAvatar src={user?.avatar} name={user?.fullName} size="sm" />
                 <span className="hidden lg:block text-[13px] font-medium text-white truncate max-w-[120px]">
                   {user?.fullName || "Nhà tuyển dụng"}
                 </span>
@@ -143,19 +131,12 @@ export const RecruiterHeader = () => {
               {userMenuOpen && (
                 <div className="absolute top-full right-0 mt-2 w-64 bg-white rounded-[4px] border border-[#D5E2E7] shadow-float py-1 z-50">
                   <div className="px-4 py-3 border-b border-[#E5E9F0] flex items-center gap-3">
-                    {user?.avatar && !avatarError ? (
-                      <img
-                        src={user.avatar}
-                        alt={user.fullName}
-                        referrerPolicy="no-referrer"
-                        className="w-9 h-9 rounded-full object-cover border border-[#D5E2E7] shrink-0"
-                        onError={() => setAvatarError(true)}
-                      />
-                    ) : (
-                      <span className="w-9 h-9 rounded-full bg-[#005F78] text-white text-[12px] font-semibold inline-flex items-center justify-center shrink-0">
-                        {initials}
-                      </span>
-                    )}
+                    <UserAvatar
+                      src={user?.avatar}
+                      name={user?.fullName}
+                      size="lg"
+                      surface="light"
+                    />
                     <div className="min-w-0 flex-1">
                       <p className="text-[14px] font-semibold text-[#152329] truncate">
                         {user?.fullName || "Nhà tuyển dụng"}

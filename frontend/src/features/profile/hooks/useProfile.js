@@ -65,6 +65,10 @@ export const useProfile = () => {
 
         if (meRes.status === "fulfilled" && meRes.value) {
           setBasicInfo((prev) => ({ ...prev, ...meRes.value }));
+          useAuthStore.getState().updateUser?.({
+            avatar: meRes.value.avatar ?? null,
+            ...(meRes.value.fullName ? { fullName: meRes.value.fullName } : {}),
+          });
         } else {
           // Chỉ dùng fallback khi chưa có dữ liệu, tránh ghi đè mất thông tin đang hiển thị
           setBasicInfo((prev) =>
@@ -134,6 +138,13 @@ export const useProfile = () => {
           isVerified: recruiterData?.isVerified ?? currentUser?.isVerified ?? false,
           companyId: recruiterData?.companyId || null,
         };
+
+        if (recruiterData) {
+          useAuthStore.getState().updateUser?.({
+            avatar: formattedRecruiter.avatar ?? null,
+            ...(formattedRecruiter.fullName ? { fullName: formattedRecruiter.fullName } : {}),
+          });
+        }
 
         // Lấy thông tin công ty thực tế nếu có companyId hoặc từ my-company
         let comp = null;

@@ -21,7 +21,7 @@ import {
 } from "lucide-react";
 import { useAuthStore } from "@/store/useAuthStore";
 import { useNotificationStore } from "@/store/useNotificationStore";
-import { getInitials } from "@/lib/utils";
+import { UserAvatar } from "@/components/common/UserAvatar";
 import logo from "@/assets/logo.png";
 import { companyApi } from "@/features/company/services/companyApi";
 import { ErrorBoundary } from "@/components/common/ErrorBoundary";
@@ -82,7 +82,7 @@ const NAV_ITEMS = [
 export const RecruiterDashboardLayout = () => {
   const location = useLocation();
   const navigate = useNavigate();
-  const { user, logout } = useAuthStore();
+  const { user, logout, syncUserProfile } = useAuthStore();
   const unreadCount = useNotificationStore((state) => state.unreadCount);
   const lastCompanyNotificationAt = useNotificationStore(
     (state) => state.lastCompanyNotificationAt
@@ -99,6 +99,12 @@ export const RecruiterDashboardLayout = () => {
   useEffect(() => {
     setMobileSidebarOpen(false);
   }, [location.pathname]);
+
+  useEffect(() => {
+    if (user?.id) {
+      syncUserProfile();
+    }
+  }, [user?.id, syncUserProfile]);
 
   useEffect(() => {
     const handleOutsideClick = (e) => {
@@ -166,7 +172,6 @@ export const RecruiterDashboardLayout = () => {
 
   const showJobListLink = location.pathname === "/recruiter/jobs/create" ||
     /^\/recruiter\/jobs\/[^/]+\/candidates$/.test(location.pathname);
-  const initials = getInitials(user?.fullName || "Recruiter");
 
   return (
     <div className="min-h-screen bg-[#F4F7F9] flex flex-col font-sans text-[#152329] antialiased">
@@ -242,14 +247,16 @@ export const RecruiterDashboardLayout = () => {
             <button
               type="button"
               onClick={() => setUserMenuOpen((prev) => !prev)}
-              className={`h-10 pl-1.5 pr-2.5 rounded-[4px] inline-flex items-center gap-2 transition-colors cursor-pointer ${
-                userMenuOpen ? "bg-white/15" : "hover:bg-white/10"
+              className={`h-9 pl-1 pr-2.5 rounded-full inline-flex items-center gap-2 transition-colors cursor-pointer ${
+                userMenuOpen ? "bg-[#006D87]" : "bg-[#005F78] hover:bg-[#006D87]"
               }`}
               aria-expanded={userMenuOpen}
             >
-              <span className="w-8 h-8 rounded-full bg-[#005F78] border border-white/20 text-white text-[12px] font-semibold inline-flex items-center justify-center select-none">
-                {initials}
-              </span>
+              <UserAvatar
+                src={user?.avatar}
+                name={user?.fullName || "Nhà tuyển dụng"}
+                size="sm"
+              />
               <span className="hidden sm:inline-block text-[13px] font-medium text-white text-left max-w-[130px] truncate">
                 {user?.fullName || "Nhà tuyển dụng"}
               </span>
@@ -265,17 +272,25 @@ export const RecruiterDashboardLayout = () => {
                 className="absolute right-0 mt-2 w-60 bg-white rounded-[4px] border border-[#D5E2E7] shadow-float py-1 z-50"
                 onClick={() => setUserMenuOpen(false)}
               >
-                <div className="px-4 py-3 border-b border-[#E5E9F0]">
-                  <p className="font-semibold text-[14px] text-[#152329] truncate">
-                    {user?.fullName || "Nhà tuyển dụng"}
-                  </p>
-                  <p className="text-[12px] text-[#4F616A] truncate mt-0.5">
-                    {user?.email || ""}
-                  </p>
-                  <span className="inline-flex items-center gap-1.5 mt-1.5 px-2 py-0.5 rounded-[4px] bg-[#F7FAFB] border border-[#D5E2E7] text-[11px] font-medium text-[#152329] max-w-full truncate">
-                    <span className="w-1.5 h-1.5 rounded-full bg-[#005F78] shrink-0" />
-                    <span className="truncate">{companyName || "Doanh nghiệp"}</span>
-                  </span>
+                <div className="px-4 py-3 border-b border-[#E5E9F0] flex items-center gap-2.5">
+                  <UserAvatar
+                    src={user?.avatar}
+                    name={user?.fullName || "Nhà tuyển dụng"}
+                    size="lg"
+                    surface="light"
+                  />
+                  <div className="min-w-0 flex-1">
+                    <p className="font-semibold text-[14px] text-[#152329] truncate">
+                      {user?.fullName || "Nhà tuyển dụng"}
+                    </p>
+                    <p className="text-[12px] text-[#4F616A] truncate mt-0.5">
+                      {user?.email || ""}
+                    </p>
+                    <span className="inline-flex items-center gap-1.5 mt-1.5 px-2 py-0.5 rounded-[4px] bg-[#F7FAFB] border border-[#D5E2E7] text-[11px] font-medium text-[#152329] max-w-full truncate">
+                      <span className="w-1.5 h-1.5 rounded-full bg-[#005F78] shrink-0" />
+                      <span className="truncate">{companyName || "Doanh nghiệp"}</span>
+                    </span>
+                  </div>
                 </div>
 
                 <div className="py-1">
