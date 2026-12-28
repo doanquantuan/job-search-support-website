@@ -244,7 +244,7 @@ export function LoginForm({ mode = 'candidate', githubPending = false }) {
     }
   };
 
-  const googleClientId = import.meta.env.VITE_GOOGLE_CLIENT_ID?.trim();
+  const googleClientId = window.jobloriaGoogleClientId || import.meta.env.VITE_GOOGLE_CLIENT_ID?.trim();
   const [githubOrigin, setGithubOrigin] = useState(null);
   const githubEnabled = Boolean(githubOrigin) || githubPending;
   const githubLoading = githubPending || (isOAuthLoading && oauthProvider === 'GitHub');

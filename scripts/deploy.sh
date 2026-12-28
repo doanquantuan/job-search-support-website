@@ -3,6 +3,15 @@ set -Eeuo pipefail
 source "$(dirname "$0")/release-common.sh"
 
 bundle=$(realpath "${1:?Provide the extracted CI release directory}")
+shift
+legacy_paths=()
+if (( $# != 0 )); then
+  if [[ $# != 3 || $1 != --adopt-existing ]]; then
+    echo 'Usage: deploy.sh RELEASE [--adopt-existing LEGACY_COMPOSE LEGACY_ENV]' >&2
+    exit 1
+  fi
+  legacy_paths=("$2" "$3")
+fi
 version=$(basename "$bundle")
 [[ $version =~ ^[0-9a-f]{40}-[0-9]+-[0-9]+$ ]]
 publish_dir="$state_dir/releases/$version"
@@ -13,6 +22,22 @@ lock_release
 if [[ -e $state_dir/pending ]]; then
   echo 'Recovery is required. See pending and host deployment logs.' >&2
   exit 1
+fi
+
+adoption_request="$state_dir/initial-adoption"
+if (( ${#legacy_paths[@]} == 0 )) && [[ ! -f $state_dir/active.json && -f $adoption_request ]]; then
+  mapfile -t legacy_paths < "$adoption_request"
+  if [[ ${#legacy_paths[@]} != 2 || ${legacy_paths[0]} != /* || ${legacy_paths[1]} != /* ]]; then
+    echo 'Initial adoption requires the absolute paths to the legacy Compose file and environment file.' >&2
+    exit 1
+  fi
+fi
+legacy=()
+if (( ${#legacy_paths[@]} != 0 )); then
+  legacy_config=$(realpath -e "${legacy_paths[0]}")
+  legacy_env=$(realpath -e "${legacy_paths[1]}")
+  legacy=(env -i HOME="$HOME" PATH="$PATH" docker compose --project-name "$project"
+    --project-directory "$(dirname "$legacy_config")" --env-file "$legacy_env" -f "$legacy_config")
 fi
 
 validate_release "$bundle"
@@ -27,12 +52,35 @@ release=$publish_dir
 
 stable=
 if [[ -f $state_dir/active.json ]]; then
+  if (( ${#legacy[@]} != 0 )); then
+    echo 'An active release is already registered for this project.' >&2
+    exit 1
+  fi
   stable=$(active_release current)
   [[ $stable =~ ^[0-9a-f]{40}-[0-9]+-[0-9]+$ ]]
   validate_release "$state_dir/releases/$stable"
-elif [[ -n $(compose "$release" ps -q) ]]; then
-  echo 'Existing unmanaged deployment. Follow the initial adoption procedure.' >&2
-  exit 1
+else
+  running=$(compose "$release" ps -q)
+  if (( ${#legacy[@]} != 0 )); then
+    # Confirm that the rollback configuration uses the images of the running stack.
+    legacy_services=$("${legacy[@]}" config --format json | jq -er '
+      .services | to_entries[] | [.key, .value.image] | @tsv')
+    while IFS=$'\t' read -r service image; do
+      id=$("${legacy[@]}" ps -q "$service")
+      [[ -n $id ]] || { echo "Legacy service is unavailable: $service" >&2; exit 1; }
+      config=$(docker inspect --format '{{index .Config.Labels "com.docker.compose.project.config_files"}}' "$id")
+      expected=$(docker image inspect --format '{{.Id}}' "$image")
+      actual=$(docker inspect --format '{{.Image}}' "$id")
+      if [[ $config != "$legacy_config" || $expected != "$actual" ]]; then
+        echo "Legacy configuration differs from the running service: $service" >&2
+        exit 1
+      fi
+    done <<<"$legacy_services"
+    smoke_from_env "$release"
+  elif [[ -n $running ]]; then
+    echo 'Existing unmanaged deployment. Run the initial adoption on the staging host.' >&2
+    exit 1
+  fi
 fi
 
 phase=preflight
@@ -41,9 +89,20 @@ recover() {
   trap - EXIT HUP INT TERM
   (( code == 0 )) && return
   printf '%s release=%s phase=%s exit=%s\n' "$(date -u +%FT%TZ)" "$(basename "$release")" "$phase" "$code" >&2
-  if [[ -f $state_dir/pending && -n $stable ]]; then
-    if restore_release "$state_dir/releases/$stable" &&
-       evidence "$state_dir/releases/$stable" rollback-verified; then
+  if [[ -f $state_dir/pending ]]; then
+    recovered=0
+    if [[ -n $stable ]]; then
+      if restore_release "$state_dir/releases/$stable" &&
+         evidence "$state_dir/releases/$stable" rollback-verified; then
+        recovered=1
+      fi
+    elif (( ${#legacy[@]} != 0 )); then
+      if "${legacy[@]}" up -d --no-build --pull never --wait --wait-timeout 300 && smoke_from_env "$release"; then
+        echo 'Legacy staging stack restored and verified.' >&2
+        recovered=1
+      fi
+    fi
+    if (( recovered == 1 )); then
       # Failed migrations need an operator check of the schema and migration ledger.
       if [[ $phase != migration ]]; then
         rm -f "$state_dir/pending"
@@ -85,3 +144,6 @@ record_active "$(basename "$release")" "$stable"
 # The active pointer is committed atomically. A failed cleanup leaves the host locked for review.
 trap - EXIT
 rm "$state_dir/pending"
+if (( ${#legacy[@]} != 0 )); then
+  rm -f "$adoption_request"
+fi
