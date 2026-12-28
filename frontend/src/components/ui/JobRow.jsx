@@ -38,12 +38,15 @@ const formatRelativeDate = (rawDate) => {
   if (diffDays <= 0) return "Hôm nay";
   if (diffDays === 1) return "Hôm qua";
   if (diffDays < 30) return `${diffDays} ngày trước`;
-  return `${String(d.getDate()).padStart(2, "0")}/${String(d.getMonth() + 1).padStart(2, "0")}`;
+  return `${String(d.getDate()).padStart(2, "0")}/${String(d.getMonth() + 1).padStart(2, "0")}/${d.getFullYear()}`;
 };
 
 const getDeadlineDaysLeft = (rawDeadline) => {
-  if (!rawDeadline) return null;
-  const d = new Date(rawDeadline);
+  if (!rawDeadline || rawDeadline === "Đang tuyển") return null;
+  const dmyMatch = String(rawDeadline).match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+  const d = dmyMatch
+    ? new Date(Number(dmyMatch[3]), Number(dmyMatch[2]) - 1, Number(dmyMatch[1]), 23, 59, 59)
+    : new Date(rawDeadline);
   if (isNaN(d.getTime())) return null;
   return Math.ceil((d.getTime() - Date.now()) / (1000 * 60 * 60 * 24));
 };
@@ -83,7 +86,7 @@ export const JobRow = ({
   const extraTagCount = Math.max(0, allTags.length - visibleTags.length);
 
   const postedLabel = formatRelativeDate(job.publishedAt || job.createdAt);
-  const daysLeft = getDeadlineDaysLeft(job.deadline);
+  const daysLeft = getDeadlineDaysLeft(job.rawDeadline || job.deadline);
   const isUrgent = daysLeft !== null && daysLeft >= 0 && daysLeft <= 3;
 
   const handleClick = () => {

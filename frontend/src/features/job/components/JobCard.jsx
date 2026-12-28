@@ -21,7 +21,8 @@ export const JobCard = ({ job }) => {
     location: directLocation,
     salary = 'Thỏa thuận',
     experience,
-    deadline: rawDeadline,
+    deadline: formattedDeadline,
+    rawDeadline,
     skills = [],
     companyId,
   } = job;
@@ -36,16 +37,26 @@ export const JobCard = ({ job }) => {
 
   let deadlineText = null;
   let isUrgent = false;
-  if (rawDeadline) {
-    const d = new Date(rawDeadline);
-    if (!isNaN(d.getTime())) {
-      const daysLeft = Math.ceil((d.getTime() - Date.now()) / (1000 * 60 * 60 * 24));
+  const deadlineSource = rawDeadline || formattedDeadline;
+  if (deadlineSource && deadlineSource !== 'Đang tuyển') {
+    let parsedDate = null;
+    const dmyMatch = String(deadlineSource).match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+    if (dmyMatch) {
+      parsedDate = new Date(Number(dmyMatch[3]), Number(dmyMatch[2]) - 1, Number(dmyMatch[1]), 23, 59, 59);
+    } else {
+      const candidate = new Date(deadlineSource);
+      if (!isNaN(candidate.getTime())) parsedDate = candidate;
+    }
+
+    if (parsedDate) {
+      const fullDate = `${String(parsedDate.getDate()).padStart(2, '0')}/${String(parsedDate.getMonth() + 1).padStart(2, '0')}/${parsedDate.getFullYear()}`;
+      const daysLeft = Math.ceil((parsedDate.getTime() - Date.now()) / (1000 * 60 * 60 * 24));
       isUrgent = daysLeft >= 0 && daysLeft <= 3;
       deadlineText = isUrgent
         ? daysLeft === 0
-          ? 'Hết hạn hôm nay'
-          : `Gấp · còn ${daysLeft} ngày`
-        : `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}`;
+          ? `Hết hạn hôm nay (${fullDate})`
+          : `Gấp · còn ${daysLeft} ngày (${fullDate})`
+        : fullDate;
     }
   }
 

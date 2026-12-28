@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Heart, MapPin, Clock, CheckCircle2 } from 'lucide-react';
+import { Heart, MapPin, Clock, Calendar, CheckCircle2 } from 'lucide-react';
 import { CompanyLogo } from '@/components/common/CompanyLogo';
 import { Salary, Button } from '@/components/ui';
 
@@ -18,14 +18,22 @@ const formatRelativeDate = (rawDate) => {
   if (diffDays <= 0) return 'Cập nhật hôm nay';
   if (diffDays === 1) return 'Hôm qua';
   if (diffDays < 30) return `${diffDays} ngày trước`;
-  return `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}`;
+  return `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()}`;
 };
 
-const getDeadlineDaysLeft = (rawDeadline) => {
-  if (!rawDeadline) return null;
+const parseDeadlineDate = (rawDeadline) => {
+  if (!rawDeadline || rawDeadline === 'Đang tuyển') return null;
+  const dmyMatch = String(rawDeadline).match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+  if (dmyMatch) {
+    return new Date(Number(dmyMatch[3]), Number(dmyMatch[2]) - 1, Number(dmyMatch[1]), 23, 59, 59);
+  }
   const d = new Date(rawDeadline);
-  if (isNaN(d.getTime())) return null;
-  return Math.ceil((d.getTime() - Date.now()) / (1000 * 60 * 60 * 24));
+  return isNaN(d.getTime()) ? null : d;
+};
+
+const formatDeadlineDate = (d) => {
+  if (!d) return null;
+  return `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()}`;
 };
 
 // Thẻ việc làm tái sử dụng đồng bộ cho trang Việc làm (/jobs) và danh sách vị trí tuyển dụng
@@ -51,7 +59,11 @@ export const JobListItemCard = ({
   const loc = job.province || job.location || 'Việt Nam';
   const wm = WORK_MODE_LABEL[job.workMode] || job.workMode || null;
   const skills = Array.isArray(job.skills) ? job.skills.filter(Boolean).slice(0, 4) : [];
-  const daysLeft = getDeadlineDaysLeft(job.deadline);
+  const deadlineDate = parseDeadlineDate(job.rawDeadline || job.deadline);
+  const deadlineLabel = formatDeadlineDate(deadlineDate);
+  const daysLeft = deadlineDate
+    ? Math.ceil((deadlineDate.getTime() - Date.now()) / (1000 * 60 * 60 * 24))
+    : null;
   const isUrgent = daysLeft !== null && daysLeft >= 0 && daysLeft <= 4;
   const posted = formatRelativeDate(job.publishedAt || job.createdAt);
 
@@ -84,6 +96,15 @@ export const JobListItemCard = ({
               <>
                 <span className="text-[#4F616A]" aria-hidden="true">·</span>
                 <span>{wm}</span>
+              </>
+            )}
+            {deadlineLabel && (
+              <>
+                <span className="text-[#4F616A]" aria-hidden="true">·</span>
+                <span className="inline-flex items-center gap-1 tabular-nums">
+                  <Calendar className="w-3.5 h-3.5 text-[#4F616A]" />
+                  Hạn {deadlineLabel}
+                </span>
               </>
             )}
           </div>
@@ -211,12 +232,18 @@ export const JobListItemCard = ({
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-200/60">
-          <div className="flex flex-wrap items-center gap-1.5">
+          <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
             {skills.length > 0 && (
               <span className="text-[#465860] text-[12px] leading-[18px]">{skills.join(' · ')}</span>
             )}
+            {deadlineLabel && (
+              <span className="inline-flex items-center gap-1 text-[12px] text-[#4F616A] tabular-nums">
+                <Calendar className="w-3.5 h-3.5" />
+                Hạn {deadlineLabel}
+              </span>
+            )}
             {posted && (
-              <span className="inline-flex items-center gap-1 text-[12px] text-[#4F616A] ml-1">
+              <span className="inline-flex items-center gap-1 text-[12px] text-[#4F616A]">
                 <Clock className="w-3.5 h-3.5" />
                 {posted}
               </span>
