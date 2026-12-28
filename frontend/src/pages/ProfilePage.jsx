@@ -30,6 +30,7 @@ export const ProfilePage = () => {
 
     // Actions
     handleUpdateBasicInfo,
+    handleUpdateJobSearchStatus,
     handleUploadAvatar,
     handleDeleteAvatar,
     handleCreateEducation,
@@ -111,6 +112,7 @@ export const ProfilePage = () => {
             careerPreference={careerPreference}
             actions={{
               handleUpdateBasicInfo,
+              handleUpdateJobSearchStatus,
               handleUploadAvatar,
               handleDeleteAvatar,
               handleCreateEducation,

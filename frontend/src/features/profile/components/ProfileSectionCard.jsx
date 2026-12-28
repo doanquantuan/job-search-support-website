@@ -1,7 +1,5 @@
-import React, { useState } from "react";
-import { motion, AnimatePresence } from "framer-motion";
+import { useState } from "react";
 import { Plus, Pencil, Trash2 } from "lucide-react";
-import { listItemEnter } from "@/lib/motionVariants";
 import { SectionCard } from "@/components/common/SectionCard";
 
 export const ProfileSectionCard = ({
@@ -43,58 +41,51 @@ export const ProfileSectionCard = ({
     >
       {items.length > 0 ? (
         <div className="divide-y divide-[#E5E9F0]">
-          <AnimatePresence mode="popLayout" initial={false}>
-            {items.map((item, idx) => {
-              const id = getId(item, idx);
-              const isExpanded = expandedIds.includes(id);
+          {items.map((item, idx) => {
+            const id = getId(item, idx);
+            const isExpanded = expandedIds.includes(id);
 
-              return (
-                <motion.div
-                  key={id}
-                  layout
-                  variants={listItemEnter}
-                  initial="hidden"
-                  animate="visible"
-                  exit="exit"
-                  className="py-4 first:pt-0 last:pb-0"
-                >
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="min-w-0 flex-1">
-                      {renderContent(item, {
-                        isExpanded,
-                        toggleExpand: () => toggleExpand(id),
-                      })}
-                    </div>
-
-                    <div className="flex items-center gap-1 flex-shrink-0">
-                      {onEdit && (
-                        <button
-                          type="button"
-                          onClick={() => onEdit(item)}
-                          className="p-1.5 rounded-[4px] text-[#4F616A] hover:text-[#005F78] hover:bg-[#EFF6F8] transition-colors cursor-pointer"
-                          title="Sửa"
-                          aria-label="Sửa"
-                        >
-                          <Pencil className="w-4 h-4" />
-                        </button>
-                      )}
-                      {onDelete && (
-                        <button
-                          type="button"
-                          onClick={() => onDelete(item)}
-                          className="p-1.5 rounded-[4px] text-[#4F616A] hover:text-[#C83E2B] hover:bg-red-50 transition-colors cursor-pointer"
-                          title="Xóa"
-                          aria-label="Xóa"
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </button>
-                      )}
-                    </div>
+            return (
+              <div
+                key={id}
+                className="py-4 first:pt-0 last:pb-0"
+              >
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0 flex-1">
+                    {renderContent(item, {
+                      isExpanded,
+                      toggleExpand: () => toggleExpand(id),
+                    })}
                   </div>
-                </motion.div>
-              );
-            })}
-          </AnimatePresence>
+
+                  <div className="flex items-center gap-1 flex-shrink-0">
+                    {onEdit && (
+                      <button
+                        type="button"
+                        onClick={() => onEdit(item)}
+                        className="p-1.5 rounded-[4px] text-[#4F616A] hover:text-[#005F78] hover:bg-[#EFF6F8] transition-colors cursor-pointer"
+                        title="Sửa"
+                        aria-label="Sửa"
+                      >
+                        <Pencil className="w-4 h-4" />
+                      </button>
+                    )}
+                    {onDelete && (
+                      <button
+                        type="button"
+                        onClick={() => onDelete(item)}
+                        className="p-1.5 rounded-[4px] text-[#4F616A] hover:text-[#C83E2B] hover:bg-red-50 transition-colors cursor-pointer"
+                        title="Xóa"
+                        aria-label="Xóa"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    )}
+                  </div>
+                </div>
+              </div>
+            );
+          })}
         </div>
       ) : (
         <p className="text-[14px] text-[#4F616A]">

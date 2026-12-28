@@ -26,8 +26,8 @@ export const ProfileHeader = ({
   const showImage = Boolean(avatar) && !imgError;
 
   return (
-    <div className="bg-white border border-[#D5E2E7] rounded-[4px] overflow-hidden mb-5">
-      <div className="h-16 w-full bg-[#003B4C]" />
+    <div className="bg-white border border-[#D5E2E7] rounded-[4px] mb-5">
+      <div className="h-16 w-full bg-[#003B4C] rounded-t-[3px]" />
       <div className="p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="flex items-center gap-4 min-w-0">
           <div className="relative flex-shrink-0 -mt-12">
@@ -62,9 +62,7 @@ export const ProfileHeader = ({
               <h1 className="text-[20px] sm:text-[22px] font-semibold text-[#152329] tracking-tight truncate">
                 {fullName}
               </h1>
-              <span className="text-[11px] font-semibold px-2 py-0.5 rounded-[4px] bg-[#E5F2F6] border border-[#B8D7E2] text-[#005F78]">
-                {roleLabels[role] || "Ứng viên"}
-              </span>
+
             </div>
 
             {extra && (
