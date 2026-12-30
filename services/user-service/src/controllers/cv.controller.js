@@ -59,11 +59,13 @@ class CvController {
       }
       const file = await s3Client.send(new GetObjectCommand({ Bucket: bucketName, Key: key }));
       res.setHeader('Cache-Control', 'no-store');
-      res.setHeader('Content-Type', 'application/pdf');
+      res.setHeader('Content-Type', file.ContentType || 'application/octet-stream');
       if (file.ContentLength != null) res.setHeader('Content-Length', file.ContentLength);
       await pipeline(file.Body, res);
     } catch (error) {
-      if (error.name === 'NoSuchKey') return next(new NotFoundError('Không tìm thấy tệp CV'));
+      if (error.name === 'NoSuchKey' || error.$metadata?.httpStatusCode === 404) {
+        return next(new NotFoundError('Không tìm thấy tệp CV'));
+      }
       next(error);
     }
   }

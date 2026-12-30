@@ -485,6 +485,13 @@ describe('JobPostService Unit Tests', () => {
   });
 
   describe('updateJobPostStatus', () => {
+    it('does not publish an incomplete draft', async () => {
+      mockJobPostRepository.findById.mockResolvedValue({ jobId, userId, title: 'Backend developer', status: 'DRAFT' });
+
+      await expect(jobService.updateJobPostStatus(jobId, userId, 'PUBLISHED')).rejects.toThrow('province');
+      expect(mockJobPostRepository.updateStatus).not.toHaveBeenCalled();
+    });
+
     it('should throw ForbiddenError if user is not owner', async () => {
       mockJobPostRepository.findById.mockResolvedValue({ jobId, userId: otherUserId });
 

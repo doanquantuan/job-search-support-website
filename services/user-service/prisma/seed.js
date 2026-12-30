@@ -3,6 +3,7 @@
 // Chạy lệnh: npm run db:seed
 import 'dotenv/config';
 import prisma from '../src/config/prisma.js';
+import { ensureSeedCv } from './fixtures/seed-cv.js';
 
 const CANDIDATE_1_ID = 'c1b2c3d4-e5f6-4a7b-8c9d-000000000001';
 const RECRUITER_FPT_ID = 'a1b2c3d4-e5f6-4a7b-8c9d-000000000001';
@@ -124,16 +125,7 @@ async function seed() {
       skipDuplicates: true,
     });
 
-    // Seed CV
-    await prisma.cV.deleteMany({ where: { userId: CANDIDATE_1_ID } });
-    await prisma.cV.create({
-      data: {
-        cvId: '60000000-0000-4000-8000-000000000001',
-        userId: CANDIDATE_1_ID,
-        title: 'CV_LeVanUngVien_Fullstack_2026.pdf',
-        fileUrl: 'https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf',
-      },
-    });
+    await ensureSeedCv();
 
     console.log('✓ Đã tạo Profile, Học vấn, Kinh nghiệm, Kỹ năng và CV cho Ứng viên 1');
   } catch (err) {

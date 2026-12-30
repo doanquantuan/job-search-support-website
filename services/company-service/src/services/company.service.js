@@ -55,6 +55,7 @@ class CompanyService {
       phone: company.phone,
       province: company.province,
       address: company.address,
+      workingDays: company.workingDays ?? null,
       foundedYear: company.foundedYear || null,
       founded: company.foundedYear ? String(company.foundedYear) : null,
       verificationStatus: company.verificationStatus,
@@ -633,6 +634,7 @@ class CompanyService {
       if (data.phone !== undefined) companyUpdateData.phone = data.phone;
       if (data.province !== undefined) companyUpdateData.province = data.province;
       if (data.address !== undefined) companyUpdateData.address = data.address;
+      if (data.workingDays !== undefined) companyUpdateData.workingDays = data.workingDays || null;
 
       const rawFounded = data.foundedYear !== undefined ? data.foundedYear : data.founded;
       if (rawFounded !== undefined) {

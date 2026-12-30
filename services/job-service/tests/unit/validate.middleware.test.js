@@ -83,6 +83,13 @@ describe('Validate Middleware Tests', () => {
       expect(next).toHaveBeenCalledWith();
     });
 
+    it('accepts an early draft with just a title', () => {
+      req.body = { title: 'Backend developer', status: 'DRAFT' };
+      validateCreateJobPost(req, res, next);
+      expect(next).toHaveBeenCalledWith();
+      expect(req.body).toMatchObject({ address: '', description: '', status: 'DRAFT' });
+    });
+
     it('should reject when companyId is invalid', () => {
       req.body = { ...validBody, companyId: 'invalid-id' };
       validateCreateJobPost(req, res, next);

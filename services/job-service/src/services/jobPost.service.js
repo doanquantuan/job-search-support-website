@@ -19,6 +19,7 @@ import {
   autocompleteJobsInES,
 } from '../search/jobIndex.js';
 import { parseSearchQuery } from '../search/queryParser.js';
+import { validatePublishFields } from '../middlewares/validate.middleware.js';
 
 const parseExperience = (exp) => {
   if (!exp || typeof exp !== 'string') return { experienceMin: null, experienceMax: null };
@@ -898,6 +899,14 @@ class JobPostService {
     delete jobFields.userId;
     delete jobFields.companyId;
 
+    if (jobFields.status === 'PUBLISHED' && job.status !== 'PUBLISHED') {
+      if (job.status === 'DRAFT' || job.publishedAt === null) {
+        const error = validatePublishFields({ ...job, ...jobFields });
+        if (error) throw error;
+      }
+      jobFields.publishedAt = new Date();
+    }
+
     if (jobFields.deadline !== undefined) {
       if (!jobFields.deadline || (typeof jobFields.deadline === 'string' && !jobFields.deadline.trim())) {
         jobFields.deadline = null;
@@ -957,6 +966,11 @@ class JobPostService {
       }
     }
 
+    if (status === 'PUBLISHED' && (job.status === 'DRAFT' || job.publishedAt === null)) {
+      const error = validatePublishFields(job);
+      if (error) throw error;
+    }
+
     const updated = await jobPostRepository.updateStatus(jobId, status);
 
     publishJobStatusChanged(jobId, status).catch(() => {});
@@ -968,6 +982,8 @@ class JobPostService {
 
     if (status === 'AUTO_HIDDEN' || status === 'BANNED' || status === 'DRAFT') {
       deleteJobFromES(jobId).catch(() => {});
+    } else if (status === 'PUBLISHED' && job.status === 'DRAFT') {
+      indexJob(updated).catch(() => {});
     } else {
       updateJobInES(jobId, {
         status,

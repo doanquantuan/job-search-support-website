@@ -519,55 +519,24 @@ const validateAward = (req, res, next) => {
 const validateCareerPreference = (req, res, next) => {
   const { expectedSalaryMin, expectedSalaryMax, preferredLocation, careerGoal } = req.body;
 
-  // Kiểm tra expectedSalaryMin Decimal(12, 2)
-  if (
-    expectedSalaryMin === undefined ||
-    expectedSalaryMin === null ||
-    typeof expectedSalaryMin !== 'number' ||
-    expectedSalaryMin <= 0
-  ) {
-    return next(new BadRequestError('Mức lương tối thiểu mong muốn là bắt buộc và phải là một số dương'));
+  for (const salary of [expectedSalaryMin, expectedSalaryMax]) {
+    if (salary != null && (!Number.isFinite(salary) || salary <= 0 || salary > 9_999_999_999.99)) {
+      return next(new BadRequestError('Mức lương mong muốn phải là số dương hợp lệ'));
+    }
+  }
+  if (expectedSalaryMin != null && expectedSalaryMax != null && expectedSalaryMax < expectedSalaryMin) {
+    return next(new BadRequestError('Mức lương tối đa không được thấp hơn mức lương tối thiểu'));
+  }
+  if (preferredLocation != null && typeof preferredLocation !== 'string') {
+    return next(new BadRequestError('Vị trí ưa thích không hợp lệ'));
+  }
+  if (careerGoal != null && (typeof careerGoal !== 'string' || careerGoal.trim().length > 1000)) {
+    return next(new BadRequestError('Mục tiêu nghề nghiệp phải là văn bản tối đa 1000 ký tự'));
   }
 
-  // Kiểm tra expectedSalaryMax Decimal(12, 2)
-  if (
-    expectedSalaryMax === undefined ||
-    expectedSalaryMax === null ||
-    typeof expectedSalaryMax !== 'number' ||
-    expectedSalaryMax <= 0 ||
-    expectedSalaryMax < expectedSalaryMin
-  ) {
-    return next(new BadRequestError('Mức lương tối đa mong muốn là bắt buộc và phải là một số dương lớn hơn mức lương tối thiểu'));
-  }
-
-  // Kiểm tra preferredLocation
-  if (
-    preferredLocation === undefined ||
-    preferredLocation === null ||
-    typeof preferredLocation !== 'string' ||
-    preferredLocation.trim().length === 0
-  ) {
-    return next(new BadRequestError('Vị trí ưa thích là bắt buộc và không được để trống'));
-  }
-
-  // Kiểm tra careerGoal
-  if (
-    careerGoal === undefined ||
-    careerGoal === null ||
-    typeof careerGoal !== 'string' ||
-    careerGoal.trim().length === 0
-  ) {
-    return next(new BadRequestError('Mục tiêu nghề nghiệp là bắt buộc và không được để trống'));
-  }
-
-
-  req.body = {
-    ...req.body,
-    expectedSalaryMin,
-    expectedSalaryMax,
-    preferredLocation: preferredLocation.trim(),
-    careerGoal: careerGoal.trim(),
-  };
+  req.body = { expectedSalaryMin, expectedSalaryMax, preferredLocation, careerGoal };
+  if (typeof preferredLocation === 'string') req.body.preferredLocation = preferredLocation.trim() || null;
+  if (typeof careerGoal === 'string') req.body.careerGoal = careerGoal.trim() || null;
 
   next();
 };

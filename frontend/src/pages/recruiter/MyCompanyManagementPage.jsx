@@ -149,7 +149,7 @@ export const MyCompanyManagementPage = () => {
             environmentImages: Array.isArray(res.environmentImages)
               ? res.environmentImages
               : [],
-            workingDays: res.workingDays || "Thứ 2 - Thứ 6 (08:30 - 17:30)",
+            workingDays: res.workingDays ?? "",
             founded: res.foundedYear ? String(res.foundedYear) : res.founded || "",
             verificationStatus,
             benefits: Array.isArray(res.benefits) ? res.benefits : [],
@@ -413,6 +413,7 @@ export const MyCompanyManagementPage = () => {
         "province",
         "address",
         "founded",
+        "workingDays",
       ];
       profileFields.forEach((key) => {
         if (companyData[key] !== undefined && companyData[key] !== null) {

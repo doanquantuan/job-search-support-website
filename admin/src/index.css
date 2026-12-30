@@ -2,6 +2,12 @@
 @tailwind components;
 @tailwind utilities;
 
+@media print {
+  body:has(#dashboard-print-report) #root :not(:has(#dashboard-print-report)):not(#dashboard-print-report):not(#dashboard-print-report *) {
+    display: none !important;
+  }
+}
+
 @layer base {
   :root {
     --primary: 205.4 100% 30.6%;

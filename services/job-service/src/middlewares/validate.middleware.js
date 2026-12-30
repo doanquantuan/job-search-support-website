@@ -163,7 +163,59 @@ export const validateSearchJobsQuery = (req, res, next) => {
   next();
 };
 
+export const validatePublishFields = (job) => {
+  const requiredFields = {
+    title: 'Tiêu đề tin tuyển dụng (title)',
+    province: 'Tỉnh/Thành phố (province)',
+    address: 'Địa chỉ cụ thể (address)',
+    description: 'Mô tả công việc (description)',
+    requirements: 'Yêu cầu ứng viên (requirements)',
+    benefits: 'Quyền lợi ứng viên (benefits)',
+    workingHours: 'Thời gian làm việc (workingHours)',
+    salaryType: 'Hình thức lương (salaryType)',
+    jobLevel: 'Cấp bậc (jobLevel)',
+    educationLevel: 'Trình độ học vấn (educationLevel)',
+    workMode: 'Hình thức làm việc (workMode)',
+    employmentType: 'Loại hình làm việc (employmentType)',
+  };
+  for (const [field, label] of Object.entries(requiredFields)) {
+    if (typeof job[field] !== 'string' || !job[field].trim()) {
+      return new BadRequestError(`${label} là bắt buộc`);
+    }
+  }
+  if (job.salaryType === 'RANGE') {
+    for (const field of ['salaryMin', 'salaryMax']) {
+      const salary = job[field];
+      if (salary == null || salary === '' || !Number.isFinite(Number(salary))) {
+        return new BadRequestError(`${field} là bắt buộc và phải là số khi salaryType là RANGE`);
+      }
+    }
+    if (Number(job.salaryMin) > Number(job.salaryMax)) {
+      return new BadRequestError('salaryMin không được lớn hơn salaryMax');
+    }
+  }
+  return null;
+};
+
 export const validateCreateJobPost = (req, res, next) => {
+  const isDraft = req.body.status === 'DRAFT';
+  if (isDraft) {
+    if (typeof req.body.title !== 'string' || !req.body.title.trim()) {
+      return next(new BadRequestError('Tiêu đề tin tuyển dụng (title) là bắt buộc'));
+    }
+    for (const field of ['province', 'address', 'description', 'requirements', 'benefits']) {
+      req.body[field] ??= '';
+      if (typeof req.body[field] !== 'string') {
+        return next(new BadRequestError(`${field} phải là chuỗi`));
+      }
+    }
+    req.body.salaryType ||= 'NEGOTIABLE';
+    req.body.jobLevel ||= 'MIDDLE';
+    req.body.workMode ||= 'HYBRID';
+    req.body.employmentType ||= 'FULL_TIME';
+    if (req.body.salaryMin === '') req.body.salaryMin = null;
+    if (req.body.salaryMax === '') req.body.salaryMax = null;
+  }
 
   if (!req.body.educationLevel) {
     req.body.educationLevel = 'NO_REQUIREMENT';
@@ -194,25 +246,9 @@ export const validateCreateJobPost = (req, res, next) => {
     return next(new BadRequestError('companyId phải là UUID hợp lệ'));
   }
 
-  const requiredFields = {
-    title: 'Tiêu đề tin tuyển dụng (title)',
-    province: 'Tỉnh/Thành phố (province)',
-    address: 'Địa chỉ cụ thể (address)',
-    description: 'Mô tả công việc (description)',
-    requirements: 'Yêu cầu ứng viên (requirements)',
-    benefits: 'Quyền lợi ứng viên (benefits)',
-    workingHours: 'Thời gian làm việc (workingHours)',
-    salaryType: 'Hình thức lương (salaryType)',
-    jobLevel: 'Cấp bậc (jobLevel)',
-    educationLevel: 'Trình độ học vấn (educationLevel)',
-    workMode: 'Hình thức làm việc (workMode)',
-    employmentType: 'Loại hình làm việc (employmentType)',
-  };
-
-  for (const [field, label] of Object.entries(requiredFields)) {
-    if (!req.body[field] || (typeof req.body[field] === 'string' && !req.body[field].trim())) {
-      return next(new BadRequestError(`${label} là bắt buộc`));
-    }
+  if (!isDraft) {
+    const error = validatePublishFields(req.body);
+    if (error) return next(error);
   }
 
   if (!VALID_SALARY_TYPES.includes(salaryType)) {
@@ -220,13 +256,13 @@ export const validateCreateJobPost = (req, res, next) => {
   }
 
   if (salaryType === 'RANGE') {
-    if (salaryMin === undefined || salaryMin === null || isNaN(Number(salaryMin))) {
-      return next(new BadRequestError('salaryMin là bắt buộc và phải là số khi salaryType là RANGE'));
+    if (salaryMin != null && !Number.isFinite(Number(salaryMin))) {
+      return next(new BadRequestError('salaryMin phải là số khi salaryType là RANGE'));
     }
-    if (salaryMax === undefined || salaryMax === null || isNaN(Number(salaryMax))) {
-      return next(new BadRequestError('salaryMax là bắt buộc và phải là số khi salaryType là RANGE'));
+    if (salaryMax != null && !Number.isFinite(Number(salaryMax))) {
+      return next(new BadRequestError('salaryMax phải là số khi salaryType là RANGE'));
     }
-    if (Number(salaryMin) > Number(salaryMax)) {
+    if (salaryMin != null && salaryMax != null && Number(salaryMin) > Number(salaryMax)) {
       return next(new BadRequestError('salaryMin không được lớn hơn salaryMax'));
     }
   }
