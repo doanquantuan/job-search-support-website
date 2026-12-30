@@ -44,10 +44,12 @@ if ! compose "$release" exec -T job-service node --input-type=module -e '
   exit 1
 fi
 
+recommend_queue=$(compose "$release" config --format json |
+  jq -er '.services["recommend-service"].environment.RABBITMQ_QUEUE // "recommend_service_job_queue"')
 compose "$release" exec -T rabbitmq rabbitmqctl -q list_queues name consumers messages_ready |
-  awk '
+  awk -v recommend_queue="$recommend_queue" '
     BEGIN {
-      queues["recommend_service_job_queue"]
+      queues[recommend_queue]
       queues["notification_service_queue"]
       queues["job_service_requests_queue"]
       queues["company_service_job_requests_queue"]

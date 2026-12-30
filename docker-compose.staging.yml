@@ -47,6 +47,7 @@ services:
       USER_SERVICE_URL: http://user-service:5002
       JOB_SERVICE_URL: http://job-service:5003
       RABBITMQ_URL: amqp://${RABBITMQ_USER:?Set RABBITMQ_USER}:${RABBITMQ_PASS:?Set RABBITMQ_PASS}@rabbitmq:5672/
+      RABBITMQ_QUEUE: ${STAGING_RECOMMEND_RABBITMQ_QUEUE:-recommend_service_job_queue}
       REDIS_URL: redis://:${REDIS_PASSWORD:?Set REDIS_PASSWORD}@redis:6379/${STAGING_REDIS_DB:-0}
       HF_HOME: /models
       OMP_NUM_THREADS: "2"
