@@ -97,7 +97,10 @@ describe('Job Service - HTTP Layer Integration Tests', () => {
       logo: 'https://cdn.example.com/logo.png',
     });
 
-    const createdJob = { jobId: JOB_ID, userId: RECRUITER_ID, companyId: COMPANY_ID, status: 'DRAFT', ...VALID_JOB_BODY };
+    const createdJob = {
+      jobId: JOB_ID, userId: RECRUITER_ID, companyId: COMPANY_ID, status: 'DRAFT',
+      workingHours: 'Thứ 2 - Thứ 6', ...VALID_JOB_BODY,
+    };
     mockJobPostRepository.create.mockResolvedValue(createdJob);
 
     const createRes = await request(app)

@@ -79,7 +79,7 @@ class AdminUserRepository {
                 projects: true,
                 certificates: true,
                 awards: true,
-                careerPreference: true,
+                careerPreferences: true,
                 skills: {
                   include: {
                     skill: true,

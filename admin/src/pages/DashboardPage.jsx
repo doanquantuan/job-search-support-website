@@ -7,6 +7,8 @@ import {
   Briefcase,
   AlertTriangle,
   FileCheck,
+  Download,
+  Printer,
   RefreshCw,
 } from "lucide-react";
 import {
@@ -43,10 +45,19 @@ const getPaginationTotal = (settledResult, field = "total") => {
   return data.pagination?.[field] ?? data.pagination?.total ?? data.total ?? 0;
 };
 
+const REPORT_PERIODS = {
+  "7d": "7 ngày",
+  "30d": "30 ngày",
+  quarter: "3 tháng",
+  year: "Năm nay",
+};
+
 export function DashboardPage() {
   const [loading, setLoading] = useState(true);
   const [analyticsLoading, setAnalyticsLoading] = useState(true);
   const [timeRange, setTimeRange] = useState("30d");
+  const [loadedRange, setLoadedRange] = useState(null);
+  const [exporting, setExporting] = useState(false);
   const [stats, setStats] = useState({
     totalUsers: 0,
     activeCompanies: 0,
@@ -184,6 +195,7 @@ export function DashboardPage() {
           funnel: Array.isArray(data.funnel) ? data.funnel : [],
           jobPerformances: Array.isArray(data.jobPerformances) ? data.jobPerformances : [],
         });
+        setLoadedRange(range);
       }
     } catch (err) {
       console.warn("Lỗi nạp dữ liệu phân tích tuyển dụng:", err);
@@ -234,11 +246,70 @@ export function DashboardPage() {
     }
   };
 
+  const reportRows = [
+    ["Tổng quan", "Người dùng", stats.totalUsers],
+    ["Tổng quan", "Công ty đã xác thực", stats.activeCompanies],
+    ["Tổng quan", "Công ty chờ xác thực", stats.pendingCompanies],
+    ["Tổng quan", "Tin đang tuyển", stats.totalJobs],
+    ["Tổng quan", "Báo cáo vi phạm", stats.totalReports],
+    ["Tuyển dụng", "Hồ sơ ứng tuyển", analytics.kpis.applications ?? 0],
+    ["Tuyển dụng", "Hồ sơ trúng tuyển", analytics.kpis.hired ?? 0],
+  ];
+  const reportHeaders = ["Phạm vi", "Chỉ số", "Số lượng"];
+  const period = REPORT_PERIODS[timeRange];
+  const exportDisabled = loading || analyticsLoading || loadedRange !== timeRange || exporting;
+
+  const handleExportExcel = async () => {
+    setExporting(true);
+    try {
+      const { default: writeExcelFile } = await import("write-excel-file/browser");
+      const sheet = [
+        [{ value: "Báo cáo tổng quan Jobloria", fontWeight: "bold" }],
+        [{ value: "Kỳ thống kê tuyển dụng" }, { value: period }],
+        reportHeaders.map((value) => ({ value, fontWeight: "bold" })),
+        ...reportRows.map((row) => row.map((value) => ({ value }))),
+      ];
+      await writeExcelFile(sheet, { columns: [{ width: 27 }, { width: 30 }, { width: 14 }] })
+        .toFile(`bao-cao-jobloria-${timeRange}.xlsx`);
+    } catch {
+      toast.error("Không thể xuất báo cáo Excel.");
+    } finally {
+      setExporting(false);
+    }
+  };
+
   return (
     <div className="space-y-6">
+      <section
+        id="dashboard-print-report"
+        className="hidden print:fixed print:inset-0 print:block print:bg-white print:p-8 print:text-black"
+      >
+        <h1 className="text-2xl font-bold">Báo cáo tổng quan Jobloria</h1>
+        <p className="my-4">Kỳ thống kê tuyển dụng {period}</p>
+        <table className="w-full border-collapse text-left text-sm">
+          <thead>
+            <tr>{reportHeaders.map((header) => <th key={header} className="border p-2">{header}</th>)}</tr>
+          </thead>
+          <tbody>
+            {reportRows.map(([group, label, value]) => (
+              <tr key={label}>
+                <td className="border p-2">{group}</td>
+                <td className="border p-2">{label}</td>
+                <td className="border p-2">{formatNumber(value)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </section>
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <h1 className="text-2xl font-bold tracking-tight uppercase">Tổng quan quản trị</h1>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <Button variant="outline" size="sm" disabled={exportDisabled} onClick={handleExportExcel}>
+            <Download className="mr-1.5 h-4 w-4" /> Xuất Excel
+          </Button>
+          <Button variant="outline" size="sm" disabled={exportDisabled} onClick={() => window.print()}>
+            <Printer className="mr-1.5 h-4 w-4" /> In / Lưu PDF
+          </Button>
           <Button
             variant="outline"
             size="sm"

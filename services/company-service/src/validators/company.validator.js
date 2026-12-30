@@ -104,6 +104,7 @@ const updateCompanyProfileSchema = z.object({
       return isNaN(num) ? val : num;
     }, z.number().int().min(1800).max(new Date().getFullYear()).nullable())
     .optional(),
+  workingDays: z.string().trim().max(255).optional(),
   retainedEnvironments: z
     .preprocess((val) => {
       if (val === undefined || val === null || val === '') return undefined;

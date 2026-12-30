@@ -5,10 +5,15 @@ import * as z from "zod";
 import { Modal } from "./Modal";
 import { Loader2 } from "lucide-react";
 
+const optionalSalary = z.preprocess(
+  (value) => value === "" ? null : value,
+  z.coerce.number().positive("Mức lương phải lớn hơn 0").max(9_999_999_999.99).nullable().optional(),
+);
+
 const careerSchema = z
   .object({
-    expectedSalaryMin: z.coerce.number().min(0).optional().nullable(),
-    expectedSalaryMax: z.coerce.number().min(0).optional().nullable(),
+    expectedSalaryMin: optionalSalary,
+    expectedSalaryMax: optionalSalary,
     preferredLocation: z.string().optional(),
     careerGoal: z.string().max(1000, "Mục tiêu tối đa 1000 ký tự").optional(),
   })
@@ -16,8 +21,7 @@ const careerSchema = z
     (data) => {
       if (
         data.expectedSalaryMin != null &&
-        data.expectedSalaryMax != null &&
-        data.expectedSalaryMax > 0
+        data.expectedSalaryMax != null
       ) {
         return data.expectedSalaryMax >= data.expectedSalaryMin;
       }

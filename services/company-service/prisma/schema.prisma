@@ -44,6 +44,7 @@ model Company {
   companySize   CompanySize @default(SIZE_1_50)
   industry      String
   foundedYear   Int?
+  workingDays   String?
 
   province      String
   address       String
