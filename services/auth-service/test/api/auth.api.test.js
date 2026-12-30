@@ -164,6 +164,33 @@ describe('Auth Service - API Integration Tests', () => {
       expect(cookies[0]).toContain('Max-Age=604800');
     });
 
+    test('IT-05b: Gắn hoặc bỏ cờ Secure cho cookie refreshToken theo X-Forwarded-Proto', async () => {
+      const prevNodeEnv = process.env.NODE_ENV;
+      process.env.NODE_ENV = 'production';
+      mockAuthService.login.mockResolvedValue({
+        user: { id: 'user-uuid-1', email: 'candidate@gmail.com', fullName: 'Nguyen Van A', role: 'JOB_SEEKER' },
+        accessToken: 'access_token_jwt_123',
+        refreshToken: 'refresh_token_jwt_456',
+      });
+      try {
+        const httpsRes = await request(app)
+          .post('/api/v1/auth/login')
+          .set('X-Forwarded-Proto', 'https')
+          .send(validLoginPayload);
+        expect(httpsRes.status).toBe(200);
+        expect(httpsRes.headers['set-cookie'][0]).toMatch(/; Secure(?:;|$)/);
+
+        const httpRes = await request(app)
+          .post('/api/v1/auth/login')
+          .set('X-Forwarded-Proto', 'http')
+          .send(validLoginPayload);
+        expect(httpRes.status).toBe(200);
+        expect(httpRes.headers['set-cookie'][0]).not.toMatch(/; Secure(?:;|$)/);
+      } finally {
+        process.env.NODE_ENV = prevNodeEnv;
+      }
+    });
+
     test('IT-06: Trả về 401 Unauthorized khi sai thông tin đăng nhập', async () => {
       mockAuthService.login.mockRejectedValue(new UnauthorizedError('Mật khẩu không đúng'));
 

@@ -20,6 +20,7 @@ class Settings(BaseSettings):
     QDRANT_COLLECTION: str = "job_postings"
     USER_SERVICE_URL: str = "http://localhost:5002"
     JOB_SERVICE_URL: str = "http://localhost:5003"
+    INTERNAL_SERVICE_KEY: Optional[str] = None
     REDIS_URL: Optional[str] = None
     INDEX_SYNC_INTERVAL: int = 900
 

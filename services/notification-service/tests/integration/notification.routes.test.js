@@ -348,4 +348,34 @@ describe('Notification API Integration Tests (/api/v1/notifications) [ESM]', () 
       expect(res.body.success).toBe(false);
     });
   });
+
+  describe('CORS đa domain (CLIENT_URL,ADMIN_URL)', () => {
+    it('Cho phép từng domain hợp lệ trong chuỗi CORS_ORIGIN phân tách bằng dấu phẩy và chặn origin lạ', async () => {
+      const prevOrigin = config.CORS_ORIGIN;
+      const prevEnv = config.NODE_ENV;
+      config.CORS_ORIGIN = 'https://jobloria.click, https://admin.jobloria.click';
+      config.NODE_ENV = 'production';
+      try {
+        const resFrontend = await request(app)
+          .get('/health')
+          .set('Origin', 'https://jobloria.click');
+        expect(resFrontend.status).toBe(200);
+        expect(resFrontend.headers['access-control-allow-origin']).toBe('https://jobloria.click');
+
+        const resAdmin = await request(app)
+          .get('/health')
+          .set('Origin', 'https://admin.jobloria.click');
+        expect(resAdmin.status).toBe(200);
+        expect(resAdmin.headers['access-control-allow-origin']).toBe('https://admin.jobloria.click');
+
+        const resEvil = await request(app)
+          .get('/health')
+          .set('Origin', 'https://evil.example');
+        expect(resEvil.headers['access-control-allow-origin']).toBeUndefined();
+      } finally {
+        config.CORS_ORIGIN = prevOrigin;
+        config.NODE_ENV = prevEnv;
+      }
+    });
+  });
 });

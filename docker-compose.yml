@@ -16,6 +16,7 @@ services:
       QDRANT_URL: http://qdrant:6333
       USER_SERVICE_URL: http://host.docker.internal:5002
       JOB_SERVICE_URL: http://host.docker.internal:5003
+      INTERNAL_SERVICE_KEY: ${INTERNAL_SERVICE_KEY:-}
       RABBITMQ_URL: amqp://${RABBITMQ_USER:?Set a local RabbitMQ username}:${RABBITMQ_PASS:?Set a local RabbitMQ password}@rabbitmq:5672/
       REDIS_URL: redis://redis:6379
       HF_HOME: /models

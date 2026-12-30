@@ -10,6 +10,7 @@ import { setupProxies } from './routes/proxy.routes.js';
 import { errorHandler } from './middlewares/error.middleware.js';
 
 const app = express();
+app.set('trust proxy', 2);
 
 // 0. Distributed Trace ID
 app.use((req, res, next) => {
