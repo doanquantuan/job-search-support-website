@@ -172,7 +172,7 @@ export const ApplyJobModal = ({ job, company, isOpen, onClose, onApplySuccess })
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="px-6 py-4 border-b border-[#D5E2E7] bg-[#EFF6F8] flex items-start justify-between gap-4 sticky top-0 z-10">
+        <div className="px-6 py-4 border-b border-[#D5E2E7]  flex items-start justify-between gap-4 sticky top-0 z-10">
           <div className="min-w-0">
             <p className="text-[12px] font-medium text-[#4F616A]">Ứng tuyển vị trí</p>
             <h3 className="text-[18px] leading-[24px] font-semibold text-[#152329] tracking-tight mt-0.5">
@@ -260,7 +260,7 @@ export const ApplyJobModal = ({ job, company, isOpen, onClose, onApplySuccess })
                 {/* CV Selection */}
                 <div className="space-y-2.5">
                   <div className="flex items-center justify-between">
-                    <label className="text-[13px] font-semibold text-[#152329]">
+                    <label className="text-[13px]  text-[#152329]">
                       CV ứng tuyển <span className="text-[#C83E2B]">*</span>
                     </label>
                     {cvMode === 'SAVED' && (
@@ -393,7 +393,7 @@ export const ApplyJobModal = ({ job, company, isOpen, onClose, onApplySuccess })
 
                 {/* Cover Letter / Note */}
                 <div className="space-y-1.5">
-                  <label className="block text-[13px] font-semibold text-[#152329]">
+                  <label className="block text-[13px]  text-[#152329]">
                     Thư giới thiệu bản thân (Cover letter)
                   </label>
                   <textarea
