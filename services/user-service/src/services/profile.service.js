@@ -24,6 +24,7 @@ class ProfileService {
         gender: profile.gender,
         address: profile.address,
         githubUrl: profile.githubUrl,
+        ...(profile.jobSeekingStatus ? { jobSearchStatus: profile.jobSeekingStatus } : {}),
       };
     }
 

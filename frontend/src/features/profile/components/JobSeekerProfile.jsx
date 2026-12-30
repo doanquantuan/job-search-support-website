@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useRef, useEffect } from "react";
 import {
   Mail,
   Phone,
@@ -12,6 +12,8 @@ import {
   FolderGit2,
   Award as AwardIcon,
   BadgeCheck,
+  ChevronDown,
+  Check,
 } from "lucide-react";
 
 import { SectionCard } from "@/components/common/SectionCard";
@@ -42,6 +44,27 @@ export const JobSeekerProfile = ({
   });
 
   const [deleteLoading, setDeleteLoading] = useState(false);
+  const [updatingStatus, setUpdatingStatus] = useState(false);
+  const [statusMenuOpen, setStatusMenuOpen] = useState(false);
+  const statusMenuRef = useRef(null);
+
+  useEffect(() => {
+    if (!statusMenuOpen) return;
+    const handleClickOutside = (e) => {
+      if (statusMenuRef.current && !statusMenuRef.current.contains(e.target)) {
+        setStatusMenuOpen(false);
+      }
+    };
+    const handleKeyDown = (e) => {
+      if (e.key === "Escape") setStatusMenuOpen(false);
+    };
+    document.addEventListener("mousedown", handleClickOutside);
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", handleClickOutside);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [statusMenuOpen]);
 
   const closeModal = () => {
     setModalState({ type: null, mode: "create", item: null });
@@ -82,22 +105,77 @@ export const JobSeekerProfile = ({
   };
 
   const renderJobSearchBadge = () => {
+    const statusOptions = [
+      { value: "LOOKING", label: "Đang tìm việc", dot: "bg-[#1E7B44]" },
+      { value: "OPEN_TO_OFFER", label: "Sẵn sàng nhận lời mời", dot: "bg-[#D98218]" },
+      { value: "NOT_LOOKING", label: "Không tìm việc", dot: "bg-slate-400" },
+    ];
     const status = basicInfo?.jobSearchStatus || "LOOKING";
-    const meta =
-      status === "LOOKING"
-        ? { label: "Đang tìm việc", dot: "bg-[#1E7B44]" }
-        : status === "OPEN_TO_OFFER"
-        ? { label: "Sẵn sàng nhận lời mời", dot: "bg-[#D98218]" }
-        : { label: "Không tìm việc", dot: "bg-slate-400" };
+    const current = statusOptions.find((opt) => opt.value === status) || statusOptions[0];
+
+    const handleSelectStatus = async (nextStatus) => {
+      setStatusMenuOpen(false);
+      if (nextStatus === status || updatingStatus) return;
+      setUpdatingStatus(true);
+      try {
+        await actions.handleUpdateJobSearchStatus?.(nextStatus);
+      } finally {
+        setUpdatingStatus(false);
+      }
+    };
 
     return (
-      <span className="inline-flex items-center gap-2 text-[13px] text-[#465860]">
+      <div className="inline-flex items-center gap-2 text-[13px] text-[#465860]">
         <span className="text-[#4F616A]">Trạng thái:</span>
-        <span className="inline-flex items-center gap-1.5 font-medium text-[#152329]">
-          <span className={`w-2 h-2 rounded-full shrink-0 ${meta.dot}`} />
-          <span>{meta.label}</span>
-        </span>
-      </span>
+        <div className="relative w-[212px]" ref={statusMenuRef}>
+          <button
+            type="button"
+            disabled={updatingStatus}
+            onClick={() => setStatusMenuOpen((prev) => !prev)}
+            aria-haspopup="listbox"
+            aria-expanded={statusMenuOpen}
+            aria-label="Trạng thái tìm việc"
+            className="w-full h-8 px-2.5 rounded-[4px] border border-[#D5E2E7] bg-[#F7FAFB] hover:border-[#005F78] inline-flex items-center justify-between gap-2 text-[13px] font-medium text-[#152329] cursor-pointer disabled:opacity-60"
+          >
+            <span className="inline-flex items-center gap-1.5 min-w-0">
+              <span className={`w-2 h-2 rounded-full shrink-0 ${current.dot}`} />
+              <span className="truncate">{current.label}</span>
+            </span>
+            <ChevronDown className="w-3.5 h-3.5 text-[#4F616A] shrink-0" />
+          </button>
+
+          {statusMenuOpen && (
+            <div
+              role="listbox"
+              className="absolute left-0 top-full mt-1 w-full bg-white border border-[#D5E2E7] rounded-[4px] shadow-float py-1 z-30"
+            >
+              {statusOptions.map((opt) => {
+                const isSelected = opt.value === status;
+                return (
+                  <button
+                    key={opt.value}
+                    type="button"
+                    role="option"
+                    aria-selected={isSelected}
+                    onClick={() => handleSelectStatus(opt.value)}
+                    className={`w-full px-2.5 py-2 text-left text-[13px] flex items-center justify-between gap-2 cursor-pointer ${
+                      isSelected
+                        ? "bg-[#EFF6F8] text-[#005F78] font-semibold"
+                        : "text-[#465860] hover:bg-[#F7FAFB] hover:text-[#152329]"
+                    }`}
+                  >
+                    <span className="inline-flex items-center gap-1.5 min-w-0">
+                      <span className={`w-2 h-2 rounded-full shrink-0 ${opt.dot}`} />
+                      <span className="truncate">{opt.label}</span>
+                    </span>
+                    {isSelected && <Check className="w-3.5 h-3.5 text-[#005F78] shrink-0" />}
+                  </button>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      </div>
     );
   };
 
@@ -416,7 +494,7 @@ export const JobSeekerProfile = ({
                     <button
                       type="button"
                       onClick={toggleExpand}
-                      className="text-[13px] font-semibold text-[#005F78] hover:text-[#9A5506] hover:underline mt-1 cursor-pointer"
+                      className="text-[13px] font-semibold text-[#005F78] mt-1 cursor-pointer"
                     >
                       {isExpanded ? "Ẩn bớt" : "Xem thêm"}
                     </button>
@@ -466,7 +544,7 @@ export const JobSeekerProfile = ({
                     <button
                       type="button"
                       onClick={toggleExpand}
-                      className="text-[13px] font-semibold text-[#005F78] hover:text-[#9A5506] hover:underline mt-1 cursor-pointer"
+                      className="text-[13px] font-semibold text-[#005F78] mt-1 cursor-pointer"
                     >
                       {isExpanded ? "Ẩn bớt" : "Xem thêm"}
                     </button>
@@ -516,7 +594,7 @@ export const JobSeekerProfile = ({
                     <button
                       type="button"
                       onClick={toggleExpand}
-                      className="text-[13px] font-semibold text-[#005F78] hover:text-[#9A5506] hover:underline mt-1 cursor-pointer"
+                      className="text-[13px] font-semibold text-[#005F78] mt-1 cursor-pointer"
                     >
                       {isExpanded ? "Ẩn bớt" : "Xem thêm"}
                     </button>
@@ -599,7 +677,7 @@ export const JobSeekerProfile = ({
                     <button
                       type="button"
                       onClick={toggleExpand}
-                      className="text-[13px] font-semibold text-[#005F78] hover:text-[#9A5506] hover:underline mt-1 cursor-pointer"
+                      className="text-[13px] font-semibold text-[#005F78] mt-1 cursor-pointer"
                     >
                       {isExpanded ? "Ẩn bớt" : "Xem thêm"}
                     </button>

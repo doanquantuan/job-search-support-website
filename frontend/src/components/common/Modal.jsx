@@ -1,9 +1,7 @@
-import React, { useEffect } from "react";
+import { useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { X } from "lucide-react";
 
-// Hộp thoại (Modal) chuẩn phong cách Jobloria: bo góc 4px, viền #D5E2E7,
-// header nền #EFF6F8 kèm vạch nhấn chéo hai màu (#D98218 / #005F78).
 export const Modal = ({
   isOpen,
   onClose,
@@ -36,25 +34,23 @@ export const Modal = ({
   return (
     <AnimatePresence>
       {isOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 overflow-y-auto font-sans">
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.16 }}
+        <motion.div
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.12 }}
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 overflow-y-auto font-sans"
+        >
+          <div
             onClick={onClose}
             className="fixed inset-0 bg-[#00222C]/55"
           />
 
-          <motion.div
-            initial={{ opacity: 0, scale: 0.97, y: 10 }}
-            animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.97, y: 10 }}
-            transition={{ duration: 0.16, ease: "easeOut" }}
+          <div
             className={`relative w-full ${maxWidth} p-0 bg-white rounded-[4px] shadow-float border border-[#D5E2E7] overflow-hidden my-8 z-10`}
           >
             {/* Header */}
-            <div className="px-6 py-4 border-b border-[#D5E2E7] flex items-center justify-between gap-3 bg-[#EFF6F8]">
+            <div className="px-7 sm:px-8 py-4 border-b border-[#D5E2E7] flex items-center justify-between gap-3">
               <div className="min-w-0">
                 <h3 className="text-[17px] leading-[22px] font-semibold text-[#152329] tracking-tight truncate">
                   {title}
@@ -75,9 +71,9 @@ export const Modal = ({
             </div>
 
             {/* Content */}
-            <div className="p-6 max-h-[76vh] overflow-y-auto text-[#152329]">{children}</div>
-          </motion.div>
-        </div>
+            <div className="px-7 sm:px-8 py-6 max-h-[76vh] overflow-y-auto text-[#152329]">{children}</div>
+          </div>
+        </motion.div>
       )}
     </AnimatePresence>
   );

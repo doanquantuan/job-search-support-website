@@ -523,7 +523,7 @@ export const HomePage = () => {
                         job.companyName || job.company?.companyName || job.company?.name || "Doanh nghiệp";
                       const clogo = job.logo || job.companyLogo || job.company?.logo;
                       const loc = job.province || job.location || "Việt Nam";
-                      const urgent = isUrgentJob(job.deadline);
+                      const urgent = isUrgentJob(job.rawDeadline || job.deadline);
                       const fresh = !urgent && isRecentJob(job.publishedAt || job.createdAt);
 
                       return (

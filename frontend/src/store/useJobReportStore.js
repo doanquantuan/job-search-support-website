@@ -5,25 +5,25 @@ import { toast } from '@/store/useToastStore';
 export const REPORT_REASONS = [
   {
     id: 'FRAUD',
-    label: 'Dấu hiệu lừa đảo / Đa cấp / Đóng phí',
+    label: 'Lừa đảo, đa cấp hoặc thu phí',
     desc: 'Yêu cầu nộp tiền cọc, nạp tiền mua hàng, làm nhiệm vụ nhận hoa hồng, app cờ bạc.',
     badgeColor: 'badge-error',
   },
   {
     id: 'FAKE_INFORMATION',
-    label: 'Thông tin giả mạo / Không đúng thực tế',
+    label: 'Thông tin giả mạo, sai sự thật',
     desc: 'Mô tả công việc sai lệch hoàn toàn, địa chỉ công ty không có thật, mạo danh thương hiệu.',
     badgeColor: 'badge-warning',
   },
   {
     id: 'DUPLICATE',
-    label: 'Tin đăng trùng lặp / Spam',
+    label: 'Tin đăng trùng lặp hoặc spam',
     desc: 'Một vị trí bị đăng nhiều lần liên tục làm loãng kết quả tìm kiếm.',
     badgeColor: 'badge-info',
   },
   {
     id: 'INAPPROPRIATE_CONTENT',
-    label: 'Nội dung phản cảm / Thù địch / Vi phạm pháp luật',
+    label: 'Nội dung phản cảm, vi phạm pháp luật',
     desc: 'Nội dung chứa từ ngữ phân biệt đối xử, quấy rối hoặc vi phạm đạo đức & pháp luật.',
     badgeColor: 'badge-secondary',
   },

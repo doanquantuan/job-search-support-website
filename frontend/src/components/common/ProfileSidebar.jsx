@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import { useState, useEffect } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import {
   User,
@@ -14,11 +14,9 @@ import { useAuthStore } from "../../store/useAuthStore";
 import { useNotificationStore } from "@/store/useNotificationStore";
 import { useJobStore } from "@/store/useJobStore";
 import { useCompanyStore } from "@/store/useCompanyStore";
-import { profileService } from "../../features/profile/services/profile.service";
 import { cvService } from "../../features/profile/services/cv.service";
 
 export const ProfileSidebar = ({
-  profileData = null,
   cvCount: externalCvCount = null,
 }) => {
   const location = useLocation();
@@ -29,13 +27,6 @@ export const ProfileSidebar = ({
   const followedCompanyIds = useCompanyStore((state) => state.followedCompanyIds);
 
   const [cvCount, setCvCount] = useState(externalCvCount ?? 0);
-  const [allowSearch, setAllowSearch] = useState(true);
-
-  useEffect(() => {
-    if (profileData?.jobSearchStatus) {
-      setAllowSearch(profileData.jobSearchStatus !== "NOT_LOOKING");
-    }
-  }, [profileData]);
 
   useEffect(() => {
     if (externalCvCount !== null && externalCvCount !== undefined) {
@@ -49,31 +40,6 @@ export const ProfileSidebar = ({
         .catch(() => {});
     }
   }, [externalCvCount]);
-
-  useEffect(() => {
-    if (!profileData) {
-      profileService
-        .getJobSeekerMe()
-        .then((res) => {
-          if (res?.jobSearchStatus) {
-            setAllowSearch(res.jobSearchStatus !== "NOT_LOOKING");
-          }
-        })
-        .catch(() => {});
-    }
-  }, [profileData]);
-
-  const handleToggleAllowSearch = async () => {
-    const nextState = !allowSearch;
-    setAllowSearch(nextState);
-    try {
-      await profileService.updateJobSeekerMe({
-        jobSearchStatus: nextState ? "LOOKING" : "NOT_LOOKING",
-      });
-    } catch {
-      setAllowSearch(!nextState);
-    }
-  };
 
   const handleLogout = () => {
     logout();
@@ -106,99 +72,81 @@ export const ProfileSidebar = ({
   ];
 
   return (
-    <aside className="w-full bg-white rounded-[4px] border border-[#D5E2E7] overflow-hidden self-start font-sans">
-      <div className="bg-[#EFF6F8] px-5 py-3.5 border-b border-[#D5E2E7]">
-        <span className="text-[16px] font-semibold text-[#152329]">
-          Quản lý tài khoản
-        </span>
-      </div>
-
-      <div className="p-4 space-y-5">
-        <nav className="space-y-4">
-          {navSections.map((section) => (
-            <div key={section.title} className="space-y-1">
-              <h3 className="text-[12px] font-semibold text-[#4F616A] px-3 mb-1.5">
-                {section.title}
-              </h3>
-
-              <ul className="space-y-1">
-                {section.items.map((item) => {
-                  const Icon = item.icon;
-                  const isActive =
-                    location.pathname === item.path ||
-                    (item.path !== "/" && location.pathname.startsWith(item.path));
-
-                  return (
-                    <li key={item.key}>
-                      <button
-                        type="button"
-                        onClick={() => navigate(item.path)}
-                        className={`w-full flex items-center justify-between px-3 py-2.5 rounded-[4px] text-[14px] leading-[20px] transition-colors cursor-pointer ${
-                          isActive
-                            ? "bg-[#EFF6F8] text-[#005F78] font-semibold"
-                            : "text-[#465860] hover:bg-[#F7FAFB] hover:text-[#005F78] font-medium"
-                        }`}
-                      >
-                        <div className="flex items-center gap-2.5 min-w-0">
-                          <Icon
-                            className={`w-[18px] h-[18px] flex-shrink-0 ${
-                              isActive ? "text-[#005F78]" : "text-[#4F616A]"
-                            }`}
-                          />
-                          <span className="truncate">{item.label}</span>
-                        </div>
-
-                        {item.badge !== null && item.badge !== undefined && (
-                          <span
-                            className={`text-[12px] px-2 py-0.5 rounded-[4px] tabular-nums font-semibold ${
-                              isActive
-                                ? "bg-[#005F78] text-white"
-                                : "bg-[#E5F2F6] text-[#005F78]"
-                            }`}
-                          >
-                            {item.badge}
-                          </span>
-                        )}
-                      </button>
-                    </li>
-                  );
-                })}
-              </ul>
-            </div>
-          ))}
-        </nav>
-
-        {/* Recruiter Search Toggle */}
-        <div className="rounded-[4px] border border-[#D5E2E7] p-3.5 bg-[#F7FAFB] space-y-2">
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-[13px] font-semibold text-[#152329]">
-              Cho phép NTD tìm thấy
-            </span>
-            <input
-              type="checkbox"
-              checked={allowSearch}
-              onChange={handleToggleAllowSearch}
-              className="toggle toggle-primary toggle-sm"
-            />
-          </div>
-          <p className="text-[12px] text-[#4F616A] leading-relaxed">
-            {allowSearch
-              ? "Hồ sơ đang bật trạng thái sẵn sàng nhận lời mời."
-              : "Đang tắt hiển thị với nhà tuyển dụng."}
-          </p>
-        </div>
-
-        {/* Logout */}
-        <div className="pt-2 border-t border-[#E5E9F0]">
-          <button
-            type="button"
-            onClick={handleLogout}
-            className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-[4px] text-[14px] font-medium text-[#C83E2B] hover:bg-red-50 transition-colors cursor-pointer"
+    <aside className="w-full bg-white rounded-[4px] border border-[#D5E2E7] p-3 self-start font-sans">
+      <nav aria-label="Quản lý tài khoản" className="divide-y divide-[#EDF2F5]">
+        {navSections.map((section, sectionIdx) => (
+          <div
+            key={section.title}
+            className={sectionIdx === 0 ? "pb-3" : "py-3"}
           >
-            <LogOut className="w-[18px] h-[18px]" />
-            <span>Đăng xuất</span>
-          </button>
-        </div>
+            <h3 className="text-[11px] font-semibold uppercase tracking-wider text-[#6A7C85] px-3 mb-1.5">
+              {section.title}
+            </h3>
+
+            <ul className="space-y-0.5">
+              {section.items.map((item) => {
+                const Icon = item.icon;
+                const isActive =
+                  location.pathname === item.path ||
+                  (item.path !== "/" && location.pathname.startsWith(item.path));
+
+                return (
+                  <li key={item.key}>
+                    <button
+                      type="button"
+                      onClick={() => navigate(item.path)}
+                      className={`relative w-full flex items-center justify-between px-3 py-2 rounded-[4px] text-[13.5px] leading-[20px] transition-colors cursor-pointer ${
+                        isActive
+                          ? "bg-[#EFF6F8] text-[#005F78] font-semibold"
+                          : "text-[#465860] hover:bg-[#F7FAFB] hover:text-[#152329] font-medium"
+                      }`}
+                    >
+                      {isActive && (
+                        <span
+                          aria-hidden="true"
+                          className="absolute left-0 top-1.5 bottom-1.5 w-[2.5px] rounded-r bg-[#005F78]"
+                        />
+                      )}
+
+                      <span className="flex items-center gap-2.5 min-w-0">
+                        <Icon
+                          strokeWidth={isActive ? 2 : 1.75}
+                          className={`w-4 h-4 shrink-0 ${
+                            isActive ? "text-[#005F78]" : "text-[#6A7C85]"
+                          }`}
+                        />
+                        <span className="truncate">{item.label}</span>
+                      </span>
+
+                      {item.badge !== null && item.badge !== undefined && (
+                        <span
+                          className={`text-[11px] min-w-[20px] h-5 px-1.5 rounded-full inline-flex items-center justify-center tabular-nums font-semibold ${
+                            isActive
+                              ? "bg-[#DCECF1] text-[#005F78]"
+                              : "bg-[#F1F5F8] text-[#6A7C85]"
+                          }`}
+                        >
+                          {item.badge}
+                        </span>
+                      )}
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        ))}
+      </nav>
+
+      <div className="pt-2.5 border-t border-[#EDF2F5]">
+        <button
+          type="button"
+          onClick={handleLogout}
+          className="w-full flex items-center gap-2.5 px-3 py-2 rounded-[4px] text-[13.5px] font-medium text-[#6A7C85] hover:text-[#C83E2B] hover:bg-[#FEF2F2] transition-colors cursor-pointer"
+        >
+          <LogOut strokeWidth={1.75} className="w-4 h-4 shrink-0" />
+          <span>Đăng xuất</span>
+        </button>
       </div>
     </aside>
   );

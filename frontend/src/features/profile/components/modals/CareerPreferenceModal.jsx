@@ -114,7 +114,7 @@ export const CareerPreferenceModal = ({
                 step="500000"
                 placeholder="Tối thiểu (vd: 15000000)"
                 {...register("expectedSalaryMin")}
-                className="input input-bordered w-full h-10 text-sm focus:input-primary"
+                className="w-full h-10 px-3 rounded-[4px] border border-[#D5E2E7] bg-white text-[13px] text-[#152329] placeholder:text-[#94A3B8] focus:outline-none focus:border-[#005F78]"
               />
               {errors.expectedSalaryMin && (
                 <p className="text-xs text-error mt-1">
@@ -129,7 +129,7 @@ export const CareerPreferenceModal = ({
                 step="500000"
                 placeholder="Tối đa (vd: 25000000)"
                 {...register("expectedSalaryMax")}
-                className="input input-bordered w-full h-10 text-sm focus:input-primary"
+                className="w-full h-10 px-3 rounded-[4px] border border-[#D5E2E7] bg-white text-[13px] text-[#152329] placeholder:text-[#94A3B8] focus:outline-none focus:border-[#005F78]"
               />
               {errors.expectedSalaryMax && (
                 <p className="text-xs text-error mt-1">
@@ -151,7 +151,7 @@ export const CareerPreferenceModal = ({
             type="text"
             placeholder="Ví dụ: TP. Hồ Chí Minh hoặc Remote, Hà Nội..."
             {...register("preferredLocation")}
-            className="input input-bordered w-full h-10 text-sm focus:input-primary"
+            className="w-full h-10 px-3 rounded-[4px] border border-[#D5E2E7] bg-white text-[13px] text-[#152329] placeholder:text-[#94A3B8] focus:outline-none focus:border-[#005F78]"
           />
         </div>
 
@@ -168,7 +168,7 @@ export const CareerPreferenceModal = ({
             maxLength={1000}
             placeholder="Chia sẻ định hướng ngắn hạn, dài hạn và các giá trị bạn muốn mang lại..."
             {...register("careerGoal")}
-            className="w-full p-3 rounded-[4px] border border-[#D5E2E7] bg-white text-[14px] text-[#152329] placeholder:text-[#4F616A] focus:outline-none focus:border-[#005F78] resize-none"
+            className="w-full p-3 rounded-[4px] border border-[#D5E2E7] bg-white text-[13px] text-[#152329] placeholder:text-[#94A3B8] focus:outline-none focus:border-[#005F78] resize-none"
           />
           {errors.careerGoal && (
             <p className="text-[12px] text-[#C83E2B] mt-1">{errors.careerGoal.message}</p>

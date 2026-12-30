@@ -1,8 +1,5 @@
-import React, { useState, useRef } from "react";
-import { useNavigate } from "react-router-dom";
-import { motion, AnimatePresence } from "framer-motion";
+import { useState, useRef } from "react";
 import {
-  FileText,
   UploadCloud,
   Pencil,
   Trash2,
@@ -13,16 +10,6 @@ import {
   ExternalLink,
 } from "lucide-react";
 
-import {
-  fadeIn,
-  fadeInUp,
-  fadeInDown,
-  slideInLeft,
-  staggerContainer,
-  listItemEnter,
-  scaleInBounce,
-  shakeIn,
-} from "@/lib/motionVariants";
 import { useCvManagement } from "../features/profile/hooks/useCvManagement";
 import { Toast } from "../components/common/Toast";
 import { ConfirmDeleteModal } from "../features/profile/components/modals/ConfirmDeleteModal";
@@ -32,7 +19,6 @@ import cvPdfIcon from "@/assets/cv-pdf-icon.svg";
 import { Button } from "@/components/ui";
 
 export const CvManagementPage = () => {
-  const navigate = useNavigate();
   const fileInputRef = useRef(null);
 
   const {
@@ -140,67 +126,45 @@ export const CvManagementPage = () => {
           }
         >
           {/* Active Upload Item & Progress */}
-          <AnimatePresence>
-            {uploadingFile && (
-              <motion.div
-                key="upload-progress"
-                initial={{ opacity: 0, height: 0 }}
-                animate={{ opacity: 1, height: "auto" }}
-                exit={{ opacity: 0, height: 0 }}
-                transition={{ duration: 0.25, ease: "easeOut" }}
-                className="overflow-hidden"
-              >
-                <div className="bg-[#EFF6F8] p-4 rounded-[4px] border border-[#B8D7E2] flex items-center gap-3">
-                  <div className="p-2 bg-white text-[#005F78] rounded-[4px] border border-[#D5E2E7]">
-                    <UploadCloud className="w-5 h-5" />
-                  </div>
+          {uploadingFile && (
+            <div className="bg-[#EFF6F8] p-4 rounded-[4px] border border-[#B8D7E2] flex items-center gap-3">
+              <div className="p-2 bg-white text-[#005F78] rounded-[4px] border border-[#D5E2E7]">
+                <UploadCloud className="w-5 h-5" />
+              </div>
 
-                  <div className="min-w-0 flex-1 space-y-1.5">
-                    <p className="text-[13px] font-semibold text-[#152329] truncate">
-                      {uploadingFile.name}
-                    </p>
-                    <div className="w-full h-1.5 bg-white rounded-full overflow-hidden">
-                      <motion.div
-                        className="h-full bg-[#005F78] rounded-full"
-                        initial={{ width: 0 }}
-                        animate={{ width: `${Math.min(100, Math.max(0, uploadProgress))}%` }}
-                        transition={{ duration: 0.25, ease: "easeOut" }}
-                      />
-                    </div>
-                    <p className="text-[12px] text-[#465860]">
-                      Đang tải · {uploadProgress}%
-                    </p>
-                  </div>
-
-                  <button
-                    type="button"
-                    onClick={cancelUpload}
-                    className="p-1.5 rounded-[4px] text-[#4F616A] hover:text-[#152329] hover:bg-white transition-colors cursor-pointer"
-                    title="Hủy"
-                  >
-                    <X className="w-4 h-4" />
-                  </button>
+              <div className="min-w-0 flex-1 space-y-1.5">
+                <p className="text-[13px] font-semibold text-[#152329] truncate">
+                  {uploadingFile.name}
+                </p>
+                <div className="w-full h-1.5 bg-white rounded-full overflow-hidden">
+                  <div
+                    className="h-full bg-[#005F78] rounded-full"
+                    style={{ width: `${Math.min(100, Math.max(0, uploadProgress))}%` }}
+                  />
                 </div>
-              </motion.div>
-            )}
-          </AnimatePresence>
+                <p className="text-[12px] text-[#465860]">
+                  Đang tải · {uploadProgress}%
+                </p>
+              </div>
+
+              <button
+                type="button"
+                onClick={cancelUpload}
+                className="p-1.5 rounded-[4px] text-[#4F616A] hover:text-[#152329] hover:bg-white cursor-pointer"
+                title="Hủy"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+          )}
 
           {/* Inline Error Banner */}
-          <AnimatePresence>
-            {uploadError && (
-              <motion.div
-                key="upload-error"
-                variants={shakeIn}
-                initial="hidden"
-                animate="visible"
-                exit={{ opacity: 0, y: -8, transition: { duration: 0.2 } }}
-                className="rounded-[4px] border border-red-200 bg-red-50 text-[#C83E2B] text-[13px] flex items-center gap-2 py-3 px-4"
-              >
-                <AlertCircle className="w-4 h-4 flex-shrink-0" />
-                <span>{uploadError}</span>
-              </motion.div>
-            )}
-          </AnimatePresence>
+          {uploadError && (
+            <div className="rounded-[4px] border border-red-200 bg-red-50 text-[#C83E2B] text-[13px] flex items-center gap-2 py-3 px-4">
+              <AlertCircle className="w-4 h-4 flex-shrink-0" />
+              <span>{uploadError}</span>
+            </div>
+          )}
 
           {/* Loading Skeleton */}
           {loading && (
@@ -215,132 +179,109 @@ export const CvManagementPage = () => {
             <>
               {cvs.length > 0 ? (
                 <div className="divide-y divide-[#E5E9F0]">
-                  <AnimatePresence mode="popLayout">
-                    {cvs.map((cv) => {
-                      const id = cv.cvId || cv.id;
-                      const isEditing = editingCvId === id;
+                  {cvs.map((cv) => {
+                    const id = cv.cvId || cv.id;
+                    const isEditing = editingCvId === id;
 
-                      return (
-                        <motion.div
-                          key={id}
-                          layout
-                          variants={listItemEnter}
-                          exit="exit"
-                          className="py-4 first:pt-1 last:pb-1 px-2 -mx-2 rounded-[4px] hover:bg-[#FAFBFD] flex flex-col sm:flex-row sm:items-center justify-between gap-4 transition-colors"
-                        >
-                          <div className="flex items-center gap-4 min-w-0 flex-1">
-                            <img src={cvPdfIcon} alt="" className="w-11 h-14 object-contain shrink-0" />
+                    return (
+                      <div
+                        key={id}
+                        className="py-4 first:pt-1 last:pb-1 px-2 -mx-2 rounded-[4px] hover:bg-[#FAFBFD] flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+                      >
+                        <div className="flex items-center gap-4 min-w-0 flex-1">
+                          <img src={cvPdfIcon} alt="" className="w-11 h-14 object-contain shrink-0" />
 
-                            <div className="min-w-0 flex-1">
-                              <AnimatePresence mode="wait" initial={false}>
-                                {isEditing ? (
-                                  <motion.div
-                                    key="editing"
-                                    variants={fadeIn}
-                                    initial="hidden"
-                                    animate="visible"
-                                    exit="hidden"
-                                    transition={{ duration: 0.16 }}
-                                    className="flex items-center gap-2 max-w-md"
-                                  >
-                                    <input
-                                      type="text"
-                                      value={editTitle}
-                                      autoFocus
-                                      onChange={(e) => setEditTitle(e.target.value)}
-                                      onKeyDown={(e) => {
-                                        if (e.key === "Enter") saveRename(id);
-                                        if (e.key === "Escape") setEditingCvId(null);
-                                      }}
-                                      className="h-9 px-3 rounded-[4px] border border-[#005F78] bg-white text-[13px] font-semibold text-[#152329] flex-1 focus:outline-none"
-                                    />
-                                    <button
-                                      type="button"
-                                      onClick={() => saveRename(id)}
-                                      className="h-9 w-9 rounded-[4px] bg-[#005F78] hover:bg-[#004457] text-white inline-flex items-center justify-center cursor-pointer"
-                                      title="Lưu"
-                                    >
-                                      <Check className="w-4 h-4" />
-                                    </button>
-                                    <button
-                                      type="button"
-                                      onClick={() => setEditingCvId(null)}
-                                      className="h-9 w-9 rounded-[4px] border border-[#D5E2E7] bg-white text-[#465860] hover:bg-slate-50 inline-flex items-center justify-center cursor-pointer"
-                                      title="Hủy"
-                                    >
-                                      <X className="w-4 h-4" />
-                                    </button>
-                                  </motion.div>
-                                ) : (
-                                  <motion.div
-                                    key="display"
-                                    variants={fadeIn}
-                                    initial="hidden"
-                                    animate="visible"
-                                    exit="hidden"
-                                    transition={{ duration: 0.16 }}
-                                    className="flex items-center gap-2 flex-wrap"
-                                  >
-                                    <h3 className="font-semibold text-[#152329] text-[15px] truncate">
-                                      {cv.title || cv.name || "CV Không có tên"}
-                                    </h3>
-
-                                    {cv.isDefault && (
-                                      <span className="text-[12px] font-semibold text-[#005F78]">
-                                        Mặc định
-                                      </span>
-                                    )}
-                                  </motion.div>
-                                )}
-                              </AnimatePresence>
-
-                              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mt-1.5 text-[12px] text-[#4F616A]">
-                                <span>Định dạng: <strong className="font-medium text-[#465860]">PDF</strong></span>
-                                <span className="text-[#4F616A]" aria-hidden="true">·</span>
-                                <span>Dung lượng: <strong className="font-medium text-[#465860]">{formatFileSize(cv.fileSize)}</strong></span>
-                                <span className="text-[#4F616A]" aria-hidden="true">·</span>
-                                <span>Ngày tải: <strong className="font-medium text-[#465860]">{formatDate(cv.createdAt)}</strong></span>
+                          <div className="min-w-0 flex-1">
+                            {isEditing ? (
+                              <div className="flex items-center gap-2 max-w-md">
+                                <input
+                                  type="text"
+                                  value={editTitle}
+                                  autoFocus
+                                  onChange={(e) => setEditTitle(e.target.value)}
+                                  onKeyDown={(e) => {
+                                    if (e.key === "Enter") saveRename(id);
+                                    if (e.key === "Escape") setEditingCvId(null);
+                                  }}
+                                  className="h-9 px-3 rounded-[4px] border border-[#005F78] bg-white text-[13px] font-semibold text-[#152329] flex-1 focus:outline-none"
+                                />
+                                <button
+                                  type="button"
+                                  onClick={() => saveRename(id)}
+                                  className="h-9 w-9 rounded-[4px] bg-[#005F78] hover:bg-[#004457] text-white inline-flex items-center justify-center cursor-pointer"
+                                  title="Lưu"
+                                >
+                                  <Check className="w-4 h-4" />
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => setEditingCvId(null)}
+                                  className="h-9 w-9 rounded-[4px] border border-[#D5E2E7] bg-white text-[#465860] hover:bg-slate-50 inline-flex items-center justify-center cursor-pointer"
+                                  title="Hủy"
+                                >
+                                  <X className="w-4 h-4" />
+                                </button>
                               </div>
+                            ) : (
+                              <div className="flex items-center gap-2 flex-wrap">
+                                <h3 className="font-semibold text-[#152329] text-[15px] truncate">
+                                  {cv.title || cv.name || "CV Không có tên"}
+                                </h3>
+
+                                {cv.isDefault && (
+                                  <span className="text-[12px] font-semibold text-[#005F78]">
+                                    Mặc định
+                                  </span>
+                                )}
+                              </div>
+                            )}
+
+                            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mt-1.5 text-[12px] text-[#4F616A]">
+                              <span>Định dạng: <strong className="font-medium text-[#465860]">PDF</strong></span>
+                              <span className="text-[#4F616A]" aria-hidden="true">·</span>
+                              <span>Dung lượng: <strong className="font-medium text-[#465860]">{formatFileSize(cv.fileSize)}</strong></span>
+                              <span className="text-[#4F616A]" aria-hidden="true">·</span>
+                              <span>Ngày tải: <strong className="font-medium text-[#465860]">{formatDate(cv.createdAt)}</strong></span>
                             </div>
                           </div>
+                        </div>
 
-                          <div className="flex items-center gap-2 self-end sm:self-center flex-shrink-0">
-                            {cv.fileUrl && cv.fileUrl !== "#" && (
-                              <a
-                                href={cv.fileUrl}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="h-8 px-3 rounded-[4px] border border-[#D5E2E7] bg-white hover:border-[#005F78] hover:text-[#005F78] text-[12px] font-semibold text-[#465860] inline-flex items-center gap-1 transition-colors"
-                              >
-                                <ExternalLink className="w-3.5 h-3.5" />
-                                <span>Xem</span>
-                              </a>
-                            )}
+                        <div className="flex items-center gap-2 self-end sm:self-center flex-shrink-0">
+                          {cv.fileUrl && cv.fileUrl !== "#" && (
+                            <a
+                              href={cv.fileUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="h-8 px-3 rounded-[4px] border border-[#D5E2E7] bg-white hover:border-[#005F78] hover:text-[#005F78] text-[12px] font-semibold text-[#465860] inline-flex items-center gap-1"
+                            >
+                              <ExternalLink className="w-3.5 h-3.5" />
+                              <span>Xem</span>
+                            </a>
+                          )}
 
-                            {!isEditing && (
-                              <button
-                                type="button"
-                                onClick={() => startRename(cv)}
-                                className="h-8 px-3 rounded-[4px] border border-[#D5E2E7] bg-white hover:border-[#005F78] hover:text-[#005F78] text-[12px] font-semibold text-[#465860] inline-flex items-center gap-1 transition-colors cursor-pointer"
-                              >
-                                <Pencil className="w-3.5 h-3.5" />
-                                <span>Đổi tên</span>
-                              </button>
-                            )}
-
+                          {!isEditing && (
                             <button
                               type="button"
-                              onClick={() => setCvToDelete(cv)}
-                              className="h-8 px-3 rounded-[4px] border border-red-200 bg-white hover:bg-red-50 text-[12px] font-semibold text-[#C83E2B] inline-flex items-center gap-1 transition-colors cursor-pointer"
+                              onClick={() => startRename(cv)}
+                              className="h-8 px-3 rounded-[4px] border border-[#D5E2E7] bg-white hover:border-[#005F78] hover:text-[#005F78] text-[12px] font-semibold text-[#465860] inline-flex items-center gap-1 cursor-pointer"
                             >
-                              <Trash2 className="w-3.5 h-3.5" />
-                              <span>Xóa</span>
+                              <Pencil className="w-3.5 h-3.5" />
+                              <span>Đổi tên</span>
                             </button>
-                          </div>
-                        </motion.div>
-                      );
-                    })}
-                  </AnimatePresence>
+                          )}
+
+                          <button
+                            type="button"
+                            onClick={() => setCvToDelete(cv)}
+                            className="h-8 px-3 rounded-[4px] border border-red-200 bg-white hover:bg-red-50 text-[12px] font-semibold text-[#C83E2B] inline-flex items-center gap-1 cursor-pointer"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                            <span>Xóa</span>
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  })}
                 </div>
               ) : (
                 <div className="py-10 px-4 text-center flex flex-col items-center">

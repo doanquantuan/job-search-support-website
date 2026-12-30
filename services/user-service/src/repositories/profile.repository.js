@@ -49,75 +49,104 @@ class ProfileRepository {
 
   async getInfo({ userId }) {
     const rawUser = await prisma.user.findUnique({
-        where: { id: userId },
-        include: {
+      where: { id: userId },
+      include: {
         jobSeeker: {
-            include: {
+          include: {
             profile: true,
-            },
+          },
         },
-        },
+      },
     });
 
     if (!rawUser) {
-        return null;
+      return null;
     }
 
     const { jobSeeker, ...user } = rawUser;
+    const profile = jobSeeker?.profile || null;
+    const fallbackEmail =
+      user.email && !user.email.endsWith('@placeholder.local') ? user.email : null;
 
     return {
-        ...user,
-        ...jobSeeker?.profile,
-        avatar: fileService.normalizeUrl(user.avatar),
+      ...user,
+      ...profile,
+      userId: profile?.userId || user.id,
+      contactEmail: profile?.contactEmail ?? fallbackEmail,
+      jobSeekingStatus: jobSeeker?.jobSeekingStatus || 'LOOKING',
+      jobSearchStatus: jobSeeker?.jobSeekingStatus || 'LOOKING',
+      avatar: fileService.normalizeUrl(user.avatar),
     };
   }
 
-async updateInfo({ userId, data }) {
-  const {
-    fullName,
-    avatar,
-    contactEmail,
-    phone,
-    dateOfBirth,
-    gender,
-    address,
-    githubUrl,
-  } = data;
-
-  const dataUser = Object.fromEntries(
-    Object.entries({ fullName, avatar })
-      .filter(([, value]) => value !== undefined)
-  );
-
-  const dataProfile = Object.fromEntries(
-    Object.entries({
+  async updateInfo({ userId, data }) {
+    const {
+      fullName,
+      avatar,
       contactEmail,
       phone,
       dateOfBirth,
       gender,
       address,
       githubUrl,
-    }).filter(([, value]) => value !== undefined)
-  );
+      jobSeekingStatus,
+      jobSearchStatus,
+    } = data;
 
-  await prisma.$transaction(async (tx) => {
-    if (Object.keys(dataUser).length > 0) {
-      await tx.user.update({
-        where: { id: userId },
-        data: dataUser,
-      });
-    }
+    const nextSeekingStatus =
+      jobSeekingStatus !== undefined ? jobSeekingStatus : jobSearchStatus;
 
-    if (Object.keys(dataProfile).length > 0) {
-      await tx.profile.update({
-        where: { userId },
-        data: dataProfile,
-      });
-    }
-  });
+    const dataUser = Object.fromEntries(
+      Object.entries({ fullName, avatar })
+        .filter(([, value]) => value !== undefined)
+    );
 
-  return this.getInfo({ userId });
-}
+    const dataProfile = Object.fromEntries(
+      Object.entries({
+        contactEmail,
+        phone,
+        dateOfBirth,
+        gender,
+        address,
+        githubUrl,
+      }).filter(([, value]) => value !== undefined)
+    );
+
+    await prisma.$transaction(async (tx) => {
+      if (Object.keys(dataUser).length > 0) {
+        await tx.user.update({
+          where: { id: userId },
+          data: dataUser,
+        });
+      }
+
+      if (nextSeekingStatus !== undefined || Object.keys(dataProfile).length > 0) {
+        await tx.jobSeeker.upsert({
+          where: { userId },
+          create: {
+            userId,
+            jobSeekingStatus: nextSeekingStatus || 'LOOKING',
+          },
+          update: nextSeekingStatus !== undefined
+            ? { jobSeekingStatus: nextSeekingStatus }
+            : {},
+        });
+      }
+
+      if (Object.keys(dataProfile).length > 0) {
+        await tx.profile.upsert({
+          where: { userId },
+          create: {
+            userId,
+            ...dataProfile,
+          },
+          update: dataProfile,
+        });
+      }
+    });
+
+    return this.getInfo({ userId });
+  }
 
   async create(data) {
     return prisma.profile.create({

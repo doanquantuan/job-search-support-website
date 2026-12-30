@@ -7,8 +7,8 @@ const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12
 const isUUID = (str) => typeof str === "string" && UUID_REGEX.test(str);
 
 export const useProfile = () => {
-  const { user } = useAuthStore();
-  const role = user?.role || "JOB_SEEKER";
+  const userId = useAuthStore((state) => state.user?.id);
+  const role = useAuthStore((state) => state.user?.role) || "JOB_SEEKER";
 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -38,6 +38,7 @@ export const useProfile = () => {
   const fetchProfile = useCallback(async () => {
     setLoading(true);
     setError(null);
+    const currentUser = useAuthStore.getState().user;
     try {
       if (role === "JOB_SEEKER") {
         const results = await Promise.allSettled([
@@ -63,20 +64,26 @@ export const useProfile = () => {
         ] = results;
 
         if (meRes.status === "fulfilled" && meRes.value) {
-          setBasicInfo(meRes.value);
-        } else {
-          // Fallback lấy thông tin người dùng từ auth store nếu chưa khởi tạo profile
-          setBasicInfo({
-            fullName: user?.fullName || "",
-            avatar: user?.avatar || null,
-            contactEmail: user?.email || "",
-            phone: "",
-            dateOfBirth: "",
-            gender: "OTHER",
-            address: "",
-            githubUrl: "",
-            jobSearchStatus: "LOOKING",
+          setBasicInfo((prev) => ({ ...prev, ...meRes.value }));
+          useAuthStore.getState().updateUser?.({
+            avatar: meRes.value.avatar ?? null,
+            ...(meRes.value.fullName ? { fullName: meRes.value.fullName } : {}),
           });
+        } else {
+          // Chỉ dùng fallback khi chưa có dữ liệu, tránh ghi đè mất thông tin đang hiển thị
+          setBasicInfo((prev) =>
+            prev || {
+              fullName: currentUser?.fullName || "",
+              avatar: currentUser?.avatar || null,
+              contactEmail: currentUser?.email || "",
+              phone: "",
+              dateOfBirth: "",
+              gender: "OTHER",
+              address: "",
+              githubUrl: "",
+              jobSearchStatus: "LOOKING",
+            }
+          );
         }
 
         setEducations(
@@ -123,14 +130,21 @@ export const useProfile = () => {
 
         // Chuẩn hóa dữ liệu Recruiter từ API hoặc auth token hiện tại, tuyệt đối không dùng fake mock data
         const formattedRecruiter = {
-          userId: recruiterData?.userId || user?.id,
-          fullName: recruiterData?.fullName || recruiterData?.user?.fullName || user?.fullName || "Chưa cập nhật tên",
-          avatar: recruiterData?.avatar || recruiterData?.user?.avatar || user?.avatar || null,
-          email: recruiterData?.email || recruiterData?.user?.email || user?.email || "",
+          userId: recruiterData?.userId || currentUser?.id,
+          fullName: recruiterData?.fullName || recruiterData?.user?.fullName || currentUser?.fullName || "Chưa cập nhật tên",
+          avatar: recruiterData?.avatar || recruiterData?.user?.avatar || currentUser?.avatar || null,
+          email: recruiterData?.email || recruiterData?.user?.email || currentUser?.email || "",
           position: recruiterData?.position || "",
-          isVerified: recruiterData?.isVerified ?? user?.isVerified ?? false,
+          isVerified: recruiterData?.isVerified ?? currentUser?.isVerified ?? false,
           companyId: recruiterData?.companyId || null,
         };
+
+        if (recruiterData) {
+          useAuthStore.getState().updateUser?.({
+            avatar: formattedRecruiter.avatar ?? null,
+            ...(formattedRecruiter.fullName ? { fullName: formattedRecruiter.fullName } : {}),
+          });
+        }
 
         // Lấy thông tin công ty thực tế nếu có companyId hoặc từ my-company
         let comp = null;
@@ -153,7 +167,7 @@ export const useProfile = () => {
     } finally {
       setLoading(false);
     }
-  }, [role, user]);
+  }, [role, userId]);
 
   useEffect(() => {
     fetchProfile();
@@ -164,10 +178,44 @@ export const useProfile = () => {
     try {
       const updated = await profileService.updateJobSeekerMe(data);
       setBasicInfo((prev) => ({ ...prev, ...updated }));
+      if (updated?.fullName) {
+        useAuthStore.getState().updateUser?.({ fullName: updated.fullName });
+      }
       showToast("success", "Cập nhật thành công", "Thông tin đã được lưu vào hồ sơ.");
       return true;
     } catch (err) {
       showToast("error", "Cập nhật thất bại", err.response?.data?.message || "Vui lòng kiểm tra lại thông tin.");
+      return false;
+    }
+  };
+
+  const handleUpdateJobSearchStatus = async (nextStatus) => {
+    let previousStatus;
+    setBasicInfo((prev) => {
+      previousStatus = prev?.jobSearchStatus;
+      return prev ? { ...prev, jobSearchStatus: nextStatus } : { jobSearchStatus: nextStatus };
+    });
+
+    try {
+      const updated = await profileService.updateJobSeekerMe({
+        jobSearchStatus: nextStatus,
+      });
+      setBasicInfo((prev) => ({
+        ...prev,
+        ...updated,
+        jobSearchStatus: updated?.jobSearchStatus || updated?.jobSeekingStatus || nextStatus,
+      }));
+      showToast("success", "Đã cập nhật trạng thái tìm việc");
+      return true;
+    } catch (err) {
+      if (previousStatus !== undefined) {
+        setBasicInfo((prev) => (prev ? { ...prev, jobSearchStatus: previousStatus } : prev));
+      }
+      showToast(
+        "error",
+        "Cập nhật thất bại",
+        err.response?.data?.message || "Không thể thay đổi trạng thái tìm việc."
+      );
       return false;
     }
   };
@@ -492,6 +540,7 @@ export const useProfile = () => {
 
     // Actions
     handleUpdateBasicInfo,
+    handleUpdateJobSearchStatus,
     handleUploadAvatar,
     handleDeleteAvatar,
     handleCreateEducation,

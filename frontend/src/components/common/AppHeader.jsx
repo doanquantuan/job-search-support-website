@@ -1,12 +1,12 @@
 import { HeaderAccountLinks } from "@/components/common/HeaderAccountLinks";
-import React, { useState, useRef, useEffect } from "react";
+import { UserAvatar } from "@/components/common/UserAvatar";
+import { useState, useRef, useEffect } from "react";
 import { useNavigate, useLocation, Link } from "react-router-dom";
 import {
   ChevronDown,
   LogOut,
 } from "lucide-react";
 import { useAuthStore } from "../../store/useAuthStore";
-import { getInitials } from "@/lib/utils";
 import { NotificationBell } from "@/features/notification/components/NotificationBell";
 import logo from "@/assets/logo.png";
 
@@ -18,28 +18,17 @@ const NAV_ITEMS = [
 export const AppHeader = () => {
   const navigate = useNavigate();
   const location = useLocation();
-  const { user, logout } = useAuthStore();
+  const { user, logout, syncUserProfile } = useAuthStore();
   const isRecruiter = user?.role === "RECRUITER";
 
   const [userMenuOpen, setUserMenuOpen] = useState(false);
-  const [avatarError, setAvatarError] = useState(false);
   const userMenuRef = useRef(null);
 
   useEffect(() => {
-    setAvatarError(false);
-  }, [user?.avatar]);
+    if (!user?.id) return;
+    syncUserProfile();
 
-  useEffect(() => {
-    if (user && user.role === "JOB_SEEKER") {
-      import("@/features/profile/services/profile.service")
-        .then(({ profileService }) => profileService.getJobSeekerMe())
-        .then((res) => {
-          if (res?.avatar && res.avatar !== user.avatar) {
-            useAuthStore.getState().updateUser?.({ avatar: res.avatar });
-          }
-        })
-        .catch(() => {});
-
+    if (user.role === "JOB_SEEKER") {
       import("@/store/useJobStore")
         .then(({ useJobStore }) => {
           useJobStore.getState().fetchSavedJobs?.();
@@ -52,7 +41,7 @@ export const AppHeader = () => {
         })
         .catch(() => {});
     }
-  }, [user?.id]);
+  }, [user?.id, user?.role, syncUserProfile]);
 
   useEffect(() => {
     const handler = (e) => {
@@ -75,8 +64,6 @@ export const AppHeader = () => {
     }
     navigate("/recruiter");
   };
-
-  const initials = getInitials(user?.fullName);
 
   return (
     <header className="bg-[#003B4C] text-white sticky top-0 z-40 border-b border-white/10">
@@ -145,23 +132,11 @@ export const AppHeader = () => {
                 <button
                   type="button"
                   onClick={() => setUserMenuOpen((v) => !v)}
-                  className="h-9 pl-1.5 pr-2.5 rounded-full bg-[#005F78] hover:bg-[#006D87] flex items-center gap-2 transition-colors cursor-pointer"
+                  className="h-9 pl-1 pr-2.5 rounded-full bg-[#005F78] hover:bg-[#006D87] flex items-center gap-2 transition-colors cursor-pointer"
                   aria-expanded={userMenuOpen}
                   title="Tài khoản"
                 >
-                  {user?.avatar && !avatarError ? (
-                    <img
-                      src={user.avatar}
-                      alt={user.fullName}
-                      referrerPolicy="no-referrer"
-                      className="w-7 h-7 rounded-full object-cover border border-white/25"
-                      onError={() => setAvatarError(true)}
-                    />
-                  ) : (
-                    <span className="w-7 h-7 rounded-full bg-[#D98218] text-[#152329] text-[12px] font-semibold flex items-center justify-center select-none">
-                      {initials}
-                    </span>
-                  )}
+                  <UserAvatar src={user?.avatar} name={user?.fullName} size="sm" />
                   <span className="hidden sm:inline text-[13px] font-medium text-white max-w-[120px] truncate">
                     {user?.fullName || "Tài khoản"}
                   </span>
@@ -174,13 +149,21 @@ export const AppHeader = () => {
 
                 {userMenuOpen && (
                   <div className="absolute top-full right-0 mt-2 w-60 bg-white text-[#152329] rounded-[4px] border border-[#D5E2E7] shadow-float py-1 z-50 font-sans">
-                    <div className="px-3.5 py-2.5 border-b border-[#E5E9F0] bg-[#EFF6F8]">
-                      <p className="text-[13px] font-semibold text-[#152329] truncate">
-                        {user?.fullName || "Người dùng"}
-                      </p>
-                      <p className="text-[12px] text-[#6A7C85] truncate mt-0.5">
-                        {user?.email || ""}
-                      </p>
+                    <div className="px-3.5 py-2.5 border-b border-[#E5E9F0] flex items-center gap-2.5">
+                      <UserAvatar
+                        src={user?.avatar}
+                        name={user?.fullName}
+                        size="lg"
+                        surface="light"
+                      />
+                      <div className="min-w-0 flex-1">
+                        <p className="text-[13px] font-semibold text-[#152329] truncate">
+                          {user?.fullName || "Người dùng"}
+                        </p>
+                        <p className="text-[12px] text-[#6A7C85] truncate mt-0.5">
+                          {user?.email || ""}
+                        </p>
+                      </div>
                     </div>
 
                     <HeaderAccountLinks isRecruiter={isRecruiter} onSelect={() => setUserMenuOpen(false)} />

@@ -1,10 +1,5 @@
 import { useState, useEffect, useCallback } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { motion, AnimatePresence } from "framer-motion";
-import {
-  staggerContainer,
-  listItemEnter,
-} from "@/lib/motionVariants";
 import {
   Briefcase,
   Calendar,
@@ -17,7 +12,6 @@ import {
   FileText,
   AlertCircle,
   ExternalLink,
-  ChevronRight,
   ChevronDown,
   ChevronUp,
   Filter,
@@ -25,7 +19,6 @@ import {
   Search,
   BellRing,
   Check,
-  MessageSquare,
   Loader2,
 } from "lucide-react";
 
@@ -45,7 +38,7 @@ import { Modal } from "../features/profile/components/modals/Modal";
 export const STATUS_CONFIG = {
   APPLIED: {
     label: "Đã nộp hồ sơ",
-    badgeClass: "bg-[#F7FAFB] text-[#152329] border-[#D5E2E7]",
+    badgeClass: "bg-white text-[#152329] border-[#E5E7EB]",
     calloutAccent: "border-l-[#005F78]",
     dotClass: "bg-[#005F78]",
     icon: Clock,
@@ -53,7 +46,7 @@ export const STATUS_CONFIG = {
   },
   VIEWED: {
     label: "NTD đã xem hồ sơ",
-    badgeClass: "bg-[#F7FAFB] text-[#152329] border-[#D5E2E7]",
+    badgeClass: "bg-white text-[#152329] border-[#E5E7EB]",
     calloutAccent: "border-l-[#006D87]",
     dotClass: "bg-[#006D87]",
     icon: Eye,
@@ -61,7 +54,7 @@ export const STATUS_CONFIG = {
   },
   REVIEWING: {
     label: "Đang xét duyệt",
-    badgeClass: "bg-[#F7FAFB] text-[#152329] border-[#D5E2E7]",
+    badgeClass: "bg-white text-[#152329] border-[#E5E7EB]",
     calloutAccent: "border-l-[#D98218]",
     dotClass: "bg-[#D98218]",
     icon: FileSearch,
@@ -69,7 +62,7 @@ export const STATUS_CONFIG = {
   },
   INTERVIEW: {
     label: "Mời phỏng vấn",
-    badgeClass: "bg-[#F7FAFB] text-[#152329] border-[#D5E2E7]",
+    badgeClass: "bg-white text-[#152329] border-[#E5E7EB]",
     calloutAccent: "border-l-[#0F766E]",
     dotClass: "bg-[#0F766E]",
     icon: Calendar,
@@ -77,7 +70,7 @@ export const STATUS_CONFIG = {
   },
   HIRED: {
     label: "Trúng tuyển",
-    badgeClass: "bg-[#F7FAFB] text-[#152329] border-[#D5E2E7]",
+    badgeClass: "bg-white text-[#152329] border-[#E5E7EB]",
     calloutAccent: "border-l-[#1E7B44]",
     dotClass: "bg-[#1E7B44]",
     icon: CheckCircle2,
@@ -85,7 +78,7 @@ export const STATUS_CONFIG = {
   },
   REJECTED: {
     label: "Chưa phù hợp",
-    badgeClass: "bg-[#F7FAFB] text-[#152329] border-[#D5E2E7]",
+    badgeClass: "bg-white text-[#152329] border-[#E5E7EB]",
     calloutAccent: "border-l-[#C83E2B]",
     dotClass: "bg-[#C83E2B]",
     icon: XCircle,
@@ -93,7 +86,7 @@ export const STATUS_CONFIG = {
   },
   WITHDRAWN: {
     label: "Đã rút hồ sơ",
-    badgeClass: "bg-[#F7FAFB] text-[#465860] border-[#D5E2E7]",
+    badgeClass: "bg-white text-[#465860] border-[#E5E7EB]",
     calloutAccent: "border-l-slate-400",
     dotClass: "bg-slate-400",
     icon: Undo2,
@@ -113,22 +106,39 @@ const FILTER_TABS = [
 ];
 
 // Helper tính toán 5 bước tiến trình
-const getProgressSteps = (currentStatus) => {
-  const statusLevels = {
+const getProgressSteps = (currentStatus, histories = []) => {
+  const progressLevels = {
     APPLIED: 2,
     VIEWED: 3,
     REVIEWING: 4,
     INTERVIEW: 4,
     HIRED: 5,
-    REJECTED: 5,
-    WITHDRAWN: 5,
   };
-  const currentLevel = statusLevels[currentStatus] || 2;
+
+  let reachedLevel = progressLevels[currentStatus] || 2;
+  if (currentStatus === "WITHDRAWN" || currentStatus === "REJECTED") {
+    reachedLevel = 2;
+    if (Array.isArray(histories)) {
+      for (const h of histories) {
+        const st = h.applicationStatus || h.status;
+        const lvl = progressLevels[st] || 0;
+        if (lvl > reachedLevel) {
+          reachedLevel = lvl;
+        }
+      }
+    }
+  }
+
+  const isTerminal =
+    currentStatus === "HIRED" ||
+    currentStatus === "REJECTED" ||
+    currentStatus === "WITHDRAWN";
+
   return [
     { key: "step-1", label: "UV nộp CV", done: true },
     { key: "step-2", label: "Tiếp nhận CV", done: true },
-    { key: "step-3", label: "NTD xem CV", done: currentLevel >= 3 },
-    { key: "step-4", label: "Xử lý CV", done: currentLevel >= 4 },
+    { key: "step-3", label: "NTD xem CV", done: reachedLevel >= 3 },
+    { key: "step-4", label: "Xử lý CV", done: reachedLevel >= 4 },
     {
       key: "step-5",
       label:
@@ -139,7 +149,7 @@ const getProgressSteps = (currentStatus) => {
           : currentStatus === "WITHDRAWN"
           ? "Đã rút"
           : "NTD phản hồi",
-      done: currentLevel >= 5,
+      done: isTerminal,
       status: currentStatus,
     },
   ];
@@ -480,7 +490,7 @@ export const MyApplicationsPage = () => {
   ).length;
 
   return (
-    <div className="min-h-screen bg-paper text-ink flex flex-col font-sans">
+    <div className="min-h-screen bg-[#F7F7F8] text-ink flex flex-col font-sans">
       {/* Toast Feedback */}
       <Toast toast={toast} onClose={() => setToast(null)} />
 
@@ -496,19 +506,19 @@ export const MyApplicationsPage = () => {
           </div>
 
           {/* Main Content Area */}
-          <div className="flex-1 min-w-0 w-full space-y-6">
-            {/* Header Title Card */}
+          <div className="flex-1 min-w-0 w-full space-y-4">
             <SectionCard
               title="Lịch sử & Tiến trình ứng tuyển"
-              subtitle="Theo dõi trực tiếp trạng thái duyệt hồ sơ, các mốc tiến trình và tương tác với Nhà tuyển dụng."
+            //  subtitle="Theo dõi trực tiếp trạng thái duyệt hồ sơ, các mốc tiến trình và tương tác với Nhà tuyển dụng."
               size="md"
-              bodyClassName="p-5"
+              className="!border-[#E5E7EB]"
+              bodyClassName="px-6 pb-3 pt-0"
               rightAction={
                 <button
                   type="button"
                   onClick={fetchApplications}
                   disabled={loading}
-                  className="h-9 px-3 rounded-[4px] border border-[#D5E2E7] bg-white hover:border-[#005F78] hover:text-[#005F78] text-[13px] font-medium text-[#465860] inline-flex items-center gap-1.5 transition-colors cursor-pointer shrink-0"
+                  className="h-9 px-3 rounded-[4px] border border-[#E5E7EB] bg-white hover:border-[#005F78] hover:text-[#005F78] text-[13px] font-medium text-[#465860] inline-flex items-center gap-1.5 cursor-pointer shrink-0"
                   title="Tải lại danh sách"
                 >
                   <RefreshCw className={`w-3.5 h-3.5 ${loading ? "animate-spin" : ""}`} />
@@ -516,95 +526,83 @@ export const MyApplicationsPage = () => {
                 </button>
               }
             >
-              {/* Thanh chỉ số ngang dạng editorial — căn trái, phân tách bằng đường kẻ mảnh, không ô màu pastel */}
-              <div className="grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-[#E5E9F0]">
-                <div className="py-2 sm:py-1 sm:pr-6">
-                  <p className="text-[13px] font-medium text-[#4F616A]">Tổng đơn đã nộp</p>
-                  <div className="flex items-baseline gap-2 mt-1">
-                    <span className="text-[28px] leading-[34px] font-semibold text-[#152329] tabular-nums">
-                      {totalCount}
-                    </span>
-                    <span className="text-[12px] text-[#4F616A]">hồ sơ ứng tuyển</span>
-                  </div>
+              {/* Chỉ số tóm tắt gọn trên 1 hàng */}
+              <div className="flex flex-wrap items-center gap-x-6 gap-y-2 pb-4 border-b border-[#E5E7EB] text-[13px] text-[#4F616A]">
+                <span className="inline-flex items-baseline gap-1.5">
+                  <span>Tổng đơn đã nộp:</span>
+                  <strong className="text-[15px] font-semibold text-[#152329] tabular-nums">
+                    {totalCount}
+                  </strong>
+                </span>
+                <span className="inline-flex items-baseline gap-1.5">
+                  <span>Đang được xử lý:</span>
+                  <strong className="text-[15px] font-semibold text-[#005F78] tabular-nums">
+                    {reviewingCount}
+                  </strong>
+                </span>
+                <span className="inline-flex items-baseline gap-1.5">
+                  <span>Mời phỏng vấn:</span>
+                  <strong className="text-[15px] font-semibold text-[#9A5506] tabular-nums">
+                    {interviewingCount}
+                  </strong>
+                </span>
+              </div>
+
+              {/* Filter and Search Bar */}
+              <div className="space-y-3 pt-4">
+                {/* Search input */}
+                <div className="relative">
+                  <Search className="w-4 h-4 text-[#4F616A] absolute left-3.5 top-1/2 -translate-y-1/2" />
+                  <input
+                    type="text"
+                    placeholder="Tìm kiếm theo chức danh công việc, tên công ty..."
+                    value={searchKeyword}
+                    onChange={(e) => setSearchKeyword(e.target.value)}
+                    className="w-full h-9 pl-9 pr-4 rounded-[4px] border border-[#E5E7EB] bg-white text-[13px] text-[#152329] placeholder:text-[#9CA3AF] focus:outline-none focus:border-[#005F78]"
+                  />
                 </div>
 
-                <div className="py-2 sm:py-1 sm:px-6">
-                  <p className="text-[13px] font-medium text-[#4F616A]">Đang được xử lý</p>
-                  <div className="flex items-baseline gap-2 mt-1">
-                    <span className="text-[28px] leading-[34px] font-semibold text-[#005F78] tabular-nums">
-                      {reviewingCount}
-                    </span>
-                    <span className="text-[12px] text-[#4F616A]">chờ phản hồi từ NTD</span>
-                  </div>
-                </div>
-
-                <div className="py-2 sm:py-1 sm:pl-6">
-                  <p className="text-[13px] font-medium text-[#4F616A]">Mời phỏng vấn</p>
-                  <div className="flex items-baseline gap-2 mt-1">
-                    <span className="text-[28px] leading-[34px] font-semibold text-[#9A5506] tabular-nums">
-                      {interviewingCount}
-                    </span>
-                    <span className="text-[12px] text-[#4F616A]">vòng phỏng vấn</span>
-                  </div>
+                {/* Filter Tabs */}
+                <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-none">
+                  <Filter className="w-3.5 h-3.5 text-[#4F616A] shrink-0 mr-1" />
+                  {FILTER_TABS.map((tab) => {
+                    const isActive = selectedStatus === tab.key;
+                    return (
+                      <button
+                        key={tab.key}
+                        type="button"
+                        aria-pressed={isActive}
+                        onClick={() => setSelectedStatus(tab.key)}
+                        className={`h-8 px-2.5 border-b-2 text-[12px] font-semibold whitespace-nowrap cursor-pointer ${
+                          isActive
+                            ? "border-[#005F78] text-[#005F78]"
+                            : "border-transparent text-[#465860] hover:text-[#005F78]"
+                        }`}
+                      >
+                        {tab.label}
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
             </SectionCard>
 
-            {/* Filter and Search Bar */}
-            <div className="space-y-3 border-b border-[#D5E2E7] pb-2">
-              {/* Search input */}
-              <div className="relative">
-                <Search className="w-4 h-4 text-[#4F616A] absolute left-3.5 top-1/2 -translate-y-1/2" />
-                <input
-                  type="text"
-                  placeholder="Tìm kiếm theo chức danh công việc, tên công ty..."
-                  value={searchKeyword}
-                  onChange={(e) => setSearchKeyword(e.target.value)}
-                  className="w-full h-9 pl-9 pr-4 rounded-[4px] border border-[#D5E2E7] bg-white text-[13px] text-[#152329] placeholder:text-[#4F616A] focus:outline-none focus:border-[#005F78]"
-                />
-              </div>
-
-              {/* Filter Tabs */}
-              <div className="flex items-center gap-1.5 overflow-x-auto pb-1 scrollbar-none">
-                <Filter className="w-3.5 h-3.5 text-[#4F616A] shrink-0 mr-1" />
-                {FILTER_TABS.map((tab) => {
-                  const isActive = selectedStatus === tab.key;
-                  return (
-                    <button
-                      key={tab.key}
-                      type="button"
-                      aria-pressed={isActive}
-                      onClick={() => setSelectedStatus(tab.key)}
-                      className={`h-8 px-2.5 border-b-2 text-[12px] font-semibold whitespace-nowrap transition-colors cursor-pointer ${
-                        isActive
-                          ? "border-[#005F78] text-[#005F78]"
-                          : "border-transparent text-[#465860] hover:text-[#005F78]"
-                      }`}
-                    >
-                      {tab.label}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
             {/* Loading Skeleton */}
             {loading && (
-              <div className="space-y-3">
+              <div className="space-y-4">
                 {[1, 2, 3].map((i) => (
                   <div
                     key={i}
-                    className="bg-white border border-[#D5E2E7] rounded-[4px] p-5 space-y-4"
+                    className="bg-white border border-[#E5E7EB] rounded-[4px] p-5 space-y-3"
                   >
                     <div className="flex items-center gap-4">
-                      <div className="w-16 h-16 bg-slate-200 rounded-[4px]" />
+                      <div className="w-14 h-14 bg-gray-200 rounded-[4px]" />
                       <div className="flex-1 space-y-2">
-                        <div className="h-4 bg-slate-200 rounded-[4px] w-1/2" />
-                        <div className="h-3 bg-slate-100 rounded-[4px] w-1/3" />
+                        <div className="h-4 bg-gray-200 rounded-[4px] w-1/2" />
+                        <div className="h-3 bg-gray-100 rounded-[4px] w-1/3" />
                       </div>
                     </div>
-                    <div className="h-8 bg-slate-100 rounded-[4px]" />
-                    <div className="h-10 bg-slate-100 rounded-[4px]" />
+                    <div className="h-6 bg-gray-100 rounded-[4px]" />
                   </div>
                 ))}
               </div>
@@ -627,21 +625,19 @@ export const MyApplicationsPage = () => {
 
             {/* Empty State */}
             {!loading && !error && filteredApplications.length === 0 && (
-              <div className="bg-white border border-[#D5E2E7] rounded-[4px] p-10 text-center flex flex-col items-center">
-                <div className="w-14 h-14 rounded-[4px] bg-[#EFF6F8] border border-[#D5E2E7] flex items-center justify-center text-[#005F78] mb-3">
-                  <Briefcase className="w-7 h-7" />
-                </div>
+              <div className="bg-white border border-[#E5E7EB] rounded-[4px] py-10 px-4 text-center flex flex-col items-center">
+                <Briefcase className="w-8 h-8 text-[#9CA3AF] mb-2.5" />
                 <h3 className="text-[16px] font-semibold text-[#152329]">
                   Chưa có đơn ứng tuyển nào phù hợp
                 </h3>
-                <p className="text-[14px] text-[#4F616A] max-w-sm mt-1 mb-5">
+                <p className="text-[13px] text-[#4F616A] max-w-sm mt-1 mb-5">
                   {selectedStatus !== "ALL" || searchKeyword.trim()
                     ? "Không tìm thấy hồ sơ với bộ lọc hiện tại. Vui lòng thử chọn trạng thái khác."
                     : "Bạn chưa nộp hồ sơ vào vị trí tuyển dụng nào. Hãy khám phá các công việc phù hợp."}
                 </p>
                 <Link
                   to="/jobs"
-                  className="h-10 px-5 rounded-[4px] bg-[#D98218] hover:bg-[#BF6F0E] text-[#152329] text-[14px] font-semibold inline-flex items-center gap-2 transition-colors"
+                  className="h-9 px-4 rounded-[4px] bg-[#D98218] hover:bg-[#BF6F0E] text-[#152329] text-[13px] font-semibold inline-flex items-center gap-2"
                 >
                   <Search className="w-4 h-4" />
                   <span>Tìm kiếm việc làm ngay</span>
@@ -651,142 +647,127 @@ export const MyApplicationsPage = () => {
 
             {/* Applications List */}
             {!loading && !error && filteredApplications.length > 0 && (
-              <AnimatePresence mode="wait">
-                <motion.div
-                  key={selectedStatus}
-                  variants={staggerContainer(0.06, 0.04)}
-                  initial="hidden"
-                  animate="visible"
-                  exit={{ opacity: 0, y: 10, transition: { duration: 0.15 } }}
-                  className="space-y-4"
-                >
-                  <AnimatePresence mode="popLayout">
-                    {filteredApplications.map((app) => {
-                      const appKey = app.applicationId || app.id;
-                      const statusInfo =
-                        STATUS_CONFIG[app.applicationStatus] || STATUS_CONFIG.APPLIED;
-                      const StatusIcon = statusInfo.icon;
-                      const canWithdraw = ["APPLIED", "VIEWED", "REVIEWING"].includes(
-                        app.applicationStatus
-                      );
-                      const canRemind = ["APPLIED", "VIEWED", "REVIEWING"].includes(
-                        app.applicationStatus
-                      );
-                      const isCooldown = isRemindCooldown(app.lastRemindedAt);
-                      const isExpanded = expandedCards.has(appKey);
-                      const steps = getProgressSteps(app.applicationStatus);
-                      const histories = getTimelineHistories(app);
-                      const companyName =
-                        app.companyName ||
-                        app.company?.companyName ||
-                        app.company?.name ||
-                        "Doanh nghiệp";
-                      const companyLogo = app.companyLogo || app.company?.logo;
-                      const companyId =
-                        app.resolvedCompanyId ||
-                        app.companyId ||
-                        app.jobPost?.companyId ||
-                        app.company?.id;
-                      const recruiterId =
-                        app.jobPost?.recruiterId || app.recruiterId;
-                      const isHighlighted = highlightedAppId === appKey;
+              <div className="space-y-4">
+                {filteredApplications.map((app) => {
+                  const appKey = app.applicationId || app.id;
+                  const statusInfo =
+                    STATUS_CONFIG[app.applicationStatus] || STATUS_CONFIG.APPLIED;
+                  const StatusIcon = statusInfo.icon;
+                  const canWithdraw = [
+                    "APPLIED",
+                    "VIEWED",
+                    "REVIEWING",
+                    "INTERVIEW",
+                  ].includes(app.applicationStatus);
+                  const canRemind = ["APPLIED", "VIEWED", "REVIEWING"].includes(
+                    app.applicationStatus
+                  );
+                  const isCooldown = isRemindCooldown(app.lastRemindedAt);
+                  const isExpanded = expandedCards.has(appKey);
+                  const histories = getTimelineHistories(app);
+                  const steps = getProgressSteps(app.applicationStatus, histories);
+                  const companyName =
+                    app.companyName ||
+                    app.company?.companyName ||
+                    app.company?.name ||
+                    "Doanh nghiệp";
+                  const companyLogo = app.companyLogo || app.company?.logo;
+                  const companyId =
+                    app.resolvedCompanyId ||
+                    app.companyId ||
+                    app.jobPost?.companyId ||
+                    app.company?.id;
+                  const isHighlighted = highlightedAppId === appKey;
 
-                      return (
-                        <motion.div
-                          id={`app-card-${appKey}`}
-                          key={appKey}
-                          layout
-                          variants={listItemEnter}
-                          exit="exit"
-                          transition={{ duration: 0.2 }}
-                          className={`bg-white border transition-colors p-5 flex flex-col gap-4 rounded-[4px] ${
-                            isHighlighted
-                              ? "border-[#005F78] ring-2 ring-[#005F78]/15"
-                              : "border-[#D5E2E7] hover:border-[#005F78]"
-                          }`}
-                        >
-                          {/* ── Khối 1: Header thẻ ứng tuyển (Logo không viền, Title, Company, Meta, Actions) ── */}
-                          <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
-                            <div className="flex items-start gap-4 min-w-0 flex-1">
-                              <CompanyLogo
-                                src={companyLogo}
-                                name={companyName}
-                                size="lg"
-                                className="w-[72px] h-[72px] rounded-[4px] shrink-0"
-                              />
+                  return (
+                    <div
+                      id={`app-card-${appKey}`}
+                      key={appKey}
+                      className={`bg-white border rounded-[4px] p-5 flex flex-col gap-3.5 ${
+                        isHighlighted ? "border-[#1E7B44]" : "border-[#E5E7EB]"
+                      }`}
+                    >
+                        {/* ── Header mục ứng tuyển ── */}
+                        <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
+                          <div className="flex items-start gap-3.5 min-w-0 flex-1">
+                            <CompanyLogo
+                              src={companyLogo}
+                              name={companyName}
+                              size="md"
+                              className="w-14 h-14 rounded-[4px] shrink-0"
+                            />
 
-                              {/* Thông tin công việc */}
-                              <div className="min-w-0 flex-1">
-                                <div className="flex items-center gap-2.5 flex-wrap">
+                            {/* Thông tin công việc */}
+                            <div className="min-w-0 flex-1">
+                              <div className="flex items-center gap-2.5 flex-wrap">
+                                <Link
+                                  to={`/jobs/${app.jobId}`}
+                                  className="text-[16px] leading-[22px] font-semibold text-[#152329] hover:text-[#005F78] line-clamp-1"
+                                >
+                                  {app.jobPost?.title || app.jobTitle || "Công việc tuyển dụng"}
+                                </Link>
+                                <span className="inline-flex items-center gap-1.5 text-[12px] font-medium text-[#465860] shrink-0">
+                                  <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${statusInfo.dotClass}`} />
+                                  <span>{statusInfo.label}</span>
+                                </span>
+                              </div>
+
+                              <div className="text-[13px] font-medium text-[#465860] mt-0.5 truncate">
+                                {companyId ? (
                                   <Link
-                                    to={`/jobs/${app.jobId}`}
-                                    className="text-[17px] leading-[24px] font-semibold text-[#152329] hover:text-[#005F78] transition-colors line-clamp-1"
+                                    to={`/companies/${companyId}`}
+                                    className="hover:text-[#005F78] hover:underline"
                                   >
-                                    {app.jobPost?.title || app.jobTitle || "Công việc tuyển dụng"}
+                                    {companyName}
                                   </Link>
-                                  <span
-                                    className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-[4px] text-[12px] font-medium border shrink-0 ${statusInfo.badgeClass}`}
+                                ) : (
+                                  <span>{companyName}</span>
+                                )}
+                              </div>
+
+                              <div className="flex flex-wrap items-center gap-x-4 gap-y-1 mt-1 text-[12px] text-[#4F616A]">
+                                <span className="inline-flex items-center gap-1 tabular-nums">
+                                  <Calendar className="w-3.5 h-3.5 text-[#4F616A]" />
+                                  Ứng tuyển: {formatDate(app.appliedAt)}
+                                </span>
+
+                                {(app.cvUrl || app.cvTitle || app.cvName) && (
+                                  <a
+                                    href={app.cvUrl || "#"}
+                                    target={app.cvUrl ? "_blank" : undefined}
+                                    rel="noopener noreferrer"
+                                    className="inline-flex items-center gap-1 text-[#005F78] hover:underline font-medium"
+                                    onClick={(e) => {
+                                      if (!app.cvUrl) {
+                                        e.preventDefault();
+                                        handleOpenDetail(app);
+                                      }
+                                    }}
                                   >
-                                    <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${statusInfo.dotClass}`} />
-                                    <span>{statusInfo.label}</span>
-                                  </span>
-                                </div>
-
-                                <div className="text-[14px] font-medium text-[#465860] mt-1 truncate">
-                                  {companyId ? (
-                                    <Link
-                                      to={`/companies/${companyId}`}
-                                      className="hover:text-[#005F78] hover:underline"
-                                    >
-                                      {companyName}
-                                    </Link>
-                                  ) : (
-                                    <span>{companyName}</span>
-                                  )}
-                                </div>
-
-                                <div className="flex flex-wrap items-center gap-x-4 gap-y-1 mt-1.5 text-[12px] text-[#4F616A]">
-                                  <span className="inline-flex items-center gap-1 tabular-nums">
-                                    <Calendar className="w-3.5 h-3.5 text-[#4F616A]" />
-                                    Ứng tuyển: {formatDate(app.appliedAt)}
-                                  </span>
-
-                                  {(app.cvUrl || app.cvTitle || app.cvName) && (
-                                    <a
-                                      href={app.cvUrl || "#"}
-                                      target={app.cvUrl ? "_blank" : undefined}
-                                      rel="noopener noreferrer"
-                                      className="inline-flex items-center gap-1 text-[#005F78] hover:text-[#9A5506] hover:underline font-medium"
-                                      onClick={(e) => {
-                                        if (!app.cvUrl) {
-                                          e.preventDefault();
-                                          setDetailApp(app);
-                                        }
-                                      }}
-                                    >
-                                      <FileText className="w-3.5 h-3.5" />
-                                      <span className="truncate max-w-[220px]">
-                                        {app.cvTitle || app.cvName || "CV ứng tuyển"}
-                                      </span>
-                                      {app.cvUrl && (
-                                        <ExternalLink className="w-3 h-3 shrink-0" />
-                                      )}
-                                    </a>
-                                  )}
-                                </div>
+                                    <FileText className="w-3.5 h-3.5" />
+                                    <span className="truncate max-w-[220px]">
+                                      {app.cvTitle || app.cvName || "CV ứng tuyển"}
+                                    </span>
+                                    {app.cvUrl && (
+                                      <ExternalLink className="w-3 h-3 shrink-0" />
+                                    )}
+                                  </a>
+                                )}
                               </div>
                             </div>
+                          </div>
 
-                            {/* Cụm nút hành động góc phải (Nhắc NTD & Nhắn tin) — sắc góc 4px */}
+
+                          {(canRemind || canWithdraw) && (
                             <div className="flex items-center gap-2 self-start shrink-0">
                               {canRemind && (
                                 <button
                                   type="button"
                                   onClick={() => handleRemindRecruiter(appKey)}
                                   disabled={isCooldown || remindingId === appKey}
-                                  className={`h-8 px-3 rounded-[4px] border text-[12px] font-semibold inline-flex items-center gap-1.5 transition-colors ${
+                                  className={`h-8 px-3 rounded-full border text-[12px] font-semibold inline-flex items-center gap-1.5 ${
                                     isCooldown
-                                      ? "border-[#D5E2E7] bg-[#F7FAFB] text-[#4F616A] cursor-not-allowed"
+                                      ? "border-[#E5E7EB] bg-[#F9FAFB] text-[#6B7280] cursor-not-allowed"
                                       : "border-[#005F78] bg-white text-[#005F78] hover:bg-[#005F78] hover:text-white cursor-pointer"
                                   }`}
                                   title={
@@ -804,235 +785,178 @@ export const MyApplicationsPage = () => {
                                 </button>
                               )}
 
-                              <Link
-                                to={
-                                  recruiterId
-                                    ? `/chat?recipientId=${recruiterId}`
-                                    : "/chat"
-                                }
-                                className="h-8 px-3 rounded-[4px] border border-[#D5E2E7] bg-white text-[#465860] hover:border-[#005F78] hover:text-[#005F78] text-[12px] font-semibold inline-flex items-center gap-1.5 transition-colors"
-                                title="Nhắn tin trao đổi với Nhà tuyển dụng"
-                              >
-                                <MessageSquare className="w-3.5 h-3.5" />
-                                <span>Nhắn tin</span>
-                              </Link>
-                            </div>
-                          </div>
-
-                          {/* ── Khối 2: Ghi chú trạng thái ── */}
-                          {app.lastRemindedAt ? (
-                            <div className="flex items-center gap-2.5 px-3.5 py-2.5 rounded-[4px] bg-[#F7FAFB] border border-[#D5E2E7] text-[#152329] text-[13px]">
-                              <BellRing className="w-4 h-4 text-[#005F78] shrink-0" />
-                              <span>
-                                Bạn đã gửi lời nhắc NTD xem và phản hồi CV của bạn (
-                                {formatDateOnly(app.lastRemindedAt)})
-                              </span>
-                            </div>
-                          ) : (
-                            <div className="flex items-center gap-2.5 px-3.5 py-2.5 rounded-[4px] bg-[#F7FAFB] border border-[#D5E2E7] text-[#152329] text-[13px]">
-                              <StatusIcon className="w-4 h-4 text-[#465860] shrink-0" />
-                              <span>{statusInfo.description}</span>
+                              {canWithdraw && (
+                                <button
+                                  type="button"
+                                  onClick={() => setWithdrawApp(app)}
+                                  className="h-8 px-3 rounded-full border border-[#C83E2B] bg-white text-[#C83E2B] hover:bg-[#C83E2B] hover:text-white text-[12px] font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                                  title="Rút hồ sơ ứng tuyển nếu bạn không còn nhu cầu"
+                                >
+                                  <Undo2 className="w-3.5 h-3.5" />
+                                  <span>Rút hồ sơ</span>
+                                </button>
+                              )}
                             </div>
                           )}
+                        </div>
 
-                          {/* ── Khối 3: Stepper tiến trình ứng tuyển 5 bước ngang ── */}
-                          <div className="w-full py-1.5 px-1">
-                            <div className="relative flex items-center justify-between">
-                              {steps.map((step, sIdx) => {
-                                const nextStep = steps[sIdx + 1];
-                                const isTerminalRejected = step.status === "REJECTED";
-                                const isTerminalWithdrawn = step.status === "WITHDRAWN";
-                                const isHiredStep = step.status === "HIRED";
+                        {app.lastRemindedAt ? (
+                          <p className="flex items-center gap-2 text-[13px] text-[#4B5563]">
+                            <BellRing className="w-4 h-4 text-[#6B7280] shrink-0" />
+                            <span>
+                              Bạn đã gửi lời nhắc NTD xem và phản hồi CV của bạn (
+                              {formatDateOnly(app.lastRemindedAt)})
+                            </span>
+                          </p>
+                        ) : (
+                          <p className="flex items-center gap-2 text-[13px] text-[#4B5563]">
+                            <StatusIcon className="w-4 h-4 text-[#6B7280] shrink-0" />
+                            <span>{statusInfo.description}</span>
+                          </p>
+                        )}
 
-                                let circleClass =
-                                  "bg-white border-2 border-[#D5E2E7] text-[#4F616A]";
-                                let iconNode = (
-                                  <span className="w-1.5 h-1.5 rounded-full bg-[#B8D7E2]" />
-                                );
 
-                                if (step.done) {
-                                  if (isTerminalRejected) {
-                                    circleClass =
-                                      "bg-[#C83E2B] text-white border-[#C83E2B]";
-                                    iconNode = <XCircle className="w-3.5 h-3.5" />;
-                                  } else if (isTerminalWithdrawn) {
-                                    circleClass =
-                                      "bg-slate-500 text-white border-slate-500";
-                                    iconNode = <Undo2 className="w-3 h-3" />;
-                                  } else if (isHiredStep) {
-                                    circleClass =
-                                      "bg-[#1E7B44] text-white border-[#1E7B44]";
-                                    iconNode = <Check className="w-3.5 h-3.5 stroke-[3]" />;
-                                  } else {
-                                    circleClass =
-                                      "bg-[#005F78] text-white border-[#005F78]";
-                                    iconNode = <Check className="w-3.5 h-3.5 stroke-[3]" />;
-                                  }
+                        <div className="w-full py-1">
+                          <div className="relative flex items-center justify-between">
+                            {steps.map((step, sIdx) => {
+                              const nextStep = steps[sIdx + 1];
+                              const isTerminalRejected = step.status === "REJECTED";
+                              const isTerminalWithdrawn = step.status === "WITHDRAWN";
+
+                              let circleClass =
+                                "bg-white border-2 border-[#E5E7EB] text-[#6B7280]";
+                              let iconNode = (
+                                <span className="w-1.5 h-1.5 rounded-full bg-[#D1D5DB]" />
+                              );
+
+                              if (step.done) {
+                                if (isTerminalRejected) {
+                                  circleClass =
+                                    "bg-[#C83E2B] text-white border-[#C83E2B]";
+                                  iconNode = <XCircle className="w-3.5 h-3.5" />;
+                                } else if (isTerminalWithdrawn) {
+                                  circleClass =
+                                    "bg-slate-500 text-white border-slate-500";
+                                  iconNode = <Undo2 className="w-3 h-3" />;
+                                } else {
+                                  circleClass =
+                                    "bg-[#1E7B44] text-white border-[#1E7B44]";
+                                  iconNode = <Check className="w-3.5 h-3.5 stroke-[3]" />;
                                 }
+                              }
 
-                                let nextLineColor = "bg-[#D5E2E7]";
-                                if (nextStep?.done) {
-                                  if (nextStep.status === "REJECTED") {
-                                    nextLineColor = "bg-[#C83E2B]/70";
-                                  } else if (nextStep.status === "WITHDRAWN") {
-                                    nextLineColor = "bg-slate-400";
-                                  } else if (nextStep.status === "HIRED") {
-                                    nextLineColor = "bg-[#1E7B44]";
-                                  } else {
-                                    nextLineColor = "bg-[#005F78]";
-                                  }
+                              let nextLineColor = "bg-[#E5E7EB]";
+                              if (step.done && nextStep?.done) {
+                                if (nextStep.status === "REJECTED") {
+                                  nextLineColor = "bg-[#C83E2B]/70";
+                                } else if (nextStep.status === "WITHDRAWN") {
+                                  nextLineColor = "bg-slate-400";
+                                } else {
+                                  nextLineColor = "bg-[#1E7B44]";
                                 }
+                              }
 
+                              return (
+                                <div
+                                  key={step.key || sIdx}
+                                  className="relative flex flex-col items-center flex-1"
+                                >
+                                  {sIdx < steps.length - 1 && (
+                                    <div
+                                      className={`absolute top-3 left-1/2 w-full h-0.5 -translate-y-1/2 z-0 ${nextLineColor}`}
+                                    />
+                                  )}
+
+                                  <div
+                                    className={`w-6 h-6 rounded-full flex items-center justify-center relative z-10 ${circleClass}`}
+                                  >
+                                    {iconNode}
+                                  </div>
+                                  <span
+                                    className={`mt-1.5 text-[11px] sm:text-[12px] text-center line-clamp-1 ${
+                                      step.done
+                                        ? isTerminalRejected
+                                          ? "text-[#C83E2B] font-semibold"
+                                          : isTerminalWithdrawn
+                                          ? "text-[#4F616A] font-semibold"
+                                          : "text-[#1E7B44] font-semibold"
+                                        : "text-[#4F616A] font-normal"
+                                    }`}
+                                  >
+                                    {step.label}
+                                  </span>
+                                </div>
+                              );
+                            })}
+                          </div>
+                        </div>
+
+
+                        <div className="space-y-2.5 pt-1">
+                          <button
+                            type="button"
+                            onClick={() => toggleAccordion(appKey)}
+                            className="w-full flex items-center justify-between text-[13px] font-medium text-[#374151] hover:text-[#005F78] py-0.5 group cursor-pointer"
+                          >
+                            <span>Chi tiết tiến trình ứng tuyển</span>
+                            <span className="flex items-center gap-1 text-[12px] text-[#6B7280] group-hover:text-[#005F78]">
+                              {isExpanded ? "Thu gọn" : "Xem chi tiết"}
+                              {isExpanded ? (
+                                <ChevronUp className="w-4 h-4" />
+                              ) : (
+                                <ChevronDown className="w-4 h-4" />
+                              )}
+                            </span>
+                          </button>
+
+                          {isExpanded && (
+                            <div className="space-y-3 pl-3 border-l-2 border-[#E5E7EB] ml-1.5 py-1">
+                              {histories.map((h, hIdx) => {
+                                const isLatest = hIdx === 0;
                                 return (
                                   <div
-                                    key={step.key || sIdx}
-                                    className="relative flex flex-col items-center flex-1"
+                                    key={h.historyId || hIdx}
+                                    className="relative pl-3.5 text-[13px]"
                                   >
-                                    {sIdx < steps.length - 1 && (
-                                      <div
-                                        className={`absolute top-3 left-1/2 w-full h-0.5 -translate-y-1/2 z-0 transition-colors duration-300 ${nextLineColor}`}
-                                      />
-                                    )}
-
                                     <div
-                                      className={`w-6 h-6 rounded-full flex items-center justify-center transition-colors duration-150 relative z-10 ${circleClass}`}
-                                    >
-                                      {iconNode}
-                                    </div>
-                                    <span
-                                      className={`mt-1.5 text-[11px] sm:text-[12px] text-center line-clamp-1 ${
-                                        step.done
-                                          ? isTerminalRejected
-                                            ? "text-[#C83E2B] font-semibold"
-                                            : isTerminalWithdrawn
-                                            ? "text-[#4F616A] font-semibold"
-                                            : isHiredStep
-                                            ? "text-[#1E7B44] font-semibold"
-                                            : "text-[#005F78] font-semibold"
-                                          : "text-[#4F616A] font-normal"
+                                      className={`absolute -left-[19px] top-1.5 w-2.5 h-2.5 rounded-full border-2 bg-white ${
+                                        isLatest
+                                          ? "border-[#1E7B44] bg-[#1E7B44]"
+                                          : "border-[#D1D5DB]"
                                       }`}
-                                    >
-                                      {step.label}
-                                    </span>
+                                    />
+                                    <div className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5">
+                                      {isLatest && (
+                                        <span className="text-[12px] font-semibold text-[#1E7B44]">
+                                          Mới nhất
+                                        </span>
+                                      )}
+                                      <span className="font-semibold text-[#152329]">
+                                        {getStatusTimelineLabel(h.applicationStatus)}
+                                      </span>
+                                      <span className="text-[12px] text-[#6B7280] tabular-nums">
+                                        {formatDetailDate(h.changedAt)}
+                                      </span>
+                                    </div>
+                                    {h.note && (
+                                      <p className="mt-1 text-[12px] text-[#6B7280]">
+                                        "{h.note}"
+                                      </p>
+                                    )}
                                   </div>
                                 );
                               })}
                             </div>
-                          </div>
-
-                          {/* ── Khối 4: Accordion Chi tiết tiến trình ứng tuyển ── */}
-                          <div className="border-t border-[#E5E9F0] pt-2.5">
-                            <button
-                              type="button"
-                              onClick={() => toggleAccordion(appKey)}
-                              className="w-full flex items-center justify-between text-[13px] font-semibold text-[#152329] hover:text-[#005F78] transition-colors py-1 group cursor-pointer"
-                            >
-                              <span className="flex items-center gap-1.5">
-                                Chi tiết tiến trình ứng tuyển
-                              </span>
-                              <span className="flex items-center gap-1 text-[12px] font-medium text-[#4F616A] group-hover:text-[#005F78]">
-                                {isExpanded ? "Thu gọn" : "Xem chi tiết"}
-                                {isExpanded ? (
-                                  <ChevronUp className="w-4 h-4" />
-                                ) : (
-                                  <ChevronDown className="w-4 h-4" />
-                                )}
-                              </span>
-                            </button>
-
-                            <AnimatePresence>
-                              {isExpanded && (
-                                <motion.div
-                                  initial={{ opacity: 0, height: 0 }}
-                                  animate={{ opacity: 1, height: "auto" }}
-                                  exit={{ opacity: 0, height: 0 }}
-                                  transition={{ duration: 0.2 }}
-                                  className="overflow-hidden"
-                                >
-                                  <div className="mt-3 space-y-3.5 pl-2 sm:pl-3 border-l-2 border-[#B8D7E2] ml-2 pb-1">
-                                    {histories.map((h, hIdx) => {
-                                      const isLatest = hIdx === 0;
-                                      return (
-                                        <div
-                                          key={h.historyId || hIdx}
-                                          className="relative pl-4 text-[13px]"
-                                        >
-                                          <div
-                                            className={`absolute -left-[19px] top-1.5 w-2.5 h-2.5 rounded-full border-2 bg-white ${
-                                              isLatest
-                                                ? "border-[#005F78] bg-[#005F78]"
-                                                : "border-[#B8D7E2]"
-                                            }`}
-                                          />
-                                          <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
-                                            {isLatest && (
-                                              <span className="text-[12px] font-semibold text-[#005F78]">
-                                                Mới nhất
-                                              </span>
-                                            )}
-                                            <span className="font-semibold text-[#152329]">
-                                              {getStatusTimelineLabel(h.applicationStatus)}
-                                            </span>
-                                            <span className="text-[12px] text-[#4F616A] tabular-nums">
-                                              {formatDetailDate(h.changedAt)}
-                                            </span>
-                                          </div>
-                                          {h.note && (
-                                            <p className="mt-1.5 text-[12px] text-[#465860] bg-[#F7FAFB] p-2.5 rounded-[4px] border border-[#E5E9F0]">
-                                              "{h.note}"
-                                            </p>
-                                          )}
-                                        </div>
-                                      );
-                                    })}
-                                  </div>
-                                </motion.div>
-                              )}
-                            </AnimatePresence>
-                          </div>
-
-                          {/* ── Khối 5: Chân thẻ (Thao tác rút đơn, xem chi tiết) ── */}
-                          <div className="border-t border-[#E5E9F0] pt-3 flex items-center justify-between gap-3">
-                            <div className="flex items-center gap-4">
-                              <Link
-                                to={`/jobs/${app.jobId}`}
-                                className="inline-flex items-center gap-1 text-[13px] font-medium text-[#465860] hover:text-[#005F78] transition-colors"
-                              >
-                                <ExternalLink className="w-3.5 h-3.5" />
-                                <span>Chi tiết tin tuyển dụng</span>
-                              </Link>
-                              <button
-                                type="button"
-                                onClick={() => handleOpenDetail(app)}
-                                className="inline-flex items-center gap-1 text-[13px] font-semibold text-[#005F78] hover:text-[#9A5506] transition-colors cursor-pointer"
-                              >
-                                <span>Xem chi tiết đơn</span>
-                                <ChevronRight className="w-3.5 h-3.5" />
-                              </button>
-                            </div>
-
-                            {canWithdraw && (
-                              <button
-                                type="button"
-                                onClick={() => setWithdrawApp(app)}
-                                className="h-8 px-3 rounded-[4px] border border-red-200 bg-white hover:bg-red-50 text-[#C83E2B] text-[12px] font-semibold inline-flex items-center gap-1 transition-colors cursor-pointer"
-                                title="Rút hồ sơ ứng tuyển nếu bạn không còn nhu cầu"
-                              >
-                                <Undo2 className="w-3.5 h-3.5" />
-                                <span>Rút hồ sơ</span>
-                              </button>
-                            )}
-                          </div>
-                        </motion.div>
-                      );
-                    })}
-                  </AnimatePresence>
-                </motion.div>
-              </AnimatePresence>
-            )}
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
           </div>
-        </div>
-      </main>
+        </main>
 
       {/* Confirm Withdraw Modal */}
       <Modal
@@ -1041,30 +965,26 @@ export const MyApplicationsPage = () => {
         title="Xác nhận rút hồ sơ ứng tuyển"
         maxWidth="max-w-md"
       >
-        <div className="flex flex-col items-center text-center">
-          <div className="w-12 h-12 rounded-[4px] bg-red-50 border border-red-200 text-[#C83E2B] flex items-center justify-center mb-4">
-            <Undo2 className="w-6 h-6" />
+        <div className="space-y-5">
+          <div className="space-y-1.5">
+            <p className="text-[14px] text-[#152329] leading-relaxed">
+              Bạn có chắc muốn rút hồ sơ ứng tuyển vị trí{" "}
+              <span className="font-semibold">
+                "{withdrawApp?.jobPost?.title || "Công việc"}"
+              </span>
+              ?
+            </p>
+            <p className="text-[13px] text-[#6B7280] leading-relaxed">
+              Sau khi rút hồ sơ, nhà tuyển dụng sẽ không thể xử lý đơn ứng tuyển này nữa. Thao tác này không thể hoàn tác.
+            </p>
           </div>
 
-          <h4 className="text-[16px] font-semibold text-[#152329] mb-1">
-            Bạn có chắc muốn rút hồ sơ ứng tuyển?
-          </h4>
-          <p className="text-[14px] text-[#465860] max-w-xs mb-2">
-            Vị trí:{" "}
-            <span className="font-semibold text-[#152329]">
-              {withdrawApp?.jobPost?.title || "Công việc"}
-            </span>
-          </p>
-          <p className="text-[12px] text-[#4F616A] max-w-xs mb-6 leading-relaxed">
-            Lưu ý: Sau khi rút hồ sơ, nhà tuyển dụng sẽ không thể xử lý đơn ứng tuyển này nữa. Thao tác này không thể hoàn tác.
-          </p>
-
-          <div className="flex items-center gap-2.5 w-full justify-end pt-4 border-t border-[#E5E9F0]">
+          <div className="flex items-center gap-2 w-full justify-end pt-3 border-t border-[#E5E7EB]">
             <button
               type="button"
               onClick={() => setWithdrawApp(null)}
               disabled={withdrawLoading}
-              className="h-9 px-4 rounded-[4px] border border-[#D5E2E7] bg-white hover:border-[#005F78] hover:text-[#005F78] text-[#465860] text-[13px] font-medium transition-colors cursor-pointer"
+              className="h-9 px-4 rounded-[4px] border border-[#E5E7EB] bg-white hover:border-[#005F78] hover:text-[#005F78] text-[#465860] text-[13px] font-medium cursor-pointer"
             >
               Hủy
             </button>
@@ -1072,7 +992,7 @@ export const MyApplicationsPage = () => {
               type="button"
               onClick={handleConfirmWithdraw}
               disabled={withdrawLoading}
-              className="h-9 px-4 rounded-[4px] bg-[#C83E2B] hover:bg-[#A83222] disabled:opacity-50 text-white text-[13px] font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+              className="h-9 px-4 rounded-[4px] bg-[#C83E2B] hover:bg-[#A83222] disabled:opacity-50 text-white text-[13px] font-semibold inline-flex items-center gap-1.5 cursor-pointer"
             >
               {withdrawLoading && <Loader2 className="w-4 h-4 animate-spin" />}
               <span>Xác nhận rút đơn</span>
@@ -1127,10 +1047,10 @@ export const MyApplicationsPage = () => {
 
             {(detailApp.cvTitle || detailApp.cvUrl || detailApp.cvName) && (
               <div>
-                <p className="text-[12px] font-semibold text-[#4F616A] mb-1.5">CV đính kèm</p>
-                <div className="flex items-center gap-2.5 p-3 bg-[#F7FAFB] rounded-[4px] border border-[#D5E2E7]">
-                  <FileText className="w-4 h-4 text-[#005F78] shrink-0" />
-                  <span className="font-medium text-[#152329] text-[13px] truncate flex-1">
+                <p className="text-[12px] font-semibold text-[#4F616A] mb-1">CV đính kèm</p>
+                <div className="flex items-center gap-2 text-[13px]">
+                  <FileText className="w-4 h-4 text-[#6B7280] shrink-0" />
+                  <span className="font-medium text-[#152329] truncate flex-1">
                     {detailApp.cvTitle || detailApp.cvName || "CV đính kèm"}
                   </span>
                   {detailApp.cvUrl && (
@@ -1150,12 +1070,12 @@ export const MyApplicationsPage = () => {
 
             {detailApp.coverLetter && (
               <div>
-                <p className="text-[12px] font-semibold text-[#4F616A] mb-1.5">
+                <p className="text-[12px] font-semibold text-[#4F616A] mb-1">
                   Thư giới thiệu (Cover Letter)
                 </p>
-                <div className="p-3 bg-[#F7FAFB] rounded-[4px] border border-[#D5E2E7] whitespace-pre-line text-[#465860] text-[13px] leading-relaxed">
+                <p className="whitespace-pre-line text-[#465860] text-[13px] leading-relaxed">
                   {detailApp.coverLetter}
-                </div>
+                </p>
               </div>
             )}
 
@@ -1164,7 +1084,7 @@ export const MyApplicationsPage = () => {
                 <p className="text-[12px] font-semibold text-[#4F616A] mb-2.5">
                   Lịch sử trạng thái
                 </p>
-                <div className="space-y-3 relative pl-6 before:absolute before:left-2 before:top-2 before:bottom-2 before:w-0.5 before:bg-[#D5E2E7]">
+                <div className="space-y-3 relative pl-6 before:absolute before:left-2 before:top-2 before:bottom-2 before:w-0.5 before:bg-[#E5E7EB]">
                   {detailApp.statusHistories.map((hist, idx) => {
                     const st = hist.status || hist.applicationStatus;
                     const stCfg = STATUS_CONFIG[st] || STATUS_CONFIG.APPLIED;
@@ -1172,22 +1092,20 @@ export const MyApplicationsPage = () => {
                       hist.changedBy === detailApp.jobSeekerId ||
                       hist.changedBy === detailApp.userId;
                     return (
-                      <div key={idx} className="relative space-y-1">
-                        <span className="absolute -left-6 top-1 w-3 h-3 rounded-full bg-[#005F78] ring-4 ring-white" />
+                      <div key={idx} className="relative space-y-0.5">
+                        <span className="absolute -left-6 top-1 w-3 h-3 rounded-full bg-[#1E7B44] ring-4 ring-white" />
                         <div className="flex items-center gap-2 flex-wrap">
-                          <span
-                            className={`px-2 py-0.5 rounded-[4px] text-[11px] font-semibold border ${stCfg.badgeClass}`}
-                          >
+                          <span className="text-[12px] font-semibold text-[#152329]">
                             {stCfg.label}
                           </span>
-                          <span className="text-[12px] text-[#4F616A] tabular-nums">
+                          <span className="text-[12px] text-[#6B7280] tabular-nums">
                             {formatDate(hist.changedAt)}
                           </span>
                         </div>
                         {hist.note && (
-                          <p className="text-[13px] text-[#465860] font-medium">{hist.note}</p>
+                          <p className="text-[13px] text-[#465860]">{hist.note}</p>
                         )}
-                        <p className="text-[12px] text-[#4F616A]">
+                        <p className="text-[12px] text-[#6B7280]">
                           Bởi: {isApplicant ? "Bạn (Ứng viên)" : "Nhà tuyển dụng"}
                         </p>
                       </div>
@@ -1196,11 +1114,11 @@ export const MyApplicationsPage = () => {
                 </div>
               </div>
             )}
-            <div className="pt-3 border-t border-[#E5E9F0] flex justify-end">
+            <div className="pt-3 border-t border-[#E5E7EB] flex justify-end">
               <button
                 type="button"
                 onClick={() => setDetailApp(null)}
-                className="h-9 px-4 rounded-[4px] border border-[#D5E2E7] bg-white hover:border-[#005F78] hover:text-[#005F78] text-[#465860] text-[13px] font-medium transition-colors cursor-pointer"
+                className="h-9 px-4 rounded-[4px] border border-[#E5E7EB] bg-white hover:border-[#005F78] hover:text-[#005F78] text-[#465860] text-[13px] font-medium cursor-pointer"
               >
                 Đóng
               </button>

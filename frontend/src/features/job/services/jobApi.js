@@ -70,14 +70,15 @@ export const formatJobData = (raw) => {
   const employmentType = employmentTypeMap[raw.employmentType] || raw.employmentType || 'Toàn thời gian';
   const educationLevel = educationMap[raw.educationLevel] || raw.educationLevel || 'Đại học';
 
-  // Hạn nộp định dạng dd/mm
+  // Hạn nộp định dạng dd/mm/yyyy
   let deadline = 'Đang tuyển';
   if (raw.deadline) {
     const d = new Date(raw.deadline);
     if (!isNaN(d.getTime())) {
       const day = String(d.getDate()).padStart(2, '0');
       const month = String(d.getMonth() + 1).padStart(2, '0');
-      deadline = `${day}/${month}`;
+      const year = d.getFullYear();
+      deadline = `${day}/${month}/${year}`;
     }
   }
 

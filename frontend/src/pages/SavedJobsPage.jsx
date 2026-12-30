@@ -215,8 +215,13 @@ export const SavedJobsPage = () => {
                 const cname = job.companyName || job.company?.name || "Doanh nghiệp";
                 const clogo = job.logo || job.companyLogo || job.company?.logo;
                 const loc = job.province || job.location || "Việt Nam";
+                const deadlineRaw = job.rawDeadline || job.deadline;
                 const isExpired =
-                  item.isExpired || (job.deadline && new Date(job.deadline) < new Date());
+                  item.isExpired ||
+                  (deadlineRaw &&
+                    deadlineRaw !== "Đang tuyển" &&
+                    !isNaN(new Date(deadlineRaw).getTime()) &&
+                    new Date(deadlineRaw) < new Date());
 
                 return (
                     <div
