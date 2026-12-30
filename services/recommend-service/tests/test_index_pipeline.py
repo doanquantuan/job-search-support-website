@@ -4,6 +4,7 @@ from contextlib import asynccontextmanager
 from types import SimpleNamespace
 
 import httpx
+from aio_pika.exceptions import ChannelPreconditionFailed
 from qdrant_client import QdrantClient
 
 from app.core.config import settings
@@ -17,6 +18,7 @@ from app.services.retrieval_service import RetrievalService
 
 def test_catalog_event_index_and_rerank(monkeypatch):
     monkeypatch.setattr(settings, "JOB_SERVICE_URL", "http://jobs")
+    monkeypatch.setattr(settings, "INTERNAL_SERVICE_KEY", "test-internal-key")
     monkeypatch.setattr(
         "app.repositories.qdrant_repository.QdrantClient", lambda **_: QdrantClient(":memory:")
     )
@@ -35,6 +37,7 @@ def test_catalog_event_index_and_rerank(monkeypatch):
 
     def api(request):
         assert request.url.path == "/api/v1/jobs/internal/recommendation-index"
+        assert request.headers.get("x-internal-service-key") == "test-internal-key"
         ids = request.url.params.get("ids")
         subset = [published[key] for key in ids.split(",") if key in published] if ids else list(published.values())
         return httpx.Response(200, json={"data": {"jobs": subset, "nextCursor": None}})
@@ -95,3 +98,59 @@ def test_job_message_text_skips_ids_and_normalizes_nested_values():
         "empty": None,
     })
     assert result == "title: Python developer skills: FastAPI, level: Senior"
+
+
+def test_declare_queue_safe_recreates_on_precondition_failed():
+    deleted = []
+    declared = []
+
+    class FakeChannel:
+        def __init__(self, fail_first=False):
+            self.fail_first = fail_first
+
+        async def set_qos(self, prefetch_count):
+            assert prefetch_count == 10
+
+        async def declare_exchange(self, name, exchange_type, durable=True):
+            return SimpleNamespace(name=name)
+
+        async def get_queue(self, name, *, ensure=True):
+            assert ensure is False
+
+            class FakeQueue:
+                async def delete(self, *, if_unused=False, if_empty=False):
+                    assert if_unused is False and if_empty is False
+                    deleted.append(name)
+
+            return FakeQueue()
+
+        async def declare_queue(self, name, durable=True, arguments=None):
+            if self.fail_first:
+                self.fail_first = False
+                raise ChannelPreconditionFailed("PRECONDITION_FAILED - inequivalent arg")
+            declared.append((name, durable, arguments))
+            return SimpleNamespace(name=name)
+
+    class FakeConnection:
+        async def channel(self):
+            return FakeChannel(fail_first=False)
+
+    consumer = JobRabbitMQConsumer("amqp://broker", "job_exchange", "recommend_service_job_queue", None)
+    consumer.connection = FakeConnection()
+    consumer.channel = FakeChannel(fail_first=True)
+
+    queue, refreshed = asyncio.run(
+        consumer._declare_queue_safe(
+            "recommend_service_job_queue",
+            durable=True,
+            arguments={"x-dead-letter-exchange": "job_exchange.dlx"},
+        )
+    )
+    assert queue.name == "recommend_service_job_queue"
+    assert refreshed is not None
+    assert deleted == ["recommend_service_job_queue"]
+    assert declared == [(
+        "recommend_service_job_queue",
+        True,
+        {"x-dead-letter-exchange": "job_exchange.dlx"},
+    )]

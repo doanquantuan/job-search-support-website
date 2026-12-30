@@ -4,7 +4,7 @@ let aj = null;
 
 if (config.arcjet.enabled && config.arcjet.key) {
   const { default: arcjet, shield, detectBot, slidingWindow } = await import('@arcjet/node');
-  const isProduction = config.nodeEnv === 'production';
+  const isProduction = config.arcjet.env === 'production';
 
   aj = arcjet({
     key: config.arcjet.key,

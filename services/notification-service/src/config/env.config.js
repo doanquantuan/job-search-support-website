@@ -21,4 +21,24 @@ const config = {
   CORS_ORIGIN: process.env.CORS_ORIGIN || '*',
 };
 
+export const parseCorsOrigins = (rawOrigin = config.CORS_ORIGIN) =>
+  String(rawOrigin || '*')
+    .split(',')
+    .map((origin) => origin.trim())
+    .filter(Boolean);
+
+export const createCorsOriginValidator = () => (origin, callback) => {
+  if (!origin) return callback(null, true);
+  const allowedOrigins = parseCorsOrigins(config.CORS_ORIGIN);
+  if (
+    allowedOrigins.includes('*') ||
+    allowedOrigins.includes(origin) ||
+    config.NODE_ENV === 'development' ||
+    process.env.NODE_ENV === 'development'
+  ) {
+    return callback(null, true);
+  }
+  return callback(new Error(`Origin ${origin} bị chặn bởi CORS`));
+};
+
 export default config;

@@ -1,14 +1,14 @@
 import { Server } from 'socket.io';
 import socketAuthMiddleware from './socket.middleware.js';
 import notificationService from '../services/notification.service.js';
-import config from '../config/env.config.js';
+import { createCorsOriginValidator } from '../config/env.config.js';
 
 let ioInstance = null;
 
 export function initSocketServer(httpServer) {
   const io = new Server(httpServer, {
     cors: {
-      origin: config.CORS_ORIGIN,
+      origin: createCorsOriginValidator(),
       credentials: true,
     },
   });

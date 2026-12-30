@@ -56,7 +56,8 @@ export async function consume(options) {
     retryDelayMs = 2000,
     maxRetryDelayMs = 60000,
     retryDelaysMs = null,
-    allowQueueRecreate = process.env.NODE_ENV !== 'production',
+    allowQueueRecreate =
+      process.env.RABBITMQ_ALLOW_QUEUE_RECREATE === 'true' || process.env.NODE_ENV !== 'production',
     onChannel = null,
     _isReconnect = false,
   } = options;

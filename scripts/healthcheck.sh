@@ -44,20 +44,39 @@ if ! compose "$release" exec -T job-service node --input-type=module -e '
   exit 1
 fi
 
-compose "$release" exec -T rabbitmq rabbitmqctl -q list_queues name consumers messages_ready |
-  awk '
-    BEGIN {
-      queues["recommend_service_job_queue"]
-      queues["notification_service_queue"]
-      queues["job_service_requests_queue"]
-      queues["company_service_job_requests_queue"]
-    }
-    ($1 in queues) && $2>0 { delete queues[$1] }
-    END {
-      for (queue in queues) {
-        print "Missing active consumer for " queue > "/dev/stderr"
-        failed=1
+check_rabbitmq_consumers() {
+  local verbose=${1:-0}
+  compose "$release" exec -T rabbitmq rabbitmqctl -q list_queues name consumers messages_ready |
+    awk -v verbose="$verbose" '
+      BEGIN {
+        queues["recommend_service_job_queue"]
+        queues["notification_service_queue"]
+        queues["job_service_requests_queue"]
+        queues["company_service_job_requests_queue"]
       }
-      exit failed
-    }'
+      ($1 in queues) && $2>0 { delete queues[$1] }
+      END {
+        for (queue in queues) {
+          if (verbose == 1) {
+            print "Missing active consumer for " queue > "/dev/stderr"
+          }
+          failed=1
+        }
+        exit failed
+      }'
+}
+
+consumers_ready=0
+for _ in $(seq 1 15); do
+  if check_rabbitmq_consumers 0; then
+    consumers_ready=1
+    break
+  fi
+  sleep 3
+done
+
+if (( consumers_ready != 1 )); then
+  check_rabbitmq_consumers 1
+  exit 1
+fi
 printf 'Container, PostgreSQL and RabbitMQ consumer readiness verified.\n'

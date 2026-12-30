@@ -187,7 +187,6 @@ jobs:
 
   e2e-smoke:
     name: 4 E2E Smoke (Playwright)
-    if: github.event_name == 'pull_request' && (github.base_ref == 'develop' || github.base_ref == 'main')
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
@@ -239,7 +238,7 @@ jobs:
     name: CI required checks
     runs-on: ubuntu-latest
     if: always()
-    needs: [build, quality, node-tests, gateway-tests, python-tests, integration-tests]
+    needs: [build, quality, node-tests, gateway-tests, python-tests, integration-tests, e2e-smoke]
     env:
       RESULTS: ${{ toJSON(needs) }}
     steps:
@@ -387,6 +386,7 @@ jobs:
             echo "Release upload to $DEPLOY_HOST failed with exit code $scp_status." >&2
             exit "$scp_status"
           }
+          set +e
           ssh -T -p "$DEPLOY_PORT" -i "$ssh_dir/key" -o IdentitiesOnly=yes -o BatchMode=yes \
             -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$ssh_dir/known_hosts" \
             -o ConnectTimeout=15 "$DEPLOY_USER@$DEPLOY_HOST" \
@@ -406,8 +406,13 @@ jobs:
           tar -xzf "$archive" -C "$root"
           status=0
           bash "$release_dir/scripts/deploy.sh" "$release_dir" || status=$?
-          if (( status != 0)); then
-            source "$release_dir/scripts/release-common.sh"
+          source "$release_dir/scripts/release-common.sh"
+          active_current=$(jq -r '.current // empty' "$state_dir/active.json" 2>/dev/null || true)
+          if (( status == 0 )) && [[ "$active_current" != "$release" ]]; then
+            echo "Release $release did not become active (active.json current=${active_current:-none})." >&2
+            status=1
+          fi
+          if (( status != 0 )); then
             echo "Remote staging deployment failed with exit code $status." >&2
             echo "Deployment state:" >&2
             if [[ -r "$state_dir/pending" ]]; then cat "$state_dir/pending" >&2 || true; fi
@@ -429,6 +434,9 @@ jobs:
           fi
           exit "$status"
           DEPLOY_REMOTE
+          deployment_status=${PIPESTATUS[0]}
+          set -e
+          exit "$deployment_status"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: '!cancelled()'
         with:

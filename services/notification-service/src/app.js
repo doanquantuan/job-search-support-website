@@ -2,7 +2,7 @@ import express from 'express';
 import cors from 'cors';
 import bodyParser from 'body-parser';
 import cookieParser from 'cookie-parser';
-import config from './config/env.config.js';
+import config, { createCorsOriginValidator } from './config/env.config.js';
 import routes from './routes/index.js';
 import errorHandler from './middlewares/error.middleware.js';
 import { traceMiddleware } from '#shared/utils/trace.util.js';
@@ -14,7 +14,7 @@ app.use(traceMiddleware);
 // Middlewares
 app.use(
   cors({
-    origin: config.CORS_ORIGIN,
+    origin: createCorsOriginValidator(),
     credentials: true,
   }),
 );

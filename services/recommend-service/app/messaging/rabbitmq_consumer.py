@@ -3,10 +3,11 @@ import json
 import logging
 import uuid
 from datetime import datetime, timezone
-from typing import Any, Dict, Sequence
+from typing import Any, Dict, Optional, Sequence
 
 import aio_pika
 from aio_pika.abc import AbstractIncomingMessage
+from aio_pika.exceptions import ChannelPreconditionFailed
 
 from app.utils.text_cleaner import clean_text
 
@@ -226,33 +227,63 @@ class JobRabbitMQConsumer:
                     return
                 raise
 
+    async def _reopen_channel_and_exchanges(self):
+        self.channel = await self.connection.channel()
+        await self.channel.set_qos(prefetch_count=10)
+        self.dlx_exchange = await self.channel.declare_exchange(
+            self.dlx_exchange_name,
+            aio_pika.ExchangeType.TOPIC,
+            durable=True,
+        )
+        exchange = await self.channel.declare_exchange(
+            self.exchange_name,
+            aio_pika.ExchangeType.TOPIC,
+            durable=True,
+        )
+        return exchange
+
+    async def _declare_queue_safe(
+        self,
+        name: str,
+        *,
+        durable: bool = True,
+        arguments: Optional[Dict[str, Any]] = None,
+    ):
+        try:
+            return await self.channel.declare_queue(
+                name,
+                durable=durable,
+                arguments=arguments,
+            ), None
+        except ChannelPreconditionFailed as exc:
+            logger.warning(
+                "Queue %s has incompatible arguments (%s). Recreating queue with updated arguments...",
+                name,
+                exc,
+            )
+            exchange = await self._reopen_channel_and_exchanges()
+            existing = await self.channel.get_queue(name, ensure=False)
+            await existing.delete(if_unused=False, if_empty=False)
+            queue = await self.channel.declare_queue(
+                name,
+                durable=durable,
+                arguments=arguments,
+            )
+            return queue, exchange
+
     async def start(self) -> None:
         while not self._stop_event.is_set():
             try:
                 self.connection = await aio_pika.connect_robust(self.rabbitmq_url)
-                self.channel = await self.connection.channel()
-                await self.channel.set_qos(prefetch_count=10)
+                exchange = await self._reopen_channel_and_exchanges()
 
-                self.dlx_exchange = await self.channel.declare_exchange(
-                    self.dlx_exchange_name,
-                    aio_pika.ExchangeType.TOPIC,
-                    durable=True,
-                )
-                dlq = await self.channel.declare_queue(self.dlq_name, durable=True)
+                dlq, refreshed = await self._declare_queue_safe(self.dlq_name, durable=True)
+                if refreshed is not None:
+                    exchange = refreshed
                 await dlq.bind(self.dlx_exchange, routing_key="#")
 
-                exchange = await self.channel.declare_exchange(
-                    self.exchange_name,
-                    aio_pika.ExchangeType.TOPIC,
-                    durable=True,
-                )
-                queue = await self.channel.declare_queue(
-                    self.queue_name,
-                    durable=True,
-                    arguments={"x-dead-letter-exchange": self.dlx_exchange_name},
-                )
                 for tier_queue, tier_ttl in self.retry_tiers:
-                    await self.channel.declare_queue(
+                    _, refreshed = await self._declare_queue_safe(
                         tier_queue,
                         durable=True,
                         arguments={
@@ -261,6 +292,16 @@ class JobRabbitMQConsumer:
                             "x-dead-letter-routing-key": self.queue_name,
                         },
                     )
+                    if refreshed is not None:
+                        exchange = refreshed
+
+                queue, refreshed = await self._declare_queue_safe(
+                    self.queue_name,
+                    durable=True,
+                    arguments={"x-dead-letter-exchange": self.dlx_exchange_name},
+                )
+                if refreshed is not None:
+                    exchange = refreshed
 
                 for key in JOB_EVENTS:
                     await queue.bind(exchange, routing_key=key)

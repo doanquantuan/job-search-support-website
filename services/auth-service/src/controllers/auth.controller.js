@@ -12,10 +12,20 @@ const githubCookieOptions = () => ({
   path: '/api/v1/auth/oauth/github',
 });
 
-function sendOAuthSession(res, { user, accessToken, refreshToken }) {
+const isSecureRequest = (req) => {
+  const forwardedProto = String(req?.headers?.['x-forwarded-proto'] || '')
+    .split(',')[0]
+    .trim()
+    .toLowerCase();
+  if (forwardedProto) return forwardedProto === 'https';
+  if (typeof req?.secure === 'boolean' && req.secure) return true;
+  return process.env.NODE_ENV === 'production';
+};
+
+function sendOAuthSession(req, res, { user, accessToken, refreshToken }) {
   res.cookie('refreshToken', refreshToken, {
     httpOnly: true,
-    secure: process.env.NODE_ENV === 'production',
+    secure: isSecureRequest(req),
     sameSite: 'strict',
     maxAge: 7 * 24 * 60 * 60 * 1000,
   });
@@ -80,7 +90,7 @@ class AuthController {
 
       res.cookie('refreshToken', refreshToken, {
         httpOnly: true,
-        secure: process.env.NODE_ENV === 'production',
+        secure: isSecureRequest(req),
         sameSite: 'strict',
         maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days
       });
@@ -116,7 +126,7 @@ class AuthController {
       await authService.logout(refreshToken);
       res.clearCookie('refreshToken', {
         httpOnly: true,
-        secure: process.env.NODE_ENV === 'production',
+        secure: isSecureRequest(req),
         sameSite: 'strict',
       });
       return successResponse(res, 'Đăng xuất thành công', null, 200);
@@ -172,7 +182,7 @@ class AuthController {
       if (cookieState && state === cookieState) res.clearCookie(name, githubCookieOptions());
       const { token, role } = await githubOAuth.complete({ code, state, cookieState });
       const session = await authService.oauthLogin({ provider: 'GITHUB', token, role });
-      return sendOAuthSession(res, session);
+      return sendOAuthSession(req, res, session);
     } catch (error) {
       next(error);
     }
@@ -182,7 +192,7 @@ class AuthController {
     try {
       const { provider, token, role } = req.body;
       const session = await authService.oauthLogin({ provider, token, role });
-      return sendOAuthSession(res, session);
+      return sendOAuthSession(req, res, session);
     } catch (error) {
       next(error);
     }

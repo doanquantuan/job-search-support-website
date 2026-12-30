@@ -21,7 +21,15 @@ class JobCatalog:
         self.lock = Lock()
 
     def page(self, **params):
-        response = self.client.get(settings.JOB_SERVICE_URL.rstrip("/") + INDEX_PATH, params=params)
+        headers = {}
+        internal_key = (settings.INTERNAL_SERVICE_KEY or "").strip()
+        if internal_key:
+            headers["x-internal-service-key"] = internal_key
+        response = self.client.get(
+            settings.JOB_SERVICE_URL.rstrip("/") + INDEX_PATH,
+            params=params,
+            headers=headers,
+        )
         response.raise_for_status()
         return response.json()["data"]
 

@@ -85,7 +85,7 @@ fi
 
 phase=preflight
 recover() {
-  local code=$?
+  local code=${1:-$?}
   trap - EXIT HUP INT TERM
   (( code == 0 )) && return
   printf '%s release=%s phase=%s exit=%s\n' "$(date -u +%FT%TZ)" "$(basename "$release")" "$phase" "$code" >&2
@@ -113,7 +113,7 @@ recover() {
   fi
   exit "$code"
 }
-trap recover EXIT
+trap 'recover $?' EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM HUP
 
