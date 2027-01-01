@@ -91,18 +91,6 @@ class JobPostController {
     }
   }
 
-  async deleteJobPost(req, res, next) {
-    try {
-      const { jobId } = req.params;
-      const userId = req.user.userId || req.user.id;
-      const role = req.user.role;
-      await jobPostService.deleteJobPost(jobId, userId, role);
-      return successResponse(res, 'Xóa tin tuyển dụng thành công', null);
-    } catch (error) {
-      next(error);
-    }
-  }
-
   async updateJobPostStatus(req, res, next) {
     try {
       const { jobId } = req.params;

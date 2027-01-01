@@ -1,5 +1,5 @@
-import React, { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { useEffect, useRef, useState } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
 import { AppHeader } from '@/components/common/AppHeader';
 import { AppFooter } from '@/components/common/AppFooter';
 import { SelectDropdown } from '@/components/common/SelectDropdown';
@@ -17,6 +17,10 @@ import { applicationApi } from '@/features/job/services/applicationApi';
 import { JOB_SORT_OPTIONS as SORT_OPTIONS } from '@/constants/jobFilters';
 
 export const JobListPage = () => {
+  const [searchParams, setSearchParams] = useSearchParams();
+  const searchParamsKey = searchParams.toString();
+  const lastSyncedSearchRef = useRef(null);
+
   const {
     jobs,
     totalCount,
@@ -24,7 +28,7 @@ export const JobListPage = () => {
     location,
     sortBy,
     setSortBy,
-    fetchJobs,
+    applySearchParams,
     resetFilters,
     savedJobIds,
     toggleSaveJob,
@@ -38,7 +42,6 @@ export const JobListPage = () => {
   const [toastMessage, setToastMessage] = useState('');
 
   useEffect(() => {
-    fetchJobs();
     companyApi
       .getCompanies({ limit: 6 })
       .then((res) => {
@@ -51,6 +54,29 @@ export const JobListPage = () => {
       })
       .catch(() => {});
   }, []);
+
+  useEffect(() => {
+    if (lastSyncedSearchRef.current === searchParamsKey) return;
+    lastSyncedSearchRef.current = searchParamsKey;
+
+    const urlKeyword = searchParams.get('keyword') || '';
+    const urlLocation = searchParams.get('location') || '';
+    const urlIndustry = searchParams.get('occupationId') || searchParams.get('industry') || 'all';
+
+    applySearchParams({
+      keyword: urlKeyword,
+      location: urlLocation,
+      industry: urlIndustry,
+    });
+  }, [searchParamsKey, searchParams, applySearchParams]);
+
+  const handleResetFilters = () => {
+    if (searchParamsKey) {
+      lastSyncedSearchRef.current = '';
+      setSearchParams({}, { replace: true });
+    }
+    resetFilters();
+  };
 
   useEffect(() => {
     if (!isAuthenticated || user?.role !== 'JOB_SEEKER') {
@@ -105,7 +131,7 @@ export const JobListPage = () => {
 
       {/* Khung rộng đồng bộ 1384px với Header */}
       <main className="flex-1 max-w-[1384px] w-full mx-auto px-4 sm:px-6 py-7">
-        <JobFilterBar />
+        <JobFilterBar onResetFilters={handleResetFilters} />
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
           {/* Cột trái 9/12: Danh sách việc làm */}
@@ -153,7 +179,7 @@ export const JobListPage = () => {
                 title="Chưa có việc làm phù hợp với bộ lọc này"
                 description="Thử bỏ bớt điều kiện lọc hiện tại hoặc tìm kiếm bằng từ khóa khác."
                 actionLabel="Xóa tất cả bộ lọc"
-                onAction={resetFilters}
+                onAction={handleResetFilters}
               />
             ) : (
               <div className="space-y-2.5">

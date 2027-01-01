@@ -318,7 +318,7 @@ export default function JobMatchPage() {
       <main className="w-full flex-1">
         <div className="border-b border-[#D5E2E7] bg-[#EFF6F8]">
           <div className="mx-auto max-w-[1248px] px-4 py-7 sm:px-6 sm:py-9">
-            <h1 className="text-2xl font-semibold tracking-tight sm:text-[32px]">Tìm việc theo CV</h1>
+            <h1 className="text-2xl font-semibold tracking-tight sm:text-[32px]">Gợi ý việc làm</h1>
             <p className="mt-2 text-sm text-[#465860] sm:text-base">Xem những vị trí phù hợp với kỹ năng và kinh nghiệm của bạn.</p>
           </div>
         </div>

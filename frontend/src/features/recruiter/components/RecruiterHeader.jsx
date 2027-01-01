@@ -64,9 +64,7 @@ export const RecruiterHeader = () => {
         {/* Logo Jobloria đồng nhất với AppHeader */}
         <Link to="/recruiter" className="flex items-center gap-2.5 shrink-0 mr-1 hover:opacity-95 transition-opacity">
           <img src={logo} alt="Jobloria" className="h-8 sm:h-9 w-auto object-contain" />
-          <span className="hidden sm:inline-block px-2 py-0.5 rounded-[4px] bg-white/10 border border-white/15 text-[#DCECF1] text-[11px] font-semibold">
-            Doanh nghiệp
-          </span>
+
         </Link>
 
         {/* Primary Nav */}

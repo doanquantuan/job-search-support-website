@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import {
   FilePlus2,
@@ -8,7 +8,7 @@ import {
   Eye,
   Calendar,
   Edit,
-  Trash2,
+  Lock,
   ExternalLink,
   ChevronRight,
   Loader2,
@@ -16,7 +16,6 @@ import {
 import { useRecruiterJobStore } from "@/store/useRecruiterJobStore";
 import { StatusBadge } from "@/components/common/StatusBadge";
 import { FilterTabs } from "@/components/common/FilterTabs";
-import { ConfirmModal } from "@/components/common/ConfirmModal";
 import { EmptyState } from "@/components/common/EmptyState";
 import { Pagination } from "@/components/common/Pagination";
 
@@ -35,46 +34,23 @@ export const RecruiterJobListPage = () => {
     setSearchTerm,
     setCurrentPage,
     toggleJobStatus,
-    deleteJobPost,
   } = useRecruiterJobStore();
-
-  const [deleteModalOpen, setDeleteModalOpen] = useState(false);
-  const [selectedJobToDelete, setSelectedJobToDelete] = useState(null);
-  const [deleteLoading, setDeleteLoading] = useState(false);
 
   useEffect(() => {
     fetchMyJobs();
   }, []);
-
-  const handleOpenDelete = (job) => {
-    setSelectedJobToDelete(job);
-    setDeleteModalOpen(true);
-  };
-
-  const handleConfirmDelete = async () => {
-    if (!selectedJobToDelete) return;
-    setDeleteLoading(true);
-    try {
-      await deleteJobPost(selectedJobToDelete.id || selectedJobToDelete.jobId);
-      setDeleteModalOpen(false);
-      setSelectedJobToDelete(null);
-    } catch {
-      // toast shown in store
-    } finally {
-      setDeleteLoading(false);
-    }
-  };
 
   const tabs = [
     { id: "ALL", label: "Tất cả tin", count: metrics.total ?? 0 },
     { id: "PUBLISHED", label: "Đang tuyển", count: metrics.published ?? 0 },
     { id: "DRAFT", label: "Bản nháp", count: metrics.draft ?? 0 },
     { id: "CLOSED", label: "Đã đóng", count: metrics.closed ?? 0 },
+    { id: "BANNED", label: "Đã khóa", count: metrics.banned ?? 0 },
   ];
 
   return (
     <div className="space-y-5 pb-12">
-      {/* Header Bar (trực tiếp trên nền trang, không bọc khung viền riêng) */}
+      {/* Header Bar */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-[22px] leading-[28px] font-semibold text-[#152329] tracking-tight">
@@ -91,7 +67,7 @@ export const RecruiterJobListPage = () => {
         </Link>
       </div>
 
-      {/* KPI Metric Strip (tách riêng khối số liệu tổng quan) */}
+      {/* KPI Metric Strip  */}
       <div className="bg-white border border-[#D5E2E7] rounded-[4px] grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-[#E5E9F0]">
         <button
           type="button"
@@ -182,6 +158,8 @@ export const RecruiterJobListPage = () => {
                 ? "Chưa có bản nháp nào"
                 : filterStatus === "CLOSED"
                 ? "Chưa có tin tuyển dụng nào đã đóng"
+                : filterStatus === "BANNED"
+                ? "Không có tin tuyển dụng nào bị khóa"
                 : "Doanh nghiệp chưa có tin tuyển dụng nào"
             }
             actionText={searchTerm ? "Xóa tìm kiếm" : "Đăng tin mới"}
@@ -216,6 +194,8 @@ export const RecruiterJobListPage = () => {
                     const jid = job.id || job.jobId;
                     const isPublished = job.status === "PUBLISHED";
                     const isDraft = job.status === "DRAFT";
+                    const isLocked = job.status === "BANNED" || job.status === "AUTO_HIDDEN";
+                    const isToggleDisabled = isDraft || isLocked;
 
                     return (
                       <tr key={jid} className="hover:bg-[#FAFBFD] transition-colors group">
@@ -273,7 +253,7 @@ export const RecruiterJobListPage = () => {
                         <td className="py-3.5 px-4 text-center whitespace-nowrap">
                           <Link
                             to={`/recruiter/applications?jobId=${jid}`}
-                            className="h-8 px-3 rounded-[4px] bg-[#EFF6F8] hover:bg-[#E1EEF2] text-[#005F78] text-[12px] font-semibold inline-flex items-center gap-1 transition-colors tabular-nums"
+                            className="h-8 px-3 rounded-[4px] text-[#005F78] text-[12px] font-semibold inline-flex items-center gap-1 transition-colors tabular-nums"
                             title="Xem danh sách ứng viên đã nộp đơn"
                           >
                             <Users className="w-3.5 h-3.5" />
@@ -291,17 +271,19 @@ export const RecruiterJobListPage = () => {
                             type="button"
                             role="switch"
                             aria-checked={isPublished}
-                            disabled={isDraft}
+                            disabled={isToggleDisabled}
                             onClick={() => toggleJobStatus(jid)}
                             title={
-                              isDraft
+                              isLocked
+                                ? "Tin tuyển dụng đang bị khóa/tạm ẩn bởi quản trị viên, không thể tự mở lại"
+                                : isDraft
                                 ? "Bản nháp không thể mở nhận đơn trực tiếp"
                                 : isPublished
                                 ? "Nhấn để tạm dừng nhận hồ sơ"
                                 : "Nhấn để mở lại nhận hồ sơ"
                             }
                             className={`relative inline-flex h-5 w-9 items-center rounded-full transition-colors ${
-                              isDraft
+                              isToggleDisabled
                                 ? "bg-[#D5E2E7] cursor-not-allowed opacity-70"
                                 : isPublished
                                 ? "bg-[#005F78] cursor-pointer"
@@ -318,24 +300,24 @@ export const RecruiterJobListPage = () => {
 
                         <td className="py-3.5 px-5 text-center whitespace-nowrap">
                           <div className="inline-flex items-center gap-1">
-                            <Link
-                              to={`/recruiter/jobs/${jid}/edit`}
-                              className="h-8 w-8 rounded-[4px] text-[#465860] hover:bg-[#EFF6F8] hover:text-[#005F78] inline-flex items-center justify-center transition-colors"
-                              title="Chỉnh sửa tin"
-                              aria-label="Chỉnh sửa tin"
-                            >
-                              <Edit className="w-4 h-4" />
-                            </Link>
-
-                            <button
-                              type="button"
-                              onClick={() => handleOpenDelete(job)}
-                              className="h-8 w-8 rounded-[4px] text-[#465860] hover:bg-red-50 hover:text-[#C83E2B] inline-flex items-center justify-center transition-colors cursor-pointer"
-                              title="Xóa tin"
-                              aria-label="Xóa tin"
-                            >
-                              <Trash2 className="w-4 h-4" />
-                            </button>
+                            {isLocked ? (
+                              <span
+                                className="h-8 w-8 rounded-[4px] text-[#9FB3BC] inline-flex items-center justify-center cursor-not-allowed"
+                                title="Tin tuyển dụng đang bị khóa/tạm ẩn bởi quản trị viên, không thể chỉnh sửa"
+                                aria-label="Tin đã bị khóa"
+                              >
+                                <Lock className="w-4 h-4" />
+                              </span>
+                            ) : (
+                              <Link
+                                to={`/recruiter/jobs/${jid}/edit`}
+                                className="h-8 w-8 rounded-[4px] text-[#465860] hover:bg-[#EFF6F8] hover:text-[#005F78] inline-flex items-center justify-center transition-colors"
+                                title="Chỉnh sửa tin"
+                                aria-label="Chỉnh sửa tin"
+                              >
+                                <Edit className="w-4 h-4" />
+                              </Link>
+                            )}
                           </div>
                         </td>
                       </tr>
@@ -357,17 +339,6 @@ export const RecruiterJobListPage = () => {
           </>
         )}
       </div>
-
-      <ConfirmModal
-        isOpen={deleteModalOpen}
-        onClose={() => setDeleteModalOpen(false)}
-        onConfirm={handleConfirmDelete}
-        loading={deleteLoading}
-        title="Xóa tin tuyển dụng"
-        message={`Bạn có chắc chắn muốn xóa tin "${selectedJobToDelete?.title}"? Toàn bộ dữ liệu hồ sơ và thông tin tin đăng sẽ bị gỡ bỏ khỏi hệ thống.`}
-        confirmText="Xác nhận xóa"
-        confirmColor="btn-error"
-      />
     </div>
   );
 };

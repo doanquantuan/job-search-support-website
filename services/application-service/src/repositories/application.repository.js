@@ -88,6 +88,67 @@ class ApplicationRepository {
     });
   }
 
+  // Mở lại đơn ứng tuyển đã rút (WITHDRAWN) khi ứng viên nộp lại vào cùng tin tuyển dụng
+  async reapplyApplication(
+    applicationId,
+    {
+      jobSeekerId,
+      jobId,
+      cvId,
+      cvUrl,
+      cvTitle,
+      coverLetter,
+      jobTitle,
+      recruiterId,
+      companyId,
+    }
+  ) {
+    return prisma.$transaction(async (tx) => {
+      await tx.jobPost.upsert({
+        where: { jobId },
+        update: {
+          title: jobTitle || undefined,
+          recruiterId: recruiterId || undefined,
+          companyId: companyId || undefined,
+        },
+        create: {
+          jobId,
+          title: jobTitle || 'Tin tuyển dụng',
+          recruiterId: recruiterId || null,
+          companyId: companyId || null,
+        },
+      });
+
+      const application = await tx.application.update({
+        where: { applicationId },
+        data: {
+          cvId: cvId || null,
+          cvUrl: cvUrl || null,
+          cvTitle: cvTitle || null,
+          coverLetter: coverLetter || null,
+          applicationStatus: 'APPLIED',
+          appliedAt: new Date(),
+          lastRemindedAt: null,
+          reminderCount: 0,
+        },
+        include: {
+          jobPost: true,
+        },
+      });
+
+      await tx.applicationStatusHistory.create({
+        data: {
+          applicationId: application.applicationId,
+          applicationStatus: 'APPLIED',
+          changedBy: jobSeekerId,
+          note: 'Ứng viên nộp lại hồ sơ ứng tuyển',
+        },
+      });
+
+      return application;
+    });
+  }
+
   // Tìm đơn ứng tuyển theo applicationId kèm chi tiết Job và lịch sử trạng thái
   async findApplicationById(applicationId) {
     const application = await prisma.application.findUnique({

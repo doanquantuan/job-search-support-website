@@ -2,6 +2,11 @@ import { create } from "zustand";
 import { applicationApi } from "@/features/job/services/applicationApi";
 import { toast } from "@/store/useToastStore";
 
+const isLockedJobStatus = (status) => {
+  const normalized = String(status || "").toUpperCase();
+  return normalized === "BANNED" || normalized === "AUTO_HIDDEN";
+};
+
 const computeMetrics = (list) => ({
   total: list.length,
   applied: list.filter((a) => a.applicationStatus === "APPLIED").length,
@@ -63,6 +68,7 @@ export const useRecruiterApplicantStore = create((set, get) => ({
           candidatePhone: a.candidatePhone || u.phone || "",
           avatar: a.avatar || u.avatar || "",
           jobTitle: a.jobTitle || j.title || "Vị trí tuyển dụng",
+          jobStatus: a.jobStatus || j.status || null,
           applicationStatus: a.applicationStatus || a.status || "APPLIED",
           lastNote: a.lastNote || latestHist.note || "",
           cvUrl: a.cvUrl || "",
@@ -100,8 +106,10 @@ export const useRecruiterApplicantStore = create((set, get) => ({
   openDrawer: async (applicant) => {
     set({ selectedApplicant: applicant, isDrawerOpen: true });
 
-    // Nếu hồ sơ mới nộp (APPLIED), tự động chuyển sang ĐÃ XEM (VIEWED)
-    if (applicant.applicationStatus === "APPLIED") {
+    const jobStatus = applicant.jobStatus || applicant.jobPost?.status;
+
+    // Nếu hồ sơ mới nộp (APPLIED) và tin không bị khóa/tạm ẩn, tự động chuyển sang ĐÃ XEM (VIEWED)
+    if (applicant.applicationStatus === "APPLIED" && !isLockedJobStatus(jobStatus)) {
       const appId = applicant.id || applicant.applicationId;
       try {
         await get().updateApplicantStatus(
@@ -134,6 +142,17 @@ export const useRecruiterApplicantStore = create((set, get) => ({
     );
 
     if (!target) {
+      return;
+    }
+
+    const jobStatus = target.jobStatus || target.jobPost?.status;
+    if (isLockedJobStatus(jobStatus)) {
+      if (showToastFeedback) {
+        toast.error(
+          "Không thể cập nhật trạng thái",
+          "Tin tuyển dụng đang bị khóa hoặc tạm ẩn do vi phạm quy định. Bạn chỉ có thể xem hồ sơ."
+        );
+      }
       return;
     }
 

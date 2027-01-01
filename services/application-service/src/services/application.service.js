@@ -55,35 +55,40 @@ const VALID_STATUSES = [
   'WITHDRAWN',
 ];
 
+const LOCKED_JOB_STATUSES = ['BANNED', 'AUTO_HIDDEN'];
+const WITHDRAWABLE_STATUSES = ['APPLIED', 'VIEWED'];
+
 class ApplicationService {
-  // Helper lấy companyId của recruiter (dùng local cache prisma.jobPost hoặc gọi qua RabbitMQ)
+  _isJobLocked(status) {
+    return LOCKED_JOB_STATUSES.includes(String(status || '').toUpperCase());
+  }
+
   async _getCompanyIdByRecruiter(recruiterId) {
     if (!recruiterId || process.env.NODE_ENV === 'test') return null;
     return await companyClient.getCompanyIdByRecruiter(recruiterId);
   }
 
-  // Helper đồng bộ thông tin JobPost từ job-service sang local DB nếu chưa có (qua RabbitMQ)
+
   async _syncJobPostFromJobService(jobId) {
     if (!jobId || process.env.NODE_ENV === 'test') return null;
     return await jobClient.getJobById(jobId);
   }
 
-  // Lọc bỏ ghi chú nội bộ của nhà tuyển dụng trước khi trả về cho Ứng viên
+
   _formatHistoryNote(history, forJobSeeker) {
     const { note, internalNote } = history || {};
     if (forJobSeeker) {
-      // Older rows stored the entire private block after one marker.
+
       return note?.split(/(?:^|\r?\n)[^\S\r\n]*\[Nội bộ\]/u, 1)[0].trim() || null;
     }
     return [note, internalNote ? '[Nội bộ] ' + internalNote : null].filter(Boolean).join('\n') || null;
   }
 
-  // Helper format đơn ứng tuyển đồng bộ với giao diện Recruiter ATS
   _formatApplicationResponse(app, { forJobSeeker = false } = {}) {
     if (!app) return null;
     let rawHistories = app.statusHistories || [];
 
-    // Nếu đơn chưa có bản ghi lịch sử nào, tự động tạo 1 bản ghi khởi tạo APPLIED
+
     if (rawHistories.length === 0 && app.applicationStatus) {
       rawHistories = [
         {
@@ -102,6 +107,7 @@ class ApplicationService {
       applicationId: app.applicationId,
       jobId: app.jobId,
       jobTitle: app.jobPost?.title || 'Tin tuyển dụng',
+      jobStatus: app.jobPost?.status || null,
       candidateName: app.jobSeeker?.user?.fullName || app.jobSeeker?.user?.email?.split('@')[0] || 'Ứng viên',
       candidateEmail: app.jobSeeker?.user?.email || '',
       candidatePhone: app.jobSeeker?.user?.phone || '',
@@ -129,7 +135,7 @@ class ApplicationService {
     };
   }
 
-  // Ứng viên nộp hồ sơ ứng tuyển
+
   async applyJob(jobSeekerId, { jobId, cvId, cvUrl, cvTitle, coverLetter, jobTitle, recruiterId, companyId }) {
     if (!jobSeekerId) {
       throw new BadRequestError('ID ứng viên không hợp lệ');
@@ -139,22 +145,20 @@ class ApplicationService {
       throw new BadRequestError('ID tin tuyển dụng không được để trống');
     }
 
-    // 1. Kiểm tra xem đã từng nộp hồ sơ vào tin tuyển dụng này chưa
+
     const existing = await applicationRepository.findApplicationBySeekerAndJob(jobSeekerId, jobId);
-    if (existing) {
-      if (existing.applicationStatus === 'WITHDRAWN') {
-        throw new ConflictError('Bạn đã từng rút đơn khỏi tin tuyển dụng này. Vui lòng liên hệ nhà tuyển dụng để được hỗ trợ lại.');
-      }
+    const isReapply = Boolean(existing && existing.applicationStatus === 'WITHDRAWN');
+    if (existing && !isReapply) {
       throw new ConflictError('Bạn đã nộp đơn ứng tuyển cho công việc này rồi');
     }
 
-    // Tự động truy vấn recruiterId, companyId, jobTitle và kiểm tra trạng thái hợp lệ của tin tuyển dụng qua CQRS replica hoặc RabbitMQ
+
     if (process.env.NODE_ENV !== 'test') {
       try {
         const jobInfo = await jobClient.getJobById(jobId);
         const currentStatus = jobInfo?.status;
 
-        // Chặn ứng tuyển nếu công việc đang là bản nháp (DRAFT) hoặc không phải PUBLISHED
+
         if (currentStatus && currentStatus !== 'PUBLISHED') {
           if (currentStatus === 'DRAFT') {
             throw new BadRequestError('Tin tuyển dụng này hiện đang ở trạng thái bản nháp và chưa mở nhận hồ sơ ứng tuyển.');
@@ -173,8 +177,8 @@ class ApplicationService {
       }
     }
 
-    // 2. Tạo đơn ứng tuyển & lưu lịch sử ban đầu (Snapshot CV từ user-service)
-    const application = await applicationRepository.createApplication({
+
+    const applicationPayload = {
       jobSeekerId,
       jobId,
       cvId: cvId || null,
@@ -184,9 +188,13 @@ class ApplicationService {
       jobTitle,
       recruiterId,
       companyId,
-    });
+    };
 
-    // 3. Phát sự kiện sang RabbitMQ
+    const application = isReapply
+      ? await applicationRepository.reapplyApplication(existing.applicationId, applicationPayload)
+      : await applicationRepository.createApplication(applicationPayload);
+
+
     await publishApplicationEvent('application.created', {
       applicationId: application.applicationId,
       jobSeekerId,
@@ -194,7 +202,7 @@ class ApplicationService {
       appliedAt: application.appliedAt,
     });
 
-    // 4. Phát sự kiện thông báo realtime tới Recruiter chủ tin tuyển dụng
+
     const effectiveRecruiterId = recruiterId || application.jobPost?.recruiterId;
     const effectiveJobTitle = jobTitle || application.jobPost?.title || 'Tin tuyển dụng';
     if (effectiveRecruiterId && process.env.NODE_ENV !== 'test') {
@@ -226,7 +234,7 @@ class ApplicationService {
     return application;
   }
 
-  // Helper bổ sung thông tin doanh nghiệp (companyName, companyLogo) từ company-service qua RabbitMQ Batch RPC
+
   async _enrichCompanyInfo(applications) {
     if (!applications || !applications.length) return applications;
 
@@ -264,7 +272,7 @@ class ApplicationService {
     });
   }
 
-  // Kiểm tra trạng thái ứng tuyển của ứng viên đối với 1 job
+
   async checkAppliedStatus(jobSeekerId, jobId) {
     if (!jobSeekerId || !jobId) {
       return { hasApplied: false };
@@ -279,7 +287,7 @@ class ApplicationService {
     };
   }
 
-  // Ứng viên xem danh sách các đơn đã nộp
+p
   async getMyApplications(jobSeekerId, query = {}) {
     if (!jobSeekerId) {
       throw new BadRequestError('ID ứng viên không hợp lệ');
@@ -304,7 +312,7 @@ class ApplicationService {
     return result;
   }
 
-  // Xem chi tiết 1 đơn ứng tuyển (kiểm tra quyền truy cập theo CompanyId-Scope)
+
   async getApplicationDetail(applicationId, currentUser) {
     if (!applicationId) {
       throw new BadRequestError('ID đơn ứng tuyển không hợp lệ');
@@ -317,22 +325,26 @@ class ApplicationService {
 
     const currentUserId = currentUser.userId || currentUser.id;
 
-    // Lấy companyId của recruiter (nếu currentUser là RECRUITER)
+
     let companyId = null;
     if (currentUser.role === 'RECRUITER') {
       companyId = await this._getCompanyIdByRecruiter(currentUserId);
     }
 
-    // Kiểm tra quyền: Chỉ chính ứng viên đó, hoặc nhà tuyển dụng thuộc công ty sở hữu Job, hoặc Admin mới được xem
+
     const isJobSeekerOwner = currentUser.role === 'JOB_SEEKER' && application.jobSeekerId === currentUserId;
     let isRecruiterOwner = currentUser.role === 'RECRUITER' && (
       application.jobPost?.recruiterId === currentUserId ||
       (companyId && application.jobPost?.companyId === companyId)
     );
 
-    // Fallback sync nếu jobPost chưa có trong local DB hoặc khuyết companyId
+
+    let effectiveJobStatus = application.jobPost?.status || null;
     if (!isRecruiterOwner && currentUser.role === 'RECRUITER' && application.jobId) {
       const synced = await this._syncJobPostFromJobService(application.jobId);
+      if (synced?.status) {
+        effectiveJobStatus = synced.status;
+      }
       if (synced && (synced.recruiterId === currentUserId || (companyId && synced.companyId === companyId))) {
         isRecruiterOwner = true;
       }
@@ -344,8 +356,12 @@ class ApplicationService {
       throw new ForbiddenError('Bạn không có quyền xem đơn ứng tuyển này');
     }
 
-    // Nếu nhà tuyển dụng xem lần đầu khi trạng thái đang là APPLIED -> Tự động chuyển sang VIEWED
-    if (currentUser.role === 'RECRUITER' && application.applicationStatus === 'APPLIED') {
+
+    if (
+      currentUser.role === 'RECRUITER' &&
+      application.applicationStatus === 'APPLIED' &&
+      !this._isJobLocked(effectiveJobStatus)
+    ) {
       const updated = await applicationRepository.updateApplicationStatus(applicationId, {
         status: 'VIEWED',
         changedBy: currentUserId,
@@ -375,7 +391,7 @@ class ApplicationService {
     return this._formatApplicationResponse(application, { forJobSeeker: isJobSeeker });
   }
 
-  // Ứng viên tự rút đơn ứng tuyển
+
   async withdrawApplication(jobSeekerId, applicationId, note) {
     if (!jobSeekerId || !applicationId) {
       throw new BadRequestError('Thông tin yêu cầu không hợp lệ');
@@ -394,8 +410,10 @@ class ApplicationService {
       throw new BadRequestError('Đơn ứng tuyển này đã được rút trước đó');
     }
 
-    if (['HIRED', 'REJECTED'].includes(application.applicationStatus)) {
-      throw new BadRequestError(`Không thể rút đơn khi kết quả đã là ${application.applicationStatus}`);
+    if (!WITHDRAWABLE_STATUSES.includes(application.applicationStatus)) {
+      throw new BadRequestError(
+        `Không thể rút đơn khi hồ sơ đã chuyển sang trạng thái ${application.applicationStatus}. Chỉ được rút khi đang ở trạng thái Đã nộp hoặc NTD đã xem.`
+      );
     }
 
     const updated = await applicationRepository.withdrawApplication(applicationId, jobSeekerId, note);
@@ -407,7 +425,7 @@ class ApplicationService {
       note,
     });
 
-    // Thông báo cho Recruiter khi ứng viên rút đơn
+
     const ownerRecruiterId = application.jobPost?.recruiterId;
     if (ownerRecruiterId) {
       const seekerUser = application.jobSeeker?.user;
@@ -432,7 +450,7 @@ class ApplicationService {
     return this._formatApplicationResponse(updated);
   }
 
-  // Đồng bộ tên, email, avatar thật từ user-service cho các hồ sơ đang lưu user placeholder
+
   async _hydratePlaceholderSeekers(apps = []) {
     if (!Array.isArray(apps) || apps.length === 0 || process.env.NODE_ENV === 'test') {
       return;
@@ -478,7 +496,7 @@ class ApplicationService {
         app.jobSeeker.user.phone = realUser.phone || app.jobSeeker.user.phone;
       }
 
-      // Backfill vào bảng User replica của application-service để lần sau không cần gọi lại
+
       Promise.all(
         users.map((u) =>
           prisma.user
@@ -498,7 +516,7 @@ class ApplicationService {
     }
   }
 
-  // Nhà tuyển dụng xem danh sách ứng viên theo tin tuyển dụng (CompanyId-Scope)
+
   async getJobApplications(recruiterId, jobId, query = {}) {
     if (!jobId) {
       throw new BadRequestError('ID tin tuyển dụng không được để trống');
@@ -508,7 +526,7 @@ class ApplicationService {
       throw new BadRequestError(`Trạng thái lọc không hợp lệ: ${query.status}`);
     }
 
-    // Kiểm tra quyền sở hữu tin tuyển dụng
+
     let jobPost = null;
     try {
       jobPost = await prisma.jobPost.findUnique({ where: { jobId } });
@@ -543,7 +561,7 @@ class ApplicationService {
     };
   }
 
-  // Nhà tuyển dụng xem danh sách tất cả ứng viên thuộc về các tin tuyển dụng của công ty mình (CompanyId-Scope)
+
   async getAllRecruiterApplications(recruiterId, query = {}, isAdmin = false) {
     if (!recruiterId) {
       throw new BadRequestError('ID nhà tuyển dụng không hợp lệ');
@@ -562,7 +580,7 @@ class ApplicationService {
     };
   }
 
-  // Nhà tuyển dụng cập nhật trạng thái đơn ứng tuyển (CompanyId-Scope)
+
   async updateApplicationStatus(recruiterId, applicationId, { status, note, interviewDetails }) {
     if (!applicationId || !status) {
       throw new BadRequestError('ID đơn ứng tuyển và trạng thái mới là bắt buộc');
@@ -578,12 +596,17 @@ class ApplicationService {
       throw new NotFoundError('Không tìm thấy đơn ứng tuyển');
     }
 
+    let effectiveJobStatus = application.jobPost?.status || null;
+
     if (application.jobPost?.recruiterId && application.jobPost.recruiterId !== recruiterId) {
       const companyId = await this._getCompanyIdByRecruiter(recruiterId);
       let isCompanyOwner = companyId && application.jobPost.companyId === companyId;
 
       if (!isCompanyOwner && application.jobId && process.env.NODE_ENV !== 'test') {
         const synced = await this._syncJobPostFromJobService(application.jobId);
+        if (synced?.status) {
+          effectiveJobStatus = synced.status;
+        }
         if (synced && ((companyId && synced.companyId === companyId) || synced.recruiterId === recruiterId)) {
           isCompanyOwner = true;
         }
@@ -592,6 +615,12 @@ class ApplicationService {
       if (!isCompanyOwner) {
         throw new ForbiddenError('Bạn không có quyền cập nhật đơn ứng tuyển của tin tuyển dụng khác');
       }
+    }
+
+    if (this._isJobLocked(effectiveJobStatus)) {
+      throw new ForbiddenError(
+        'Tin tuyển dụng đang bị khóa hoặc tạm ẩn do vi phạm quy định. Bạn chỉ có thể xem hồ sơ và không thể thay đổi trạng thái ứng tuyển.'
+      );
     }
 
     if (application.applicationStatus === 'WITHDRAWN') {
@@ -634,7 +663,7 @@ class ApplicationService {
       internalNote,
     });
 
-    // Phát event thông báo trạng thái nội bộ
+
     await publishApplicationEvent('application.status_changed', {
       applicationId,
       status: normalizedStatus,
@@ -642,7 +671,7 @@ class ApplicationService {
       note: interviewSummary || null,
     });
 
-    // Phát thông báo cho Ứng viên (Job Seeker) — chỉ gửi lịch phỏng vấn, KHÔNG gửi ghi chú nội bộ
+
     await publishNotificationEvent('application.status_changed', {
       eventId: `app-status-${applicationId}-${normalizedStatus}-${Date.now()}`,
       recipientId: application.jobSeekerId,
@@ -656,7 +685,7 @@ class ApplicationService {
     return this._formatApplicationResponse(updated);
   }
 
-  // Ứng viên gửi lời nhắc nhở NTD xem hồ sơ (có cooldown 24h)
+
   async remindRecruiter(jobSeekerId, applicationId) {
     if (!jobSeekerId || !applicationId) {
       throw new BadRequestError('Thông tin yêu cầu không hợp lệ');
@@ -671,12 +700,11 @@ class ApplicationService {
       throw new ForbiddenError('Bạn không có quyền thao tác trên đơn ứng tuyển của người khác');
     }
 
-    // Không cho phép nhắc nếu đã có kết quả hoặc đã rút
+
     if (['HIRED', 'REJECTED', 'WITHDRAWN'].includes(application.applicationStatus)) {
       throw new BadRequestError(`Không thể gửi lời nhắc khi trạng thái hồ sơ đã là ${application.applicationStatus}`);
     }
 
-    // Kiểm tra Cooldown 24 giờ
     if (application.lastRemindedAt) {
       const diffMs = Date.now() - new Date(application.lastRemindedAt).getTime();
       const cooldownMs = 24 * 60 * 60 * 1000;
@@ -686,10 +714,9 @@ class ApplicationService {
       }
     }
 
-    // Cập nhật DB
+
     const updated = await applicationRepository.updateApplicationReminder(applicationId);
 
-    // Lấy tên ứng viên và recruiterId
     let candidateName = 'Một ứng viên';
     if (application.jobSeeker?.user?.fullName) {
       candidateName = application.jobSeeker.user.fullName;

@@ -302,4 +302,64 @@ describe('ApplicationRepository - Unit Tests', () => {
     expect(captured.data.lastRemindedAt).toBeInstanceOf(Date);
     expect(captured.data.reminderCount).toEqual({ increment: 1 });
   });
+
+  test('UT-REPO-10: reapplyApplication mở lại bản ghi WITHDRAWN về APPLIED, reset nhắc nhở và ghi lịch sử nộp lại', async () => {
+    const tx = {
+      jobPost: {
+        upsert: jest.fn().mockResolvedValue(createMockJobPost()),
+      },
+      application: {
+        update: jest.fn(async ({ where, data }) => ({
+          applicationId: where.applicationId,
+          jobSeekerId: SEEKER_ID,
+          jobId: JOB_ID,
+          ...data,
+          jobPost: createMockJobPost(),
+        })),
+      },
+      applicationStatusHistory: {
+        create: jest.fn(async ({ data }) => createMockHistory(data)),
+      },
+    };
+
+    mockPrisma.$transaction.mockImplementation(async (cb) => cb(tx));
+
+    const reapplied = await applicationRepository.reapplyApplication(APP_ID, {
+      jobSeekerId: SEEKER_ID,
+      jobId: JOB_ID,
+      cvId: CV_ID,
+      cvUrl: 'https://r2.example.com/cv-new.pdf',
+      cvTitle: 'CV mới 2027',
+      coverLetter: 'Ứng tuyển lại với CV cập nhật',
+      jobTitle: 'Senior Node.js',
+      recruiterId: RECRUITER_ID,
+      companyId: COMPANY_ID,
+    });
+
+    expect(reapplied.applicationId).toBe(APP_ID);
+    expect(reapplied.applicationStatus).toBe('APPLIED');
+    expect(tx.application.update).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { applicationId: APP_ID },
+        data: expect.objectContaining({
+          applicationStatus: 'APPLIED',
+          cvUrl: 'https://r2.example.com/cv-new.pdf',
+          cvTitle: 'CV mới 2027',
+          coverLetter: 'Ứng tuyển lại với CV cập nhật',
+          lastRemindedAt: null,
+          reminderCount: 0,
+        }),
+      })
+    );
+    expect(tx.applicationStatusHistory.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          applicationId: APP_ID,
+          applicationStatus: 'APPLIED',
+          changedBy: SEEKER_ID,
+          note: 'Ứng viên nộp lại hồ sơ ứng tuyển',
+        }),
+      })
+    );
+  });
 });

@@ -1,13 +1,5 @@
 import { useNotificationInbox } from "@/features/notification/hooks/useNotificationInbox";
 import {
-  Check,
-  CheckCheck,
-  Trash2,
-  RefreshCw,
-  Inbox,
-  ExternalLink,
-} from "lucide-react";
-import {
   formatRelativeTime,
   getNotificationVisualMeta,
   resolveNotificationTargetUrl,
@@ -56,19 +48,17 @@ export const RecruiterNotificationsPage = () => {
             type="button"
             onClick={handleRefresh}
             disabled={refreshing}
-            className="h-9 px-3.5 rounded-[4px] border border-[#D5E2E7] bg-white hover:border-[#005F78] hover:text-[#005F78] text-[13px] font-semibold text-[#465860] inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+            className="h-9 px-3.5 rounded-[4px] border border-[#D5E2E7] bg-white hover:border-[#005F78] hover:text-[#005F78] disabled:opacity-50 text-[13px] font-semibold text-[#465860] inline-flex items-center transition-colors cursor-pointer"
           >
-            <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? "animate-spin" : ""}`} />
-            <span>Làm mới</span>
+            <span>{refreshing ? "Đang tải..." : "Làm mới"}</span>
           </button>
 
           <button
             type="button"
             onClick={handleMarkAllAsRead}
             disabled={unreadCount === 0 || markingAll}
-            className="h-9 px-3.5 rounded-[4px] bg-[#005F78] hover:bg-[#004457] disabled:opacity-50 text-white text-[13px] font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+            className="h-9 px-3.5 rounded-[4px] bg-[#005F78] hover:bg-[#004457] disabled:opacity-50 text-white text-[13px] font-semibold inline-flex items-center transition-colors cursor-pointer"
           >
-            <CheckCheck className="w-4 h-4" />
             <span>Đọc tất cả</span>
           </button>
         </div>
@@ -88,19 +78,15 @@ export const RecruiterNotificationsPage = () => {
             {[1, 2, 3, 4].map((idx) => (
               <div
                 key={idx}
-                className="flex items-start gap-3.5 p-3 rounded-[4px] bg-[#FAFBFD]"
+                className="p-3 rounded-[4px] bg-slate-50 space-y-2"
               >
-                <div className="w-9 h-9 rounded-[4px] bg-[#E5E9F0] shrink-0" />
-                <div className="flex-1 space-y-2">
-                  <div className="h-3.5 bg-[#E5E9F0] rounded-[4px] w-1/3" />
-                  <div className="h-3 bg-[#EFF6F8] rounded-[4px] w-3/4" />
-                </div>
+                <div className="h-3.5 bg-[#E5E9F0] rounded-[4px] w-1/3" />
+                <div className="h-3 bg-[#E5E9F0]/70 rounded-[4px] w-3/4" />
               </div>
             ))}
           </div>
         ) : items.length === 0 ? (
           <div className="py-14 px-6 flex flex-col items-center justify-center text-center">
-            <Inbox className="w-8 h-8 text-[#4F616A] mb-3" />
             <h3 className="text-[16px] font-semibold text-[#152329]">
               {activeTab === "UNREAD"
                 ? "Bạn đã đọc hết thông báo"
@@ -110,7 +96,7 @@ export const RecruiterNotificationsPage = () => {
         ) : (
           <div className="divide-y divide-[#E5E9F0]">
             {items.map((notif) => {
-              const { label, Icon } = getNotificationVisualMeta(notif);
+              const { label } = getNotificationVisualMeta(notif);
               const targetUrl = resolveNotificationTargetUrl(notif, user?.role);
               const hasNavTarget =
                 Boolean(targetUrl) && targetUrl !== "/recruiter/notifications";
@@ -127,24 +113,16 @@ export const RecruiterNotificationsPage = () => {
                       handleOpenNotification(notif);
                     }
                   }}
-                  className={`group p-4 sm:p-5 flex items-start gap-3.5 transition-colors cursor-pointer ${
-                    notif.isRead
-                      ? "bg-white hover:bg-[#FAFBFD]"
-                      : "bg-[#F5FAFC] hover:bg-[#EFF6F8]"
-                  }`}
+                  className="group p-4 sm:p-5 transition-colors cursor-pointer bg-white hover:bg-slate-50"
                 >
-                  <div className="w-9 h-9 rounded-[4px] bg-[#EFF6F8] text-[#005F78] flex items-center justify-center shrink-0 mt-0.5">
-                    <Icon className="w-4 h-4" />
-                  </div>
-
-                  <div className="min-w-0 flex-1">
+                  <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="px-2 py-0.5 rounded-[4px] bg-[#F4F7F9] text-[12px] font-medium text-[#465860]">
+                      <span className="px-2 py-0.5 rounded-[4px] bg-slate-100 text-[12px] font-medium text-[#465860]">
                         {label}
                       </span>
                       {!notif.isRead && (
                         <span className="inline-flex items-center gap-1 text-[12px] font-semibold text-[#005F78]">
-                          <span className="w-1.5 h-1.5 rounded-full bg-[#005F78]" />
+                          <span className="w-1.5 h-1.5 rounded-full bg-[#D98218]" />
                           <span>Mới</span>
                         </span>
                       )}
@@ -163,7 +141,7 @@ export const RecruiterNotificationsPage = () => {
                     <h3
                       className={`text-[14px] mt-1.5 leading-snug ${
                         notif.isRead
-                          ? "font-medium text-[#152329]"
+                          ? "font-medium text-[#465860]"
                           : "font-semibold text-[#152329]"
                       }`}
                     >
@@ -176,9 +154,8 @@ export const RecruiterNotificationsPage = () => {
 
                     <div className="flex items-center justify-between gap-2 mt-3">
                       {hasNavTarget ? (
-                        <span className="inline-flex items-center gap-1 text-[12px] font-semibold text-[#005F78] group-hover:text-[#9A5506] transition-colors">
-                          <span>Xem chi tiết</span>
-                          <ExternalLink className="w-3 h-3" />
+                        <span className="text-[12px] font-semibold text-[#005F78] group-hover:text-[#9A5506] transition-colors">
+                          Xem chi tiết
                         </span>
                       ) : (
                         <span />
@@ -189,21 +166,19 @@ export const RecruiterNotificationsPage = () => {
                           <button
                             type="button"
                             onClick={(e) => handleMarkAsRead(e, notif)}
-                            className="h-7 px-2.5 rounded-[4px] hover:bg-[#EFF6F8] text-[#005F78] text-[12px] font-medium inline-flex items-center gap-1 transition-colors cursor-pointer"
+                            className="h-7 px-2.5 rounded-[4px] hover:bg-slate-100 text-[#005F78] text-[12px] font-medium inline-flex items-center transition-colors cursor-pointer"
                             title="Đánh dấu đã đọc"
                           >
-                            <Check className="w-3.5 h-3.5" />
-                            <span className="hidden sm:inline">Đã đọc</span>
+                            Đã đọc
                           </button>
                         )}
                         <button
                           type="button"
                           onClick={(e) => handleDelete(e, notif.notificationId)}
-                          className="h-7 px-2.5 rounded-[4px] hover:bg-red-50 text-[#4F616A] hover:text-[#C83E2B] text-[12px] font-medium inline-flex items-center gap-1 transition-colors cursor-pointer"
+                          className="h-7 px-2.5 rounded-[4px] hover:bg-red-50 text-[#4F616A] hover:text-[#C83E2B] text-[12px] font-medium inline-flex items-center transition-colors cursor-pointer"
                           title="Xóa thông báo"
                         >
-                          <Trash2 className="w-3.5 h-3.5" />
-                          <span className="hidden sm:inline">Xóa</span>
+                          Xóa
                         </button>
                       </div>
                     </div>
@@ -215,7 +190,7 @@ export const RecruiterNotificationsPage = () => {
         )}
 
         {!loading && pagination.totalPages > 1 && (
-          <div className="px-5 py-3.5 border-t border-[#E5E9F0] bg-[#FAFBFD] flex flex-wrap items-center justify-between gap-3">
+          <div className="px-5 py-3.5 border-t border-[#E5E9F0] bg-white flex flex-wrap items-center justify-between gap-3">
             <span className="text-[12px] text-[#4F616A] tabular-nums">
               Trang <strong className="text-[#152329]">{pagination.currentPage}</strong> /{" "}
               {pagination.totalPages} ({pagination.totalCount} thông báo)

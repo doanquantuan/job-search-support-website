@@ -8,7 +8,8 @@ const VALID_JOB_LEVELS = ['INTERN', 'FRESHER', 'JUNIOR', 'MIDDLE', 'SENIOR', 'LE
 const VALID_EDUCATION_LEVELS = ['NO_REQUIREMENT', 'HIGH_SCHOOL', 'COLLEGE', 'UNIVERSITY', 'POSTGRADUATE'];
 const VALID_WORK_MODES = ['REMOTE', 'HYBRID', 'ONSITE'];
 const VALID_EMPLOYMENT_TYPES = ['FULL_TIME', 'PART_TIME', 'CONTRACT', 'INTERNSHIP', 'FREELANCE', 'TEMPORARY'];
-const VALID_JOB_STATUSES = ['DRAFT', 'PUBLISHED', 'CLOSED', 'EXPIRED'];
+const VALID_JOB_STATUSES = ['DRAFT', 'PUBLISHED', 'CLOSED', 'EXPIRED', 'AUTO_HIDDEN', 'BANNED'];
+const VALID_RECRUITER_JOB_STATUSES = ['DRAFT', 'PUBLISHED', 'CLOSED', 'EXPIRED'];
 const VALID_SORT_FIELDS = ['createdAt', 'publishedAt', 'salaryMax', 'deadline'];
 const VALID_SORT_ORDERS = ['asc', 'desc'];
 
@@ -346,6 +347,7 @@ export const validateCreateJobPost = (req, res, next) => {
 
 export const validateUpdateJobPost = (req, res, next) => {
   const {
+    status,
     salaryType,
     salaryMin,
     salaryMax,
@@ -361,6 +363,10 @@ export const validateUpdateJobPost = (req, res, next) => {
     vacancies,
     quantity,
   } = req.body;
+
+  if (status !== undefined && !VALID_RECRUITER_JOB_STATUSES.includes(status)) {
+    return next(new BadRequestError(`status không hợp lệ. Phải là một trong: ${VALID_RECRUITER_JOB_STATUSES.join(', ')}`));
+  }
 
   if (salaryType !== undefined && !VALID_SALARY_TYPES.includes(salaryType)) {
     return next(new BadRequestError(`salaryType không hợp lệ. Phải là một trong: ${VALID_SALARY_TYPES.join(', ')}`));

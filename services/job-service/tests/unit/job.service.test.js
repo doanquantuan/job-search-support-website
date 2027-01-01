@@ -345,6 +345,47 @@ describe('JobPostService Unit Tests', () => {
         })
       );
     });
+
+    it('should include occupationId/occupationName and fallback to PostgreSQL when ES returns 0 for occupationId filter', async () => {
+      const warnSpy = jest.spyOn(console, 'warn').mockImplementation(() => {});
+      try {
+        mockSearchJobsInES.mockResolvedValue({ hits: [], total: 0 });
+        mockJobPostRepository.findMany.mockResolvedValue({
+          total: 1,
+          jobs: [
+            {
+              jobId: 'job-occ-1',
+              title: 'Software Engineer',
+              companyId,
+              status: 'PUBLISHED',
+              salaryType: 'NEGOTIABLE',
+              jobPostSpecializations: [
+                {
+                  specialization: {
+                    occupationId: 'occ-backend',
+                    occupation: { occupationId: 'occ-backend', occupationName: 'Lập trình Backend' },
+                  },
+                },
+              ],
+            },
+          ],
+        });
+
+        const result = await jobService.searchJobs({ occupationId: 'occ-backend' });
+
+        expect(result.source).toBe('postgresql');
+        expect(result.jobs).toHaveLength(1);
+        expect(result.jobs[0]).toMatchObject({
+          jobId: 'job-occ-1',
+          occupationId: 'occ-backend',
+          occupationIds: ['occ-backend'],
+          occupationName: 'Lập trình Backend',
+          industry: 'Lập trình Backend',
+        });
+      } finally {
+        warnSpy.mockRestore();
+      }
+    });
   });
 
   describe('autocompleteJobs', () => {
@@ -422,6 +463,14 @@ describe('JobPostService Unit Tests', () => {
       );
     });
 
+    it('should throw ForbiddenError if recruiter tries to set status to BANNED or AUTO_HIDDEN', async () => {
+      mockJobPostRepository.findById.mockResolvedValue({ jobId, userId, status: 'PUBLISHED' });
+
+      await expect(jobService.updateJobPost(jobId, userId, { status: 'BANNED' })).rejects.toThrow(
+        'Chỉ quản trị viên mới có quyền chuyển tin tuyển dụng sang trạng thái tạm ẩn hoặc bị cấm'
+      );
+    });
+
     it('should allow recruiter in the same company to update job even if not original creator', async () => {
       mockJobPostRepository.findById.mockResolvedValue({ jobId, userId: otherUserId, companyId, status: 'PUBLISHED' });
       mockCompanyConsumer.getCompanyIdByUserId.mockResolvedValue(companyId);
@@ -456,34 +505,6 @@ describe('JobPostService Unit Tests', () => {
     });
   });
 
-  describe('deleteJobPost', () => {
-    it('should throw ForbiddenError if user is not owner', async () => {
-      mockJobPostRepository.findById.mockResolvedValue({ jobId, userId: otherUserId });
-
-      await expect(jobService.deleteJobPost(jobId, userId)).rejects.toThrow('Bạn không có quyền xóa');
-    });
-
-    it('should allow ADMIN to delete job owned by another user', async () => {
-      mockJobPostRepository.findById.mockResolvedValue({ jobId, userId: otherUserId });
-      mockJobPostRepository.delete.mockResolvedValue({ jobId });
-
-      await jobService.deleteJobPost(jobId, userId, 'ADMIN');
-
-      expect(mockJobPostRepository.delete).toHaveBeenCalledWith(jobId);
-      expect(mockDeleteJobFromES).toHaveBeenCalledWith(jobId);
-    });
-
-    it('should delete job and remove from Elasticsearch when user is owner', async () => {
-      mockJobPostRepository.findById.mockResolvedValue({ jobId, userId });
-      mockJobPostRepository.delete.mockResolvedValue({ jobId });
-
-      await jobService.deleteJobPost(jobId, userId);
-
-      expect(mockJobPostRepository.delete).toHaveBeenCalledWith(jobId);
-      expect(mockDeleteJobFromES).toHaveBeenCalledWith(jobId);
-    });
-  });
-
   describe('updateJobPostStatus', () => {
     it('does not publish an incomplete draft', async () => {
       mockJobPostRepository.findById.mockResolvedValue({ jobId, userId, title: 'Backend developer', status: 'DRAFT' });
@@ -500,20 +521,47 @@ describe('JobPostService Unit Tests', () => {
       ).rejects.toThrow('Bạn không có quyền thay đổi trạng thái');
     });
 
-    it('should throw ForbiddenError if current job status is AUTO_HIDDEN or BANNED', async () => {
+    it('should throw ForbiddenError if current job status is AUTO_HIDDEN or BANNED for non-ADMIN', async () => {
       mockJobPostRepository.findById.mockResolvedValue({ jobId, userId, status: 'AUTO_HIDDEN' });
 
-      await expect(jobService.updateJobPostStatus(jobId, userId, 'PUBLISHED')).rejects.toThrow(
+      await expect(jobService.updateJobPostStatus(jobId, userId, 'PUBLISHED', 'RECRUITER')).rejects.toThrow(
+        'Tin tuyển dụng đang bị tạm ẩn hoặc cấm do vi phạm quy định'
+      );
+
+      mockJobPostRepository.findById.mockResolvedValue({ jobId, userId, status: 'BANNED' });
+
+      await expect(jobService.updateJobPostStatus(jobId, userId, 'PUBLISHED', 'RECRUITER')).rejects.toThrow(
         'Tin tuyển dụng đang bị tạm ẩn hoặc cấm do vi phạm quy định'
       );
     });
 
-    it('should delete job from ES when new status is AUTO_HIDDEN or BANNED', async () => {
+    it('should throw ForbiddenError if RECRUITER attempts to set status to BANNED or AUTO_HIDDEN', async () => {
       mockJobPostRepository.findById.mockResolvedValue({ jobId, userId, status: 'PUBLISHED' });
+
+      await expect(jobService.updateJobPostStatus(jobId, userId, 'BANNED', 'RECRUITER')).rejects.toThrow(
+        'Chỉ quản trị viên mới có quyền chuyển tin tuyển dụng sang trạng thái tạm ẩn hoặc bị cấm'
+      );
+
+      await expect(jobService.updateJobPostStatus(jobId, userId, 'AUTO_HIDDEN', 'RECRUITER')).rejects.toThrow(
+        'Chỉ quản trị viên mới có quyền chuyển tin tuyển dụng sang trạng thái tạm ẩn hoặc bị cấm'
+      );
+    });
+
+    it('should allow ADMIN to set BANNED or AUTO_HIDDEN and delete job from ES', async () => {
+      mockJobPostRepository.findById.mockResolvedValue({ jobId, userId: otherUserId, status: 'PUBLISHED' });
+      mockJobPostRepository.updateStatus.mockResolvedValue({ jobId, status: 'BANNED' });
+
+      const banned = await jobService.updateJobPostStatus(jobId, userId, 'BANNED', 'ADMIN');
+
+      expect(banned.status).toBe('BANNED');
+      expect(mockJobPostRepository.updateStatus).toHaveBeenCalledWith(jobId, 'BANNED');
+      expect(mockDeleteJobFromES).toHaveBeenCalledWith(jobId);
+
+      jest.clearAllMocks();
+      mockJobPostRepository.findById.mockResolvedValue({ jobId, userId: otherUserId, status: 'PUBLISHED' });
       mockJobPostRepository.updateStatus.mockResolvedValue({ jobId, status: 'AUTO_HIDDEN' });
 
-      await jobService.updateJobPostStatus(jobId, userId, 'AUTO_HIDDEN');
-
+      await jobService.updateJobPostStatus(jobId, userId, 'AUTO_HIDDEN', 'ADMIN');
       expect(mockDeleteJobFromES).toHaveBeenCalledWith(jobId);
     });
 
@@ -526,12 +574,23 @@ describe('JobPostService Unit Tests', () => {
       );
     };
 
-    it('should allow ADMIN to restore AUTO_HIDDEN job back to PUBLISHED', async () => {
+    it('should allow ADMIN to restore AUTO_HIDDEN or BANNED job back to PUBLISHED and re-index in ES', async () => {
       mockJobPostRepository.findById.mockResolvedValue({ jobId, userId: otherUserId, status: 'AUTO_HIDDEN' });
-      mockJobPostRepository.updateStatus.mockResolvedValue({ jobId, status: 'PUBLISHED' });
+      const restored = { jobId, status: 'PUBLISHED', title: 'Restored Job' };
+      mockJobPostRepository.updateStatus.mockResolvedValue(restored);
 
       const result = await jobService.updateJobPostStatus(jobId, userId, 'PUBLISHED', 'ADMIN');
-      expectPublishedSync(result);
+      expect(result.status).toBe('PUBLISHED');
+      expect(mockJobPostRepository.updateStatus).toHaveBeenCalledWith(jobId, 'PUBLISHED');
+      expect(mockIndexJob).toHaveBeenCalledWith(restored);
+
+      jest.clearAllMocks();
+      mockJobPostRepository.findById.mockResolvedValue({ jobId, userId: otherUserId, status: 'BANNED' });
+      mockJobPostRepository.updateStatus.mockResolvedValue(restored);
+
+      const unbanned = await jobService.updateJobPostStatus(jobId, userId, 'PUBLISHED', 'ADMIN');
+      expect(unbanned.status).toBe('PUBLISHED');
+      expect(mockIndexJob).toHaveBeenCalledWith(restored);
     });
 
     it('should delete job from ES when status changes to DRAFT', async () => {

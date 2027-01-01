@@ -108,7 +108,7 @@ export const AppHeader = () => {
                     : "text-slate-200 hover:bg-[#005F78]/80 hover:text-white"
                 }`}
               >
-                Tìm việc theo CV
+                Gợi ý việc làm
               </Link>
             )}
           </nav>

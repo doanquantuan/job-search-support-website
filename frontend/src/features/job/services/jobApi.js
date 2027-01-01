@@ -84,7 +84,21 @@ export const formatJobData = (raw) => {
 
   // Tags kỹ năng từ specializations nếu có
   const specializations = raw.jobPostSpecializations?.map((jps) => jps.specialization?.specializationName) || [];
-  const occupationName = raw.jobPostSpecializations?.[0]?.specialization?.occupation?.occupationName || raw.industry || 'Công nghệ thông tin';
+  const occupationIds = Array.isArray(raw.occupationIds) && raw.occupationIds.length > 0
+    ? raw.occupationIds
+    : [
+        ...new Set(
+          (raw.jobPostSpecializations || [])
+            .map((jps) => jps.specialization?.occupation?.occupationId || jps.specialization?.occupationId)
+            .filter(Boolean)
+        ),
+      ];
+  const occupationId = raw.occupationId || occupationIds[0] || null;
+  const occupationName =
+    raw.occupationName ||
+    raw.jobPostSpecializations?.[0]?.specialization?.occupation?.occupationName ||
+    raw.industry ||
+    'Công nghệ thông tin';
 
   const tags = raw.tags && raw.tags.length > 0 
     ? raw.tags 
@@ -147,6 +161,9 @@ export const formatJobData = (raw) => {
     benefits: raw.benefits || 'Chế độ đãi ngộ hấp dẫn theo năng lực.',
     skills: raw.skills || specializations,
     tags,
+    occupationId,
+    occupationIds,
+    occupationName,
     industry: occupationName,
     companyId: raw.companyId,
     companyName,
@@ -614,12 +631,6 @@ export const jobApi = {
     return response.data?.data || response.data;
   },
 
-  // Xóa tin tuyển dụng (UC37)
-  async deleteJob(jobId) {
-    const response = await apiClient.delete(`/jobs/${jobId}`);
-    return response.data?.data || response.data;
-  },
-
   // Thống kê số lượng tin đăng cho Recruiter Dashboard
   async getRecruiterJobMetrics() {
     try {
@@ -631,6 +642,8 @@ export const jobApi = {
         draft: data.draft ?? 0,
         closed: data.closed ?? 0,
         expired: data.expired ?? 0,
+        autoHidden: data.autoHidden ?? 0,
+        banned: data.banned ?? 0,
         publishedGrowth: data.publishedGrowth ?? '+0 tin trong tuần này',
         totalApplications: data.totalApplications ?? 0,
         totalViews: data.totalViews ?? 0,
@@ -644,6 +657,8 @@ export const jobApi = {
         draft: jobs.filter((j) => j.status === 'DRAFT').length,
         closed: jobs.filter((j) => j.status === 'CLOSED').length,
         expired: jobs.filter((j) => j.status === 'EXPIRED').length,
+        autoHidden: jobs.filter((j) => j.status === 'AUTO_HIDDEN').length,
+        banned: jobs.filter((j) => j.status === 'BANNED').length,
         publishedGrowth: '+0 tin trong tuần này',
         totalApplications: jobs.reduce((acc, curr) => acc + (curr.applicationsCount || 0), 0),
         totalViews: jobs.reduce((acc, curr) => acc + (curr.viewCount || 0), 0),

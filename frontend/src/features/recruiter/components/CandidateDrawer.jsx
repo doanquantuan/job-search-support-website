@@ -15,6 +15,7 @@ import {
   Briefcase,
   Video,
   Loader2,
+  AlertCircle,
 } from "lucide-react";
 import { StatusBadge } from "@/components/common/StatusBadge";
 import { toast } from "@/store/useToastStore";
@@ -83,9 +84,13 @@ export const CandidateDrawer = ({
     setTimeout(() => setCopiedField(null), 2000);
   };
 
+  const jobStatus = applicant?.jobStatus || applicant?.jobPost?.status;
+  const isJobLocked =
+    jobStatus === "BANNED" || jobStatus === "AUTO_HIDDEN";
+
   const handleSubmitStatus = (e) => {
     e.preventDefault();
-    if (!applicant) return;
+    if (!applicant || isJobLocked) return;
 
     const interviewPayload =
       targetStatus === "INTERVIEW"
@@ -150,9 +155,10 @@ export const CandidateDrawer = ({
                     </h2>
                     <StatusBadge status={applicant.applicationStatus} size="sm" />
                   </div>
-                  <p className="text-[13px] text-[#465860] flex items-center gap-1.5">
+                  <p className="text-[13px] text-[#465860] flex items-center gap-1.5 flex-wrap">
                     <Briefcase className="w-3.5 h-3.5 text-[#005F78] shrink-0" />
                     <span className="font-medium truncate">{applicant.jobTitle}</span>
+                    {isJobLocked && <StatusBadge status={jobStatus} size="sm" />}
                   </p>
                   <p className="text-[12px] text-[#4F616A] tabular-nums">
                     Nộp đơn:{" "}
@@ -335,6 +341,15 @@ export const CandidateDrawer = ({
 
               {activeTab === "review" && (
                 <form onSubmit={handleSubmitStatus} className="space-y-5">
+                  {isJobLocked && (
+                    <div className="p-3.5 rounded-[4px] border border-red-200 bg-red-50 text-red-800 flex items-start gap-2.5 text-[13px]">
+                      <AlertCircle className="w-4 h-4 text-[#C83E2B] shrink-0 mt-0.5" />
+                      <div>
+                        <strong>Chế độ chỉ xem:</strong> Tin tuyển dụng này đang bị khóa hoặc tạm ẩn do vi phạm quy định. Bạn chỉ có thể xem hồ sơ và lịch sử, không thể chuyển vòng tuyển dụng hoặc gửi thông báo tới ứng viên.
+                      </div>
+                    </div>
+                  )}
+
                   <div className="space-y-2">
                     <label className="text-[13px] font-semibold text-[#152329] block">
                       Chuyển vòng tuyển dụng
@@ -346,16 +361,19 @@ export const CandidateDrawer = ({
                           <button
                             key={stg.id}
                             type="button"
+                            disabled={isJobLocked}
                             onClick={() => setTargetStatus(stg.id)}
-                            className={`h-9 px-3 rounded-[4px] border text-[13px] font-medium inline-flex items-center gap-2 transition-colors cursor-pointer ${
-                              isSelected
-                                ? "bg-[#005F78] border-[#005F78] text-white font-semibold"
-                                : "bg-white border-[#D5E2E7] text-[#152329] hover:border-[#005F78]"
+                            className={`h-9 px-3 rounded-[4px] border text-[13px] font-medium inline-flex items-center gap-2 transition-colors ${
+                              isJobLocked
+                                ? "opacity-60 cursor-not-allowed bg-[#F4F7F9] border-[#D5E2E7] text-[#4F616A]"
+                                : isSelected
+                                ? "bg-[#005F78] border-[#005F78] text-white font-semibold cursor-pointer"
+                                : "bg-white border-[#D5E2E7] text-[#152329] hover:border-[#005F78] cursor-pointer"
                             }`}
                           >
                             <span
                               className={`w-1.5 h-1.5 rounded-full shrink-0 ${
-                                isSelected ? "bg-white" : stg.dot
+                                isSelected && !isJobLocked ? "bg-white" : stg.dot
                               }`}
                             />
                             <span className="truncate">{stg.label}</span>
@@ -379,9 +397,10 @@ export const CandidateDrawer = ({
                           </label>
                           <input
                             type="datetime-local"
+                            disabled={isJobLocked}
                             value={interviewDate}
                             onChange={(e) => setInterviewDate(e.target.value)}
-                            className={`${inputClass} tabular-nums`}
+                            className={`${inputClass} tabular-nums disabled:bg-[#F4F7F9] disabled:cursor-not-allowed`}
                           />
                         </div>
 
@@ -391,10 +410,11 @@ export const CandidateDrawer = ({
                           </label>
                           <input
                             type="text"
+                            disabled={isJobLocked}
                             value={interviewLocation}
                             onChange={(e) => setInterviewLocation(e.target.value)}
                             placeholder="Link họp hoặc địa chỉ"
-                            className={inputClass}
+                            className={`${inputClass} disabled:bg-[#F4F7F9] disabled:cursor-not-allowed`}
                           />
                         </div>
 
@@ -404,10 +424,11 @@ export const CandidateDrawer = ({
                           </label>
                           <input
                             type="text"
+                            disabled={isJobLocked}
                             value={interviewer}
                             onChange={(e) => setInterviewer(e.target.value)}
                             placeholder="Ví dụ: Tech Lead & HR Manager"
-                            className={inputClass}
+                            className={`${inputClass} disabled:bg-[#F4F7F9] disabled:cursor-not-allowed`}
                           />
                         </div>
                       </div>
@@ -420,10 +441,11 @@ export const CandidateDrawer = ({
                     </label>
                     <textarea
                       rows={4}
+                      disabled={isJobLocked}
                       value={note}
                       onChange={(e) => setNote(e.target.value)}
                       placeholder="Ghi chú nội bộ"
-                      className="w-full p-3 rounded-[4px] border border-[#D5E2E7] bg-white text-[13px] text-[#152329] placeholder:text-[#4F616A] leading-relaxed focus:outline-none focus:border-[#005F78]"
+                      className="w-full p-3 rounded-[4px] border border-[#D5E2E7] bg-white disabled:bg-[#F4F7F9] disabled:cursor-not-allowed text-[13px] text-[#152329] placeholder:text-[#4F616A] leading-relaxed focus:outline-none focus:border-[#005F78]"
                     />
                     <p className="text-[12px] text-[#4F616A]">
                       Ghi chú này chỉ hiển thị nội bộ trong phòng tuyển dụng của công ty.
@@ -433,14 +455,21 @@ export const CandidateDrawer = ({
                   <div className="pt-1">
                     <button
                       type="submit"
-                      className="w-full h-10 px-5 rounded-[4px] bg-[#005F78] hover:bg-[#004457] text-white text-[14px] font-semibold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
+                      disabled={updating || isJobLocked}
+                      className="w-full h-10 px-5 rounded-[4px] bg-[#005F78] hover:bg-[#004457] disabled:opacity-60 disabled:cursor-not-allowed text-white text-[14px] font-semibold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
                     >
                       {updating ? (
                         <Loader2 className="w-4 h-4 animate-spin" />
                       ) : (
                         <CheckCircle2 className="w-4 h-4" />
                       )}
-                      <span>{updating ? "Đang lưu..." : "Cập nhật vòng tuyển dụng"}</span>
+                      <span>
+                        {isJobLocked
+                          ? "Không thể cập nhật (tin đã bị khóa)"
+                          : updating
+                          ? "Đang lưu..."
+                          : "Cập nhật vòng tuyển dụng"}
+                      </span>
                     </button>
                   </div>
                 </form>

@@ -79,6 +79,23 @@ export const useJobStore = create((set, get) => ({
 
   setSelectedJob: (selectedJob) => set({ selectedJob }),
 
+  applySearchParams: ({ keyword = '', location = '', industry = 'all' } = {}) => {
+    set({
+      keyword,
+      location,
+      filters: {
+        salary: 'all',
+        experience: 'all',
+        workType: 'all',
+        industry: industry || 'all',
+        level: 'all',
+      },
+      sortBy: 'newest',
+      currentPage: 1,
+    });
+    get().fetchJobs();
+  },
+
   // Đặt lại toàn bộ bộ lọc về mặc định
   resetFilters: () => {
     set({

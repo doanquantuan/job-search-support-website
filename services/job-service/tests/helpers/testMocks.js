@@ -48,7 +48,6 @@ export function createJobPostRepoMock(jestInstance) {
     findMany: jestInstance.fn(),
     update: jestInstance.fn(),
     updateStatus: jestInstance.fn(),
-    delete: jestInstance.fn(),
   };
 }
 
@@ -106,7 +105,6 @@ export function createJobPublisherMock(jestInstance) {
   return {
     publishJobCreated: jestInstance.fn().mockResolvedValue(true),
     publishJobUpdated: jestInstance.fn().mockResolvedValue(true),
-    publishJobDeleted: jestInstance.fn().mockResolvedValue(true),
     publishJobStatusChanged: jestInstance.fn().mockResolvedValue(true),
     publishJobReportAlert: jestInstance.fn().mockResolvedValue(true),
     publishJobAutoHidden: jestInstance.fn().mockResolvedValue(true),

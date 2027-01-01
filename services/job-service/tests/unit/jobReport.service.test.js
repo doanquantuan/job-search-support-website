@@ -183,7 +183,7 @@ describe('JobReportService - Unit Tests', () => {
     await expect(jobReportService.getReportById('missing')).rejects.toThrow('Báo cáo vi phạm không tồn tại');
   });
 
-  test('updateReportStatus tự động đóng tin khi status là RESOLVED', async () => {
+  test('updateReportStatus tự động khóa tin (BANNED) và xóa khỏi ES khi status là RESOLVED', async () => {
     mockJobReportRepository.findById.mockResolvedValue({ reportId: REPORT_ID, jobId: JOB_ID });
     mockJobReportRepository.updateWithJobStatus.mockResolvedValue({ reportId: REPORT_ID, status: 'RESOLVED' });
 
@@ -198,10 +198,33 @@ describe('JobReportService - Unit Tests', () => {
       true,
       JOB_ID
     );
+    expect(mockPublishJobStatusChanged).toHaveBeenCalledWith(JOB_ID, 'BANNED');
+    expect(mockDeleteJobFromES).toHaveBeenCalledWith(JOB_ID);
     expect(res.status).toBe('RESOLVED');
   });
 
-  test('updateReportStatus không đóng tin khi status là REJECTED và closeJob = false', async () => {
+  test('updateReportStatus tôn trọng banJob = false ngay cả khi status là RESOLVED', async () => {
+    mockJobReportRepository.findById.mockResolvedValue({ reportId: REPORT_ID, jobId: JOB_ID });
+    mockJobReportRepository.updateWithJobStatus.mockResolvedValue({ reportId: REPORT_ID, status: 'RESOLVED' });
+
+    const res = await jobReportService.updateReportStatus(REPORT_ID, ADMIN_ID, {
+      status: 'RESOLVED',
+      adminNote: 'Đã cảnh cáo nhà tuyển dụng',
+      banJob: false,
+    });
+
+    expect(mockJobReportRepository.updateWithJobStatus).toHaveBeenCalledWith(
+      REPORT_ID,
+      expect.objectContaining({ status: 'RESOLVED', resolvedBy: ADMIN_ID }),
+      false,
+      JOB_ID
+    );
+    expect(mockPublishJobStatusChanged).not.toHaveBeenCalled();
+    expect(mockDeleteJobFromES).not.toHaveBeenCalled();
+    expect(res.status).toBe('RESOLVED');
+  });
+
+  test('updateReportStatus không khóa tin khi status là REJECTED và không truyền banJob/closeJob', async () => {
     mockJobReportRepository.findById.mockResolvedValue({ reportId: REPORT_ID, jobId: JOB_ID });
     mockJobReportRepository.updateWithJobStatus.mockResolvedValue({ reportId: REPORT_ID, status: 'REJECTED' });
 
@@ -216,16 +239,18 @@ describe('JobReportService - Unit Tests', () => {
       false,
       JOB_ID
     );
+    expect(mockPublishJobStatusChanged).not.toHaveBeenCalled();
+    expect(mockDeleteJobFromES).not.toHaveBeenCalled();
     expect(res.status).toBe('REJECTED');
   });
 
-  test('updateReportStatus vẫn đóng tin khi status là REVIEWING nhưng closeJob = true', async () => {
+  test('updateReportStatus vẫn khóa tin khi status là REVIEWING nhưng closeJob = true', async () => {
     mockJobReportRepository.findById.mockResolvedValue({ reportId: REPORT_ID, jobId: JOB_ID });
     mockJobReportRepository.updateWithJobStatus.mockResolvedValue({ reportId: REPORT_ID, status: 'REVIEWING' });
 
     await jobReportService.updateReportStatus(REPORT_ID, ADMIN_ID, {
       status: 'REVIEWING',
-      adminNote: 'Tạm đóng để xác minh',
+      adminNote: 'Tạm khóa để xác minh',
       closeJob: true,
     });
 
@@ -235,15 +260,17 @@ describe('JobReportService - Unit Tests', () => {
       true,
       JOB_ID
     );
+    expect(mockPublishJobStatusChanged).toHaveBeenCalledWith(JOB_ID, 'BANNED');
+    expect(mockDeleteJobFromES).toHaveBeenCalledWith(JOB_ID);
   });
 
-  test('updateReportStatus vẫn đóng tin khi status là REJECTED nhưng closeJob = true', async () => {
+  test('updateReportStatus vẫn khóa tin khi status là REJECTED nhưng closeJob = true', async () => {
     mockJobReportRepository.findById.mockResolvedValue({ reportId: REPORT_ID, jobId: JOB_ID });
     mockJobReportRepository.updateWithJobStatus.mockResolvedValue({ reportId: REPORT_ID, status: 'REJECTED' });
 
     await jobReportService.updateReportStatus(REPORT_ID, ADMIN_ID, {
       status: 'REJECTED',
-      adminNote: 'Từ chối lý do nhưng vẫn đóng tin theo yêu cầu khác',
+      adminNote: 'Từ chối lý do nhưng vẫn khóa tin theo yêu cầu khác',
       closeJob: true,
     });
 
@@ -253,6 +280,8 @@ describe('JobReportService - Unit Tests', () => {
       true,
       JOB_ID
     );
+    expect(mockPublishJobStatusChanged).toHaveBeenCalledWith(JOB_ID, 'BANNED');
+    expect(mockDeleteJobFromES).toHaveBeenCalledWith(JOB_ID);
   });
 
   test('deleteReport xóa báo cáo hoặc báo NotFoundError', async () => {

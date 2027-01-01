@@ -107,7 +107,7 @@ export const JobSearchBar = () => {
           onKeywordFocus={() => {
             if (suggestions.length > 0) setShowSuggestions(true);
           }}
-          placeholder="Tìm kiếm vị trí, kỹ năng (React, Java, DevOps...), công ty..."
+          placeholder="Tìm kiếm vị trí, kỹ năng (React, Java, DevOps...)"
           location={localLocation}
           onLocationChange={(val) => {
             setLocalLocation(val);

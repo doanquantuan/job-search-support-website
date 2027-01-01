@@ -188,12 +188,9 @@ export const RecruiterDashboardLayout = () => {
             {mobileSidebarOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
           </button>
 
-          {/* Logo & Portal label */}
+          {/* Logo */}
           <Link to="/recruiter/dashboard" className="flex items-center gap-2.5 shrink-0 hover:opacity-95 transition-opacity">
             <img src={logo} alt="Jobloria" className="h-8 sm:h-9 w-auto object-contain" />
-            <span className="hidden sm:inline-block px-2 py-0.5 rounded-[4px] bg-[#004E64] border border-white/20 text-[#DCECF1] text-[12px] font-semibold">
-              Recruiter
-            </span>
           </Link>
 
           {/* Tên công ty hiện tại */}

@@ -46,7 +46,7 @@ export function ReportsManagementPage() {
   const [actionStatus, setActionStatus] = useState("RESOLVED");
 
   const [adminNote, setAdminNote] = useState("");
-  const [alsoDeleteJob, setAlsoDeleteJob] = useState(true);
+  const [alsoBanJob, setAlsoBanJob] = useState(true);
   const [submitting, setSubmitting] = useState(false);
 
   const fetchReports = useCallback(async () => {
@@ -95,20 +95,16 @@ export function ReportsManagementPage() {
     setSubmitting(true);
     try {
       const reportId = selectedReport.reportId || selectedReport.id;
+      const shouldBanJob = actionStatus === "RESOLVED" && alsoBanJob;
       await apiClient.patch(`/job-reports/${reportId}/status`, {
         status: actionStatus,
         adminNote: adminNote.trim() || undefined,
+        banJob: shouldBanJob,
       });
 
-      let extraMsg = "";
-      if (actionStatus === "RESOLVED" && alsoDeleteJob && selectedReport.jobId) {
-        try {
-          await apiClient.delete(`/jobs/${selectedReport.jobId}`);
-          extraMsg = " và đã tự động gỡ bỏ tin tuyển dụng vi phạm khỏi hệ thống";
-        } catch (delErr) {
-          console.warn("Không thể xóa job tự động:", delErr.message);
-        }
-      }
+      const extraMsg = shouldBanJob
+        ? " và đã khóa tin tuyển dụng vi phạm (Bị cấm)"
+        : "";
 
       const msg = `Đã xử lý báo cáo vi phạm thành công${extraMsg}!`;
       if (selectedReport.status === "PENDING") {
@@ -386,17 +382,17 @@ export function ReportsManagementPage() {
 
                 {actionStatus === "RESOLVED" && (
                   <label
-                    htmlFor="alsoDeleteJob"
+                    htmlFor="alsoBanJob"
                     className="flex items-start gap-2.5 p-3 rounded-md border border-destructive/20 bg-destructive/5 text-destructive text-xs font-medium cursor-pointer"
                   >
                     <input
                       type="checkbox"
-                      id="alsoDeleteJob"
-                      checked={alsoDeleteJob}
-                      onChange={(e) => setAlsoDeleteJob(e.target.checked)}
+                      id="alsoBanJob"
+                      checked={alsoBanJob}
+                      onChange={(e) => setAlsoBanJob(e.target.checked)}
                       className="mt-0.5 h-4 w-4 rounded-sm accent-destructive"
                     />
-                    <span>Đồng thời gỡ bỏ tin tuyển dụng này khỏi hệ thống</span>
+                    <span>Đồng thời khóa tin tuyển dụng này (chuyển sang trạng thái Bị cấm)</span>
                   </label>
                 )}
 

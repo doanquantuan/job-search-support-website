@@ -120,13 +120,18 @@ describe('Application Service - Flow Integration Tests', () => {
     expect(autoViewRes.body.data.applicationStatus).toBe('VIEWED');
     expect(autoViewRes.body.data.statusHistories).toHaveLength(2);
 
-    // 5. Nhà tuyển dụng chuyển sang REVIEWING rồi INTERVIEW kèm lịch phỏng vấn & ghi chú nội bộ
+    // 5. Nhà tuyển dụng chuyển sang REVIEWING (chặn ứng viên rút đơn từ đây) rồi INTERVIEW kèm lịch phỏng vấn & ghi chú nội bộ
     const reviewingRes = await request(app)
       .patch(`/api/v1/applications/${appId}/status`)
       .set(authHeader(recruiterToken))
       .send({ status: 'REVIEWING', note: 'CV khớp 95% yêu cầu' });
     expect(reviewingRes.status).toBe(200);
     expect(reviewingRes.body.data.applicationStatus).toBe('REVIEWING');
+
+    const blockedWithdrawAtReviewing = await request(app)
+      .patch(`/api/v1/applications/${appId}/withdraw`)
+      .set(authHeader(seekerToken));
+    expect(blockedWithdrawAtReviewing.status).toBe(400);
 
     const interviewRes = await request(app)
       .patch(`/api/v1/applications/${appId}/status`)
@@ -180,7 +185,7 @@ describe('Application Service - Flow Integration Tests', () => {
     expect(blockedRemind.status).toBe(400);
   });
 
-  test('INT-APP-02: Luồng rút đơn ứng tuyển ngăn ứng tuyển lại (409), ngăn rút lần 2 (400) và ngăn NTD đổi trạng thái (400)', async () => {
+  test('INT-APP-02: Luồng rút đơn ngăn rút lần 2 (400), ngăn NTD đổi trạng thái (400), và cho phép ứng viên nộp lại hồ sơ', async () => {
     const applyRes = await request(app)
       .post('/api/v1/applications/apply')
       .set(authHeader(seekerToken))
@@ -204,14 +209,6 @@ describe('Application Service - Flow Integration Tests', () => {
     expect(checkRes.body.data.hasApplied).toBe(false);
     expect(checkRes.body.data.status).toBe('WITHDRAWN');
 
-    // Nộp lại vào cùng công việc -> 409 Conflict
-    const reapplyRes = await request(app)
-      .post('/api/v1/applications/apply')
-      .set(authHeader(seekerToken))
-      .send({ jobId: JOB_ID });
-    expect(reapplyRes.status).toBe(409);
-    expect(reapplyRes.body.message).toMatch(/đã từng rút đơn/);
-
     // Rút lại lần 2 -> 400
     const withdrawAgainRes = await request(app)
       .patch(`/api/v1/applications/${appId}/withdraw`)
@@ -225,6 +222,29 @@ describe('Application Service - Flow Integration Tests', () => {
       .send({ status: 'INTERVIEW' });
     expect(updateWithdrawnRes.status).toBe(400);
     expect(updateWithdrawnRes.body.message).toMatch(/Ứng viên đã rút đơn/);
+
+    // Ứng viên nộp lại vào cùng công việc -> 201, mở lại đơn về APPLIED và giữ lịch sử đầy đủ
+    const reapplyRes = await request(app)
+      .post('/api/v1/applications/apply')
+      .set(authHeader(seekerToken))
+      .send({
+        jobId: JOB_ID,
+        cvUrl: 'https://r2.example.com/cv-updated.pdf',
+        cvTitle: 'CV Updated',
+        coverLetter: 'Ứng tuyển lại với CV mới',
+      });
+    expect(reapplyRes.status).toBe(201);
+    expect(reapplyRes.body.data.applicationId).toBe(appId);
+    expect(reapplyRes.body.data.applicationStatus).toBe('APPLIED');
+    expect(reapplyRes.body.data.cvTitle).toBe('CV Updated');
+    expect(store.applications.size).toBe(1);
+    expect(store.statusHistories).toHaveLength(3);
+
+    const checkAfterReapply = await request(app)
+      .get(`/api/v1/applications/check/${JOB_ID}`)
+      .set(authHeader(seekerToken));
+    expect(checkAfterReapply.body.data.hasApplied).toBe(true);
+    expect(checkAfterReapply.body.data.status).toBe('APPLIED');
   });
 
   test('INT-APP-03: Luồng nhắc nhở NTD thực thi cooldown 24 giờ, tăng reminderCount và chặn người dùng khác', async () => {
@@ -521,5 +541,55 @@ describe('Application Service - Flow Integration Tests', () => {
     expect(
       (await request(app).post(`/api/v1/applications/${appId}/remind`).set(authHeader(seekerToken))).status
     ).toBe(400);
+  });
+
+  test('INT-APP-09: Khi tin đồng bộ sang BANNED, Recruiter chỉ xem read-only (không tự VIEWED) và bị chặn 403 khi đổi trạng thái hồ sơ', async () => {
+    await handleJobSyncEvent(
+      { data: { jobId: JOB_ID, title: 'Backend Engineer', userId: RECRUITER_ID, companyId: COMPANY_ID, status: 'PUBLISHED' } },
+      { fields: { routingKey: 'job.created' } }
+    );
+
+    const applyRes = await request(app)
+      .post('/api/v1/applications/apply')
+      .set(authHeader(seekerToken))
+      .send({ jobId: JOB_ID });
+    expect(applyRes.status).toBe(201);
+    const appId = applyRes.body.data.applicationId;
+
+    await handleJobSyncEvent(
+      { data: { jobId: JOB_ID, status: 'BANNED' } },
+      {
+        fields: { routingKey: 'application_job_sync_queue' },
+        properties: { headers: { 'x-original-routing-key': 'job.status_changed' } },
+      }
+    );
+
+    const readOnlyDetail = await request(app)
+      .get(`/api/v1/applications/${appId}`)
+      .set(authHeader(recruiterToken));
+    expect(readOnlyDetail.status).toBe(200);
+    expect(readOnlyDetail.body.data.applicationStatus).toBe('APPLIED');
+    expect(readOnlyDetail.body.data.jobStatus).toBe('BANNED');
+
+    const blockedUpdate = await request(app)
+      .patch(`/api/v1/applications/${appId}/status`)
+      .set(authHeader(recruiterToken))
+      .send({ status: 'INTERVIEW', note: 'Mời phỏng vấn' });
+    expect(blockedUpdate.status).toBe(403);
+
+    await handleJobSyncEvent(
+      { data: { jobId: JOB_ID, status: 'PUBLISHED' } },
+      {
+        fields: { routingKey: 'application_job_sync_queue' },
+        properties: { headers: { 'x-original-routing-key': 'job.status_changed' } },
+      }
+    );
+
+    const allowedUpdate = await request(app)
+      .patch(`/api/v1/applications/${appId}/status`)
+      .set(authHeader(recruiterToken))
+      .send({ status: 'INTERVIEW', note: 'Mời phỏng vấn sau khi mở lại tin' });
+    expect(allowedUpdate.status).toBe(200);
+    expect(allowedUpdate.body.data.applicationStatus).toBe('INTERVIEW');
   });
 });

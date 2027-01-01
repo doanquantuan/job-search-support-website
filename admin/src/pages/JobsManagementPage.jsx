@@ -480,9 +480,9 @@ export function JobsManagementPage() {
       }
 
       toast.success(
-        newStatus === "CLOSED"
-          ? `Đã tạm đóng nhận hồ sơ cho tin "${job.title}"`
-          : `Đã mở lại bài đăng tuyển dụng "${job.title}"`
+        newStatus === "BANNED"
+          ? `Đã khóa tin tuyển dụng "${job.title}" (Bị cấm).`
+          : `Đã mở lại bài đăng tuyển dụng "${job.title}".`
       );
       return true;
     } catch (err) {
@@ -491,19 +491,15 @@ export function JobsManagementPage() {
     }
   };
 
-  const handleConfirmDeleteJob = async () => {
+  const handleConfirmBanJob = async () => {
     if (!selectedJob) return;
 
     setSubmitting(true);
     try {
-      const jobId = selectedJob.id || selectedJob.jobId;
-      await apiClient.delete(`/jobs/${jobId}`);
-
-      toast.success(`Đã gỡ bỏ bài đăng tuyển dụng "${selectedJob.title}".`);
-      setSelectedJob(null);
-      await fetchJobs();
-    } catch (err) {
-      toast.error(err.response?.data?.message || err.message || "Gỡ bài tuyển dụng thất bại.");
+      const ok = await handleToggleJobStatus(selectedJob, "BANNED");
+      if (ok) {
+        setSelectedJob(null);
+      }
     } finally {
       setSubmitting(false);
     }
@@ -813,6 +809,7 @@ export function JobsManagementPage() {
                 jobs.map((j) => {
                   const jobId = j.id || j.jobId;
                   const isPublished = j.status === "PUBLISHED";
+                  const isBanned = j.status === "BANNED";
                   const statusMeta = getStatusMeta(j.status);
 
                   return (
@@ -856,15 +853,7 @@ export function JobsManagementPage() {
                             Chi tiết
                           </button>
 
-                          {isPublished ? (
-                            <button
-                              type="button"
-                              onClick={() => handleToggleJobStatus(j, "CLOSED")}
-                              className="text-xs font-normal text-[#9A5506] dark:text-amber-400 hover:underline"
-                            >
-                              Đóng
-                            </button>
-                          ) : (
+                          {!isPublished && (
                             <button
                               type="button"
                               onClick={() => handleToggleJobStatus(j, "PUBLISHED")}
@@ -874,13 +863,15 @@ export function JobsManagementPage() {
                             </button>
                           )}
 
-                          <button
-                            type="button"
-                            onClick={() => setSelectedJob(j)}
-                            className="text-xs font-normal text-destructive hover:underline"
-                          >
-                            Gỡ
-                          </button>
+                          {!isBanned && (
+                            <button
+                              type="button"
+                              onClick={() => setSelectedJob(j)}
+                              className="text-xs font-normal text-destructive hover:underline"
+                            >
+                              Khóa tin
+                            </button>
+                          )}
                         </div>
                       </TableCell>
                     </TableRow>
@@ -908,7 +899,7 @@ export function JobsManagementPage() {
           >
             <CardHeader className="px-6 py-4 border-b border-border/60 flex flex-row items-start justify-between gap-3 space-y-0">
               <CardTitle className="text-base font-bold text-foreground">
-                Xác nhận gỡ tin tuyển dụng
+                Xác nhận khóa tin tuyển dụng
               </CardTitle>
               <button
                 type="button"
@@ -926,7 +917,7 @@ export function JobsManagementPage() {
                 Doanh nghiệp: {getCompanyName(selectedJob)}
               </p>
               <p className="text-destructive pt-1">
-                Tin tuyển dụng sẽ bị gỡ hoàn toàn khỏi hệ thống.
+                Tin tuyển dụng sẽ chuyển sang trạng thái Bị cấm (BANNED), ẩn khỏi trang tìm kiếm và nhà tuyển dụng sẽ không thể chỉnh sửa hay tự mở lại.
               </p>
             </CardContent>
             <div className="px-6 py-3.5 border-t border-border/60 flex justify-end gap-2">
@@ -945,11 +936,11 @@ export function JobsManagementPage() {
                 size="sm"
                 disabled={submitting}
                 variant="destructive"
-                onClick={handleConfirmDeleteJob}
+                onClick={handleConfirmBanJob}
                 className="h-9 text-xs font-semibold gap-1.5"
               >
                 {submitting && <RefreshCw className="h-3.5 w-3.5 animate-spin" />}
-                <span>Xác nhận gỡ</span>
+                <span>Xác nhận khóa</span>
               </Button>
             </div>
           </Card>
@@ -1153,16 +1144,7 @@ export function JobsManagementPage() {
                 Mở trên trang chính
               </a>
               <div className="flex items-center gap-2">
-                {activePreviewStatus === "PUBLISHED" ? (
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    onClick={() => handleToggleJobStatus(activePreview, "CLOSED")}
-                    className="h-9 text-xs"
-                  >
-                    Đóng tin
-                  </Button>
-                ) : (
+                {activePreviewStatus !== "PUBLISHED" && (
                   <Button
                     size="sm"
                     onClick={() => handleToggleJobStatus(activePreview, "PUBLISHED")}
@@ -1172,18 +1154,20 @@ export function JobsManagementPage() {
                   </Button>
                 )}
 
-                <Button
-                  size="sm"
-                  variant="destructive"
-                  onClick={() => {
-                    const j = activePreview;
-                    setPreviewJob(null);
-                    setSelectedJob(j);
-                  }}
-                  className="h-9 text-xs font-semibold"
-                >
-                  Gỡ tin
-                </Button>
+                {activePreviewStatus !== "BANNED" && (
+                  <Button
+                    size="sm"
+                    variant="destructive"
+                    onClick={() => {
+                      const j = activePreview;
+                      setPreviewJob(null);
+                      setSelectedJob(j);
+                    }}
+                    className="h-9 text-xs font-semibold"
+                  >
+                    Khóa tin
+                  </Button>
+                )}
               </div>
             </div>
           </Card>

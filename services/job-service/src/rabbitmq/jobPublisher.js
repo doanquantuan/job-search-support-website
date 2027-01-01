@@ -169,10 +169,6 @@ export async function publishJobUpdated(jobData) {
   }
 }
 
-export async function publishJobDeleted(jobId) {
-  await publish({ exchange: 'job_exchange', routingKey: 'job.deleted', data: { jobId } });
-}
-
 export async function publishJobStatusChanged(jobId, status) {
   try {
     await publish({
@@ -218,7 +214,6 @@ export default {
   publishJobCreated,
   publishJobUpdated,
   publishJobStatusChanged,
-  publishJobDeleted,
   publishJobReportAlert,
   publishJobAutoHidden,
   matchAndNotifyCandidates,

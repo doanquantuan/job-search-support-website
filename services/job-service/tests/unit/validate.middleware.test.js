@@ -180,13 +180,27 @@ describe('Validate Middleware Tests', () => {
         })
       );
     });
+
+    it('should reject moderation statuses (BANNED / AUTO_HIDDEN) in recruiter update payload', () => {
+      req.body = { status: 'BANNED' };
+      validateUpdateJobPost(req, res, next);
+      expect(next).toHaveBeenCalledWith(
+        expect.objectContaining({
+          statusCode: 400,
+          message: expect.stringContaining('status không hợp lệ'),
+        })
+      );
+    });
   });
 
   describe('validateUpdateJobStatus', () => {
-    it('should call next without error for valid status', () => {
-      req.body = { status: 'PUBLISHED' };
-      validateUpdateJobStatus(req, res, next);
-      expect(next).toHaveBeenCalledWith();
+    it('should call next without error for valid statuses including BANNED and AUTO_HIDDEN', () => {
+      for (const status of ['DRAFT', 'PUBLISHED', 'CLOSED', 'EXPIRED', 'AUTO_HIDDEN', 'BANNED']) {
+        next.mockClear();
+        req.body = { status };
+        validateUpdateJobStatus(req, res, next);
+        expect(next).toHaveBeenCalledWith();
+      }
     });
 
     it('should reject empty status', () => {

@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import { useRecruiterJobStore } from "@/store/useRecruiterJobStore";
 import { companyApi } from "@/features/company/services/companyApi";
+import { jobApi } from "@/features/job/services/jobApi";
 import { MASTER_CATEGORIES } from "@/constants/categories";
 import { TagInput } from "@/components/common/TagInput";
 import { StatusBadge } from "@/components/common/StatusBadge";
@@ -106,27 +107,66 @@ export const CreateJobPostPage = () => {
 
   const [currentStep, setCurrentStep] = useState(1);
   const [companyInfo, setCompanyInfo] = useState(null);
+  const [dbOccupations, setDbOccupations] = useState([]);
   const [validationErrors, setValidationErrors] = useState({});
 
-  const industryOptions = useMemo(
-    () => [
-      ...MASTER_CATEGORIES.map((cat) => ({ value: cat.name, label: cat.name })),
-      { value: "Khác", label: "Ngành nghề khác" },
-    ],
-    []
-  );
+  const industryOptions = useMemo(() => {
+    const names = [];
+    const seen = new Set();
+    const pushName = (name) => {
+      const clean = typeof name === "string" ? name.trim() : "";
+      if (!clean || seen.has(clean.toLowerCase())) return;
+      seen.add(clean.toLowerCase());
+      names.push(clean);
+    };
+
+    dbOccupations.forEach((occ) => pushName(occ?.occupationName));
+    if (names.length === 0) {
+      MASTER_CATEGORIES.forEach((cat) => pushName(cat.name));
+    }
+
+    return [
+      ...names.map((name) => ({ value: name, label: name })),
+      ...(seen.has("khác") ? [] : [{ value: "Khác", label: "Ngành nghề khác" }]),
+    ];
+  }, [dbOccupations]);
 
   useEffect(() => {
+    jobApi
+      .getOccupations()
+      .then((data) => {
+        if (Array.isArray(data) && data.length > 0) {
+          setDbOccupations(
+            data.filter((occ) => occ?.occupationName && occ.occupationName.trim().length > 2)
+          );
+        }
+      })
+      .catch(() => {});
+
     companyApi
       .getMyCompany()
       .then((c) => {
         setCompanyInfo(c);
-        if (c?.address && !jobFormDraft.address) {
-          setJobFormDraft({ address: c.address, province: c.province });
+        const currentDraft = useRecruiterJobStore.getState().jobFormDraft;
+        const companyDefaults = {};
+        if (c?.address && !currentDraft.address) companyDefaults.address = c.address;
+        if (c?.province && !currentDraft.province) companyDefaults.province = c.province;
+        if (Object.keys(companyDefaults).length > 0) {
+          setJobFormDraft(companyDefaults);
         }
       })
       .catch(() => {});
   }, []);
+
+  const salaryType = jobFormDraft.salaryType || "RANGE";
+  const requirementItems =
+    jobFormDraft.requirements && jobFormDraft.requirements.length > 0
+      ? jobFormDraft.requirements
+      : [""];
+  const benefitItems =
+    jobFormDraft.benefits && jobFormDraft.benefits.length > 0
+      ? jobFormDraft.benefits
+      : [""];
 
   const handleChange = (field, value) => {
     setJobFormDraft({ [field]: value });
@@ -135,37 +175,65 @@ export const CreateJobPostPage = () => {
     }
   };
 
-  const validateCurrentStep = () => {
+  const getStepErrors = (step) => {
     const errors = {};
 
-    if (currentStep === 1) {
+    if (step === 1) {
       if (!jobFormDraft.title?.trim()) {
         errors.title = "Vui lòng nhập tiêu đề vị trí tuyển dụng";
       }
-    } else if (currentStep === 2) {
-      if (jobFormDraft.salaryType === "RANGE") {
+      if (!jobFormDraft.industry?.trim()) {
+        errors.industry = "Vui lòng chọn nhóm ngành nghề";
+      }
+      if (!jobFormDraft.jobLevel) {
+        errors.jobLevel = "Vui lòng chọn cấp bậc chuyên môn";
+      }
+      if (!jobFormDraft.workMode) {
+        errors.workMode = "Vui lòng chọn hình thức làm việc";
+      }
+      if (!jobFormDraft.employmentType) {
+        errors.employmentType = "Vui lòng chọn loại hợp đồng lao động";
+      }
+    } else if (step === 2) {
+      if (salaryType === "RANGE") {
         if (!jobFormDraft.salaryMin || Number(jobFormDraft.salaryMin) <= 0) {
           errors.salaryMin = "Vui lòng nhập mức lương tối thiểu";
         }
-        if (
-          jobFormDraft.salaryMax &&
+        if (!jobFormDraft.salaryMax || Number(jobFormDraft.salaryMax) <= 0) {
+          errors.salaryMax = "Vui lòng nhập mức lương tối đa";
+        } else if (
+          jobFormDraft.salaryMin &&
           Number(jobFormDraft.salaryMax) < Number(jobFormDraft.salaryMin)
         ) {
           errors.salaryMax = "Mức lương tối đa phải lớn hơn mức lương tối thiểu";
         }
       }
+      if (!jobFormDraft.province?.trim()) {
+        errors.province = "Vui lòng chọn tỉnh / thành phố";
+      }
       if (!jobFormDraft.address?.trim()) {
         errors.address = "Vui lòng nhập địa chỉ làm việc";
       }
-    } else if (currentStep === 3) {
+    } else if (step === 3) {
       if (!jobFormDraft.description?.trim()) {
         errors.description = "Vui lòng nhập mô tả công việc";
       }
       if (!jobFormDraft.skills || jobFormDraft.skills.length === 0) {
         errors.skills = "Vui lòng thêm ít nhất 1 kỹ năng yêu cầu";
       }
+      if (!(jobFormDraft.requirements || []).some((item) => item?.trim())) {
+        errors.requirements = "Vui lòng nhập ít nhất 1 yêu cầu ứng viên";
+      }
+      if (!(jobFormDraft.benefits || []).some((item) => item?.trim())) {
+        errors.benefits = "Vui lòng nhập ít nhất 1 quyền lợi & đãi ngộ";
+      }
     }
 
+    return errors;
+  };
+
+  const validateCurrentStep = () => {
+    const errors = getStepErrors(currentStep);
     setValidationErrors(errors);
     return Object.keys(errors).length === 0;
   };
@@ -181,27 +249,60 @@ export const CreateJobPostPage = () => {
   };
 
   const handleAddItem = (field) => {
-    const currentList = jobFormDraft[field] || [];
+    const currentList =
+      jobFormDraft[field] && jobFormDraft[field].length > 0
+        ? jobFormDraft[field]
+        : [""];
     setJobFormDraft({ [field]: [...currentList, ""] });
   };
 
   const handleUpdateItem = (field, index, value) => {
-    const currentList = [...(jobFormDraft[field] || [])];
+    const baseList =
+      jobFormDraft[field] && jobFormDraft[field].length > 0
+        ? jobFormDraft[field]
+        : [""];
+    const currentList = [...baseList];
     currentList[index] = value;
     setJobFormDraft({ [field]: currentList });
+    if (validationErrors[field]) {
+      setValidationErrors((prev) => ({ ...prev, [field]: null }));
+    }
   };
 
   const handleRemoveItem = (field, index) => {
-    const currentList = [...(jobFormDraft[field] || [])];
+    const baseList =
+      jobFormDraft[field] && jobFormDraft[field].length > 0
+        ? jobFormDraft[field]
+        : [""];
+    const currentList = [...baseList];
     currentList.splice(index, 1);
     setJobFormDraft({ [field]: currentList });
   };
 
   const handleSubmit = async (isDraft = false) => {
-    if (!isDraft && !validateCurrentStep()) return;
+    if (!isDraft) {
+      for (const step of [1, 2, 3]) {
+        const errors = getStepErrors(step);
+        if (Object.keys(errors).length > 0) {
+          setValidationErrors(errors);
+          setCurrentStep(step);
+          return;
+        }
+      }
+    }
 
     try {
-      await createJobPost(jobFormDraft, isDraft);
+      const cleanedDraft = {
+        ...jobFormDraft,
+        salaryType,
+        requirements: (jobFormDraft.requirements || [])
+          .map((item) => (typeof item === "string" ? item.trim() : ""))
+          .filter(Boolean),
+        benefits: (jobFormDraft.benefits || [])
+          .map((item) => (typeof item === "string" ? item.trim() : ""))
+          .filter(Boolean),
+      };
+      await createJobPost(cleanedDraft, isDraft);
       navigate("/recruiter/jobs");
     } catch {
       // error handled in store
@@ -212,7 +313,7 @@ export const CreateJobPostPage = () => {
 
   return (
     <div className="space-y-5">
-      {/* Header Bar (không đóng khung viền riêng) */}
+      {/* Header Bar */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-[22px] leading-[28px] font-semibold text-[#152329] tracking-tight">
@@ -223,7 +324,7 @@ export const CreateJobPostPage = () => {
         <button
           type="button"
           onClick={() => handleSubmit(true)}
-          disabled={saving || !jobFormDraft.title.trim()}
+          disabled={saving || !(jobFormDraft.title || "").trim()}
           className="h-9 px-3.5 rounded-[4px] border border-[#D5E2E7] bg-white hover:border-[#005F78] hover:text-[#005F78] disabled:opacity-50 text-[13px] font-semibold text-[#152329] inline-flex items-center gap-1.5 transition-colors cursor-pointer self-start sm:self-auto"
           title="Lưu lại dạng bản nháp để hoàn thiện sau"
         >
@@ -302,12 +403,12 @@ export const CreateJobPostPage = () => {
               >
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
                   <div className="space-y-1.5 md:col-span-2">
-                    <label className="text-[13px] font-semibold text-[#152329] block">
+                    <label className="text-[13px]  text-[#152329] block">
                       Tiêu đề công việc <span className="text-[#C83E2B]">*</span>
                     </label>
                     <input
                       type="text"
-                      value={jobFormDraft.title}
+                      value={jobFormDraft.title || ""}
                       onChange={(e) => handleChange("title", e.target.value)}
                       placeholder="Ví dụ: Senior Frontend Engineer (React / TypeScript)"
                       className={`${inputClass} ${
@@ -320,67 +421,79 @@ export const CreateJobPostPage = () => {
                   </div>
 
                   <div className="space-y-1.5">
-                    <label className="text-[13px] font-semibold text-[#152329] block">
+                    <label className="text-[13px] text-[#152329] block">
                       Nhóm ngành nghề <span className="text-[#C83E2B]">*</span>
                     </label>
                     <SelectDropdown
-                      value={jobFormDraft.industry}
+                      value={jobFormDraft.industry || ""}
                       onChange={(val) => handleChange("industry", val)}
                       options={industryOptions}
                       placeholder="Chọn ngành nghề"
-                      buttonClassName="w-full"
+                      buttonClassName={`w-full ${validationErrors.industry ? "border-[#C83E2B]" : ""}`}
                       menuWidthClass="w-full"
                       ariaLabel="Nhóm ngành nghề"
                     />
+                    {validationErrors.industry && (
+                      <p className="text-[12px] text-[#C83E2B]">{validationErrors.industry}</p>
+                    )}
                   </div>
 
                   <div className="space-y-1.5">
-                    <label className="text-[13px] font-semibold text-[#152329] block">
+                    <label className="text-[13px] text-[#152329] block">
                       Cấp bậc chuyên môn <span className="text-[#C83E2B]">*</span>
                     </label>
                     <SelectDropdown
-                      value={jobFormDraft.jobLevel}
+                      value={jobFormDraft.jobLevel || ""}
                       onChange={(val) => handleChange("jobLevel", val)}
                       options={JOB_LEVELS}
                       placeholder="Chọn cấp bậc"
-                      buttonClassName="w-full"
+                      buttonClassName={`w-full ${validationErrors.jobLevel ? "border-[#C83E2B]" : ""}`}
                       menuWidthClass="w-full"
                       ariaLabel="Cấp bậc chuyên môn"
                     />
+                    {validationErrors.jobLevel && (
+                      <p className="text-[12px] text-[#C83E2B]">{validationErrors.jobLevel}</p>
+                    )}
                   </div>
 
                   <div className="space-y-1.5">
-                    <label className="text-[13px] font-semibold text-[#152329] block">
+                    <label className="text-[13px] text-[#152329] block">
                       Hình thức làm việc <span className="text-[#C83E2B]">*</span>
                     </label>
                     <SelectDropdown
-                      value={jobFormDraft.workMode}
+                      value={jobFormDraft.workMode || ""}
                       onChange={(val) => handleChange("workMode", val)}
                       options={WORK_MODES}
                       placeholder="Chọn hình thức làm việc"
-                      buttonClassName="w-full"
+                      buttonClassName={`w-full ${validationErrors.workMode ? "border-[#C83E2B]" : ""}`}
                       menuWidthClass="w-full"
                       ariaLabel="Hình thức làm việc"
                     />
+                    {validationErrors.workMode && (
+                      <p className="text-[12px] text-[#C83E2B]">{validationErrors.workMode}</p>
+                    )}
                   </div>
 
                   <div className="space-y-1.5">
-                    <label className="text-[13px] font-semibold text-[#152329] block">
+                    <label className="text-[13px] text-[#152329] block">
                       Loại hợp đồng lao động <span className="text-[#C83E2B]">*</span>
                     </label>
                     <SelectDropdown
-                      value={jobFormDraft.employmentType}
+                      value={jobFormDraft.employmentType || ""}
                       onChange={(val) => handleChange("employmentType", val)}
                       options={EMPLOYMENT_TYPES}
                       placeholder="Chọn loại hợp đồng"
-                      buttonClassName="w-full"
+                      buttonClassName={`w-full ${validationErrors.employmentType ? "border-[#C83E2B]" : ""}`}
                       menuWidthClass="w-full"
                       ariaLabel="Loại hợp đồng lao động"
                     />
+                    {validationErrors.employmentType && (
+                      <p className="text-[12px] text-[#C83E2B]">{validationErrors.employmentType}</p>
+                    )}
                   </div>
 
                   <div className="space-y-1.5 md:col-span-2">
-                    <label className="text-[13px] font-semibold text-[#152329] block">
+                    <label className="text-[13px] text-[#152329] block">
                       Yêu cầu trình độ học vấn <span className="text-[#C83E2B]">*</span>
                     </label>
                     <SelectDropdown
@@ -408,7 +521,7 @@ export const CreateJobPostPage = () => {
               >
                 {/* Chế độ lương */}
                 <div className="space-y-3">
-                  <label className="text-[13px] font-semibold text-[#152329] block">
+                  <label className="text-[13px] text-[#152329] block">
                     Chế độ lương <span className="text-[#C83E2B]">*</span>
                   </label>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 max-w-lg">
@@ -416,7 +529,7 @@ export const CreateJobPostPage = () => {
                       type="button"
                       onClick={() => handleChange("salaryType", "RANGE")}
                       className={`h-10 px-4 rounded-[4px] border text-[13px] transition-colors cursor-pointer ${
-                        jobFormDraft.salaryType === "RANGE"
+                        salaryType === "RANGE"
                           ? "border-[#005F78] bg-[#005F78] text-white font-semibold"
                           : "border-[#D5E2E7] bg-white text-[#465860] hover:border-[#005F78] font-medium"
                       }`}
@@ -427,7 +540,7 @@ export const CreateJobPostPage = () => {
                       type="button"
                       onClick={() => handleChange("salaryType", "NEGOTIABLE")}
                       className={`h-10 px-4 rounded-[4px] border text-[13px] transition-colors cursor-pointer ${
-                        jobFormDraft.salaryType === "NEGOTIABLE"
+                        salaryType === "NEGOTIABLE"
                           ? "border-[#005F78] bg-[#005F78] text-white font-semibold"
                           : "border-[#D5E2E7] bg-white text-[#465860] hover:border-[#005F78] font-medium"
                       }`}
@@ -436,16 +549,16 @@ export const CreateJobPostPage = () => {
                     </button>
                   </div>
 
-                  {jobFormDraft.salaryType === "RANGE" && (
+                  {salaryType === "RANGE" && (
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
                       <div className="space-y-1.5">
-                        <label className="text-[13px] font-semibold text-[#152329] block">
+                        <label className="text-[13px] text-[#152329] block">
                           Mức lương tối thiểu (VNĐ / tháng) <span className="text-[#C83E2B]">*</span>
                         </label>
                         <input
                           type="number"
                           step="1000000"
-                          value={jobFormDraft.salaryMin}
+                          value={jobFormDraft.salaryMin ?? ""}
                           onChange={(e) => handleChange("salaryMin", e.target.value)}
                           placeholder="15000000"
                           className={`${inputClass} tabular-nums ${
@@ -462,13 +575,13 @@ export const CreateJobPostPage = () => {
                       </div>
 
                       <div className="space-y-1.5">
-                        <label className="text-[13px] font-semibold text-[#152329] block">
-                          Mức lương tối đa (VNĐ / tháng)
+                        <label className="text-[13px] text-[#152329] block">
+                          Mức lương tối đa (VNĐ / tháng) <span className="text-[#C83E2B]">*</span>
                         </label>
                         <input
                           type="number"
                           step="1000000"
-                          value={jobFormDraft.salaryMax}
+                          value={jobFormDraft.salaryMax ?? ""}
                           onChange={(e) => handleChange("salaryMax", e.target.value)}
                           placeholder="25000000"
                           className={`${inputClass} tabular-nums ${
@@ -490,27 +603,30 @@ export const CreateJobPostPage = () => {
                 {/* Địa điểm */}
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-4 border-t border-[#E5E9F0]">
                   <div className="space-y-1.5">
-                    <label className="text-[13px] font-semibold text-[#152329] block">
+                    <label className="text-[13px] text-[#152329] block">
                       Tỉnh / Thành phố <span className="text-[#C83E2B]">*</span>
                     </label>
                     <SelectDropdown
-                      value={jobFormDraft.province}
+                      value={jobFormDraft.province || ""}
                       onChange={(val) => handleChange("province", val)}
                       options={PROVINCE_OPTIONS}
                       placeholder="Chọn tỉnh / thành phố"
-                      buttonClassName="w-full"
+                      buttonClassName={`w-full ${validationErrors.province ? "border-[#C83E2B]" : ""}`}
                       menuWidthClass="w-full"
                       ariaLabel="Tỉnh / Thành phố"
                     />
+                    {validationErrors.province && (
+                      <p className="text-[12px] text-[#C83E2B]">{validationErrors.province}</p>
+                    )}
                   </div>
 
                   <div className="space-y-1.5 md:col-span-2">
-                    <label className="text-[13px] font-semibold text-[#152329] block">
+                    <label className="text-[13px] text-[#152329] block">
                       Địa chỉ làm việc chi tiết <span className="text-[#C83E2B]">*</span>
                     </label>
                     <input
                       type="text"
-                      value={jobFormDraft.address}
+                      value={jobFormDraft.address || ""}
                       onChange={(e) => handleChange("address", e.target.value)}
                       placeholder="Số tòa nhà, Tên đường, Phường/Xã, Quận/Huyện"
                       className={`${inputClass} ${
@@ -526,21 +642,22 @@ export const CreateJobPostPage = () => {
                 {/* Số lượng, Giờ làm việc & Hạn chót */}
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-4 border-t border-[#E5E9F0]">
                   <div className="space-y-1.5">
-                    <label className="text-[13px] font-semibold text-[#152329] block">
+                    <label className="text-[13px] text-[#152329] block">
                       Số lượng cần tuyển
                     </label>
                     <input
                       type="number"
                       min="1"
                       max="100"
-                      value={jobFormDraft.quantity}
+                      value={jobFormDraft.quantity ?? ""}
                       onChange={(e) => handleChange("quantity", e.target.value)}
+                      placeholder="1"
                       className={`${inputClass} tabular-nums`}
                     />
                   </div>
 
                   <div className="space-y-1.5">
-                    <label className="text-[13px] font-semibold text-[#152329] block">
+                    <label className="text-[13px] text-[#152329] block">
                       Thời gian làm việc
                     </label>
                     <input
@@ -559,7 +676,7 @@ export const CreateJobPostPage = () => {
                     <input
                       type="date"
                       min={new Date().toISOString().split("T")[0]}
-                      value={jobFormDraft.deadline}
+                      value={jobFormDraft.deadline || ""}
                       onChange={(e) => handleChange("deadline", e.target.value)}
                       className={`${inputClass} tabular-nums`}
                     />
@@ -579,7 +696,7 @@ export const CreateJobPostPage = () => {
               >
                 <TagInput
                   label="Kỹ năng chuyên môn yêu cầu *"
-                  tags={jobFormDraft.skills}
+                  tags={jobFormDraft.skills || []}
                   onChange={(newSkills) => handleChange("skills", newSkills)}
                   suggestions={POPULAR_SKILLS}
                   placeholder="Gõ kỹ năng (ví dụ: ReactJS) rồi nhấn Enter..."
@@ -591,7 +708,7 @@ export const CreateJobPostPage = () => {
                     Yêu cầu số năm kinh nghiệm
                   </label>
                   <SelectDropdown
-                    value={jobFormDraft.experience}
+                    value={jobFormDraft.experience || ""}
                     onChange={(val) => handleChange("experience", val)}
                     options={EXPERIENCE_OPTIONS}
                     placeholder="Chọn kinh nghiệm"
@@ -607,12 +724,12 @@ export const CreateJobPostPage = () => {
                       Mô tả công việc <span className="text-[#C83E2B]">*</span>
                     </label>
                     <span className="text-[12px] text-[#4F616A] tabular-nums">
-                      {jobFormDraft.description.length} ký tự
+                      {(jobFormDraft.description || "").length} ký tự
                     </span>
                   </div>
                   <textarea
                     rows={5}
-                    value={jobFormDraft.description}
+                    value={jobFormDraft.description || ""}
                     onChange={(e) => handleChange("description", e.target.value)}
                     placeholder="Mô tả các trách nhiệm hàng ngày, quy trình làm việc và mục tiêu của vị trí..."
                     className={`w-full p-3 rounded-[4px] border bg-white text-[14px] text-[#152329] placeholder:text-[#4F616A] leading-relaxed focus:outline-none focus:border-[#005F78] ${
@@ -628,7 +745,7 @@ export const CreateJobPostPage = () => {
                 <div className="space-y-2.5 pt-4 border-t border-[#E5E9F0]">
                   <div className="flex items-center justify-between">
                     <label className="text-[13px] font-semibold text-[#152329]">
-                      Yêu cầu ứng viên
+                      Yêu cầu ứng viên <span className="text-[#C83E2B]">*</span>
                     </label>
                     <button
                       type="button"
@@ -641,7 +758,7 @@ export const CreateJobPostPage = () => {
                   </div>
 
                   <div className="space-y-2">
-                    {jobFormDraft.requirements?.map((req, idx) => (
+                    {requirementItems.map((req, idx) => (
                       <div key={idx} className="flex items-center gap-2">
                         <span className="w-6 text-center text-[12px] text-[#4F616A] font-semibold tabular-nums">
                           {idx + 1}.
@@ -651,7 +768,9 @@ export const CreateJobPostPage = () => {
                           value={req}
                           onChange={(e) => handleUpdateItem("requirements", idx, e.target.value)}
                           placeholder={`Yêu cầu số ${idx + 1}...`}
-                          className="flex-1 h-9 px-3 rounded-[4px] border border-[#D5E2E7] bg-white text-[13px] text-[#152329] placeholder:text-[#4F616A] focus:outline-none focus:border-[#005F78]"
+                          className={`flex-1 h-9 px-3 rounded-[4px] border bg-white text-[13px] text-[#152329] placeholder:text-[#4F616A] focus:outline-none focus:border-[#005F78] ${
+                            validationErrors.requirements ? "border-[#C83E2B]" : "border-[#D5E2E7]"
+                          }`}
                         />
                         <button
                           type="button"
@@ -664,13 +783,16 @@ export const CreateJobPostPage = () => {
                       </div>
                     ))}
                   </div>
+                  {validationErrors.requirements && (
+                    <p className="text-[12px] text-[#C83E2B]">{validationErrors.requirements}</p>
+                  )}
                 </div>
 
                 {/* Quyền lợi */}
                 <div className="space-y-2.5 pt-4 border-t border-[#E5E9F0]">
                   <div className="flex items-center justify-between">
                     <label className="text-[13px] font-semibold text-[#152329]">
-                      Quyền lợi & Đãi ngộ
+                      Quyền lợi & Đãi ngộ <span className="text-[#C83E2B]">*</span>
                     </label>
                     <button
                       type="button"
@@ -683,7 +805,7 @@ export const CreateJobPostPage = () => {
                   </div>
 
                   <div className="space-y-2">
-                    {jobFormDraft.benefits?.map((ben, idx) => (
+                    {benefitItems.map((ben, idx) => (
                       <div key={idx} className="flex items-center gap-2">
                         <span className="w-6 text-center text-[12px] text-[#4F616A] font-semibold tabular-nums">
                           {idx + 1}.
@@ -693,7 +815,9 @@ export const CreateJobPostPage = () => {
                           value={ben}
                           onChange={(e) => handleUpdateItem("benefits", idx, e.target.value)}
                           placeholder={`Quyền lợi số ${idx + 1}...`}
-                          className="flex-1 h-9 px-3 rounded-[4px] border border-[#D5E2E7] bg-white text-[13px] text-[#152329] placeholder:text-[#4F616A] focus:outline-none focus:border-[#005F78]"
+                          className={`flex-1 h-9 px-3 rounded-[4px] border bg-white text-[13px] text-[#152329] placeholder:text-[#4F616A] focus:outline-none focus:border-[#005F78] ${
+                            validationErrors.benefits ? "border-[#C83E2B]" : "border-[#D5E2E7]"
+                          }`}
                         />
                         <button
                           type="button"
@@ -706,6 +830,9 @@ export const CreateJobPostPage = () => {
                       </div>
                     ))}
                   </div>
+                  {validationErrors.benefits && (
+                    <p className="text-[12px] text-[#C83E2B]">{validationErrors.benefits}</p>
+                  )}
                 </div>
               </motion.div>
             )}
@@ -735,11 +862,13 @@ export const CreateJobPostPage = () => {
                 {/* Job Preview Content (trong cùng container, không lồng khung card thứ hai) */}
                 <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 pb-5 border-b border-[#E5E9F0]">
                   <div className="space-y-1.5">
-                    <span className="inline-block px-2.5 py-0.5 rounded-[4px] bg-[#E5F2F6] text-[#005F78] border border-[#B8D7E2] text-[12px] font-semibold">
-                      {jobFormDraft.industry}
-                    </span>
+                    {jobFormDraft.industry && (
+                      <span className="inline-block px-2.5 py-0.5 rounded-[4px] bg-[#E5F2F6] text-[#005F78] border border-[#B8D7E2] text-[12px] font-semibold">
+                        {jobFormDraft.industry}
+                      </span>
+                    )}
                     <h3 className="text-[22px] leading-[28px] font-semibold text-[#152329]">
-                      {jobFormDraft.title}
+                      {jobFormDraft.title || "Chưa nhập tiêu đề"}
                     </h3>
                     <p className="text-[13px] text-[#465860] flex flex-wrap items-center gap-2">
                       <span className="inline-flex items-center gap-1.5">
@@ -749,7 +878,7 @@ export const CreateJobPostPage = () => {
                       <span className="text-[#4F616A]">·</span>
                       <span className="inline-flex items-center gap-1">
                         <MapPin className="w-4 h-4 text-[#4F616A]" />
-                        {jobFormDraft.province}
+                        {jobFormDraft.province || "Chưa chọn địa điểm"}
                       </span>
                     </p>
                   </div>
@@ -757,7 +886,7 @@ export const CreateJobPostPage = () => {
                   <div className="sm:text-right shrink-0">
                     <p className="text-[12px] text-[#4F616A]">Mức thu nhập</p>
                     <p className="text-[20px] font-semibold text-[#9A5506] tabular-nums">
-                      {jobFormDraft.salaryType === "RANGE"
+                      {salaryType === "RANGE"
                         ? jobFormDraft.salaryMax && Number(jobFormDraft.salaryMax) > 0
                           ? `${Number(jobFormDraft.salaryMin || 0) / 1000000} – ${
                               Number(jobFormDraft.salaryMax) / 1000000
@@ -773,14 +902,16 @@ export const CreateJobPostPage = () => {
                     <dt className="text-[12px] text-[#4F616A]">Cấp bậc</dt>
                     <dd className="font-semibold text-[#152329] mt-0.5">
                       {JOB_LEVELS.find((l) => l.value === jobFormDraft.jobLevel)?.label ||
-                        jobFormDraft.jobLevel}
+                        jobFormDraft.jobLevel ||
+                        "Chưa chọn"}
                     </dd>
                   </div>
                   <div>
                     <dt className="text-[12px] text-[#4F616A]">Hình thức</dt>
                     <dd className="font-semibold text-[#152329] mt-0.5">
                       {WORK_MODES.find((w) => w.value === jobFormDraft.workMode)?.label ||
-                        jobFormDraft.workMode}
+                        jobFormDraft.workMode ||
+                        "Chưa chọn"}
                     </dd>
                   </div>
                   <div>
@@ -793,7 +924,9 @@ export const CreateJobPostPage = () => {
                   </div>
                   <div>
                     <dt className="text-[12px] text-[#4F616A]">Kinh nghiệm</dt>
-                    <dd className="font-semibold text-[#152329] mt-0.5">{jobFormDraft.experience}</dd>
+                    <dd className="font-semibold text-[#152329] mt-0.5">
+                      {jobFormDraft.experience || "Không yêu cầu"}
+                    </dd>
                   </div>
                   <div>
                     <dt className="text-[12px] text-[#4F616A]">Giờ làm việc</dt>
@@ -812,7 +945,7 @@ export const CreateJobPostPage = () => {
                 <div className="space-y-2">
                   <h4 className="text-[14px] font-semibold text-[#152329]">Kỹ năng chuyên môn</h4>
                   <div className="flex flex-wrap gap-1.5">
-                    {jobFormDraft.skills.map((s) => (
+                    {(jobFormDraft.skills || []).map((s) => (
                       <span
                         key={s}
                         className="px-2.5 py-0.5 rounded-[4px] text-[12px] font-semibold bg-[#E5F2F6] text-[#005F78] border border-[#B8D7E2]"

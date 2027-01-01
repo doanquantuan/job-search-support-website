@@ -150,9 +150,10 @@ describe('JobReportRepository - Unit Tests', () => {
   });
 
   describe('updateWithJobStatus (Admin xử lý report)', () => {
-    test('đóng job (CLOSED) khi shouldCloseJob = true', async () => {
+    test('khóa job (BANNED) và đồng bộ JobReportSummary khi shouldBanJob = true', async () => {
       mockTx.jobReport.update.mockResolvedValue({ reportId: REPORT_ID, status: 'RESOLVED' });
-      mockTx.jobPost.update.mockResolvedValue({ jobId: JOB_ID, status: 'CLOSED' });
+      mockTx.jobPost.update.mockResolvedValue({ jobId: JOB_ID, status: 'BANNED' });
+      mockTx.jobReportSummary.updateMany.mockResolvedValue({ count: 1 });
 
       const result = await jobReportRepository.updateWithJobStatus(
         REPORT_ID,
@@ -164,11 +165,15 @@ describe('JobReportRepository - Unit Tests', () => {
       expect(result.status).toBe('RESOLVED');
       expect(mockTx.jobPost.update).toHaveBeenCalledWith({
         where: { jobId: JOB_ID },
-        data: { status: 'CLOSED' },
+        data: { status: 'BANNED' },
+      });
+      expect(mockTx.jobReportSummary.updateMany).toHaveBeenCalledWith({
+        where: { jobId: JOB_ID },
+        data: { moderationStatus: 'BANNED' },
       });
     });
 
-    test('không đóng job khi shouldCloseJob = false (ví dụ REJECTED)', async () => {
+    test('không khóa job khi shouldBanJob = false (ví dụ REJECTED)', async () => {
       mockTx.jobReport.update.mockResolvedValue({ reportId: REPORT_ID, status: 'REJECTED' });
 
       const result = await jobReportRepository.updateWithJobStatus(
@@ -180,6 +185,7 @@ describe('JobReportRepository - Unit Tests', () => {
 
       expect(result.status).toBe('REJECTED');
       expect(mockTx.jobPost.update).not.toHaveBeenCalled();
+      expect(mockTx.jobReportSummary.updateMany).not.toHaveBeenCalled();
     });
   });
 });

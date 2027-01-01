@@ -58,12 +58,7 @@ export function AdminSidebar({ collapsed, setCollapsed }) {
           {collapsed ? (
             <img src={logoMark} alt="Jobloria" className="h-9 w-9 shrink-0 object-contain" />
           ) : (
-            <div className="flex items-center gap-2 min-w-0">
-              <img src={logo} alt="Jobloria" className="h-7 w-auto shrink-0 object-contain" />
-              <Badge variant="secondary" className="text-[12px] py-0 px-1.5 h-5 font-semibold bg-primary/10 text-primary border-primary/20 shrink-0">
-                ADMIN
-              </Badge>
-            </div>
+            <img src={logo} alt="Jobloria" className="h-7 w-auto shrink-0 object-contain" />
           )}
         </Link>
       </div>

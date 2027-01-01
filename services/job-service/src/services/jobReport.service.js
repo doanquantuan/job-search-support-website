@@ -177,7 +177,7 @@ class JobReportService {
     return report;
   }
 
-  async updateReportStatus(reportId, adminId, { status, adminNote, closeJob = false }) {
+  async updateReportStatus(reportId, adminId, { status, adminNote, banJob, closeJob }) {
     const report = await jobReportRepository.findById(reportId);
     if (!report) {
       throw new NotFoundError('Báo cáo vi phạm không tồn tại');
@@ -190,14 +190,28 @@ class JobReportService {
       resolvedAt: new Date(),
     };
 
-    const shouldCloseJob = Boolean(closeJob || status === 'RESOLVED');
+    const shouldBanJob =
+      banJob !== undefined
+        ? Boolean(banJob)
+        : closeJob !== undefined
+          ? Boolean(closeJob)
+          : status === 'RESOLVED';
 
-    return await jobReportRepository.updateWithJobStatus(
+    const updatedReport = await jobReportRepository.updateWithJobStatus(
       reportId,
       updateData,
-      shouldCloseJob,
+      shouldBanJob,
       report.jobId,
     );
+
+    if (shouldBanJob && report.jobId) {
+      publishJobStatusChanged(report.jobId, 'BANNED').catch(() => {});
+      deleteJobFromES(report.jobId).catch((esErr) => {
+        console.warn(`[JobReportService] Không thể xóa document ES cho jobId ${report.jobId}:`, esErr.message);
+      });
+    }
+
+    return updatedReport;
   }
 
   async deleteReport(reportId) {

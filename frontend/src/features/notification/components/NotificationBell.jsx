@@ -1,19 +1,11 @@
-import React, { useState, useRef, useEffect } from "react";
+import { useState, useRef, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
-import {
-  Bell,
-  CheckCheck,
-  ChevronRight,
-  Inbox,
-  Loader2,
-  Trash2,
-} from "lucide-react";
+import { Bell, Loader2 } from "lucide-react";
 import { useAuthStore } from "@/store/useAuthStore";
 import { useNotificationStore } from "@/store/useNotificationStore";
 import {
   formatRelativeTime,
-  getNotificationVisualMeta,
   resolveNotificationTargetUrl,
 } from "@/features/notification/utils/notificationHelpers";
 
@@ -146,7 +138,7 @@ export const NotificationBell = ({ viewAllPath, variant = "light" }) => {
             className="absolute right-0 mt-2 w-[360px] sm:w-[400px] max-w-[calc(100vw-1.5rem)] bg-white text-[#152329] rounded-[4px] border border-[#D5E2E7] shadow-float z-50 overflow-hidden font-sans"
           >
             {/* Header */}
-            <div className="px-4 py-3 border-b border-[#D5E2E7] flex items-center justify-between gap-2 bg-[#EFF6F8]">
+            <div className="px-4 py-3 border-b border-[#E5E9F0] flex items-center justify-between gap-2 bg-white">
               <div className="flex items-center gap-2">
                 <h3 className="font-semibold text-[14px] text-[#152329]">Thông báo</h3>
                 {unreadCount > 0 && (
@@ -161,27 +153,23 @@ export const NotificationBell = ({ viewAllPath, variant = "light" }) => {
                   type="button"
                   onClick={handleMarkAll}
                   disabled={markingAll}
-                  className="inline-flex items-center gap-1 px-2 py-1 rounded-[4px] text-[12px] font-semibold text-[#005F78] hover:bg-white/80 transition-colors cursor-pointer"
+                  className="inline-flex items-center gap-1 px-2 py-1 rounded-[4px] text-[12px] font-semibold text-[#005F78] hover:bg-slate-100 transition-colors cursor-pointer"
                 >
-                  {markingAll ? (
-                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                  ) : (
-                    <CheckCheck className="w-3.5 h-3.5" />
-                  )}
+                  {markingAll && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
                   <span>Đọc tất cả</span>
                 </button>
               )}
             </div>
 
             {/* Filter tabs */}
-            <div className="px-4 py-2 border-b border-[#E5E9F0] flex items-center gap-1.5 bg-[#FAFBFD]">
+            <div className="px-4 py-2 border-b border-[#E5E9F0] flex items-center gap-1.5 bg-white">
               <button
                 type="button"
                 onClick={() => setFilterMode("ALL")}
                 className={`px-3 py-1 rounded-[4px] text-[12px] font-semibold transition-colors cursor-pointer ${
                   filterMode === "ALL"
                     ? "bg-[#005F78] text-white"
-                    : "text-[#465860] hover:bg-[#EFF6F8] hover:text-[#152329]"
+                    : "text-[#465860] hover:bg-slate-100 hover:text-[#152329]"
                 }`}
               >
                 Tất cả
@@ -192,7 +180,7 @@ export const NotificationBell = ({ viewAllPath, variant = "light" }) => {
                 className={`px-3 py-1 rounded-[4px] text-[12px] font-semibold transition-colors cursor-pointer ${
                   filterMode === "UNREAD"
                     ? "bg-[#005F78] text-white"
-                    : "text-[#465860] hover:bg-[#EFF6F8] hover:text-[#152329]"
+                    : "text-[#465860] hover:bg-slate-100 hover:text-[#152329]"
                 }`}
               >
                 Chưa đọc {unreadCount > 0 ? `(${unreadCount})` : ""}
@@ -207,10 +195,7 @@ export const NotificationBell = ({ viewAllPath, variant = "light" }) => {
                   <span className="text-[13px]">Đang tải thông báo...</span>
                 </div>
               ) : displayedList.length === 0 ? (
-                <div className="py-10 px-6 flex flex-col items-center justify-center text-center gap-2">
-                  <div className="w-11 h-11 rounded-[4px] bg-[#EFF6F8] flex items-center justify-center text-[#4F616A]">
-                    <Inbox className="w-5 h-5" />
-                  </div>
+                <div className="py-10 px-6 flex flex-col items-center justify-center text-center gap-1.5">
                   <p className="text-[14px] font-semibold text-[#152329]">
                     {filterMode === "UNREAD"
                       ? "Không có thông báo chưa đọc"
@@ -221,86 +206,72 @@ export const NotificationBell = ({ viewAllPath, variant = "light" }) => {
                   </p>
                 </div>
               ) : (
-                displayedList.map((notif) => {
-                  const { Icon, iconWrapClass } = getNotificationVisualMeta(notif);
-                  return (
-                    <div
-                      key={notif.notificationId}
-                      onClick={() => handleItemClick(notif)}
-                      role="button"
-                      tabIndex={0}
-                      onKeyDown={(e) => {
-                        if (e.key === "Enter" || e.key === " ") {
-                          e.preventDefault();
-                          handleItemClick(notif);
-                        }
-                      }}
-                      className={`group px-4 py-3 flex items-start gap-3 cursor-pointer transition-colors ${
-                        notif.isRead
-                          ? "bg-white hover:bg-[#F7FAFB]"
-                          : "bg-[#EFF6F8]/60 hover:bg-[#EFF6F8]"
-                      }`}
-                    >
-                      <div
-                        className={`w-9 h-9 rounded-[4px] flex items-center justify-center shrink-0 mt-0.5 ${iconWrapClass}`}
-                      >
-                        <Icon className="w-4 h-4" />
-                      </div>
-
-                      <div className="min-w-0 flex-1">
-                        <div className="flex items-start justify-between gap-2">
-                          <p
-                            className={`text-[13px] leading-snug line-clamp-1 ${
-                              notif.isRead
-                                ? "font-medium text-[#465860]"
-                                : "font-semibold text-[#152329]"
-                            }`}
-                          >
-                            {notif.title}
-                          </p>
-                          {!notif.isRead && (
-                            <span
-                              className="w-2 h-2 rounded-full bg-[#D98218] shrink-0 mt-1.5"
-                              title="Chưa đọc"
-                            />
-                          )}
-                        </div>
-                        <p className="text-[12px] text-[#465860] line-clamp-2 mt-0.5 leading-relaxed">
-                          {notif.content}
+                displayedList.map((notif) => (
+                  <div
+                    key={notif.notificationId}
+                    onClick={() => handleItemClick(notif)}
+                    role="button"
+                    tabIndex={0}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" || e.key === " ") {
+                        e.preventDefault();
+                        handleItemClick(notif);
+                      }
+                    }}
+                    className="group px-4 py-3 cursor-pointer transition-colors bg-white hover:bg-slate-50"
+                  >
+                    <div className="min-w-0">
+                      <div className="flex items-start justify-between gap-2">
+                        <p
+                          className={`text-[13px] leading-snug line-clamp-1 ${
+                            notif.isRead
+                              ? "font-medium text-[#465860]"
+                              : "font-semibold text-[#152329]"
+                          }`}
+                        >
+                          {notif.title}
                         </p>
-                        <div className="flex items-center justify-between mt-1.5">
-                          <span className="text-[11px] text-[#4F616A] font-medium">
-                            {formatRelativeTime(notif.createdAt)}
-                          </span>
-                          <button
-                            type="button"
-                            onClick={(e) => handleDeleteItem(e, notif.notificationId)}
-                            className="opacity-0 group-hover:opacity-100 p-1 rounded-[4px] text-[#4F616A] hover:text-[#C83E2B] hover:bg-red-50 transition-opacity cursor-pointer"
-                            title="Xóa thông báo"
-                            aria-label="Xóa thông báo"
-                          >
-                            <Trash2 className="w-3.5 h-3.5" />
-                          </button>
-                        </div>
+                        {!notif.isRead && (
+                          <span
+                            className="w-2 h-2 rounded-full bg-[#D98218] shrink-0 mt-1.5"
+                            title="Chưa đọc"
+                          />
+                        )}
+                      </div>
+                      <p className="text-[12px] text-[#465860] line-clamp-2 mt-0.5 leading-relaxed">
+                        {notif.content}
+                      </p>
+                      <div className="flex items-center justify-between mt-1.5">
+                        <span className="text-[11px] text-[#4F616A] font-medium">
+                          {formatRelativeTime(notif.createdAt)}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={(e) => handleDeleteItem(e, notif.notificationId)}
+                          className="opacity-0 group-hover:opacity-100 px-1.5 py-0.5 rounded-[4px] text-[11px] font-medium text-[#4F616A] hover:text-[#C83E2B] hover:bg-red-50 transition-opacity cursor-pointer"
+                          title="Xóa thông báo"
+                          aria-label="Xóa thông báo"
+                        >
+                          Xóa
+                        </button>
                       </div>
                     </div>
-                  );
-                })
+                  </div>
+                ))
               )}
             </div>
 
             {/* Footer */}
-            <div className="px-3 py-2.5 border-t border-[#E5E9F0] bg-[#FAFBFD]">
+            <div className="px-3 py-2.5 border-t border-[#E5E9F0] bg-white">
               <button
                 type="button"
                 onClick={() => {
                   setOpen(false);
                   navigate(targetViewAll);
                 }}
-                className="w-full h-8 rounded-[4px] inline-flex items-center justify-center gap-1 text-[13px] font-semibold text-[#005F78] hover:bg-[#EFF6F8] transition-colors cursor-pointer"
+                className="w-full h-8 rounded-[4px] inline-flex items-center justify-center text-[13px] font-semibold text-[#005F78] hover:bg-slate-50 transition-colors cursor-pointer"
               >
                 <span>Xem tất cả thông báo</span>
-                <ChevronRight className="w-3.5 h-3.5" />
               </button>
             </div>
           </motion.div>

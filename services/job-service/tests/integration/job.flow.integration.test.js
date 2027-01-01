@@ -89,7 +89,7 @@ describe('Job Service - HTTP Layer Integration Tests', () => {
     mockRateLimiter.checkRateLimit.mockResolvedValue({ allowed: true, count: 1, ttl: 3600 });
   });
 
-  test('INT-JOB-01: Recruiter tạo, sửa, đổi trạng thái và xóa tin tuyển dụng qua đầy đủ middleware', async () => {
+  test('INT-JOB-01: Recruiter tạo, sửa, mở tin; Admin khóa (BANNED) khiến Recruiter không thể tự mở lại và DELETE trả về 404', async () => {
     mockCompanyBroker.getCompanyIdByUserId.mockResolvedValue(COMPANY_ID);
     mockCompanyBroker.getCompanyById.mockResolvedValue({
       companyId: COMPANY_ID,
@@ -134,15 +134,33 @@ describe('Job Service - HTTP Layer Integration Tests', () => {
     expect(statusRes.body.data.status).toBe('PUBLISHED');
     expect(mockJobPostRepository.updateStatus).toHaveBeenCalledWith(JOB_ID, 'PUBLISHED');
 
-    mockJobPostRepository.delete.mockResolvedValue({ jobId: JOB_ID });
+    const publishedJob = { ...createdJob, status: 'PUBLISHED' };
+    mockJobPostRepository.findById.mockResolvedValue(publishedJob);
+    mockJobPostRepository.updateStatus.mockResolvedValue({ ...publishedJob, status: 'BANNED' });
+
+    const banRes = await request(app)
+      .patch(`/api/v1/jobs/${JOB_ID}/status`)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ status: 'BANNED' });
+
+    expect(banRes.status).toBe(200);
+    expect(banRes.body.data.status).toBe('BANNED');
+    expect(mockJobPostRepository.updateStatus).toHaveBeenCalledWith(JOB_ID, 'BANNED');
+    expect(mockEsClient.delete).toHaveBeenCalled();
+
+    mockJobPostRepository.findById.mockResolvedValue({ ...publishedJob, status: 'BANNED' });
+    const reopenAttemptRes = await request(app)
+      .patch(`/api/v1/jobs/${JOB_ID}/status`)
+      .set('Authorization', `Bearer ${recruiterToken}`)
+      .send({ status: 'PUBLISHED' });
+
+    expect(reopenAttemptRes.status).toBe(403);
 
     const deleteRes = await request(app)
       .delete(`/api/v1/jobs/${JOB_ID}`)
-      .set('Authorization', `Bearer ${recruiterToken}`);
+      .set('Authorization', `Bearer ${adminToken}`);
 
-    expect(deleteRes.status).toBe(200);
-    expect(mockJobPostRepository.delete).toHaveBeenCalledWith(JOB_ID);
-    expect(mockEsClient.delete).toHaveBeenCalled();
+    expect(deleteRes.status).toBe(404);
   });
 
   test('INT-JOB-02: GET /api/v1/jobs/search dùng queryParser và trả kết quả từ Elasticsearch không cần RPC công ty', async () => {
@@ -351,7 +369,7 @@ describe('Job Service - HTTP Layer Integration Tests', () => {
     }
   });
 
-  test('INT-JOB-07: Admin xử lý report RESOLVED đóng job (CLOSED) và REJECTED không đóng job', async () => {
+  test('INT-JOB-07: Admin xử lý report RESOLVED khóa job (BANNED) và REJECTED không khóa job', async () => {
     mockPrisma.jobReport.findUnique.mockResolvedValue({ reportId: REPORT_ID, jobId: JOB_ID });
     mockTx.jobReport.update.mockResolvedValueOnce({ reportId: REPORT_ID, status: 'REJECTED' });
 
@@ -364,7 +382,8 @@ describe('Job Service - HTTP Layer Integration Tests', () => {
     expect(mockTx.jobPost.update).not.toHaveBeenCalled();
 
     mockTx.jobReport.update.mockResolvedValueOnce({ reportId: REPORT_ID, status: 'RESOLVED' });
-    mockTx.jobPost.update.mockResolvedValueOnce({ jobId: JOB_ID, status: 'CLOSED' });
+    mockTx.jobPost.update.mockResolvedValueOnce({ jobId: JOB_ID, status: 'BANNED' });
+    mockTx.jobReportSummary.updateMany.mockResolvedValueOnce({ count: 1 });
 
     const resolveRes = await request(app)
       .patch(`/api/v1/job-reports/${REPORT_ID}/status`)
@@ -374,8 +393,14 @@ describe('Job Service - HTTP Layer Integration Tests', () => {
     expect(resolveRes.status).toBe(200);
     expect(mockTx.jobPost.update).toHaveBeenCalledWith({
       where: { jobId: JOB_ID },
-      data: { status: 'CLOSED' },
+      data: { status: 'BANNED' },
     });
+    expect(mockTx.jobReportSummary.updateMany).toHaveBeenCalledWith({
+      where: { jobId: JOB_ID },
+      data: { moderationStatus: 'BANNED' },
+    });
+    expect(mockJobPublisher.publishJobStatusChanged).toHaveBeenCalledWith(JOB_ID, 'BANNED');
+    expect(mockEsClient.delete).toHaveBeenCalled();
   });
 
   test('INT-JOB-08: Admin tạo ngành nghề và public lấy danh sách ngành nghề', async () => {

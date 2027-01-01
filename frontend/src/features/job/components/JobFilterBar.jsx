@@ -11,8 +11,9 @@ import {
 import { INDUSTRY_DROPDOWN_OPTIONS as INDUSTRY_OPTIONS } from '@/constants/categories';
 import jobApi from '../services/jobApi';
 
-export const JobFilterBar = () => {
+export const JobFilterBar = ({ onResetFilters }) => {
   const { filters, setFilter, resetFilters } = useJobStore();
+  const handleReset = onResetFilters || resetFilters;
   const [adminOccupations, setAdminOccupations] = useState([]);
 
   useEffect(() => {
@@ -94,7 +95,7 @@ export const JobFilterBar = () => {
         {hasActiveFilters && (
           <button
             type="button"
-            onClick={resetFilters}
+            onClick={handleReset}
             className="inline-flex items-center gap-1.5 h-9 px-3 rounded-[4px] text-[13px] font-medium text-[#9A5506] hover:bg-[#F4F7F9] transition-colors cursor-pointer"
           >
             <RotateCcw className="w-3.5 h-3.5" />

@@ -104,26 +104,39 @@ class JobPostRepository {
       data.publishedAt = new Date();
     }
 
-    return await prisma.jobPost.update({
-      where: { jobId },
-      data,
-      include: {
-        jobPostSpecializations: {
-          include: {
-            specialization: {
-              include: {
-                occupation: true,
+    return await prisma.$transaction(async (tx) => {
+      const updatedJob = await tx.jobPost.update({
+        where: { jobId },
+        data,
+        include: {
+          jobPostSpecializations: {
+            include: {
+              specialization: {
+                include: {
+                  occupation: true,
+                },
               },
             },
           },
         },
-      },
-    });
-  }
+      });
 
-  async delete(jobId) {
-    return await prisma.jobPost.delete({
-      where: { jobId },
+      if (status === 'BANNED') {
+        await tx.jobReportSummary.updateMany({
+          where: { jobId },
+          data: { moderationStatus: 'BANNED' },
+        });
+      } else if (status === 'PUBLISHED') {
+        await tx.jobReportSummary.updateMany({
+          where: {
+            jobId,
+            moderationStatus: { in: ['AUTO_HIDDEN', 'BANNED'] },
+          },
+          data: { moderationStatus: 'NORMAL' },
+        });
+      }
+
+      return updatedJob;
     });
   }
 

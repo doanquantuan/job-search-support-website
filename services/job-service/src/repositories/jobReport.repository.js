@@ -153,7 +153,7 @@ class JobReportRepository {
     return { total, items };
   }
 
-  async updateWithJobStatus(reportId, reportData, shouldCloseJob = false, jobId = null) {
+  async updateWithJobStatus(reportId, reportData, shouldBanJob = false, jobId = null) {
     return await prisma.$transaction(async (tx) => {
       const updatedReport = await tx.jobReport.update({
         where: { reportId },
@@ -163,10 +163,14 @@ class JobReportRepository {
         },
       });
 
-      if (shouldCloseJob && jobId) {
+      if (shouldBanJob && jobId) {
         await tx.jobPost.update({
           where: { jobId },
-          data: { status: 'CLOSED' },
+          data: { status: 'BANNED' },
+        });
+        await tx.jobReportSummary.updateMany({
+          where: { jobId },
+          data: { moderationStatus: 'BANNED' },
         });
       }
 

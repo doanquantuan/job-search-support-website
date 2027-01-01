@@ -35,7 +35,6 @@ import { useJobStore } from "@/store/useJobStore";
 import { useAuthStore } from "@/store/useAuthStore";
 import { toast } from "@/store/useToastStore";
 import { LOCATIONS } from "@/constants/jobFilters";
-import { matchJobByCategory } from "@/constants/categories";
 
 const getOccupationIcon = (name = "") => {
   const lower = name.toLowerCase();
@@ -264,10 +263,19 @@ export const HomePage = () => {
 
   const occupationCards = useMemo(() => {
     return occupations.slice(0, 5).map((occ) => {
+      const occId = occ.occupationId || occ.id;
       const cleanName = occ.occupationName.replace(/\s*\(.*?\)\s*/g, "").trim();
-      const count = jobs.filter((j) => matchJobByCategory(j, occ.occupationName)).length;
+      const count =
+        typeof occ.publishedJobCount === "number"
+          ? occ.publishedJobCount
+          : jobs.filter(
+              (j) =>
+                (occId && Array.isArray(j.occupationIds) && j.occupationIds.includes(occId)) ||
+                (occId && j.occupationId === occId),
+            ).length;
       return {
-        id: occ.occupationId || occ.id || cleanName,
+        id: occId || cleanName,
+        occupationId: occ.occupationId || null,
         cleanName,
         count,
         Icon: getOccupationIcon(occ.occupationName),
@@ -294,7 +302,7 @@ export const HomePage = () => {
             <PillSearchBar
               keyword={searchKeyword}
               onKeywordChange={setSearchKeyword}
-              placeholder="Tìm kiếm việc làm, kỹ năng, công ty..."
+              placeholder="Tìm kiếm việc làm, kỹ năng..."
               location={selectedLocation}
               onLocationChange={setSelectedLocation}
               locationOptions={LOCATIONS}
@@ -614,10 +622,14 @@ export const HomePage = () => {
                   Ngành Nghề Trọng Điểm
                 </h2>
                 <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
-                  {occupationCards.map(({ id, cleanName, count, Icon }) => (
+                  {occupationCards.map(({ id, occupationId, cleanName, count, Icon }) => (
                     <Link
                       key={id}
-                      to={`/jobs?keyword=${encodeURIComponent(cleanName)}`}
+                      to={
+                        occupationId
+                          ? `/jobs?occupationId=${encodeURIComponent(occupationId)}`
+                          : `/jobs?keyword=${encodeURIComponent(cleanName)}`
+                      }
                       className="group min-h-[225px] bg-[#F2F7F9] hover:bg-[#E3EFF3] rounded-[4px] p-5 flex flex-col items-center justify-center text-center transition-colors"
                     >
                       <div className="w-[90px] h-[90px] rounded-[4px] bg-white shadow-2xs text-[#005F78] group-hover:text-[#D98218] flex items-center justify-center mb-4 transition-colors">

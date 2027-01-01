@@ -3,37 +3,6 @@ import { jobApi } from "@/features/job/services/jobApi";
 import { applicationApi } from "@/features/job/services/applicationApi";
 import { toast } from "@/store/useToastStore";
 
-const DEFAULT_JOB_DRAFT = {
-  title: "",
-  occupationId: "it",
-  industry: "Công nghệ thông tin",
-  jobLevel: "MIDDLE",
-  workMode: "HYBRID",
-  employmentType: "FULL_TIME",
-  educationLevel: "NO_REQUIREMENT",
-  workingHours: "Thứ 2 - Thứ 6 (08:30 - 17:30)",
-  salaryType: "RANGE", // "RANGE" | "NEGOTIABLE"
-  salaryMin: 15000000,
-  salaryMax: 25000000,
-  province: "TP. Hồ Chí Minh",
-  address: "Tòa nhà Bitexco Financial Tower, Số 2 Hải Triều, Bến Nghé, Quận 1",
-  quantity: 1,
-  deadline: "",
-  experience: "1 - 3 năm",
-  skills: ["React", "TypeScript", "TailwindCSS"],
-  description: "",
-  requirements: [
-    "Có ít nhất 2 năm kinh nghiệm làm việc thực tế ở vị trí tương đương.",
-    "Thành thạo kỹ năng chuyên môn, tinh thần trách nhiệm và chủ động trong công việc.",
-  ],
-  benefits: [
-    "Lương thưởng cạnh tranh, xét tăng lương định kỳ hàng năm.",
-    "Bảo hiểm y tế cao cấp, khám sức khỏe định kỳ.",
-    "Môi trường làm việc năng động, lộ trình thăng tiến rõ ràng.",
-  ],
-  status: "PUBLISHED",
-};
-
 export const useRecruiterJobStore = create((set, get) => ({
   // ── State ──
   jobs: [],
@@ -53,13 +22,15 @@ export const useRecruiterJobStore = create((set, get) => ({
     draft: 0,
     closed: 0,
     expired: 0,
+    autoHidden: 0,
+    banned: 0,
     publishedGrowth: "+0 tin trong tuần này",
     totalApplications: 0,
     totalViews: 0,
   },
 
   // Multi-step Wizard Draft
-  jobFormDraft: { ...DEFAULT_JOB_DRAFT },
+  jobFormDraft: {},
 
   // ── Actions ──
 
@@ -142,6 +113,8 @@ export const useRecruiterJobStore = create((set, get) => ({
           draft: metrics.draft ?? state.metrics.draft ?? 0,
           closed: metrics.closed ?? state.metrics.closed ?? 0,
           expired: metrics.expired ?? state.metrics.expired ?? 0,
+          autoHidden: metrics.autoHidden ?? state.metrics.autoHidden ?? 0,
+          banned: metrics.banned ?? state.metrics.banned ?? 0,
           totalApplications:
             metrics.totalApplications > 0
               ? metrics.totalApplications
@@ -217,6 +190,14 @@ export const useRecruiterJobStore = create((set, get) => ({
     const targetJob = prevJobs.find((j) => j.id === jobId || j.jobId === jobId);
     if (!targetJob) return;
 
+    if (targetJob.status === "BANNED" || targetJob.status === "AUTO_HIDDEN") {
+      toast.error(
+        "Không thể thay đổi trạng thái",
+        "Tin tuyển dụng đang bị khóa hoặc tạm ẩn do vi phạm quy định."
+      );
+      return;
+    }
+
     const newStatus = targetJob.status === "PUBLISHED" ? "CLOSED" : "PUBLISHED";
 
     // Optimistic UI update
@@ -242,17 +223,6 @@ export const useRecruiterJobStore = create((set, get) => ({
     }
   },
 
-  deleteJobPost: async (jobId) => {
-    try {
-      await jobApi.deleteJob(jobId);
-      toast.success("Đã xóa tin tuyển dụng", "Tin đăng đã được gỡ bỏ khỏi hệ thống.");
-      get().fetchMyJobs();
-    } catch (err) {
-      toast.error("Không thể xóa tin", err.message);
-      throw err;
-    }
-  },
-
   setJobFormDraft: (updates) => {
     set((state) => ({
       jobFormDraft: {
@@ -263,7 +233,7 @@ export const useRecruiterJobStore = create((set, get) => ({
   },
 
   resetJobFormDraft: () => {
-    set({ jobFormDraft: { ...DEFAULT_JOB_DRAFT } });
+    set({ jobFormDraft: {} });
   },
 }));
 

@@ -302,6 +302,14 @@ export const CandidateATSPage = () => {
                             <p className="text-[12px] text-[#4F616A] truncate">
                               {app.jobTitle}
                             </p>
+                            {(app.jobStatus === "BANNED" ||
+                              app.jobStatus === "AUTO_HIDDEN" ||
+                              app.jobPost?.status === "BANNED" ||
+                              app.jobPost?.status === "AUTO_HIDDEN") && (
+                              <span className="mt-1 inline-block text-[11px] font-medium text-[#C83E2B]">
+                                Tin đã khóa · Chỉ xem
+                              </span>
+                            )}
                           </div>
                         </div>
 
@@ -422,6 +430,14 @@ export const CandidateATSPage = () => {
 
                     <td className="py-3.5 px-4 font-medium text-[#465860] max-w-[220px]">
                       <span className="truncate block">{app.jobTitle}</span>
+                      {(app.jobStatus === "BANNED" ||
+                        app.jobStatus === "AUTO_HIDDEN" ||
+                        app.jobPost?.status === "BANNED" ||
+                        app.jobPost?.status === "AUTO_HIDDEN") && (
+                        <span className="text-[11px] font-medium text-[#C83E2B]">
+                          Tin đã khóa · Chỉ xem
+                        </span>
+                      )}
                     </td>
 
                     <td className="py-3.5 px-4 text-[#465860] whitespace-nowrap tabular-nums">

@@ -7,7 +7,7 @@ import { SelectDropdown } from '@/components/common/SelectDropdown';
 export const PillSearchBar = ({
   keyword = '',
   onKeywordChange,
-  placeholder = 'Tìm kiếm việc làm, kỹ năng, công ty...',
+  placeholder = 'Tìm kiếm việc làm, kỹ năng...',
   location = '',
   onLocationChange,
   locationOptions = null,

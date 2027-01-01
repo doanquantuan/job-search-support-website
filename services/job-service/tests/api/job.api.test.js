@@ -23,7 +23,6 @@ const mockJobPostService = {
   getJobPostById: jest.fn(),
   createJobPost: jest.fn(),
   updateJobPost: jest.fn(),
-  deleteJobPost: jest.fn(),
   updateJobPostStatus: jest.fn(),
   getRecommendationJobs: jest.fn(),
   getCompanyJobCountsInternal: jest.fn(),
@@ -143,17 +142,16 @@ describe('Job Service - API Tests', () => {
     expect(okRes.body.data.status).toBe('PUBLISHED');
   });
 
-  test('API-JOB-06: DELETE /api/v1/jobs/:jobId từ chối JOB_SEEKER (403) và cho phép RECRUITER (200)', async () => {
-    const forbiddenRes = await request(app)
-      .delete(`/api/v1/jobs/${JOB_ID}`)
-      .set('Authorization', `Bearer ${seekerToken}`);
-    expect(forbiddenRes.status).toBe(403);
-
-    mockJobPostService.deleteJobPost.mockResolvedValue(true);
-    const okRes = await request(app)
+  test('API-JOB-06: DELETE /api/v1/jobs/:jobId không còn được hỗ trợ (bỏ xóa cứng -> 404)', async () => {
+    const recruiterRes = await request(app)
       .delete(`/api/v1/jobs/${JOB_ID}`)
       .set('Authorization', `Bearer ${recruiterToken}`);
-    expect(okRes.status).toBe(200);
+    expect(recruiterRes.status).toBe(404);
+
+    const adminRes = await request(app)
+      .delete(`/api/v1/jobs/${JOB_ID}`)
+      .set('Authorization', `Bearer ${adminToken}`);
+    expect(adminRes.status).toBe(404);
   });
 
   test('API-JOB-07: Saved Jobs API yêu cầu đăng nhập và hỗ trợ lưu/bỏ lưu', async () => {
@@ -282,13 +280,20 @@ describe('Job Service - API Tests', () => {
     expect(metricsRes.body.data.totalJobs).toBe(3);
   });
 
-  test('API-JOB-15: ADMIN được phép xóa job (DELETE /api/v1/jobs/:jobId)', async () => {
-    mockJobPostService.deleteJobPost.mockResolvedValue(true);
+  test('API-JOB-15: ADMIN được phép khóa job sang trạng thái BANNED (PATCH /api/v1/jobs/:jobId/status)', async () => {
+    mockJobPostService.updateJobPostStatus.mockResolvedValue({ jobId: JOB_ID, status: 'BANNED' });
     const res = await request(app)
-      .delete(`/api/v1/jobs/${JOB_ID}`)
-      .set('Authorization', `Bearer ${adminToken}`);
+      .patch(`/api/v1/jobs/${JOB_ID}/status`)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ status: 'BANNED' });
     expect(res.status).toBe(200);
-    expect(mockJobPostService.deleteJobPost).toHaveBeenCalledTimes(1);
+    expect(res.body.data.status).toBe('BANNED');
+    expect(mockJobPostService.updateJobPostStatus).toHaveBeenCalledWith(
+      JOB_ID,
+      expect.any(String),
+      'BANNED',
+      'ADMIN'
+    );
   });
 
   test('API-JOB-16: Saved Jobs hỗ trợ lấy danh sách, kiểm tra đơn lẻ và kiểm tra hàng loạt', async () => {

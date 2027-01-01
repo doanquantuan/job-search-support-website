@@ -10,6 +10,7 @@ import {
 const mockApplicationRepository = {
   findApplicationBySeekerAndJob: jest.fn(),
   createApplication: jest.fn(),
+  reapplyApplication: jest.fn(),
   findApplicationsByJobSeeker: jest.fn(),
   findApplicationById: jest.fn(),
   updateApplicationStatus: jest.fn(),
@@ -155,7 +156,7 @@ describe('ApplicationService - Unit Tests', () => {
     });
   });
 
-  test('UT-SVC-04: applyJob báo lỗi 409 khi đã ứng tuyển hoặc đã từng rút đơn trước đó', async () => {
+  test('UT-SVC-04: applyJob báo lỗi 409 khi đơn đang hoạt động và cho phép nộp lại nếu đơn trước đó đã rút (WITHDRAWN)', async () => {
     mockApplicationRepository.findApplicationBySeekerAndJob.mockResolvedValueOnce({
       applicationId: APP_ID,
       applicationStatus: 'APPLIED',
@@ -170,11 +171,32 @@ describe('ApplicationService - Unit Tests', () => {
       applicationId: APP_ID,
       applicationStatus: 'WITHDRAWN',
     });
+    mockApplicationRepository.reapplyApplication.mockImplementation(async (id, data) => ({
+      applicationId: id,
+      ...data,
+      applicationStatus: 'APPLIED',
+      appliedAt: new Date(),
+    }));
 
-    await expect(applicationService.applyJob(SEEKER_ID, { jobId: JOB_ID })).rejects.toMatchObject({
-      statusCode: 409,
-      message: expect.stringMatching(/Bạn đã từng rút đơn khỏi tin tuyển dụng này/i),
+    const reapplied = await applicationService.applyJob(SEEKER_ID, {
+      jobId: JOB_ID,
+      cvId: CV_ID,
+      cvUrl: 'https://r2.example.com/cv-v2.pdf',
+      cvTitle: 'CV v2',
+      coverLetter: '  Nộp lại hồ sơ  ',
     });
+
+    expect(mockApplicationRepository.createApplication).not.toHaveBeenCalled();
+    expect(mockApplicationRepository.reapplyApplication).toHaveBeenCalledWith(
+      APP_ID,
+      expect.objectContaining({
+        jobSeekerId: SEEKER_ID,
+        jobId: JOB_ID,
+        cvUrl: 'https://r2.example.com/cv-v2.pdf',
+        coverLetter: 'Nộp lại hồ sơ',
+      })
+    );
+    expect(reapplied.applicationStatus).toBe('APPLIED');
   });
 
   test('UT-SVC-05: applyJob tạo đơn thành công với CV snapshot và trim coverLetter', async () => {
@@ -475,18 +497,18 @@ describe('ApplicationService - Unit Tests', () => {
       message: expect.stringMatching(/đã được rút trước đó/i),
     });
 
-    for (const status of ['HIRED', 'REJECTED']) {
+    for (const status of ['REVIEWING', 'INTERVIEW', 'HIRED', 'REJECTED']) {
       mockApplicationRepository.findApplicationById.mockResolvedValueOnce(
         createMockApplication({ applicationStatus: status })
       );
       await expect(applicationService.withdrawApplication(SEEKER_ID, APP_ID)).rejects.toMatchObject({
         statusCode: 400,
-        message: expect.stringMatching(/Không thể rút đơn khi kết quả đã là/i),
+        message: expect.stringMatching(/Không thể rút đơn khi hồ sơ đã chuyển sang trạng thái/i),
       });
     }
 
     mockApplicationRepository.findApplicationById.mockResolvedValueOnce(
-      createMockApplication({ applicationStatus: 'VIEWED' })
+      createMockApplication({ applicationStatus: 'APPLIED' })
     );
     mockApplicationRepository.withdrawApplication.mockImplementation(async (id, _uid, note) =>
       createMockApplication({
@@ -496,6 +518,12 @@ describe('ApplicationService - Unit Tests', () => {
       })
     );
 
+    const resApplied = await applicationService.withdrawApplication(SEEKER_ID, APP_ID, 'Rút khi mới nộp');
+    expect(resApplied.applicationStatus).toBe('WITHDRAWN');
+
+    mockApplicationRepository.findApplicationById.mockResolvedValueOnce(
+      createMockApplication({ applicationStatus: 'VIEWED' })
+    );
     const res = await applicationService.withdrawApplication(SEEKER_ID, APP_ID, 'Đã nhận offer khác');
     expect(res.applicationStatus).toBe('WITHDRAWN');
     expect(res.lastNote).toBe('Đã nhận offer khác');
@@ -735,5 +763,65 @@ describe('ApplicationService - Unit Tests', () => {
     expect(res.applicationId).toBe(APP_ID);
     expect(res.reminderCount).toBe(2);
     expect(res.lastRemindedAt).toBeTruthy();
+  });
+
+  test('UT-SVC-18: updateApplicationStatus chặn 403 khi tin BANNED/AUTO_HIDDEN và vẫn cho phép khi tin CLOSED/EXPIRED', async () => {
+    for (const lockedStatus of ['BANNED', 'AUTO_HIDDEN']) {
+      mockApplicationRepository.findApplicationById.mockResolvedValueOnce(
+        createMockApplication({
+          applicationStatus: 'REVIEWING',
+          jobPost: createMockJobPost({ status: lockedStatus }),
+        })
+      );
+
+      await expect(
+        applicationService.updateApplicationStatus(RECRUITER_ID, APP_ID, { status: 'INTERVIEW' })
+      ).rejects.toMatchObject({
+        statusCode: 403,
+        message: expect.stringMatching(/đang bị khóa hoặc tạm ẩn/i),
+      });
+    }
+    expect(mockApplicationRepository.updateApplicationStatus).not.toHaveBeenCalled();
+
+    for (const normalClosedStatus of ['CLOSED', 'EXPIRED']) {
+      mockApplicationRepository.findApplicationById.mockResolvedValueOnce(
+        createMockApplication({
+          applicationStatus: 'REVIEWING',
+          jobPost: createMockJobPost({ status: normalClosedStatus }),
+        })
+      );
+      mockApplicationRepository.updateApplicationStatus.mockResolvedValueOnce(
+        createMockApplication({
+          applicationStatus: 'INTERVIEW',
+          jobPost: createMockJobPost({ status: normalClosedStatus }),
+        })
+      );
+
+      const updated = await applicationService.updateApplicationStatus(RECRUITER_ID, APP_ID, {
+        status: 'INTERVIEW',
+      });
+      expect(updated.applicationStatus).toBe('INTERVIEW');
+    }
+  });
+
+  test('UT-SVC-19: getApplicationDetail chỉ cho xem read-only và không tự chuyển APPLIED -> VIEWED khi tin BANNED hoặc AUTO_HIDDEN', async () => {
+    for (const lockedStatus of ['BANNED', 'AUTO_HIDDEN']) {
+      mockApplicationRepository.findApplicationById.mockResolvedValueOnce(
+        createMockApplication({
+          applicationStatus: 'APPLIED',
+          jobPost: createMockJobPost({ status: lockedStatus }),
+        })
+      );
+
+      const detail = await applicationService.getApplicationDetail(APP_ID, {
+        userId: RECRUITER_ID,
+        role: 'RECRUITER',
+      });
+
+      expect(detail.applicationStatus).toBe('APPLIED');
+      expect(detail.jobStatus).toBe(lockedStatus);
+    }
+
+    expect(mockApplicationRepository.updateApplicationStatus).not.toHaveBeenCalled();
   });
 });

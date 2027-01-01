@@ -700,19 +700,19 @@ test.describe('Application Service - Job Seeker Apply Flow E2E', () => {
     await expect(page.getByRole('link', { name: /Đã ứng tuyển/ })).toHaveAttribute('href', '/my-applications');
   });
 
-  test('E2E-APP-03: Hiển thị thông báo lỗi 409 rõ ràng khi ứng viên nộp trùng đơn hoặc đã rút trước đó', async ({ page }) => {
+  test('E2E-APP-03: Hiển thị thông báo lỗi 409 rõ ràng khi ứng viên nộp trùng đơn đang hoạt động', async ({ page }) => {
     await setupApplicationMockApi(page, {
       role: 'JOB_SEEKER',
       initialApplications: [],
       applyErrorStatus: 409,
-      applyErrorMessage: 'Bạn đã từng rút đơn khỏi tin tuyển dụng này. Vui lòng liên hệ nhà tuyển dụng để được hỗ trợ lại.',
+      applyErrorMessage: 'Bạn đã nộp đơn ứng tuyển cho công việc này rồi',
     });
 
     await page.goto(`/jobs/${JOB_BACKEND}`);
     await page.getByRole('button', { name: 'Ứng tuyển ngay' }).click();
     await page.getByRole('button', { name: 'Nộp hồ sơ ứng tuyển' }).click();
 
-    await expect(page.getByText(/Bạn đã từng rút đơn khỏi tin tuyển dụng này/)).toBeVisible();
+    await expect(page.getByText(/Bạn đã nộp đơn ứng tuyển cho công việc này rồi/)).toBeVisible();
   });
 
   test('E2E-APP-04: Ứng viên tải lên tập tin CV PDF mới trực tiếp trong modal và nộp hồ sơ thành công', async ({ page }) => {

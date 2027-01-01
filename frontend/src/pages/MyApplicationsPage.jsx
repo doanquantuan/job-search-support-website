@@ -653,12 +653,13 @@ export const MyApplicationsPage = () => {
                   const statusInfo =
                     STATUS_CONFIG[app.applicationStatus] || STATUS_CONFIG.APPLIED;
                   const StatusIcon = statusInfo.icon;
-                  const canWithdraw = [
-                    "APPLIED",
-                    "VIEWED",
-                    "REVIEWING",
-                    "INTERVIEW",
-                  ].includes(app.applicationStatus);
+                  const canWithdraw = ["APPLIED", "VIEWED"].includes(
+                    app.applicationStatus
+                  );
+                  const jobStatus = app.jobStatus || app.jobPost?.status;
+                  const canReapply =
+                    app.applicationStatus === "WITHDRAWN" &&
+                    !["CLOSED", "EXPIRED", "AUTO_HIDDEN", "BANNED"].includes(jobStatus);
                   const canRemind = ["APPLIED", "VIEWED", "REVIEWING"].includes(
                     app.applicationStatus
                   );
@@ -758,7 +759,7 @@ export const MyApplicationsPage = () => {
                           </div>
 
 
-                          {(canRemind || canWithdraw) && (
+                          {(canRemind || canWithdraw || canReapply) && (
                             <div className="flex items-center gap-2 self-start shrink-0">
                               {canRemind && (
                                 <button
@@ -795,6 +796,16 @@ export const MyApplicationsPage = () => {
                                   <Undo2 className="w-3.5 h-3.5" />
                                   <span>Rút hồ sơ</span>
                                 </button>
+                              )}
+
+                              {canReapply && (
+                                <Link
+                                  to={`/jobs/${app.jobId}`}
+                                  className="h-8 px-3 rounded-full border border-[#005F78] bg-white text-[#005F78] hover:bg-[#005F78] hover:text-white text-[12px] font-semibold inline-flex items-center gap-1.5 transition-colors"
+                                  title="Xem tin tuyển dụng và nộp lại hồ sơ"
+                                >
+                                  <span>Ứng tuyển lại</span>
+                                </Link>
                               )}
                             </div>
                           )}
@@ -975,7 +986,7 @@ export const MyApplicationsPage = () => {
               ?
             </p>
             <p className="text-[13px] text-[#6B7280] leading-relaxed">
-              Sau khi rút hồ sơ, nhà tuyển dụng sẽ không thể xử lý đơn ứng tuyển này nữa. Thao tác này không thể hoàn tác.
+              Sau khi rút hồ sơ, nhà tuyển dụng sẽ không thể xử lý đơn ứng tuyển này nữa. Bạn vẫn có thể nộp hồ sơ ứng tuyển lại nếu tin tuyển dụng còn mở.
             </p>
           </div>
 

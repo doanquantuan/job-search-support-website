@@ -3,7 +3,6 @@ import jobPostRepository from '../repositories/jobPost.repository.js';
 import companyMessageBroker from '../rabbitmq/companyConsumer.js';
 import {
   publishJobCreated,
-  publishJobDeleted,
   publishJobUpdated,
   publishJobStatusChanged,
   matchAndNotifyCandidates,
@@ -366,6 +365,9 @@ class JobPostService {
           experience = `Dưới ${job.experienceMax} năm`;
         }
 
+        const occupationIds = Array.isArray(job.occupationIds) ? job.occupationIds : [];
+        const occupationName = job.occupationNames || null;
+
         return {
           jobId: job.jobId,
           title: job.title,
@@ -384,6 +386,10 @@ class JobPostService {
           employmentType: job.employmentType,
           status: job.status,
           province: job.province,
+          occupationId: occupationIds[0] || null,
+          occupationIds,
+          occupationName,
+          industry: occupationName,
           deadline: job.deadline,
           publishedAt: job.publishedAt,
           createdAt: job.createdAt,
@@ -391,8 +397,8 @@ class JobPostService {
         };
       });
 
-      if (total === 0 && (!effectiveKeyword || !effectiveKeyword.trim())) {
-        console.warn('[JobPostService] Elasticsearch trả về 0 kết quả cho truy vấn chung, fallback sang PostgreSQL');
+      if (total === 0 && (!effectiveKeyword || !effectiveKeyword.trim() || occupationId || specializationId)) {
+        console.warn('[JobPostService] Elasticsearch trả về 0 kết quả, fallback sang PostgreSQL');
         return this._searchJobsFromDB(resolvedParams);
       }
 
@@ -576,6 +582,22 @@ class JobPostService {
       } else if (job.experienceMax !== null && job.experienceMax !== undefined) {
         experience = `Dưới ${job.experienceMax} năm`;
       }
+      const occupationIds = [
+        ...new Set(
+          (job.jobPostSpecializations || [])
+            .map((jps) => jps.specialization?.occupation?.occupationId || jps.specialization?.occupationId)
+            .filter(Boolean)
+        ),
+      ];
+      const occupationNames = [
+        ...new Set(
+          (job.jobPostSpecializations || [])
+            .map((jps) => jps.specialization?.occupation?.occupationName)
+            .filter(Boolean)
+        ),
+      ];
+      const occupationName = occupationNames[0] || null;
+
       return {
         jobId: job.jobId,
         title: job.title,
@@ -594,6 +616,10 @@ class JobPostService {
         employmentType: job.employmentType,
         status: job.status,
         province: job.province,
+        occupationId: occupationIds[0] || null,
+        occupationIds,
+        occupationName,
+        industry: occupationName,
         deadline: job.deadline,
         publishedAt: job.publishedAt,
         createdAt: job.createdAt,
@@ -816,6 +842,8 @@ class JobPostService {
         draft: 0,
         closed: 0,
         expired: 0,
+        autoHidden: 0,
+        banned: 0,
         publishedGrowth: '+0 tin trong tuần này',
         totalApplications: 0,
         totalViews: 0,
@@ -828,6 +856,8 @@ class JobPostService {
       DRAFT: 0,
       CLOSED: 0,
       EXPIRED: 0,
+      AUTO_HIDDEN: 0,
+      BANNED: 0,
     };
     let total = 0;
     for (const g of grouped) {
@@ -865,6 +895,8 @@ class JobPostService {
       draft: statusCounts.DRAFT || 0,
       closed: statusCounts.CLOSED || 0,
       expired: statusCounts.EXPIRED || 0,
+      autoHidden: statusCounts.AUTO_HIDDEN || 0,
+      banned: statusCounts.BANNED || 0,
       publishedGrowth,
       totalViews: 0,
       totalApplications: 0,
@@ -898,6 +930,10 @@ class JobPostService {
     delete jobFields.jobId;
     delete jobFields.userId;
     delete jobFields.companyId;
+
+    if (jobFields.status === 'AUTO_HIDDEN' || jobFields.status === 'BANNED') {
+      throw new ForbiddenError('Chỉ quản trị viên mới có quyền chuyển tin tuyển dụng sang trạng thái tạm ẩn hoặc bị cấm.');
+    }
 
     if (jobFields.status === 'PUBLISHED' && job.status !== 'PUBLISHED') {
       if (job.status === 'DRAFT' || job.publishedAt === null) {
@@ -934,24 +970,6 @@ class JobPostService {
     return updatedJob;
   }
 
-  async deleteJobPost(jobId, userId, role) {
-    const job = await jobPostRepository.findById(jobId);
-    if (!job) {
-      throw new NotFoundError('Không tìm thấy tin tuyển dụng');
-    }
-
-    if (role !== 'ADMIN') {
-      await this._verifyJobOwnership(job, userId, 'Bạn không có quyền xóa tin tuyển dụng này');
-    }
-
-    const deleted = await jobPostRepository.delete(jobId);
-    publishJobDeleted(jobId).catch(() => {});
-
-    deleteJobFromES(jobId).catch(() => {});
-
-    return deleted;
-  }
-
   async updateJobPostStatus(jobId, userId, status, role) {
     const job = await jobPostRepository.findById(jobId);
     if (!job) {
@@ -963,6 +981,10 @@ class JobPostService {
 
       if (job.status === 'AUTO_HIDDEN' || job.status === 'BANNED') {
         throw new ForbiddenError('Tin tuyển dụng đang bị tạm ẩn hoặc cấm do vi phạm quy định. Bạn không thể thay đổi trạng thái.');
+      }
+
+      if (status === 'AUTO_HIDDEN' || status === 'BANNED') {
+        throw new ForbiddenError('Chỉ quản trị viên mới có quyền chuyển tin tuyển dụng sang trạng thái tạm ẩn hoặc bị cấm.');
       }
     }
 
@@ -982,7 +1004,10 @@ class JobPostService {
 
     if (status === 'AUTO_HIDDEN' || status === 'BANNED' || status === 'DRAFT') {
       deleteJobFromES(jobId).catch(() => {});
-    } else if (status === 'PUBLISHED' && job.status === 'DRAFT') {
+    } else if (
+      status === 'PUBLISHED' &&
+      (job.status === 'DRAFT' || job.status === 'AUTO_HIDDEN' || job.status === 'BANNED')
+    ) {
       indexJob(updated).catch(() => {});
     } else {
       updateJobInES(jobId, {
