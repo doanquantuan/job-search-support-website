@@ -1,10 +1,6 @@
 import { useState, useEffect, useCallback } from "react";
 import {
-  ClipboardList,
   Search,
-  CheckCircle2,
-  Clock,
-  UserCheck,
   RefreshCw,
   AlertCircle,
   Download,
@@ -49,8 +45,61 @@ export function ApplicationsManagementPage() {
     total: 0,
     totalPages: 1,
   });
+  const [summary, setSummary] = useState({
+    total: 0,
+    APPLIED: 0,
+    VIEWED: 0,
+    REVIEWING: 0,
+    INTERVIEW: 0,
+    HIRED: 0,
+    REJECTED: 0,
+    WITHDRAWN: 0,
+  });
 
   const [selectedApp, setSelectedApp] = useState(null);
+
+  const fetchSummaryFallback = useCallback(async () => {
+    try {
+      const getCount = async (status) => {
+        const params = { page: 1, limit: 1 };
+        if (status) params.status = status;
+        const res = await apiClient.get("/applications/recruiter/all", { params });
+        const data = res.data?.data;
+        if (data?.summary) return { summary: data.summary };
+        return {
+          total: data?.pagination?.total ?? (Array.isArray(data?.data) ? data.data.length : 0),
+        };
+      };
+
+      const allRes = await getCount(null);
+      if (allRes.summary) {
+        setSummary((prev) => ({ ...prev, ...allRes.summary }));
+        return;
+      }
+
+      const [appliedRes, reviewingRes, interviewRes, hiredRes] = await Promise.all([
+        getCount("APPLIED"),
+        getCount("REVIEWING"),
+        getCount("INTERVIEW"),
+        getCount("HIRED"),
+      ]);
+
+      setSummary((prev) => ({
+        ...prev,
+        total: allRes.total,
+        APPLIED: appliedRes.total,
+        REVIEWING: reviewingRes.total,
+        INTERVIEW: interviewRes.total,
+        HIRED: hiredRes.total,
+      }));
+    } catch (err) {
+      console.error("Lỗi khi tải thống kê đơn ứng tuyển:", err);
+    }
+  }, []);
+
+  useEffect(() => {
+    fetchSummaryFallback();
+  }, [fetchSummaryFallback]);
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -64,16 +113,62 @@ export function ApplicationsManagementPage() {
     setLoading(true);
     setError(null);
     try {
-      const params = {
-        page: pagination.page,
-        limit: pagination.limit,
-      };
-      if (statusFilter !== "ALL") params.status = statusFilter;
+      let resData = null;
 
-      const res = await apiClient.get("/applications/recruiter/all", { params });
-      const resData = res.data?.data;
+      if (statusFilter === "REVIEWING,INTERVIEW") {
+        try {
+          const res = await apiClient.get("/applications/recruiter/all", {
+            params: {
+              page: pagination.page,
+              limit: pagination.limit,
+              status: "REVIEWING,INTERVIEW",
+            },
+          });
+          resData = res.data?.data;
+        } catch (multiErr) {
+          if (multiErr?.response?.status !== 400) throw multiErr;
+          const [revRes, intRes] = await Promise.all([
+            apiClient.get("/applications/recruiter/all", {
+              params: { page: 1, limit: 100, status: "REVIEWING" },
+            }),
+            apiClient.get("/applications/recruiter/all", {
+              params: { page: 1, limit: 100, status: "INTERVIEW" },
+            }),
+          ]);
+          const merged = [
+            ...(revRes.data?.data?.data || []),
+            ...(intRes.data?.data?.data || []),
+          ].sort(
+            (a, b) =>
+              new Date(b.appliedAt || b.createdAt || 0) -
+              new Date(a.appliedAt || a.createdAt || 0)
+          );
+          const start = (pagination.page - 1) * pagination.limit;
+          resData = {
+            data: merged.slice(start, start + pagination.limit),
+            pagination: {
+              total: merged.length,
+              totalPages: Math.max(1, Math.ceil(merged.length / pagination.limit)),
+              page: pagination.page,
+            },
+          };
+        }
+      } else {
+        const params = {
+          page: pagination.page,
+          limit: pagination.limit,
+        };
+        if (statusFilter !== "ALL") params.status = statusFilter;
+
+        const res = await apiClient.get("/applications/recruiter/all", { params });
+        resData = res.data?.data;
+      }
 
       if (resData) {
+        if (resData.summary) {
+          setSummary((prev) => ({ ...prev, ...resData.summary }));
+        }
+
         let list = resData.data || (Array.isArray(resData) ? resData : []);
 
         if (debouncedSearch.trim()) {
@@ -94,7 +189,7 @@ export function ApplicationsManagementPage() {
         if (resData.pagination) {
           setPagination((prev) => ({
             ...prev,
-            total: resData.pagination.total || list.length,
+            total: resData.pagination.total ?? list.length,
             totalPages: resData.pagination.totalPages || 1,
             page: resData.pagination.page || prev.page,
           }));
@@ -116,6 +211,16 @@ export function ApplicationsManagementPage() {
       setLoading(false);
     }
   }, [pagination.page, pagination.limit, statusFilter, debouncedSearch]);
+
+  const handleRefresh = () => {
+    fetchApplications();
+    fetchSummaryFallback();
+  };
+
+  const handleSelectStatus = (nextStatus) => {
+    setStatusFilter(nextStatus);
+    setPagination((p) => ({ ...p, page: 1 }));
+  };
 
   useEffect(() => {
     fetchApplications();
@@ -140,10 +245,10 @@ export function ApplicationsManagementPage() {
     );
   };
 
-  const totalCount = pagination.total;
-  const appliedCount = applications.filter((a) => (a.status || a.applicationStatus) === "APPLIED").length;
-  const reviewingCount = applications.filter((a) => ["REVIEWING", "INTERVIEW"].includes(a.status || a.applicationStatus)).length;
-  const hiredCount = applications.filter((a) => (a.status || a.applicationStatus) === "HIRED").length;
+  const totalCount = summary.total;
+  const appliedCount = summary.APPLIED;
+  const reviewingCount = summary.REVIEWING + summary.INTERVIEW;
+  const hiredCount = summary.HIRED;
 
   const handleExportCSV = () => {
     if (!applications || applications.length === 0) {
@@ -189,7 +294,7 @@ export function ApplicationsManagementPage() {
           <Button
             variant="outline"
             size="sm"
-            onClick={fetchApplications}
+            onClick={handleRefresh}
             disabled={loading}
             className="h-9 gap-1.5 text-xs"
           >
@@ -202,16 +307,13 @@ export function ApplicationsManagementPage() {
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <button
           type="button"
-          onClick={() => setStatusFilter("ALL")}
+          onClick={() => handleSelectStatus("ALL")}
           className={`group relative overflow-hidden rounded-xl bg-[#1B365D] p-4 text-left text-white shadow-sm flex flex-col gap-3 ${
             statusFilter === "ALL" ? "ring-2 ring-primary ring-offset-2 ring-offset-background" : ""
           }`}
         >
 
-          <div className="relative z-10 flex items-center gap-2.5">
-            <div className="h-9 w-9 rounded-lg bg-white/15 ring-1 ring-white/25 flex items-center justify-center shrink-0">
-              <ClipboardList className="h-4 w-4 text-white" />
-            </div>
+          <div className="relative z-10 flex items-center justify-between gap-2">
             <span className="text-sm font-semibold text-white/90 leading-snug">
               Tổng lượt ứng tuyển
             </span>
@@ -224,7 +326,7 @@ export function ApplicationsManagementPage() {
 
         <button
           type="button"
-          onClick={() => setStatusFilter("APPLIED")}
+          onClick={() => handleSelectStatus("APPLIED")}
           className={`group relative overflow-hidden rounded-xl bg-card border border-border/80 p-4 pl-5 text-left shadow-sm flex flex-col gap-3 ${
             statusFilter === "APPLIED" ? "ring-2 ring-[#005A9C] border-[#005A9C]" : ""
           }`}
@@ -232,12 +334,7 @@ export function ApplicationsManagementPage() {
           <span className="absolute left-0 top-3.5 bottom-3.5 w-1 rounded-r-full bg-[#005A9C]" />
 
           <div className="relative z-10 flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2.5">
-              <div className="h-9 w-9 rounded-lg bg-[#EFF6F8] dark:bg-blue-500/15 text-[#005A9C] dark:text-blue-400 flex items-center justify-center shrink-0">
-                <Clock className="h-4 w-4" />
-              </div>
-              <span className="text-sm font-semibold text-foreground/80 leading-snug">Mới nộp</span>
-            </div>
+            <span className="text-sm font-semibold text-foreground/80 leading-snug">Mới nộp</span>
             <span className="text-[12px] font-semibold tabular-nums text-[#005A9C] dark:text-blue-400">
               {totalCount > 0 ? `${Math.round((appliedCount / totalCount) * 100)}%` : "0%"}
             </span>
@@ -250,22 +347,19 @@ export function ApplicationsManagementPage() {
 
         <button
           type="button"
-          onClick={() => setStatusFilter("REVIEWING")}
+          onClick={() => handleSelectStatus("REVIEWING,INTERVIEW")}
           className={`group relative overflow-hidden rounded-xl bg-card border border-border/80 p-4 pl-5 text-left shadow-sm flex flex-col gap-3 ${
-            statusFilter === "REVIEWING" ? "ring-2 ring-amber-500 border-amber-500" : ""
+            ["REVIEWING,INTERVIEW", "REVIEWING", "INTERVIEW"].includes(statusFilter)
+              ? "ring-2 ring-amber-500 border-amber-500"
+              : ""
           }`}
         >
           <span className="absolute left-0 top-3.5 bottom-3.5 w-1 rounded-r-full bg-amber-500" />
 
           <div className="relative z-10 flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2.5">
-              <div className="h-9 w-9 rounded-lg bg-[#FEF5E7] dark:bg-amber-500/15 text-[#9A5506] dark:text-amber-400 flex items-center justify-center shrink-0">
-                <UserCheck className="h-4 w-4" />
-              </div>
-              <span className="text-sm font-semibold text-foreground/80 leading-snug">
-                Phỏng vấn / Xem xét
-              </span>
-            </div>
+            <span className="text-sm font-semibold text-foreground/80 leading-snug">
+              Phỏng vấn / Xem xét
+            </span>
             <span className="text-[12px] font-semibold tabular-nums text-[#9A5506] dark:text-amber-400">
               {totalCount > 0 ? `${Math.round((reviewingCount / totalCount) * 100)}%` : "0%"}
             </span>
@@ -278,7 +372,7 @@ export function ApplicationsManagementPage() {
 
         <button
           type="button"
-          onClick={() => setStatusFilter("HIRED")}
+          onClick={() => handleSelectStatus("HIRED")}
           className={`group relative overflow-hidden rounded-xl bg-card border border-border/80 p-4 pl-5 text-left shadow-sm flex flex-col gap-3 ${
             statusFilter === "HIRED" ? "ring-2 ring-[#1E7B44] border-[#1E7B44]" : ""
           }`}
@@ -286,12 +380,7 @@ export function ApplicationsManagementPage() {
           <span className="absolute left-0 top-3.5 bottom-3.5 w-1 rounded-r-full bg-[#1E7B44]" />
 
           <div className="relative z-10 flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2.5">
-              <div className="h-9 w-9 rounded-lg bg-[#F0F9F3] dark:bg-emerald-500/15 text-[#1E7B44] dark:text-emerald-400 flex items-center justify-center shrink-0">
-                <CheckCircle2 className="h-4 w-4" />
-              </div>
-              <span className="text-sm font-semibold text-foreground/80 leading-snug">Trúng tuyển</span>
-            </div>
+            <span className="text-sm font-semibold text-foreground/80 leading-snug">Trúng tuyển</span>
             <span className="text-[12px] font-semibold tabular-nums text-[#1E7B44] dark:text-emerald-400">
               {totalCount > 0 ? `${Math.round((hiredCount / totalCount) * 100)}%` : "0%"}
             </span>
@@ -349,6 +438,7 @@ export function ApplicationsManagementPage() {
               >
                 <option value="ALL">Trạng thái: Tất cả</option>
                 <option value="APPLIED">Trạng thái: Mới nộp</option>
+                <option value="REVIEWING,INTERVIEW">Trạng thái: Phỏng vấn / Xem xét</option>
                 <option value="REVIEWING">Trạng thái: Đang xem xét</option>
                 <option value="INTERVIEW">Trạng thái: Phỏng vấn</option>
                 <option value="HIRED">Trạng thái: Trúng tuyển</option>

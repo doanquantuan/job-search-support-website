@@ -134,7 +134,7 @@ export const CandidateDrawer = ({
             className="relative w-full max-w-2xl bg-white shadow-float border-l border-[#D5E2E7] flex flex-col h-full z-10 overflow-hidden"
           >
             {/* Header */}
-            <div className="px-6 py-4 border-b border-[#D5E2E7] bg-[#EFF6F8] flex items-start justify-between gap-4 shrink-0">
+            <div className="px-6 py-4 border-b border-[#E5E9F0] bg-white flex items-start justify-between gap-4 shrink-0">
               <div className="flex items-center gap-3.5 min-w-0">
                 {applicant.avatar ? (
                   <img
@@ -172,7 +172,7 @@ export const CandidateDrawer = ({
               <button
                 type="button"
                 onClick={onClose}
-                className="p-1.5 rounded-[4px] text-[#4F616A] hover:text-[#152329] hover:bg-white border border-transparent hover:border-[#D5E2E7] transition-colors cursor-pointer shrink-0"
+                className="p-1.5 rounded-[4px] text-[#4F616A] hover:text-[#152329] hover:bg-[#F4F7F9] border border-transparent hover:border-[#D5E2E7] transition-colors cursor-pointer shrink-0"
                 title="Đóng bảng"
               >
                 <X className="w-5 h-5" />
@@ -180,7 +180,7 @@ export const CandidateDrawer = ({
             </div>
 
             {/* Inline Contact Bar */}
-            <div className="px-6 py-2.5 bg-[#FAFBFD] border-b border-[#E5E9F0] flex flex-wrap items-center justify-between gap-3 text-[13px]">
+            <div className="px-6 py-2.5 bg-white border-b border-[#E5E9F0] flex flex-wrap items-center justify-between gap-3 text-[13px]">
               <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5">
                 {applicant.candidateEmail && (
                   <div className="inline-flex items-center gap-1.5 text-[#465860]">
@@ -260,7 +260,7 @@ export const CandidateDrawer = ({
               {activeTab === "cv" && (
                 <div className="space-y-6">
                   {/* CV File Card — dùng cv-pdf-icon.svg cắt sát viền không khung ngoài */}
-                  <div className="p-4 rounded-[4px] bg-[#FAFBFD] border border-[#D5E2E7] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                  <div className="p-4 rounded-[4px] bg-white border border-[#D5E2E7] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                     <div className="flex items-center gap-3.5 min-w-0">
                       <img
                         src={cvPdfIcon}
@@ -331,7 +331,7 @@ export const CandidateDrawer = ({
                       <h4 className="text-[13px] font-semibold text-[#152329]">
                         Thư giới thiệu bản thân (Cover Letter)
                       </h4>
-                      <div className="p-4 rounded-[4px] bg-[#F7FAFB] border border-[#E5E9F0] text-[13px] text-[#465860] whitespace-pre-line leading-relaxed">
+                      <div className="p-4 rounded-[4px] bg-white border border-[#E5E9F0] text-[13px] text-[#465860] whitespace-pre-line leading-relaxed">
                         {applicant.coverLetter}
                       </div>
                     </div>

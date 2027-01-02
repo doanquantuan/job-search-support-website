@@ -522,8 +522,15 @@ p
       throw new BadRequestError('ID tin tuyển dụng không được để trống');
     }
 
-    if (query.status && query.status !== 'ALL' && !VALID_STATUSES.includes(query.status.toUpperCase())) {
-      throw new BadRequestError(`Trạng thái lọc không hợp lệ: ${query.status}`);
+    if (query.status && query.status !== 'ALL') {
+      const statuses = String(query.status)
+        .split(',')
+        .map((s) => s.trim().toUpperCase())
+        .filter(Boolean);
+      const invalidStatus = statuses.find((s) => !VALID_STATUSES.includes(s));
+      if (statuses.length === 0 || invalidStatus) {
+        throw new BadRequestError(`Trạng thái lọc không hợp lệ: ${query.status}`);
+      }
     }
 
 
@@ -567,8 +574,15 @@ p
       throw new BadRequestError('ID nhà tuyển dụng không hợp lệ');
     }
 
-    if (query.status && query.status !== 'ALL' && !VALID_STATUSES.includes(query.status.toUpperCase())) {
-      throw new BadRequestError(`Trạng thái lọc không hợp lệ: ${query.status}`);
+    if (query.status && query.status !== 'ALL') {
+      const statuses = String(query.status)
+        .split(',')
+        .map((s) => s.trim().toUpperCase())
+        .filter(Boolean);
+      const invalidStatus = statuses.find((s) => !VALID_STATUSES.includes(s));
+      if (statuses.length === 0 || invalidStatus) {
+        throw new BadRequestError(`Trạng thái lọc không hợp lệ: ${query.status}`);
+      }
     }
 
     const companyId = isAdmin ? null : await this._getCompanyIdByRecruiter(recruiterId);

@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { LayoutDashboard, Building2, ShieldCheck, User, FileText, Briefcase, Bookmark, Settings } from "lucide-react";
+import { LayoutDashboard, Building2, ShieldCheck, User, FileText, Briefcase, Bookmark } from "lucide-react";
 
 const candidateLinks = [
   { to: "/profile", icon: User, label: "Hồ sơ cá nhân" },
@@ -11,16 +11,15 @@ const companyLinks = [
   { to: "/recruiter/company", icon: Building2, label: "Thông tin công ty" },
   { to: "/recruiter/verification", icon: ShieldCheck, label: "Xác thực công ty" },
 ];
-const accountSettings = { to: "/settings", icon: Settings, label: "Cài đặt tài khoản" };
 const followedCompanies = { to: "/companies/following", icon: Building2, label: "Công ty đang theo dõi" };
 
 const publicMenu = {
   candidate: [...candidateLinks, followedCompanies],
-  recruiter: [{ to: "/recruiter/dashboard", icon: LayoutDashboard, label: "Quản trị tuyển dụng" }, ...companyLinks, { to: "/profile", icon: User, label: "Hồ sơ tài khoản" }],
+  recruiter: [{ to: "/recruiter/dashboard", icon: LayoutDashboard, label: "Quản lý tuyển dụng" }, ...companyLinks, { to: "/profile", icon: User, label: "Hồ sơ tài khoản" }],
 };
 const recruiterMenu = {
-  candidate: [...candidateLinks, accountSettings],
-  recruiter: [{ to: "/recruiter/dashboard", icon: LayoutDashboard, label: "Bảng quản trị tuyển dụng" }, ...companyLinks, { to: "/profile", icon: User, label: "Hồ sơ nhà tuyển dụng" }, accountSettings],
+  candidate: [...candidateLinks, followedCompanies],
+  recruiter: [{ to: "/recruiter/dashboard", icon: LayoutDashboard, label: "Quản lý tuyển dụng" }, ...companyLinks, { to: "/profile", icon: User, label: "Hồ sơ nhà tuyển dụng" }],
 };
 
 export function HeaderAccountLinks({ isRecruiter, recruiterHeader = false, onSelect }) {

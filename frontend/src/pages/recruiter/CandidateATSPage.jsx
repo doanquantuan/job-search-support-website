@@ -275,7 +275,7 @@ export const CandidateATSPage = () => {
                   </div>
 
                   {/* Cards */}
-                  <div className="p-2 space-y-2 overflow-y-auto flex-1 min-h-[140px] bg-[#F4F7F9]">
+                  <div className="p-2 space-y-2 overflow-y-auto flex-1 min-h-[140px] bg-[#FAFBFD]">
                     {colApps.map((app) => (
                       <div
                         key={app.id || app.applicationId}

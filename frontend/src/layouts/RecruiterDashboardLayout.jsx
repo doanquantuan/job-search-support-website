@@ -15,7 +15,6 @@ import {
   X,
   ExternalLink,
   ChevronDown,
-  Settings,
   Home,
   Bell,
 } from "lucide-react";
@@ -306,11 +305,11 @@ export const RecruiterDashboardLayout = () => {
                     <span>Xác thực công ty</span>
                   </Link>
                   <Link
-                    to="/settings"
+                    to="/recruiter/dashboard"
                     className="flex items-center gap-2.5 px-3.5 py-2 text-[13px] text-[#465860] hover:bg-[#EFF6F8] hover:text-[#005F78] transition-colors"
                   >
-                    <Settings className="w-4 h-4 text-[#4F616A]" />
-                    <span>Cài đặt tài khoản</span>
+                    <LayoutDashboard className="w-4 h-4 text-[#4F616A]" />
+                    <span>Quản lý tuyển dụng</span>
                   </Link>
                 </div>
 
@@ -380,7 +379,7 @@ export const RecruiterDashboardLayout = () => {
                     to={item.to}
                     className={`flex items-center justify-between px-3 py-2.5 rounded-[4px] border text-[13px] transition-colors group ${
                       isCurrentActive
-                        ? "bg-[#EFF6F8] border-[#B8D7E2] text-[#005F78] font-semibold"
+                        ? "bg-[#005F78] border-[#005F78] text-white font-semibold"
                         : "border-transparent text-[#465860] font-medium hover:text-[#152329] hover:bg-[#F7FAFB]"
                     }`}
                   >
@@ -388,7 +387,7 @@ export const RecruiterDashboardLayout = () => {
                       <Icon
                         className={`w-4 h-4 shrink-0 transition-colors ${
                           isCurrentActive
-                            ? "text-[#005F78]"
+                            ? "text-white"
                             : "text-[#4F616A] group-hover:text-[#005F78]"
                         }`}
                       />
@@ -399,7 +398,7 @@ export const RecruiterDashboardLayout = () => {
                       <span
                         className={`min-w-[20px] h-5 px-1.5 rounded-full text-[12px] font-semibold tabular-nums inline-flex items-center justify-center leading-none shrink-0 ${
                           isCurrentActive
-                            ? "bg-[#005F78] text-white"
+                            ? "bg-white text-[#005F78]"
                             : "bg-[#D98218] text-[#152329]"
                         }`}
                       >

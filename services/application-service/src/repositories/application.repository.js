@@ -211,7 +211,15 @@ class ApplicationRepository {
 
     const where = { jobId };
     if (query.status && query.status !== 'ALL') {
-      where.applicationStatus = query.status.toUpperCase();
+      const statuses = String(query.status)
+        .split(',')
+        .map((s) => s.trim().toUpperCase())
+        .filter(Boolean);
+      if (statuses.length === 1) {
+        where.applicationStatus = statuses[0];
+      } else if (statuses.length > 1) {
+        where.applicationStatus = { in: statuses };
+      }
     }
 
     const [totalItems, applications] = await Promise.all([
@@ -237,7 +245,7 @@ class ApplicationRepository {
   async findApplicationsByRecruiter(recruiterId, query = {}, companyId = null, isAdmin = false) {
     const { page, limit, skip, take } = parsePagination(query);
 
-    const where = {};
+    const baseWhere = {};
     if (!isAdmin) {
       const jobCondition = companyId
         ? {
@@ -247,18 +255,28 @@ class ApplicationRepository {
             ],
           }
         : { recruiterId };
-      where.jobPost = jobCondition;
-    }
-
-    if (query.status && query.status !== 'ALL') {
-      where.applicationStatus = query.status.toUpperCase();
+      baseWhere.jobPost = jobCondition;
     }
 
     if (query.jobId && query.jobId !== 'all') {
-      where.jobId = query.jobId;
+      baseWhere.jobId = query.jobId;
     }
 
-    const [totalItems, applications] = await Promise.all([
+    const where = { ...baseWhere };
+
+    if (query.status && query.status !== 'ALL') {
+      const statuses = String(query.status)
+        .split(',')
+        .map((s) => s.trim().toUpperCase())
+        .filter(Boolean);
+      if (statuses.length === 1) {
+        where.applicationStatus = statuses[0];
+      } else if (statuses.length > 1) {
+        where.applicationStatus = { in: statuses };
+      }
+    }
+
+    const [totalItems, applications, statusGroups] = await Promise.all([
       prisma.application.count({ where }),
       prisma.application.findMany({
         where,
@@ -267,14 +285,43 @@ class ApplicationRepository {
         orderBy: { appliedAt: 'desc' },
         include: applicantDetails,
       }),
+      prisma.application.groupBy({
+        by: ['applicationStatus'],
+        where: baseWhere,
+        _count: { applicationId: true },
+      }),
     ]);
 
-    return formatPaginationResponse({
-      data: applications.map(withJobSeeker),
-      total: totalItems,
-      page,
-      limit,
-    });
+    const byStatus = {
+      APPLIED: 0,
+      VIEWED: 0,
+      REVIEWING: 0,
+      INTERVIEW: 0,
+      HIRED: 0,
+      REJECTED: 0,
+      WITHDRAWN: 0,
+    };
+    let summaryTotal = 0;
+    for (const row of Array.isArray(statusGroups) ? statusGroups : []) {
+      const count = row?._count?.applicationId ?? row?._count?._all ?? 0;
+      if (row?.applicationStatus && row.applicationStatus in byStatus) {
+        byStatus[row.applicationStatus] = count;
+      }
+      summaryTotal += count;
+    }
+
+    return {
+      ...formatPaginationResponse({
+        data: applications.map(withJobSeeker),
+        total: totalItems,
+        page,
+        limit,
+      }),
+      summary: {
+        total: summaryTotal,
+        ...byStatus,
+      },
+    };
   }
 
   // Cập nhật trạng thái đơn ứng tuyển và thêm lịch sử trạng thái

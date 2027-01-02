@@ -27,6 +27,16 @@ import { formatDate, getClientPortalUrl } from "@/lib/utils";
 import { useNotificationStore } from "@/store/useNotificationStore";
 import { useToastStore } from "@/store/useToastStore";
 
+const REPORT_REASON_LABELS = {
+  FRAUD: "Lừa đảo, đa cấp hoặc thu phí",
+  FAKE_INFORMATION: "Thông tin giả mạo, sai sự thật",
+  DUPLICATE: "Tin đăng trùng lặp hoặc spam",
+  INAPPROPRIATE_CONTENT: "Nội dung phản cảm, vi phạm pháp luật",
+  OTHER: "Lý do khác",
+};
+
+const getReasonLabel = (reason) => REPORT_REASON_LABELS[reason] || reason || "Không rõ";
+
 export function ReportsManagementPage() {
   const [reports, setReports] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -251,7 +261,7 @@ export function ReportsManagementPage() {
 
                       <TableCell className="px-4 py-3.5 max-w-sm">
                         <Badge variant="destructive" className="text-[12px]">
-                          {r.reason}
+                          {getReasonLabel(r.reason)}
                         </Badge>
                         {r.description && (
                           <p className="text-[13px] text-muted-foreground line-clamp-2 mt-1">
@@ -337,7 +347,7 @@ export function ReportsManagementPage() {
                   Xử lý báo cáo vi phạm
                 </CardTitle>
                 <p className="text-[13px] text-muted-foreground truncate mt-0.5">
-                  Lý do: {selectedReport.reason}
+                  Lý do: {getReasonLabel(selectedReport.reason)}
                 </p>
               </div>
               <button
@@ -358,10 +368,10 @@ export function ReportsManagementPage() {
                     <button
                       type="button"
                       onClick={() => setActionStatus("RESOLVED")}
-                      className={`p-2 rounded-md border text-xs font-semibold ${
+                      className={`h-9 px-3 rounded-md border text-xs font-semibold transition-colors cursor-pointer ${
                         actionStatus === "RESOLVED"
-                          ? "border-[#1E7B44] bg-[#F0F9F3] text-[#166534] dark:border-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300"
-                          : "border-border text-foreground/80 hover:bg-muted"
+                          ? "border-primary bg-primary text-primary-foreground"
+                          : "border-border bg-card text-foreground/80 hover:border-foreground/30 hover:text-foreground"
                       }`}
                     >
                       Xác nhận vi phạm
@@ -369,10 +379,10 @@ export function ReportsManagementPage() {
                     <button
                       type="button"
                       onClick={() => setActionStatus("REJECTED")}
-                      className={`p-2 rounded-md border text-xs font-semibold ${
+                      className={`h-9 px-3 rounded-md border text-xs font-semibold transition-colors cursor-pointer ${
                         actionStatus === "REJECTED"
-                          ? "border-primary bg-primary/10 text-primary"
-                          : "border-border text-foreground/80 hover:bg-muted"
+                          ? "border-primary bg-primary text-primary-foreground"
+                          : "border-border bg-card text-foreground/80 hover:border-foreground/30 hover:text-foreground"
                       }`}
                     >
                       Bác bỏ khiếu nại
@@ -383,16 +393,23 @@ export function ReportsManagementPage() {
                 {actionStatus === "RESOLVED" && (
                   <label
                     htmlFor="alsoBanJob"
-                    className="flex items-start gap-2.5 p-3 rounded-md border border-destructive/20 bg-destructive/5 text-destructive text-xs font-medium cursor-pointer"
+                    className="flex items-start gap-2.5 p-3 rounded-md border border-border bg-card text-foreground text-xs cursor-pointer hover:border-foreground/30 transition-colors"
                   >
                     <input
                       type="checkbox"
                       id="alsoBanJob"
                       checked={alsoBanJob}
                       onChange={(e) => setAlsoBanJob(e.target.checked)}
-                      className="mt-0.5 h-4 w-4 rounded-sm accent-destructive"
+                      className="mt-0.5 h-4 w-4 rounded-sm accent-primary shrink-0"
                     />
-                    <span>Đồng thời khóa tin tuyển dụng này (chuyển sang trạng thái Bị cấm)</span>
+                    <span className="leading-snug">
+                      <span className="font-medium text-foreground block">
+                        Đồng thời khóa tin tuyển dụng này
+                      </span>
+                      <span className="text-[11px] text-muted-foreground mt-0.5 block">
+                        Chuyển tin tuyển dụng sang trạng thái Bị cấm
+                      </span>
+                    </span>
                   </label>
                 )}
 

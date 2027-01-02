@@ -14,6 +14,7 @@ const mockPrisma = {
     count: jest.fn(),
     findMany: jest.fn(),
     update: jest.fn(),
+    groupBy: jest.fn(),
   },
 };
 
@@ -218,9 +219,14 @@ describe('ApplicationRepository - Unit Tests', () => {
   test('UT-REPO-07: findApplicationsByRecruiter phân tách scope theo recruiterId, companyId và admin', async () => {
     mockPrisma.application.count.mockResolvedValue(0);
     mockPrisma.application.findMany.mockResolvedValue([]);
+    mockPrisma.application.groupBy.mockResolvedValue([
+      { applicationStatus: 'APPLIED', _count: { applicationId: 3 } },
+      { applicationStatus: 'INTERVIEW', _count: { applicationId: 2 } },
+      { applicationStatus: 'HIRED', _count: { applicationId: 1 } },
+    ]);
 
     await applicationRepository.findApplicationsByRecruiter(RECRUITER_ID, {}, null, false);
-    await applicationRepository.findApplicationsByRecruiter(
+    const filteredResult = await applicationRepository.findApplicationsByRecruiter(
       RECRUITER_ID,
       { status: 'interview', jobId: JOB_ID },
       COMPANY_ID,
@@ -228,7 +234,7 @@ describe('ApplicationRepository - Unit Tests', () => {
     );
     await applicationRepository.findApplicationsByRecruiter(
       RECRUITER_ID,
-      { status: 'ALL', jobId: 'all' },
+      { status: 'REVIEWING,INTERVIEW', jobId: 'all' },
       COMPANY_ID,
       true
     );
@@ -243,7 +249,27 @@ describe('ApplicationRepository - Unit Tests', () => {
         jobId: JOB_ID,
       },
     });
-    expect(mockPrisma.application.count).toHaveBeenNthCalledWith(3, { where: {} });
+    expect(mockPrisma.application.count).toHaveBeenNthCalledWith(3, {
+      where: {
+        applicationStatus: { in: ['REVIEWING', 'INTERVIEW'] },
+      },
+    });
+    // Summary luôn tính từ baseWhere (không bị ảnh hưởng bởi status filter)
+    expect(mockPrisma.application.groupBy).toHaveBeenNthCalledWith(2, {
+      by: ['applicationStatus'],
+      where: {
+        jobPost: { OR: [{ companyId: COMPANY_ID }, { recruiterId: RECRUITER_ID }] },
+        jobId: JOB_ID,
+      },
+      _count: { applicationId: true },
+    });
+    expect(filteredResult.summary).toMatchObject({
+      total: 6,
+      APPLIED: 3,
+      INTERVIEW: 2,
+      HIRED: 1,
+      REVIEWING: 0,
+    });
   });
 
   test('UT-REPO-08: updateApplicationStatus và withdrawApplication cập nhật trạng thái và ghi lịch sử trong transaction', async () => {

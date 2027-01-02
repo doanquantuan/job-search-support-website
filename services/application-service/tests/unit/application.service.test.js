@@ -623,10 +623,14 @@ describe('ApplicationService - Unit Tests', () => {
       pagination: { totalItems: 1 },
     });
 
-    const adminApps = await applicationService.getAllRecruiterApplications(ADMIN_ID, {}, true);
+    const adminApps = await applicationService.getAllRecruiterApplications(
+      ADMIN_ID,
+      { status: 'REVIEWING,INTERVIEW' },
+      true
+    );
     expect(mockApplicationRepository.findApplicationsByRecruiter).toHaveBeenCalledWith(
       ADMIN_ID,
-      expect.any(Object),
+      { status: 'REVIEWING,INTERVIEW' },
       null,
       true
     );
